@@ -18,9 +18,9 @@ feature branches are kept intact):
   input flow. Upstream [PR #34](https://github.com/seedhammer/seedhammer/pull/34)
   (declined for now, pending UI polish).
 - **BCH-validated `md1`/`mk1` engraving** — recognizes and engraves the `md1`
-  (descriptor) and `mk1` (xpub) backup strings produced by the
-  [mnemonic-engrave](https://github.com/bg002h/mnemonic-engrave) constellation of
-  CLIs, verifying the BCH checksum before engraving. Upstream
+  (descriptor) and `mk1` (xpub) backup strings produced by the constellation's
+  `md`, `mk` and `mnemonic` CLIs and delivered by
+  [mnemonic-engrave](https://github.com/bg002h/mnemonic-engrave)'s `me`, verifying the BCH checksum before engraving. Upstream
   [PR #35](https://github.com/seedhammer/seedhammer/pull/35) (open).
 - **SLIP-39 recovery — BIP-39-vs-verbatim choice** — recovering a SLIP-39 backup
   engraves the recovered seed as BIP-39 words, which is correct for backups made
@@ -36,10 +36,39 @@ feature branches are kept intact):
   passphrase backed up on steel instead of trusted to memory alone. Fork-side
   only; no upstream PR.
 
+The rest are fork-side only, with no upstream PR. Their design documents live
+in [mnemonic-engrave](https://github.com/bg002h/mnemonic-engrave), whose `me`
+CLI builds the payloads they read:
+
+- **Sealed Payload** — an encrypted payload that `me seal` produces as a UF2
+  for the machine's flash, opened on the device with its passphrase
+  (`seal/`). Read the mnemonic-engrave README's
+  [security limitation](https://github.com/bg002h/mnemonic-engrave#security-limitation--the-sealed-payload-wipe-is-incomplete)
+  first: the wipe of a decrypted seed is incomplete.
+- **Systemwide payloads (Load Payload)** — reads the separate container that
+  `me sysw pack` builds (flash at `0x10D00000`), shows the digest to compare
+  with the host, and hands its records to the other programs (`sysw/`,
+  `gui/sysw_load.go`).
+- **Engrave Transaction** — engraves a signed transaction: a `tx:` record as
+  QR plates an ordinary scanner reads back (Structured Append when it splits;
+  `txqr/`), or a scanned or loaded `mt1` set as text plates, after the set
+  decodes (`mt/`).
+- **Wallet Policy** — a composer that builds a wallet policy on the device,
+  from a loaded descriptor or `md1`/`mk1` set or from `key:`/`hash:`/`now:`
+  payload records, including hashlock spend paths whose preimage comes from a
+  phrase as in `ms hashlock` (`gui/composer_*.go`, `hashlock/`;
+  `cmd/buildpayloadcomposer` emits the emulator's composer test payload).
+- **Refugium build profile** — `-tags refugium` builds a variant with NFC off
+  from power-on, no debug commands, no OTP writer or QA flows, passphrase
+  questions turned into notices, `pass:` records and SLIP-39 with a
+  passphrase refused, and no QR on an `ms1` plate or Engrave Text. The default
+  build is unchanged.
+
 These formats back up arbitrary wallet descriptors across multiple plates. The
 `ms1` *secret* string is never accepted over NFC — it is hand-typed on the
-air-gapped device via the CODEX32 flow above; only the public `md1`/`mk1` strings
-are pushed and engraved.
+air-gapped device via the CODEX32 flow above, or delivered encrypted in a
+payload; over NFC only the public `md1`/`mk1` strings (and `mt1` transaction
+strings) are pushed and engraved.
 
 > **Flashing a fork on retail hardware — read the warning first.** This is
 > **untested by humans in meat space and almost entirely AI generated.** You are
