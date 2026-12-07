@@ -84,11 +84,11 @@ func TestFixShBiptoolArgsLeftoverArgument(t *testing.T) {
 	s := []byte(fixArgsShare0f)
 	z32 := fixArgsZeroShare(t, 32)
 	fixArgsWantRefusal(t, []fixArgsRefusal{
-		{s, "derive xpub extra", "biptool: derive: unexpected argument \"extra\" after format \"xpub\"\n"},
-		{z32, "derive -path m bip39 extra -words 12", "biptool: derive: unexpected argument \"extra\" after format \"bip39\"\n"},
-		{z32, "derive -path m bip39 -words 12 extra", "biptool: derive: unexpected argument \"extra\" after format \"bip39\"\n"},
-		{s, "derive -path m seed extra -n 8", "biptool: derive: unexpected argument \"extra\" after format \"seed\"\n"},
-		{s, "derive -path m seed -n 8 extra", "biptool: derive: unexpected argument \"extra\" after format \"seed\"\n"},
+		{s, "derive xpub extra", "biptool: derive: unexpected argument after format \"xpub\" (the value is not shown)\n"},
+		{z32, "derive -path m bip39 extra -words 12", "biptool: derive: unexpected argument after format \"bip39\" (the value is not shown)\n"},
+		{z32, "derive -path m bip39 -words 12 extra", "biptool: derive: unexpected argument after format \"bip39\" (the value is not shown)\n"},
+		{s, "derive -path m seed extra -n 8", "biptool: derive: unexpected argument after format \"seed\" (the value is not shown)\n"},
+		{s, "derive -path m seed -n 8 extra", "biptool: derive: unexpected argument after format \"seed\" (the value is not shown)\n"},
 	})
 }
 
@@ -113,7 +113,7 @@ func TestFixShBiptoolArgsShortSeed(t *testing.T) {
 func TestFixShBiptoolArgsOtherVerbsLeftover(t *testing.T) {
 	const ac = "MS12NAMEA320ZYXWVUTSRQPNMLKJHGFEDCAXRPP870HKKQRM\nMS12NAMECACDEFGHJKLMNPQRSTUVWXYZ023FTR2GDZMPY6PN\n"
 	refuse := func(verb string) string {
-		return "biptool: " + verb + ": unexpected argument \"extra\"\n"
+		return "biptool: " + verb + ": unexpected argument (the value is not shown)\n"
 	}
 	fixArgsWantRefusal(t, []fixArgsRefusal{
 		{nil, "rand extra -n 64", refuse("rand")},
