@@ -99,17 +99,24 @@ func TestSecmnNormalStopFinishesInsideTheWipeBound(t *testing.T) {
 			p.tickFloor = 2 * time.Second
 			p.engraver = newEngraver()
 
+			// stoppedAt is read where the stop is actually honoured: the
+			// engraver stops yielding knots once its quit channel is closed.
+			// (Polling job.Status() from the flow would measure the loop's own
+			// wakeups, which are quantised by the idle deadline, not the stop.)
+			var stopAt, stoppedAt time.Time
+			stopped := make(chan struct{})
 			job := newEngraverJob(p, func(yield func(bspline.Knot) bool) {
 				for i := 0; i < 1000; i++ {
 					time.Sleep(knotTime)
 					if !yield(bspline.Knot{}) {
+						stoppedAt = time.Now()
+						close(stopped)
 						return
 					}
 				}
 			}, p.EngraverParams().StepperConfig, suppressStalls)
 
 			// Same seam as above: Stop on the first saver draw.
-			var stopAt, stoppedAt time.Time
 			p.onDirty = func(int) {
 				if stopAt.IsZero() && job.Status().State == engraveRunning {
 					job.Stop()
@@ -121,14 +128,15 @@ func TestSecmnNormalStopFinishesInsideTheWipeBound(t *testing.T) {
 				ctx.Frame(op.Layer())
 				job.Start()
 				ctx.Frame(op.Layer())
-				// Resumed at the stop request (armed again); now wait for the
-				// job to report engraveStopped.
-				for !ctx.Done && time.Since(stopAt) < 2*(idleTimeout+wipeWarningDelay) {
-					if job.Status().State == engraveStopped {
-						stoppedAt = time.Now()
-						break
+				// Resumed at the stop request (armed again). Keep drawing
+				// until the engraver has honoured it.
+				for done := false; !ctx.Done && !done; {
+					select {
+					case <-stopped:
+						done = true
+					default:
+						ctx.Frame(op.Layer())
 					}
-					ctx.Frame(op.Layer())
 				}
 				ctx.Done = true
 			}
