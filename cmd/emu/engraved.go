@@ -34,6 +34,10 @@
 // string never travels on gui.Plate: doing that would keep seed-derived text
 // resident, unwipeable, for the whole ~21-minute cut and silently break
 // §10.2.2's early clear of the decrypted record.
+//
+// SECRETS: the census keeps every engraved string, ms1 included,
+// for the page's life, and no firmware wipe reaches it. That is accepted: this is a test harness whose page can read the whole wasm
+// heap anyway. Never load a real seed into the emulator.
 
 package main
 
