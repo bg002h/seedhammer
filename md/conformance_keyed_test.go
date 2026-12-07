@@ -185,10 +185,7 @@ func TestKeyedConformanceAgreesWithRust(t *testing.T) {
 // the record carries `48'`), so every path comparison goes through
 // bip32.Path.String() rather than comparing raw text.
 //
-// SCOPE, stated rather than implied: an xprv forged with the rendered xpub's
-// header passes every clause. It is unreachable from the primary — the md1
-// wire carries no private material — and it is a secret-handling defect, which
-// per the operator's 2026-08-27 ruling is logged rather than gated.
+// An extended private key is refused by parseExtendedKey (F-632).
 
 // descriptorKeyRe matches one `[fingerprint/origin]xkey` in a rendered
 // descriptor. The key runs to the first non-base58 byte, which is the `/` of
@@ -608,6 +605,9 @@ func parseExtendedKey(s string) (parsedExtendedKey, error) {
 	k, err := hdkeychain.NewKeyFromString(s)
 	if err != nil {
 		return parsedExtendedKey{}, err
+	}
+	if k.IsPrivate() {
+		return parsedExtendedKey{}, fmt.Errorf("a private extended key; this gate reads public keys only (F-632)")
 	}
 	pub, err := k.ECPubKey()
 	if err != nil {
