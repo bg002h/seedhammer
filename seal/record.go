@@ -272,6 +272,15 @@ func classify(b []byte) (Classification, bool) {
 	if _, err := nonstandard.OutputDescriptor(b); err == nil {
 		return ClassDescriptor, false
 	}
+	// A record with a space and no '1' is word-shaped: a mnemonic bip39.Parse
+	// refused (a bad checksum, an ambiguous abbreviation, an undefined word
+	// count), a near-seed. No engine below can accept it: codex32, md1, mk1 and
+	// a bech32 address need the '1' separator and a data part with no space,
+	// and base58 has no space. So it is ClassUnknown without the string copy,
+	// which nothing could wipe (sh-classify-refused-seed-string-copy).
+	if bytes.IndexByte(b, ' ') >= 0 && bytes.IndexByte(b, '1') < 0 {
+		return ClassUnknown, false
+	}
 	// From here down the engines need a string. Nothing above this line touches
 	// s, so the two classes that carry seed material never allocate one.
 	s := string(b)
