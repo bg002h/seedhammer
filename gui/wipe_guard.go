@@ -40,9 +40,10 @@ var wipeNowHook func() bool
 // and costs two nil checks per Run tick.
 //
 // A RUNNING job disarms it: §10.2.4 row 2, never wipe mid-plate with the needle
-// down. engraveStopping is listed for completeness rather than because it is
-// reachable here -- Engrave CAN return in that state (gui/gui.go:2703), and
-// the deferred g.job = nil then disarms anyway. Note what is deliberately NOT
+// down. engraveStopping does NOT disarm (secmn batch D, Brian 2026-12-06): a
+// stop returns at the next knot (gui/engraver.go, quit is checked per knot), so
+// the existing idle clock bounds it, and a stop that hangs must not hold the
+// idle wipe off for ever. Note what is deliberately NOT
 // here: screen visibility. Row 2 as amended keys on the JOB, so the
 // hold-to-start and plate-done screens are ARMED -- they are walk-away states
 // with secrets still held.
@@ -52,7 +53,7 @@ func (g *wipeGuard) armed() bool {
 	}
 	if j := g.job; j != nil {
 		switch j.Status().State {
-		case engraveRunning, engraveStopping:
+		case engraveRunning:
 			return false
 		}
 	}
