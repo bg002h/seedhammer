@@ -150,7 +150,7 @@ func TestFixShBiptoolOtherErrorUnchanged(t *testing.T) {
 	defer r.Close()
 	defer w.Close()
 	code, stderr := fixShRunChild(t, fixShVerb{"derive bogus", fixShVerbs(t)[2].stdin, "derive bogus"}, w)
-	const want = "biptool: derive: unknown format \"bogus\"\n"
+	const want = "biptool: derive: unknown format (the value is not shown)\n"
 	if code != 2 || stderr != want {
 		t.Errorf("biptool derive bogus: exit %d stderr %q; want exit 2 stderr %q", code, stderr, want)
 	}

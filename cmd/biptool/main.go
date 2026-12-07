@@ -103,7 +103,7 @@ func run(stdout io.Writer, stdin io.Reader, args []string) error {
 			randFlags.Usage()
 		}
 		if rest := randFlags.Args(); len(rest) > 0 {
-			return fmt.Errorf("rand: unexpected argument %q", rest[0])
+			return fmt.Errorf("rand: %s", unexpectedArg(rest[0]))
 		}
 		return genRand(stdout)
 	case "seed":
@@ -111,7 +111,7 @@ func run(stdout io.Writer, stdin io.Reader, args []string) error {
 			seedFlags.Usage()
 		}
 		if rest := seedFlags.Args(); len(rest) > 0 {
-			return fmt.Errorf("seed: unexpected argument %q", rest[0])
+			return fmt.Errorf("seed: %s", unexpectedArg(rest[0]))
 		}
 		return genSeed(stdout, os.Stderr, stdin)
 	case "interpolate":
@@ -119,7 +119,7 @@ func run(stdout io.Writer, stdin io.Reader, args []string) error {
 			interpolateFlags.Usage()
 		}
 		if rest := interpolateFlags.Args(); len(rest) > 0 {
-			return fmt.Errorf("interpolate: unexpected argument %q", rest[0])
+			return fmt.Errorf("interpolate: %s", unexpectedArg(rest[0]))
 		}
 		return interpolate(stdout, stdin)
 	case "derive":
@@ -128,6 +128,9 @@ func run(stdout io.Writer, stdin io.Reader, args []string) error {
 		}
 		return derive(stdout, stdin)
 	default:
+		if !optionShaped(cmd) {
+			return errors.New("unknown command (the value is not shown)")
+		}
 		return fmt.Errorf("unknown command: %q", cmd)
 	}
 }
@@ -311,6 +314,9 @@ func derive(stdout io.Writer, stdin io.Reader) error {
 			return outputErr(err)
 		}
 	default:
+		if !optionShaped(f) {
+			return errors.New("derive: unknown format (the value is not shown)")
+		}
 		return fmt.Errorf("derive: unknown format %q", f)
 	}
 	return nil
@@ -320,10 +326,31 @@ func derive(stdout io.Writer, stdin io.Reader) error {
 // options: the flag package stops at the first non-flag, so a misplaced option
 // would otherwise be dropped silently (FIX-sh-biptool-args, bh-sh-I3).
 func noArgsLeft(format string, rest []string) error {
-	if len(rest) > 0 {
-		return fmt.Errorf("derive: unexpected argument %q after format %q", rest[0], format)
+	if len(rest) == 0 {
+		return nil
 	}
-	return nil
+	if !optionShaped(rest[0]) {
+		return fmt.Errorf("derive: unexpected argument after format %q (the value is not shown)", format)
+	}
+	return fmt.Errorf("derive: unexpected argument %q after format %q", rest[0], format)
+}
+
+// optionShaped reports whether an argument starts with '-'. Only such an
+// argument is quoted back in a refusal: no input biptool takes (a codex32
+// share, a BIP-39 word, an extended key, hex) starts with '-', while any other
+// argument may be one of those typed in the wrong place, and stderr ends up in
+// scrollback and logs (secmn batch E, sh11-s1o-sm1-leftover-arg-echo).
+func optionShaped(s string) bool {
+	return strings.HasPrefix(s, "-")
+}
+
+// unexpectedArg names a leftover argument for a verb's refusal; see
+// optionShaped.
+func unexpectedArg(s string) string {
+	if !optionShaped(s) {
+		return "unexpected argument (the value is not shown)"
+	}
+	return fmt.Sprintf("unexpected argument %q", s)
 }
 
 func parseCodex32Conf() (codex32Conf, error) {

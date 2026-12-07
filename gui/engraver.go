@@ -233,6 +233,14 @@ func (e *engraveJob) runEngraving(quit <-chan struct{}, progress chan uint64) (c
 // should have to rely on -- see engraveStatus.Completed for what the total
 // reaches.
 func reportProgress(quit <-chan struct{}, progress chan uint64, t uint64) bool {
+	// quit first: a select picks at random among ready cases, so without this
+	// a closed quit loses to a ready progress slot half the time and a stop
+	// runs on for a geometric number of extra knots.
+	select {
+	case <-quit:
+		return false
+	default:
+	}
 	var p0 uint64
 	select {
 	case <-quit:
