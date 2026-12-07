@@ -147,6 +147,9 @@ func TestSecmnNormalStopFinishesInsideTheWipeBound(t *testing.T) {
 			}
 			got := stoppedAt.Sub(stopAt)
 			t.Logf("knot %v: stop completed %v after the request", knotTime, got)
+			if got > knotTime {
+				t.Errorf("knot %v: stop took %v, want at most one knot", knotTime, got)
+			}
 			if bound := idleTimeout + wipeWarningDelay; got >= bound {
 				t.Errorf("knot %v: stop took %v, want under %v", knotTime, got, bound)
 			}
