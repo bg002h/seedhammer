@@ -1,0 +1,401 @@
+diff --git c/gui/composer_hashlock.go w/gui/composer_hashlock.go
+index 76ff374..0ee38b2 100644
+--- c/gui/composer_hashlock.go
++++ w/gui/composer_hashlock.go
+@@ -343,7 +343,9 @@ func hashlockFirst8Last8(h *md.HashLock) string {
+ // passphraseEntryFlow (its title, pass-proof trigger and over-length message are
+ // the passphrase's -- r2 M-4), and NOTHING normalises the bytes.
+ func hashlockPhraseFlow(ctx *Context, th *Colors, initial []byte, kind md.HashKind) ([]byte, bool) {
+-	kbd := NewPassphraseKeyboard(ctx)
++	// NewSeedKeyboard, not NewPassphraseKeyboard: the phrase is a seed, shown
++	// as typed with no show/hide key (design/FIX_seed_visible.md).
++	kbd := NewSeedKeyboard(ctx)
+ 	kbd.Fragment = string(initial)
+ 	backBtn := &Clickable{Button: Button1}
+ 	okBtn := &Clickable{Button: Button3}
+diff --git c/gui/composer_hashlock_geometry_test.go w/gui/composer_hashlock_geometry_test.go
+index 77e591b..86b60bc 100644
+--- c/gui/composer_hashlock_geometry_test.go
++++ w/gui/composer_hashlock_geometry_test.go
+@@ -147,7 +147,6 @@ func TestHashlockPhraseScreenKeepsTheReadoutBudget(t *testing.T) {
+ 		kbd.MaxHeight, grid, ppReadoutGap, budget, one.Y)
+ 	if budget < one.Y {
+ 		t.Errorf("the readout budget is %d px and one line needs %d: PassphraseKeyboard.Layout "+
+-			"clamps every rune away, so nothing is masked, nothing is revealed, and the "+
+-			"`show` key is a dead control (F-481)", budget, one.Y)
++			"clamps every rune away, so the typed phrase is not drawn at all (F-481)", budget, one.Y)
+ 	}
+ }
+diff --git c/gui/composer_hashlock_test.go w/gui/composer_hashlock_test.go
+index f0c6054..124b6ad 100644
+--- c/gui/composer_hashlock_test.go
++++ w/gui/composer_hashlock_test.go
+@@ -1183,10 +1183,12 @@ func hashlockMustHex(t *testing.T, s string) [32]byte {
+ // fix an 8 px CutBottom left the passphrase keyboard's readout budget at 11 px
+ // (one line needs 19), so PassphraseKeyboard.Layout dropped every rune: no
+ // asterisks masked, nothing on reveal, while the `show` key stayed live -- the
+-// dead-control shape the fork removed the gear key for.
++// dead-control shape the fork removed the gear key for. The readout is
++// cleartext now (design/FIX_seed_visible.md: the phrase is a seed, shown as
++// typed), so the test looks for the typed characters, not asterisks.
+ // MUTATION: restore `content, _ = content.CutBottom(8)` in hashlockPhraseFlow
+-// -> zero asterisks in the frame and this test fails.
+-func TestHashlockPhraseScreenDrawsTheMaskedReadout(t *testing.T) {
++// -> the typed characters are not in the frame and this test fails.
++func TestHashlockPhraseScreenDrawsTheReadout(t *testing.T) {
+ 	st := composerStateForTest(t)
+ 	h := runComposerAddPath(t, st, composerSessionWith(nil, nil))
+ 	h.mustReach("What can spend on this path?")
+@@ -1201,8 +1203,8 @@ func TestHashlockPhraseScreenDrawsTheMaskedReadout(t *testing.T) {
+ 	h.mustReach("Hashlock phrase")
+ 	typeOnPassphraseKeyboard(t, h, "abcdefghij")
+ 	frame := h.mustReach("10/100")
+-	if n := strings.Count(frame, "*"); n < 10 {
+-		t.Fatalf("the phrase screen drew %d asterisks for 10 typed characters; the readout is not drawn (F-481). frame: %q", n, normalizeDrawn(frame))
++	if !uiHas(frame, "abcdefghij") {
++		t.Fatalf("the phrase screen does not draw the 10 typed characters; the readout is not drawn (F-481). frame: %q", normalizeDrawn(frame))
+ 	}
+ }
+ 
+diff --git c/gui/passphrase_keyboard.go w/gui/passphrase_keyboard.go
+index e553d25..d68c285 100644
+--- c/gui/passphrase_keyboard.go
++++ w/gui/passphrase_keyboard.go
+@@ -67,6 +67,13 @@ type PassphraseKeyboard struct {
+ 	revealed    bool
+ 	settingsReq bool // set by ppSettings, cleared by Settings()
+ 
++	// seed marks a keyboard that takes a seed (NewSeedKeyboard): its readout
++	// is cleartext from the first character, it has no reveal key, and Clear
++	// keeps it cleartext. Brian 2026-12-09: "A user must be able to see a seed
++	// they type anywhere and everywhere. Otherwise they will make a mistake."
++	// (design/FIX_seed_visible.md).
++	seed bool
++
+ 	pages [4][][]ppKey
+ 	size  [4]image.Point
+ 
+@@ -78,7 +85,17 @@ type PassphraseKeyboard struct {
+ // rows + a shared-shape function row) with per-key positions, adapting
+ // NewKeyboard's cell-sizing + row-centering.
+ func NewPassphraseKeyboard(ctx *Context) *PassphraseKeyboard {
+-	return newPPKeyboard(ctx, false, false)
++	return newPPKeyboard(ctx, false, false, false)
++}
++
++// NewSeedKeyboard is NewPassphraseKeyboard for a value that is a SEED -- the
++// hashlock phrase (design/FIX_seed_visible.md). The readout is cleartext from
++// the first character and the function row has NO reveal key (page-cycle,
++// space, backspace): a typed seed is always visible, so there is nothing to
++// toggle. Passphrase keyboards are not seed keyboards and keep their masked
++// default and their `show` key.
++func NewSeedKeyboard(ctx *Context) *PassphraseKeyboard {
++	return newPPKeyboard(ctx, false, false, true)
+ }
+ 
+ // NewTextKeyboard is NewPassphraseKeyboard plus a newline key and the gear
+@@ -94,7 +111,7 @@ func NewPassphraseKeyboard(ctx *Context) *PassphraseKeyboard {
+ // screen offering engraving settings is not merely useless, it is a defect
+ // (see TestGearIsNotOnThePassphraseKeyboard).
+ func NewTextKeyboard(ctx *Context) *PassphraseKeyboard {
+-	return newPPKeyboard(ctx, true, true)
++	return newPPKeyboard(ctx, true, true, false)
+ }
+ 
+ // NewLineKeyboard is NewTextKeyboard WITHOUT the gear, for the Title and Footer
+@@ -114,11 +131,12 @@ func NewTextKeyboard(ctx *Context) *PassphraseKeyboard {
+ // question for the operator, and drawing a dead key is the one answer that is
+ // wrong under every outcome. See TestGearIsNotOnTheTitleOrFooterScreens.
+ func NewLineKeyboard(ctx *Context) *PassphraseKeyboard {
+-	return newPPKeyboard(ctx, true, false)
++	return newPPKeyboard(ctx, true, false, false)
+ }
+ 
+-func newPPKeyboard(ctx *Context, newline, settings bool) *PassphraseKeyboard {
++func newPPKeyboard(ctx *Context, newline, settings, seed bool) *PassphraseKeyboard {
+ 	k := new(PassphraseKeyboard)
++	k.seed = seed
+ 	style := ctx.Styles.keyboard
+ 	cell := style.Measure(math.MaxInt, "W") // uniform letter-cell glyph extent
+ 	const margin = 2
+@@ -141,6 +159,12 @@ func newPPKeyboard(ctx *Context, newline, settings bool) *PassphraseKeyboard {
+ 			{label: "show", action: ppReveal}, // label re-derived from revealed in Layout
+ 			{action: ppBackspace},
+ 		}
++		if seed {
++			// A seed keyboard has no reveal key: its readout is always
++			// cleartext (NewSeedKeyboard). Removed, not hidden, so no dead
++			// control is drawn.
++			fr = append(fr[:2], fr[3])
++		}
+ 		if newline {
+ 			// APPENDED, never inserted: passphrase_keyboard_test.go:200 asserts
+ 			// the reveal key is at index 2, and that assertion is worth more
+@@ -247,7 +271,7 @@ func ppRowWidth(row []ppKey, margin int) int {
+ func (k *PassphraseKeyboard) Clear() {
+ 	k.Fragment = ""
+ 	k.page = 0
+-	k.revealed = false
++	k.revealed = k.seed // a seed keyboard stays cleartext; every other starts masked
+ 	rows := k.pages[k.page]
+ 	k.row = len(rows) / 2
+ 	k.col = len(rows[k.row]) / 2
+@@ -277,7 +301,9 @@ func (k *PassphraseKeyboard) commit(key ppKey) {
+ 		k.row = len(rows) / 2
+ 		k.col = len(rows[k.row]) / 2
+ 	case ppReveal:
+-		k.revealed = !k.revealed
++		if !k.seed { // no seed keyboard draws this key; never mask a seed
++			k.revealed = !k.revealed
++		}
+ 	case ppSettings:
+ 		k.settingsReq = true
+ 	}
+diff --git c/gui/seed_visible_test.go w/gui/seed_visible_test.go
+new file mode 100644
+index 0000000..f52b96a
+--- /dev/null
++++ w/gui/seed_visible_test.go
+@@ -0,0 +1,242 @@
++package gui
++
++import (
++	"strings"
++	"testing"
++	"testing/synctest"
++)
++
++// Typed seeds are always visible (design/FIX_seed_visible.md; Brian
++// 2026-12-09: "A user must be able to see a seed they type anywhere and
++// everywhere. Otherwise they will make a mistake."). The hashlock phrase is a
++// seed (coordinator ruling Q1), so its keyboard draws the phrase in cleartext
++// from the first character and has no show/hide key. Passphrase keyboards stay
++// masked with their `show` key; public-value keyboards stay cleartext with it.
++// The SV-SH-P rows pin those two unchanged.
++
++// svPhrase is ten page-0 letters in an order no keyboard row spells, so a
++// match in the drawn frame is the readout and never a run of key caps.
++const svPhrase = "tqzvkxwjmp"
++
++// svHashlockPhraseScreen walks composerHashEdit to the Hashlock phrase screen
++// (the route TestHashlockPhraseScreenKeepsTheReadoutBudget takes) and returns
++// the harness with the keyboard the screen registered.
++func svHashlockPhraseScreen(t *testing.T) (*sessionHarness, *PassphraseKeyboard) {
++	t.Helper()
++	st := composerStateWithPaths(t, 1)
++	var ret bool
++	h := runComposerHashEdit(t, st, composerSessionWith(nil, nil), 0, &ret)
++	h.mustReach("Type a hashlock phrase")
++	h.tapRow(0, 3)
++	h.mustReach("32-byte value")
++	h.tapNav(Button3)
++	h.pickKind(0) // sha256
++	h.mustReach("Hashlock phrase")
++	kbd, ok := hashlockKbdFor[h]
++	if !ok {
++		t.Fatal("no *PassphraseKeyboard was registered: this test measured nothing")
++	}
++	return h, kbd
++}
++
++// SV-SH-01: the phrase is drawn as typed, not as asterisks.
++func TestSeedVisibleHashlockPhraseReadoutIsCleartext(t *testing.T) {
++	h, _ := svHashlockPhraseScreen(t)
++	typeOnPassphraseKeyboard(t, h, svPhrase)
++	frame := h.mustReach("10/100")
++	if n := strings.Count(frame, "*"); n != 0 {
++		t.Errorf("the hashlock phrase readout drew %d asterisks for %d typed characters; a typed seed is shown in cleartext. frame: %q",
++			n, len(svPhrase), frame)
++	}
++	if !uiHas(frame, svPhrase) {
++		t.Errorf("the hashlock phrase readout does not show the typed %q. frame: %q", svPhrase, frame)
++	}
++}
++
++// SV-SH-02: no page of the phrase keyboard carries a show/hide key, and no
++// page draws one.
++func TestSeedVisibleHashlockKeyboardHasNoShowKey(t *testing.T) {
++	h, kbd := svHashlockPhraseScreen(t)
++	for p := range kbd.pages {
++		for _, row := range kbd.pages[p] {
++			for _, key := range row {
++				if key.action == ppReveal {
++					t.Errorf("hashlock phrase keyboard page %d has a show/hide key (label %q); a seed keyboard has none", p, key.label)
++				}
++			}
++		}
++	}
++	frame := h.next("phrase screen, page 0")
++	for range ppPages {
++		for _, label := range []string{"show", "hide"} {
++			if uiHas(frame, label) {
++				t.Errorf("hashlock phrase screen page %d draws a %q key. frame: %q", kbd.page, label, frame)
++			}
++		}
++		cyc := ppTagFor(kbd, func(k ppKey) bool { return k.action == ppPageCycle })
++		if cyc == nil {
++			t.Fatalf("no page-cycle key on keyboard page %d", kbd.page)
++		}
++		h.tapAt(h.point(cyc, "page-cycle key"))
++		frame = h.next("after cycling the keyboard page")
++	}
++}
++
++// SV-SH-03: Back from the method pick restores the phrase (F-571), and the
++// restored phrase is drawn in cleartext on the fresh keyboard too.
++func TestSeedVisibleHashlockRestoredPhraseIsCleartext(t *testing.T) {
++	h, _ := svHashlockPhraseScreen(t)
++	typeOnPassphraseKeyboard(t, h, svPhrase)
++	h.mustReach("10/100")
++	h.tapNav(Button3) // OK -> method pick
++	h.mustReach("Which method?")
++	h.tapNav(Button1) // Back -> phrase screen, phrase kept
++	frame := h.mustReach("10/100")
++	if n := strings.Count(frame, "*"); n != 0 {
++		t.Errorf("the restored hashlock phrase drew %d asterisks; a typed seed is shown in cleartext. frame: %q", n, frame)
++	}
++	if !uiHas(frame, svPhrase) {
++		t.Errorf("the restored hashlock phrase readout does not show %q. frame: %q", svPhrase, frame)
++	}
++}
++
++// SV-SH-04: at the 100-character cap the readout keeps its clamped tail, and
++// that tail is cleartext.
++func TestSeedVisibleHashlockLongPhraseTailIsCleartext(t *testing.T) {
++	h, _ := svHashlockPhraseScreen(t)
++	typeOnPassphraseKeyboard(t, h, strings.Repeat(svPhrase, 10))
++	frame := h.mustReach("100/100")
++	if n := strings.Count(frame, "*"); n != 0 {
++		t.Errorf("a 100-character hashlock phrase drew %d asterisks; a typed seed is shown in cleartext. frame: %q", n, frame)
++	}
++	if tail := svPhrase + svPhrase; !uiHas(frame, tail) {
++		t.Errorf("the clamped readout does not end in the typed tail %q. frame: %q", tail, frame)
++	}
++}
++
++// SV-SH-P1 (pin, passphrase): the passphrase program's entry keyboard
++// (passphrase_flow.go:75) stays masked by default and keeps its show key, which
++// still reveals.
++func TestSeedVisiblePinPassphraseEntryMaskedWithShowKey(t *testing.T) {
++	h, _ := startPPEntry(t)
++	kbd, ok := h.widget("kbd").(*PassphraseKeyboard)
++	if !ok {
++		t.Fatal("widget \"kbd\" is not a *PassphraseKeyboard")
++	}
++	h.typeString("qzxv")
++	if !uiHas(h.content, "****") || uiHas(h.content, "qzxv") {
++		t.Fatalf("passphrase entry readout is not masked by default. frame: %q", h.content)
++	}
++	if !uiHas(h.content, "show") {
++		t.Fatalf("passphrase entry draws no show key. frame: %q", h.content)
++	}
++	rev := ppTagFor(kbd, func(k ppKey) bool { return k.action == ppReveal })
++	if rev == nil {
++		t.Fatal("passphrase entry keyboard has no reveal key")
++	}
++	h.tapAt(h.point(rev, "reveal key"))
++	h.next("after tapping show")
++	if !uiHas(h.content, "qzxv") || !uiHas(h.content, "hide") {
++		t.Fatalf("the show key did not reveal the passphrase. frame: %q", h.content)
++	}
++}
++
++// SV-SH-P2 (pin, passphrase): the BIP-39 passphrase keyboard
++// (passphraseFlowTitled, gui.go:927; also sysw_source.go:118's fallback) stays
++// masked by default with its show key.
++func TestSeedVisiblePinPassphraseFlowMaskedWithShowKey(t *testing.T) {
++	skipUnderRefugium(t, refugiumSkipPassphrase)
++	ctx := NewContext(newPlatform())
++	frame, quit := runUI(ctx, func() { passphraseFlowTitled(ctx, &descriptorTheme, "Enter Passphrase") })
++	defer quit()
++	frame()
++	runes(&ctx.Router, "qzxv")
++	content, _ := frame()
++	if !uiHas(content, "****") || uiHas(content, "qzxv") {
++		t.Fatalf("BIP-39 passphrase readout is not masked by default. frame: %q", content)
++	}
++	if !uiHas(content, "show") {
++		t.Fatalf("BIP-39 passphrase keyboard draws no show key. frame: %q", content)
++	}
++}
++
++// svPinCleartextWithHideKey is the public-keyboard pin: the typed value is
++// drawn as typed, no asterisks, and the reveal key reads `hide`.
++func svPinCleartextWithHideKey(t *testing.T, what, content, typed string) {
++	t.Helper()
++	if !uiHas(content, typed) || strings.Contains(content, "*") {
++		t.Errorf("%s: readout is not cleartext (want %q). frame: %q", what, typed, content)
++	}
++	if !uiHas(content, "hide") {
++		t.Errorf("%s: the reveal key does not read \"hide\". frame: %q", what, content)
++	}
++}
++
++// SV-SH-P3 (pin, public): typed-address verification (verify_address.go:47).
++func TestSeedVisiblePinAddressEntryCleartext(t *testing.T) {
++	ctx := NewContext(newPlatform())
++	frame, quit := runUI(ctx, func() { typeAddressFlow(ctx, &descriptorTheme) })
++	defer quit()
++	frame()
++	runes(&ctx.Router, "qzxv")
++	content, _ := frame()
++	svPinCleartextWithHideKey(t, "typed address", content, "qzxv")
++}
++
++// SV-SH-P4 (pin, public): BIP-85 child index (bip85.go:183), and its
++// re-prompt keyboard after a refused index (bip85.go:199).
++func TestSeedVisiblePinBip85IndexCleartext(t *testing.T) {
++	synctest.Test(t, func(t *testing.T) {
++		ctx := NewContext(newPlatform())
++		frame, quit := runUI(ctx, func() { bip85IndexEntryFlow(ctx, &descriptorTheme) })
++		defer quit()
++		frame()
++		runes(&ctx.Router, "qzxv")
++		content, _ := frame()
++		svPinCleartextWithHideKey(t, "BIP-85 index", content, "qzxv")
++		click(&ctx.Router, Button3) // OK on a non-number -> error screen
++		if c, ok := pumpUntil(frame, "index", 16); !ok {
++			t.Fatalf("no refusal for a non-numeric index; got %q", c)
++		}
++		click(&ctx.Router, Button3) // dismiss -> the re-created keyboard
++		frame()
++		runes(&ctx.Router, "vxzq")
++		content, _ = frame()
++		svPinCleartextWithHideKey(t, "BIP-85 index re-prompt", content, "vxzq")
++	})
++}
++
++// SV-SH-P5 (pin, public): the passphrase program's fingerprint fields
++// (passphrase_flow.go:255).
++func TestSeedVisiblePinFingerprintEntryCleartext(t *testing.T) {
++	for _, which := range []ppFingerprintStep{ppSeedFP, ppCombinedFP} {
++		h, _ := startPPFingerprint(t, which)
++		h.typeString("deadbeef")
++		svPinCleartextWithHideKey(t, ppFingerprintTitle(which), h.content, "deadbeef")
++	}
++}
++
++// SV-SH-P6 (pin, constructors): NewPassphraseKeyboard starts masked with its
++// reveal key at function-row index 2; NewAddressKeyboard starts revealed with
++// the same key. The seed change is local to the hashlock phrase screen.
++func TestSeedVisiblePinKeyboardConstructors(t *testing.T) {
++	ctx := NewContext(newPlatform())
++	for _, c := range []struct {
++		name     string
++		k        *PassphraseKeyboard
++		revealed bool
++	}{
++		{"NewPassphraseKeyboard", NewPassphraseKeyboard(ctx), false},
++		{"NewAddressKeyboard", NewAddressKeyboard(ctx), true},
++	} {
++		if c.k.revealed != c.revealed {
++			t.Errorf("%s: revealed = %v, want %v", c.name, c.k.revealed, c.revealed)
++		}
++		for p := range c.k.pages {
++			fr := c.k.pages[p][len(c.k.pages[p])-1]
++			if len(fr) < 3 || fr[2].action != ppReveal {
++				t.Errorf("%s page %d: function row has no reveal key at index 2", c.name, p)
++			}
++		}
++	}
++}
