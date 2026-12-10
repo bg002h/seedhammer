@@ -1,4 +1,7 @@
-# FIX: a typed seed is always visible on the device (hashlock phrase keyboard)
+# FIX: a typed seed is always visible on the device (hashlock phrase and free-text plate keyboards)
+
+**Status: no open product points** (STOP-1 and STOP-2 were ruled by the coordinator 2026-12-09, provisional pending
+Brian, and are folded in below: STOP-1 yes, STOP-2 no change).
 
 **Small track** (one Opus review round). Class: input (a holder who cannot see a seed they type makes mistakes; not a
 secret fix). Author: Claude Opus 5.5 (claude-opus-5-5), 2026-12-09. Base: seedhammer `origin/main` c311dcd; anchors
@@ -10,11 +13,16 @@ Otherwise they will make a mistake." Coordinator rulings that bind this FIX (coo
 `memory/seed-input-always-visible-1209.md`): Q1, the hashlock phrase counts as a seed; gui S3, a seed field has no
 hide toggle; and the device ruling (coordinator 2026-12-09, provisional, on Brian's MORNING LIST): every on-device
 keyboard that takes a seed shows its readout in cleartext from the first character and has no show/hide key;
-passphrase keyboards are not changed (masked by default, with their `show` key). Why this FIX exists: coordinator
+passphrase keyboards are not changed (masked by default, with their `show` key). Fold rulings (coordinator
+2026-12-09, same file, "Device"): STOP-1 yes, the free-text plate keyboards are seed keyboards (a seed phrase is typed
+there, free-text spec §9); STOP-2 no, screens that only display a phrase stay as they are. Why this FIX exists: coordinator
 `agent-reports/review-fixdoc-seed-visible-tk-1209.md` I2 (no FIX owned the device site or the tk manual sentence
 that promises it).
 
 ## 1. The defect
+
+(The hashlock phrase site first; the free-text keyboards share the same masked default and `show` key, built by
+`NewTextKeyboard` at `freetext_flow.go:991` and `NewLineKeyboard` at `:1150`, measured in §6, SV-SH-05..07.)
 
 `gui/composer_hashlock.go:346`: `hashlockPhraseFlow` builds the phrase keyboard with `NewPassphraseKeyboard(ctx)`.
 `newPPKeyboard` ends with `Clear()`, which sets `revealed = false` (`gui/passphrase_keyboard.go:250`), and
@@ -39,17 +47,30 @@ and `:211-212`.
 - **D4** Every public-value keyboard is unchanged: cleartext with the reveal key reading `hide`
   (`NewAddressKeyboard` at `verify_address.go:47`, `bip85.go:183` and its re-prompt `:199`,
   `passphrase_flow.go:255`).
-- **D5** The change is local to the seed site: `NewPassphraseKeyboard`, `NewAddressKeyboard`, `NewTextKeyboard`
-  and `NewLineKeyboard` build exactly what they build today.
+- **D5** The change is local to the seed sites: `NewPassphraseKeyboard` and `NewAddressKeyboard` build exactly what
+  they build today.
 - **D6** The tk manual and the H2 spec say what the device does (§9).
+- **D7** (STOP-1, ruled yes) The free-text plate keyboards are seed keyboards: the body (`ftTextEntryFlow`,
+  `freetext_flow.go:991`, `NewTextKeyboard`) and Title and Footer (`ftLineEntryFlow`, `:1150`, `NewLineKeyboard`) draw
+  the typed text in cleartext from the first character on every page, and have no show/hide key (removed, not drawn
+  inert). They keep everything else: the newline key (both), the gear (body only), the `n/N` and lines-used readouts,
+  Clear, Back, OK. `NewTextKeyboard` and `NewLineKeyboard` are called only from those two flows
+  (`TestOnlyTheFreeTextProgramBuildsATextKeyboard`), so the two constructors themselves pass `seed = true`; no new
+  constructor.
 
-Not decided here (§10, STOP-1 and STOP-2): the free-text plate keyboards, and the masked phrase on the
-preimage-plate pick and confirm screens.
+Scope boundary (STOP-2, ruled no change): the ruling covers what the user TYPES. Screens that only DISPLAY a phrase
+stay as they are: the preimage-plate pick lead and the `Hash lock` confirm print `phrase: <n> characters`, never the
+phrase (mnemonic-engrave `SPEC_hashlock_H6_preimage_plates.md` §5.3 item 7; `composer_preimage_plate.go:141-151`).
+`TestComposerPreimagePlatePickIsMaskedAndNeverRevealsThePhrase` is unchanged.
 
 ## 3. Holder-visible changes (complete list)
 
 1. On the `Hashlock phrase` screen the readout above the keys shows the typed phrase, not asterisks.
 2. On that screen the function row has three keys (page-cycle, `space`, backspace); the `show`/`hide` key is gone.
+3. On the free-text `Text`, `Title` and `Footer` screens the readout shows the typed text, not asterisks.
+4. On those screens the `show`/`hide` key is gone: the `Text` function row is page-cycle, `space`, backspace,
+   `nl`, gear (five keys, was six); the `Title` and `Footer` function row is page-cycle, `space`, backspace, `nl`
+   (four keys, was five). The function row is narrower (page 0 of `Text`: 251 px, was 328 px).
 
 No new on-screen text. Nothing else on the device changes.
 
@@ -64,8 +85,9 @@ No new on-screen text. Nothing else on the device changes.
   readout, no reveal key (page-cycle, space, backspace); passphrase keyboards are not seed keyboards.
 - `newPPKeyboard(ctx, newline, settings bool)` becomes `newPPKeyboard(ctx, newline, settings, seed bool)`; it sets
   `k.seed = seed` before anything else; when `seed`, the reveal key is dropped from each page's function row before
-  sizing and positioning (`fr = append(fr[:2], fr[3])`), so the row is laid out without it. The three existing
-  constructors pass `false`.
+  sizing and positioning (`fr = append(fr[:2], fr[3])`), so the row is laid out without it. `NewPassphraseKeyboard` passes
+  `false`; `NewSeedKeyboard` passes `true`; `NewTextKeyboard` and `NewLineKeyboard` pass `true` (D7), and their doc
+  comments say so (`NewTextKeyboard` is "NewSeedKeyboard plus a newline key and the gear").
 - `Clear()`: `k.revealed = false` becomes `k.revealed = k.seed`.
 - `commit`, `case ppReveal`: toggles only when `!k.seed` (no seed keyboard draws the key; this keeps a seed from
   ever being masked if one is added later).
@@ -80,8 +102,16 @@ The `hookPPWidget("kbd", kbd)` registration is unchanged (the type is still `*Pa
 `composer_hashlock.go:401-403`, `:419-420` and `composer_copy.go:836-840` describe measurements taken when the
 readout was masked (F-481, the lead-band geometry); they stay true as history and are not edited.
 `composer_preimage_plate.go:141-145` cites the `show` key of `passphrase_keyboard.go`, which still exists on the
-passphrase keyboards; unchanged (its masking rule is STOP-2). `freetext_proof.go:537-538` ("NewTextKeyboard starts
-unrevealed") stays true under this FIX (STOP-1).
+passphrase keyboards; unchanged (its masking rule is STOP-2, ruled no change).
+
+### 4.4 `gui/freetext_proof.go:537-538`
+
+The comment sentence "the trap it named is unreachable anyway, because NewTextKeyboard starts unrevealed and the
+readout extracts as asterisks, never as TEXTPROOF!. Tests that need ..." becomes a comment that says the trap WAS
+unreachable while the keyboard started unrevealed, that since this FIX the readout is cleartext so the trap is
+reachable again (a further reason for the title `Test Pattern`), and then the unchanged "Tests that need to know
+whether the prompt went up ..." sentence. Comment only; no behaviour change (`TestProofNeedsTheWholeField` and the
+other proof tests are green on the GREEN tree).
 
 ## 5. Tests
 
@@ -99,8 +129,8 @@ typed.
 | `passphrase_flow.go:255` `fingerprintEntryFlow` | `NewAddressKeyboard` | fingerprint | public | cleartext, `hide` key | pin SV-SH-P5 |
 | `verify_address.go:47` `typeAddressFlow` | `NewAddressKeyboard` | address | public | cleartext, `hide` key | pin SV-SH-P3 |
 | `bip85.go:183`, re-prompt `:199` `bip85IndexEntryFlow` | `NewAddressKeyboard` | child index | public | cleartext, `hide` key | pin SV-SH-P4 |
-| `freetext_flow.go:991` `ftTextEntryFlow` | `NewTextKeyboard` | free-text plate body | **undecided** | masked, `show` key | none: STOP-1 |
-| `freetext_flow.go:1150` `ftLineEntryFlow` (Title, Footer) | `NewLineKeyboard` | free-text title/footer | **undecided** | masked, `show` key | none: STOP-1 |
+| `freetext_flow.go:991` `ftTextEntryFlow` | `NewTextKeyboard` | free-text plate body | seed (STOP-1 yes) | masked, `show` key | **change** (D7): SV-SH-05, SV-SH-06 |
+| `freetext_flow.go:1150` `ftLineEntryFlow` (Title, Footer) | `NewLineKeyboard` | free-text title/footer | seed (STOP-1 yes) | masked, `show` key | **change** (D7): SV-SH-07 |
 | `gui.go:1086` `inputWordsFlow` (and every caller: seed, seedxor, derive_xpub, plate_verify, unlock_kdf) | `NewKeyboard(wordKeys)` | BIP-39 words | seed | cleartext, no mask path | unchanged |
 | `sysw_load.go:119` (via `inputWordsFlow`, title `Passphrase`) | `NewKeyboard(wordKeys)` | sysw passphrase as words | passphrase | cleartext, no mask path | unchanged (D3 changes nothing) |
 | `gui.go:1274` `inputCodex32Flow` (`newCodex32Keyboard`, `codex32_polish.go:264`) | `NewKeyboard(codex32Keys)` | ms1 / m*1 strings | seed | cleartext, no mask path | unchanged |
@@ -137,6 +167,15 @@ the readout.
 - **SV-SH-P6 `TestSeedVisiblePinKeyboardConstructors`**: `NewPassphraseKeyboard` starts `revealed=false`,
   `NewAddressKeyboard` `revealed=true`, both with `ppReveal` at function-row index 2 on every page.
 
+- **SV-SH-05 `TestSeedVisibleFreeTextBodyReadoutIsCleartext`** (`startFT`, `ftPastQR`): type `svPhrase` on the `Text`
+  screen; the frame has no `*` and contains `tqzvkxwjmp`.
+- **SV-SH-06 `TestSeedVisibleFreeTextBodyKeyboardHasNoShowKey`**: on each of the four pages (cycled by touch) the
+  `Text` keyboard has no `ppReveal` key and the frame draws neither `show` nor `hide`; the gear and the newline key
+  are still there.
+- **SV-SH-07 `TestSeedVisibleFreeTextTitleAndFooterAreCleartextWithNoShowKey`**: for `Title` and for `Footer`: type
+  `svPhrase`; no `*`, contains `tqzvkxwjmp`; no reveal key and no `show`/`hide` on any page; the newline key is
+  present and the gear is absent.
+
 ### 5.3 Tests that change
 
 - `gui/composer_hashlock_test.go:1182-1207` `TestHashlockPhraseScreenDrawsTheMaskedReadout` (counted `*` >= 10)
@@ -148,6 +187,18 @@ the readout.
   "clamps every rune away, so nothing is masked, nothing is revealed, and the `show` key is a dead control (F-481)"
   becomes "clamps every rune away, so the typed phrase is not drawn at all (F-481)". The measurement is unchanged
   (the readout's one-line height is the same for `*` and letters).
+- `gui/text_keyboard_test.go` (free-text keyboard shape; the grep for every free-text test that reads the readout or
+  the function row found only this file, the others read the `n/N`, `lines` and `mm` text, which does not change):
+  - `TestTextKeyboardConstruction`: five function-row keys `{page-cycle, space, backspace, newline, settings}` (was
+    six with `ppReveal` at index 2); asserts no key has action `ppReveal`; `nl` is at index 3, the gear at index 4;
+    the newline commit uses index 3.
+  - `TestNewlineLabelHasATapTarget`: `nl` at index 3, backspace at index 2; the pinned `Text` function-row width is
+    251 px (was 328 px; measured on the GREEN tree).
+  - `TestTextKeyboardFunctionRowFitsPanel`, `TestTextKeyboardEveryKeyReachableByTouch`,
+    `TestNewlineKeyTypesANewlineByTouch`, `TestTextKeyboardRunesAllDecodeInTheEngravingFace`,
+    `TestOnlyTheFreeTextProgramBuildsATextKeyboard`, `TestGearIsOnTheTextKeyboardOnly`,
+    `TestGearIsNotOnTheTitleOrFooterScreens`, the `freetext_clear_test.go` rows: pass unchanged.
+- `gui/freetext_proof.go:537-538`: comment only (§4.4).
 - Unchanged and still green (grep of `revealed`, `ppReveal`, `"show"`, `"hide"` and asterisk pins in gui tests):
   `passphrase_keyboard_test.go` (`NewPassphraseKeyboard` only: construction with four function keys and the reveal
   key at index 2, `Clear` resetting `revealed` to false, the toggle, the masked/revealed render, the key sizing),
@@ -172,10 +223,27 @@ Command: `go test ./gui/ -run '^TestSeedVisible' -count=1 -v`.
   - `seed_visible_test.go:110: a 100-character hashlock phrase drew 56 asterisks; a typed seed is shown in cleartext.` and `:113: the clamped readout does not end in the typed tail "tqzvkxwjmptqzvkxwjmp"`
   - `--- FAIL: TestSeedVisibleHashlockLongPhraseTailIsCleartext`
   - PASS: SV-SH-P1..P6 (the pins hold on the base).
+- **RED for STOP-1 on c311dcd plus `gui/seed_visible_test.go` only** (the free-text rows; command
+  `go test ./gui/ -run '^TestSeedVisibleFreeText' -count=1 -v`), rc=1, 3 FAIL:
+  - `seed_visible_test.go:279: the free-text body readout drew 10 asterisks for 10 typed characters; ...` frame
+    `"qwertyuiopasdfghjklzxcvbnmABCspaceshownl**********6.0mm1/24linesText"`; `:282: ... does not show the typed "tqzvkxwjmp"`
+  - `--- FAIL: TestSeedVisibleFreeTextBodyReadoutIsCleartext`
+  - `seed_visible_test.go:292: free-text body keyboard page 0 has a show/hide key; a seed keyboard has none` and
+    `free-text body screen page 0 draws a "show" key` (and pages 1, 2, 3)
+  - `--- FAIL: TestSeedVisibleFreeTextBodyKeyboardHasNoShowKey`
+  - `seed_visible_test.go:309: the Title readout drew 10 asterisks; ...` frame
+    `"qwertyuiopasdfghjklzxcvbnmABCspaceshownl**********10/18optionalTitle"`, the same for `Footer`, and `:314`
+    show-key lines on every page of both
+  - `--- FAIL: TestSeedVisibleFreeTextTitleAndFooterAreCleartextWithNoShowKey`
 - **Ordering RED** (why §5.3 is in the same commit): §4 applied, §5.3 not, rc=1:
   `composer_hashlock_test.go:1205: the phrase screen drew 0 asterisks for 10 typed characters; the readout is not drawn (F-481). frame: "...abcspaceabcdefghij..."`.
 - **GREEN** (the probe diff applied): the ten rows PASS; the whole gui package `gui-shard-test.sh ./gui/ 24`:
-  `RESULT: ok -- all 1485 tests ran across 24 shards`.
+  `RESULT: ok -- all 1485 tests ran across 24 shards` (hashlock part, before the STOP-1 fold). After the STOP-1 fold
+  (the three free-text rows added, `text_keyboard_test.go` changed, `freetext_proof.go` comment): ten plus three
+  `TestSeedVisible*` rows PASS and `bash mnemonic-engrave/scripts/gui-shard-test.sh ./gui 24` gives
+  `RESULT: ok -- all 1488 tests ran across 24 shards`. Before the `text_keyboard_test.go` fold the same shard run
+  failed exactly `TestTextKeyboardConstruction` (`page 0 function row: 5 keys, want 6`) and
+  `TestNewlineLabelHasATapTarget` (`free-text function row is 251px, want the measured 328px`).
 - **Mutants on GREEN** (rc=1 each; rows `^(TestSeedVisible.*|TestHashlockPhraseScreenDrawsTheReadout|TestHashlockPhraseScreenKeepsTheReadoutBudget)$`):
   - M-B, the phrase screen built with `NewAddressKeyboard` (cleartext, key kept): SV-SH-02 FAILs
     (`:64` per page; `:73 ... draws a "hide" key`); SV-SH-01, 03, 04 pass.
@@ -193,7 +261,9 @@ Command: `go test ./gui/ -run '^TestSeedVisible' -count=1 -v`.
 | D2 no show/hide key on any page | SV-SH-02 (RED; M-B) |
 | D3 passphrase keyboards unchanged | SV-SH-P1, SV-SH-P2, SV-SH-P6 (M-D); existing `passphrase_keyboard_test.go`, `passphrase_flow_test.go:399-445` |
 | D4 public keyboards unchanged | SV-SH-P3, SV-SH-P4, SV-SH-P5, SV-SH-P6 (M-D); existing `text_keyboard_test.go` |
-| D5 change local to the seed site | SV-SH-P6 and M-D; `TestPassphraseKeyboardConstruction` (four function keys) unchanged |
+| D5 change local to the seed sites | SV-SH-P6 and M-D; `TestPassphraseKeyboardConstruction` (four function keys) unchanged |
+| D7 free-text keyboards are seed keyboards | SV-SH-05, SV-SH-06, SV-SH-07 (RED on c311dcd); `TestTextKeyboardConstruction`, `TestNewlineLabelHasATapTarget` (changed); `TestGearIsOnTheTextKeyboardOnly`, `TestGearIsNotOnTheTitleOrFooterScreens` (newline and gear kept) |
+| STOP-2 scope boundary | `TestComposerPreimagePlatePickIsMaskedAndNeverRevealsThePhrase` (unchanged, green) |
 | Readout budget kept (F-481) | `TestHashlockPhraseScreenKeepsTheReadoutBudget` (message only), `TestHashlockPhraseLeadIsDrawnInsideTheBand` (unchanged, green) |
 | D6 manual and spec | §9 T1, T2 (tk), S1, S2 (mnemonic-engrave); old texts each match once at the stated bases |
 
@@ -210,9 +280,14 @@ findings (mnemonic-engrave FOLLOWUPS `sh-host-vet-artifactdir-go125`), and `gofm
 
 ## 9. Lockstep and records
 
+**Routing (coordinator 2026-12-09):** the toolkit manual texts T1, T2 go to a mnemonic-toolkit docs PR, and the
+mnemonic-engrave spec texts S1, S2 go to a mnemonic-engrave docs PR, both opened by the build that lands this FIX.
+
 **Toolkit manual** (mnemonic-toolkit, PR track there; base `origin/master` 3484cc22,
-`docs/manual/src/40-cli-reference/43-ms.md`; each old text matches once). The coordinator routes it (the tk
-seed-visible FIX carries `43-ms.md` T4/T5 and names these lines out of its scope).
+`docs/manual/src/40-cli-reference/43-ms.md`; each old text matches once at that base). The tk seed-visible FIX
+carries `43-ms.md` T4/T5 and names these lines out of its scope. Free-text (STOP-1): a grep of
+`docs/manual/src/40-cli-reference/43-ms.md` and `45-mr.md` for masked, `show`, `hide`, asterisk, reveal and
+free text finds no sentence that promises a masked free-text readout, so there is no further tk text to change.
 
 - **T1** `:521-522`, old: `the function row is page-cycle,` / `` `space`, `show` and backspace. ``
   new: `the function row is page-cycle,` / `` `space` and backspace. There is no `show` key: the phrase is a seed, ``
@@ -241,30 +316,34 @@ merges; status PROPOSED, author-decided under the 2026-12-09 ruling):
 - **SVSH-W1** (43-ms.md `Hashlock phrase` screen, function-row sentence, T1): > "`space` and backspace. There is no `show` key: the phrase is a seed, and this screen always shows it as you type it."
 - **SVSH-W2** (43-ms.md "The readout, and how much it shows", first sentence, T2): > "The keyboard's readout line above the keys shows the phrase as you type it, in cleartext from the first character; nothing masks it."
 
+**mnemonic-engrave free-text spec** (`design/SPEC_seedhammer_engrave_free_text.md`, `design/SPEC_seedhammer_freetext_face_size_picker.md`,
+`design/IMPLEMENTATION_PLAN_seedhammer_engrave_free_text.md`): a grep for masked, `show`, reveal and asterisk finds no
+sentence promising a masked free-text readout. Two historical design sentences describe the pre-FIX construction of
+the free-text variant (`SPEC_seedhammer_engrave_free_text.md:289` "so the reveal key keeps index 2", `:391` "the
+reveal key still at index 2"); they record the design as built then, promise no masking, and are left as history
+(the same rule as §4.3).
+
 The device adds no text (§3). No CHANGELOG in this repo.
 
-**FOLLOWUPS** (mnemonic-engrave `design/FOLLOWUPS.md`, the fork's list; direct-pushed after this FIX's PR merges,
-listed verbatim in the author report): one line per open STOP (§10).
+**FOLLOWUPS:** none. Both STOPs are ruled (§10), so the two input lines the first draft proposed are not filed.
 
-## 10. Out of scope, and the two STOPs
+## 10. Out of scope, and the two ruled STOPs
 
 Out of scope: the `Keyboard`-type entries (already cleartext, §5.1); the passphrase keyboards (D3); tk CLI and GUI
 seed reads (their own FIXes).
 
-- **STOP-1 (product, undecided):** the free-text plate keyboards, `freetext_flow.go:991` (`NewTextKeyboard`, the
-  plate body) and `:1150` (`NewLineKeyboard`, Title and Footer), are masked by default with a `show` key. They take
-  arbitrary text, not a named seed; but the free-text spec says "A free-text box is where someone will type a seed
-  phrase" (mnemonic-engrave `design/SPEC_seedhammer_engrave_free_text.md` §9). The brief's three classes (seed,
-  passphrase, public) do not decide them. Options: (a) unchanged, pinned masked; (b) a seed keyboard (cleartext, no
-  key), which also changes `freetext_proof.go:537-538` and the free-text tests that read the readout. Not chosen
-  here; no pin is written for them.
-- **STOP-2 (product, undecided):** after the phrase is typed, the preimage-plate pick lead and the `Hash lock`
-  confirm print `phrase: <n> characters` and never the phrase (mnemonic-engrave `SPEC_hashlock_H6_preimage_plates.md`
-  §5.3 item 7; `composer_preimage_plate.go:141-151`). Those are displays, not keyboards, so the device ruling does
-  not reach them; whether "see a seed they type anywhere and everywhere" does is the coordinator's call. Unchanged
-  here.
+- **STOP-1 (ruled YES, coordinator 2026-12-09, provisional pending Brian):** the free-text plate keyboards are seed
+  keyboards, because the free-text spec says a seed phrase is typed there (mnemonic-engrave
+  `design/SPEC_seedhammer_engrave_free_text.md` §9). Folded as D7, §3 items 3-4, §4.1, §4.4, SV-SH-05..07.
+- **STOP-2 (ruled NO CHANGE, coordinator 2026-12-09, provisional pending Brian):** the ruling covers what the user
+  types. Screens that only display a phrase (the preimage-plate pick lead; the `Hash lock` confirm, `phrase: <n>
+  characters`) stay as they are (scope boundary under §2).
 
 ## 11. How this was checked
+
+(§6 rows for the hashlock keyboard were run by the first draft; the STOP-1 rows, the `text_keyboard_test.go` and
+`freetext_proof.go` changes and the 1488-test shard run were added by the fold, 2026-12-09, Claude Sonnet 5.5
+(claude-sonnet-5-5), on the same worktree. The full CI gate list of §8 is the builder's to run on the final head.)
 
 Every RED, ordering, GREEN and mutant row in §6 was run on c311dcd in `/scratch/cache/fix-seed-visible-1209/sh`
 (logs `/scratch/cache/fix-seed-visible-1209/red-c311dcd.log`, `green-gui.log`, `mutB.log`, `mutC.log`,

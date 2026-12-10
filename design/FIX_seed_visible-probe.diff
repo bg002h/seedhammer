@@ -57,8 +57,30 @@ index f0c6054..124b6ad 100644
  	}
  }
  
+diff --git c/gui/freetext_proof.go w/gui/freetext_proof.go
+index 894908c..9f27bf9 100644
+--- c/gui/freetext_proof.go
++++ w/gui/freetext_proof.go
+@@ -534,10 +534,13 @@ func ftProofForTrigger(typed string) (*ftProof, float32, bool) {
+ // comment here claimed it did. Measured, both halves of that claim were wrong:
+ // uiContains(content, "Test Pattern") is true even with the title not drawn at
+ // all, because the body's own "test pattern?" survives the space-stripping; and
+-// the trap it named is unreachable anyway, because NewTextKeyboard starts
+-// unrevealed and the readout extracts as asterisks, never as TEXTPROOF!. Tests
+-// that need to know whether the prompt went up watch for a FRAME, or for copy
+-// only this screen carries -- see TestProofNeedsTheWholeField.
++// the trap it named WAS unreachable while NewTextKeyboard started unrevealed
++// (the readout extracted as asterisks, never as TEXTPROOF!). Since the
++// free-text keyboards became seed keyboards (design/FIX_seed_visible.md) the
++// readout is cleartext and the trap is reachable again, which is a further
++// reason for the title. Tests that need to know whether the prompt went up
++// watch for a FRAME, or for copy only this screen carries -- see
++// TestProofNeedsTheWholeField.
+ const ftProofPromptTitle = "Test Pattern"
+ 
+ // ftProofAsk names the proof in the question itself, because the triggers
 diff --git c/gui/passphrase_keyboard.go w/gui/passphrase_keyboard.go
-index e553d25..d68c285 100644
+index e553d25..3adfce5 100644
 --- c/gui/passphrase_keyboard.go
 +++ w/gui/passphrase_keyboard.go
 @@ -67,6 +67,13 @@ type PassphraseKeyboard struct {
@@ -75,14 +97,15 @@ index e553d25..d68c285 100644
  	pages [4][][]ppKey
  	size  [4]image.Point
  
-@@ -78,7 +85,17 @@ type PassphraseKeyboard struct {
+@@ -78,13 +85,27 @@ type PassphraseKeyboard struct {
  // rows + a shared-shape function row) with per-key positions, adapting
  // NewKeyboard's cell-sizing + row-centering.
  func NewPassphraseKeyboard(ctx *Context) *PassphraseKeyboard {
 -	return newPPKeyboard(ctx, false, false)
 +	return newPPKeyboard(ctx, false, false, false)
-+}
-+
+ }
+ 
+-// NewTextKeyboard is NewPassphraseKeyboard plus a newline key and the gear
 +// NewSeedKeyboard is NewPassphraseKeyboard for a value that is a SEED -- the
 +// hashlock phrase (design/FIX_seed_visible.md). The readout is cleartext from
 +// the first character and the function row has NO reveal key (page-cycle,
@@ -91,24 +114,35 @@ index e553d25..d68c285 100644
 +// default and their `show` key.
 +func NewSeedKeyboard(ctx *Context) *PassphraseKeyboard {
 +	return newPPKeyboard(ctx, false, false, true)
- }
- 
- // NewTextKeyboard is NewPassphraseKeyboard plus a newline key and the gear
-@@ -94,7 +111,7 @@ func NewPassphraseKeyboard(ctx *Context) *PassphraseKeyboard {
++}
++
++// NewTextKeyboard is NewSeedKeyboard plus a newline key and the gear
+ // key that opens the engraving settings screen, for the free-text plate.
+ //
+-// The newline key is a PER-INSTANCE opt-in, not a fourth shared page entry,
++// It is a SEED keyboard (design/FIX_seed_visible.md, coordinator ruling
++// 2026-12-09): a seed phrase is typed into a free-text box, so the readout is
++// cleartext from the first character and there is no show/hide key.
++//
++// The newline key is a PER-INSTANCE opt-in, not a shared page entry,
+ // because PassphraseKeyboard is also NewAddressKeyboard and BIP-85 index
+ // entry, and passphrase.ValidatePassphrase rejects '\n' with ErrNonASCII -- an
+ // unconditional key would give the passphrase program a key that types
+@@ -94,7 +115,7 @@ func NewPassphraseKeyboard(ctx *Context) *PassphraseKeyboard {
  // screen offering engraving settings is not merely useless, it is a defect
  // (see TestGearIsNotOnThePassphraseKeyboard).
  func NewTextKeyboard(ctx *Context) *PassphraseKeyboard {
 -	return newPPKeyboard(ctx, true, true)
-+	return newPPKeyboard(ctx, true, true, false)
++	return newPPKeyboard(ctx, true, true, true)
  }
  
  // NewLineKeyboard is NewTextKeyboard WITHOUT the gear, for the Title and Footer
-@@ -114,11 +131,12 @@ func NewTextKeyboard(ctx *Context) *PassphraseKeyboard {
+@@ -114,11 +135,12 @@ func NewTextKeyboard(ctx *Context) *PassphraseKeyboard {
  // question for the operator, and drawing a dead key is the one answer that is
  // wrong under every outcome. See TestGearIsNotOnTheTitleOrFooterScreens.
  func NewLineKeyboard(ctx *Context) *PassphraseKeyboard {
 -	return newPPKeyboard(ctx, true, false)
-+	return newPPKeyboard(ctx, true, false, false)
++	return newPPKeyboard(ctx, true, false, true)
  }
  
 -func newPPKeyboard(ctx *Context, newline, settings bool) *PassphraseKeyboard {
@@ -118,7 +152,7 @@ index e553d25..d68c285 100644
  	style := ctx.Styles.keyboard
  	cell := style.Measure(math.MaxInt, "W") // uniform letter-cell glyph extent
  	const margin = 2
-@@ -141,6 +159,12 @@ func newPPKeyboard(ctx *Context, newline, settings bool) *PassphraseKeyboard {
+@@ -141,6 +163,12 @@ func newPPKeyboard(ctx *Context, newline, settings bool) *PassphraseKeyboard {
  			{label: "show", action: ppReveal}, // label re-derived from revealed in Layout
  			{action: ppBackspace},
  		}
@@ -131,7 +165,7 @@ index e553d25..d68c285 100644
  		if newline {
  			// APPENDED, never inserted: passphrase_keyboard_test.go:200 asserts
  			// the reveal key is at index 2, and that assertion is worth more
-@@ -247,7 +271,7 @@ func ppRowWidth(row []ppKey, margin int) int {
+@@ -247,7 +275,7 @@ func ppRowWidth(row []ppKey, margin int) int {
  func (k *PassphraseKeyboard) Clear() {
  	k.Fragment = ""
  	k.page = 0
@@ -140,7 +174,7 @@ index e553d25..d68c285 100644
  	rows := k.pages[k.page]
  	k.row = len(rows) / 2
  	k.col = len(rows[k.row]) / 2
-@@ -277,7 +301,9 @@ func (k *PassphraseKeyboard) commit(key ppKey) {
+@@ -277,7 +305,9 @@ func (k *PassphraseKeyboard) commit(key ppKey) {
  		k.row = len(rows) / 2
  		k.col = len(rows[k.row]) / 2
  	case ppReveal:
@@ -153,10 +187,10 @@ index e553d25..d68c285 100644
  	}
 diff --git c/gui/seed_visible_test.go w/gui/seed_visible_test.go
 new file mode 100644
-index 0000000..f52b96a
+index 0000000..799d435
 --- /dev/null
 +++ w/gui/seed_visible_test.go
-@@ -0,0 +1,242 @@
+@@ -0,0 +1,319 @@
 +package gui
 +
 +import (
@@ -399,3 +433,172 @@ index 0000000..f52b96a
 +		}
 +	}
 +}
++
++// STOP-1 ruling (coordinator 2026-12-09, provisional): the free-text plate
++// keyboards -- the body (ftTextEntryFlow) and Title and Footer
++// (ftLineEntryFlow) -- are where a seed phrase is typed (free-text spec §9), so
++// they are seed keyboards too: cleartext from the first character, no show/hide
++// key. They keep the newline key and (body only) the gear.
++
++// svFTNoRevealKey fails when the active page of the free-text keyboard has a
++// reveal key or the frame draws `show` / `hide`, on every page.
++func svFTNoRevealKey(t *testing.T, h *ppHarness, step string) {
++	t.Helper()
++	kbd := ftKbd(h)
++	for range ppPages {
++		if ftHasKey(h, ppReveal) {
++			t.Errorf("%s keyboard page %d has a show/hide key; a seed keyboard has none", step, kbd.page)
++		}
++		for _, label := range []string{"show", "hide"} {
++			if uiHas(h.content, label) {
++				t.Errorf("%s screen page %d draws a %q key. frame: %q", step, kbd.page, label, h.content)
++			}
++		}
++		cyc := ppTagFor(kbd, func(k ppKey) bool { return k.action == ppPageCycle })
++		if cyc == nil {
++			t.Fatalf("no page-cycle key on %s keyboard page %d", step, kbd.page)
++		}
++		h.tapAt(h.point(cyc, "page-cycle key"))
++		h.next("after cycling the keyboard page")
++	}
++}
++
++// SV-SH-05: the free-text body readout is cleartext from the first character.
++func TestSeedVisibleFreeTextBodyReadoutIsCleartext(t *testing.T) {
++	h, _ := startFT(t)
++	ftPastQR(h, false)
++	h.typeString(svPhrase)
++	if n := strings.Count(h.content, "*"); n != 0 {
++		t.Errorf("the free-text body readout drew %d asterisks; a typed seed is shown in cleartext. frame: %q", n, h.content)
++	}
++	if !uiHas(h.content, svPhrase) {
++		t.Errorf("the free-text body readout does not show the typed %q. frame: %q", svPhrase, h.content)
++	}
++}
++
++// SV-SH-06: the free-text body keyboard has no show/hide key on any page, and
++// keeps its newline key and gear.
++func TestSeedVisibleFreeTextBodyKeyboardHasNoShowKey(t *testing.T) {
++	h, _ := startFT(t)
++	ftPastQR(h, false)
++	h.typeString(svPhrase)
++	svFTNoRevealKey(t, h, "free-text body")
++	if !ftHasKey(h, ppSettings) || !ftHasNewline(h) {
++		t.Error("the free-text body keyboard lost its gear or newline key; only the show key was meant to go")
++	}
++}
++
++// SV-SH-07: Title and Footer readouts are cleartext, have no show/hide key,
++// and keep the newline key and no gear.
++func TestSeedVisibleFreeTextTitleAndFooterAreCleartextWithNoShowKey(t *testing.T) {
++	h, _ := startFT(t)
++	ftPastQR(h, false)
++	ftSetText(h, "body")
++	for _, what := range []string{"Title", "Footer"} {
++		ftOK(h)
++		h.mustReach(what)
++		h.typeString(svPhrase)
++		if n := strings.Count(h.content, "*"); n != 0 {
++			t.Errorf("the %s readout drew %d asterisks; a typed seed is shown in cleartext. frame: %q", what, n, h.content)
++		}
++		if !uiHas(h.content, svPhrase) {
++			t.Errorf("the %s readout does not show the typed %q. frame: %q", what, svPhrase, h.content)
++		}
++		svFTNoRevealKey(t, h, what)
++		if ftHasKey(h, ppSettings) || !ftHasNewline(h) {
++			t.Errorf("the %s keyboard changed beyond the show key (gear present or newline lost)", what)
++		}
++	}
++}
+diff --git c/gui/text_keyboard_test.go w/gui/text_keyboard_test.go
+index 9db4546..73c910c 100644
+--- c/gui/text_keyboard_test.go
++++ w/gui/text_keyboard_test.go
+@@ -21,44 +21,43 @@ func funcRow(k *PassphraseKeyboard, p int) []ppKey {
+ 	return rows[len(rows)-1]
+ }
+ 
+-// TestTextKeyboardConstruction: six function-row keys, the newline and then
+-// the settings gear each APPENDED last in turn so the reveal key keeps index
+-// 2, on every page.
++// TestTextKeyboardConstruction: five function-row keys, the newline and then
++// the settings gear each APPENDED last in turn, on every page. The free-text
++// keyboard is a seed keyboard (design/FIX_seed_visible.md, STOP-1 ruling): it
++// has NO reveal key.
+ func TestTextKeyboardConstruction(t *testing.T) {
+ 	ctx := NewContext(newPlatform())
+ 	k := NewTextKeyboard(ctx)
+ 	for p := range len(ppPages) {
+ 		fr := funcRow(k, p)
+-		if len(fr) != 6 {
+-			t.Fatalf("page %d function row: %d keys, want 6 (page-cycle/space/reveal/backspace/newline/settings)", p, len(fr))
++		if len(fr) != 5 {
++			t.Fatalf("page %d function row: %d keys, want 5 (page-cycle/space/backspace/newline/settings)", p, len(fr))
+ 		}
+-		want := []ppAction{ppPageCycle, ppRune, ppReveal, ppBackspace, ppRune, ppSettings}
++		want := []ppAction{ppPageCycle, ppRune, ppBackspace, ppRune, ppSettings}
+ 		for i, a := range want {
+ 			if fr[i].action != a {
+ 				t.Errorf("page %d funcrow[%d].action = %v, want %v", p, i, fr[i].action, a)
+ 			}
+ 		}
+-		// The reveal key stays at index 2 -- passphrase_keyboard_test.go:200
+-		// depends on it.
+-		if fr[2].action != ppReveal {
+-			t.Errorf("page %d: reveal key is no longer at index 2", p)
++		for _, key := range fr {
++			if key.action == ppReveal {
++				t.Errorf("page %d: the free-text keyboard has a reveal key; a seed keyboard has none", p)
++			}
+ 		}
+-		nl := fr[4]
++		nl := fr[3]
+ 		if nl.r != '\n' {
+ 			t.Errorf("page %d newline key r = %q, want '\\n'", p, nl.r)
+ 		}
+ 		if nl.label != "nl" {
+ 			t.Errorf("page %d newline key label = %q, want \"nl\"", p, nl.label)
+ 		}
+-		// The settings gear is APPENDED after the newline, for the same reason
+-		// the newline is appended after backspace: the reveal key's index is
+-		// asserted, and that assertion outranks key ordering.
+-		if fr[5].action != ppSettings {
+-			t.Errorf("page %d: settings key is not last, at index 5", p)
++		// The settings gear is APPENDED after the newline.
++		if fr[4].action != ppSettings {
++			t.Errorf("page %d: settings key is not last, at index 4", p)
+ 		}
+ 	}
+ 	// It types a newline, not a literal "nl".
+-	k.commit(funcRow(k, 0)[4])
++	k.commit(funcRow(k, 0)[3])
+ 	if k.Fragment != "\n" {
+ 		t.Errorf("committing the newline key produced %q, want \"\\n\"", k.Fragment)
+ 	}
+@@ -100,8 +99,8 @@ func TestNewlineKeyAbsentFromEveryOtherKeyboard(t *testing.T) {
+ func TestNewlineLabelHasATapTarget(t *testing.T) {
+ 	ctx := NewContext(newPlatform())
+ 	k := NewTextKeyboard(ctx)
+-	nl := funcRow(k, 0)[4]
+-	bs := funcRow(k, 0)[3]
++	nl := funcRow(k, 0)[3]
++	bs := funcRow(k, 0)[2]
+ 	if nl.size.X < bs.size.X {
+ 		t.Errorf("newline key glyph extent is %dpx, narrower than the backspace key's %dpx -- the smallest target already on this keyboard", nl.size.X, bs.size.X)
+ 	}
+@@ -114,10 +113,11 @@ func TestNewlineLabelHasATapTarget(t *testing.T) {
+ 	if got := ctx.Styles.keyboard.Measure(1<<30, "%s", "nl").X; got != 24 {
+ 		t.Errorf("\"nl\" measures %dpx, not the 24px the row width was sized from", got)
+ 	}
+-	// The whole function row, pinned: 328px on page 0 against a 480px panel
+-	// (285px before the settings gear joined the row alongside newline).
+-	if got := ppRowWidth(funcRow(k, 0), 2); got != 328 {
+-		t.Errorf("free-text function row is %dpx, want the measured 328px", got)
++	// The whole function row, pinned: 251px on page 0 against a 480px panel
++	// (328px before the reveal key went, 285px before the settings gear joined
++	// the row alongside newline).
++	if got := ppRowWidth(funcRow(k, 0), 2); got != 251 {
++		t.Errorf("free-text function row is %dpx, want the measured 251px", got)
+ 	}
+ 	if got := ppRowWidth(funcRow(NewPassphraseKeyboard(ctx), 0), 2); got != 253 {
+ 		t.Errorf("passphrase function row is %dpx, want the measured 253px", got)
