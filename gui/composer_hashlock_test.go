@@ -1183,10 +1183,12 @@ func hashlockMustHex(t *testing.T, s string) [32]byte {
 // fix an 8 px CutBottom left the passphrase keyboard's readout budget at 11 px
 // (one line needs 19), so PassphraseKeyboard.Layout dropped every rune: no
 // asterisks masked, nothing on reveal, while the `show` key stayed live -- the
-// dead-control shape the fork removed the gear key for.
+// dead-control shape the fork removed the gear key for. The readout is
+// cleartext now (design/FIX_seed_visible.md: the phrase is a seed, shown as
+// typed), so the test looks for the typed characters, not asterisks.
 // MUTATION: restore `content, _ = content.CutBottom(8)` in hashlockPhraseFlow
-// -> zero asterisks in the frame and this test fails.
-func TestHashlockPhraseScreenDrawsTheMaskedReadout(t *testing.T) {
+// -> the typed characters are not in the frame and this test fails.
+func TestHashlockPhraseScreenDrawsTheReadout(t *testing.T) {
 	st := composerStateForTest(t)
 	h := runComposerAddPath(t, st, composerSessionWith(nil, nil))
 	h.mustReach("What can spend on this path?")
@@ -1201,8 +1203,8 @@ func TestHashlockPhraseScreenDrawsTheMaskedReadout(t *testing.T) {
 	h.mustReach("Hashlock phrase")
 	typeOnPassphraseKeyboard(t, h, "abcdefghij")
 	frame := h.mustReach("10/100")
-	if n := strings.Count(frame, "*"); n < 10 {
-		t.Fatalf("the phrase screen drew %d asterisks for 10 typed characters; the readout is not drawn (F-481). frame: %q", n, normalizeDrawn(frame))
+	if !uiHas(frame, "abcdefghij") {
+		t.Fatalf("the phrase screen does not draw the 10 typed characters; the readout is not drawn (F-481). frame: %q", normalizeDrawn(frame))
 	}
 }
 
