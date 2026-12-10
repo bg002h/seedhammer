@@ -103,7 +103,8 @@
 // so that row is missing from its output entirely. The phrase screen has no
 // usable readout either -- hashlockPhraseFlow gives the keyboard a MaxHeight
 // that leaves no room for one, so PassphraseKeyboard.Layout clamps it away and
-// `show` reveals nothing to read a character back from.
+// there is no reveal key (a seed
+// keyboard, design/FIX_seed_visible.md).
 //
 // So the grid was measured by TAPPING: x swept in 4 px steps across each row
 // with the n/100 counter as the oracle (a tap that increments it hit a key; one
@@ -115,7 +116,8 @@
 //
 // -- a uniform 34 px pitch (26 px of it live, 8 px dead) with every row centred
 // on x=239, i.e. key j of an n-key row at 239 - 17(n-1) + 34j. The page-cycle
-// and reveal keys were found the same way, tapping along y=290.
+// and space keys were re-measured for the seed keyboard (FIX_seed_visible), tapping along
+// y=290.
 //
 // None of that is what makes the mapping trustworthy: the DIGEST is. One
 // mistyped character changes sha256 completely, so trial 1 landing on
@@ -152,8 +154,8 @@ const PP_PAGES = [
 ];
 const PP_ROW_Y = [152, 198, 244];
 const PP_FN_Y = 290;
-const PP_PAGE_CYCLE = [130, PP_FN_Y];   // "ABC" / "?123" / "#+=" / "abc"
-const PP_SPACE = [216, PP_FN_Y];        // page 0's `space` key (shTargets: x=177 w=78)
+const PP_PAGE_CYCLE = [180, PP_FN_Y];   // seed keyboard: page-cycle x=153..209 on every page
+const PP_SPACE = [255, PP_FN_Y];        // page 0's space key, x=216..294 on the seed keyboard
 const PP_PITCH = 34;
 const PP_NPAGES = 4;                    // lower, upper, symbols, symbols2
 

@@ -343,7 +343,9 @@ func hashlockFirst8Last8(h *md.HashLock) string {
 // passphraseEntryFlow (its title, pass-proof trigger and over-length message are
 // the passphrase's -- r2 M-4), and NOTHING normalises the bytes.
 func hashlockPhraseFlow(ctx *Context, th *Colors, initial []byte, kind md.HashKind) ([]byte, bool) {
-	kbd := NewPassphraseKeyboard(ctx)
+	// NewSeedKeyboard, not NewPassphraseKeyboard: the phrase is a seed, shown
+	// as typed with no show/hide key (design/FIX_seed_visible.md).
+	kbd := NewSeedKeyboard(ctx)
 	kbd.Fragment = string(initial)
 	backBtn := &Clickable{Button: Button1}
 	okBtn := &Clickable{Button: Button3}

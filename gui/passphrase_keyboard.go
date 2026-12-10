@@ -67,6 +67,13 @@ type PassphraseKeyboard struct {
 	revealed    bool
 	settingsReq bool // set by ppSettings, cleared by Settings()
 
+	// seed marks a keyboard that takes a seed (NewSeedKeyboard and the
+	// free-text keyboards): its readout is cleartext from the first character,
+	// it has no reveal key, and Clear keeps it cleartext. Brian 2026-12-09: "A
+	// user must be able to see a seed they type anywhere and everywhere.
+	// Otherwise they will make a mistake." (design/FIX_seed_visible.md).
+	seed bool
+
 	pages [4][][]ppKey
 	size  [4]image.Point
 
@@ -78,11 +85,22 @@ type PassphraseKeyboard struct {
 // rows + a shared-shape function row) with per-key positions, adapting
 // NewKeyboard's cell-sizing + row-centering.
 func NewPassphraseKeyboard(ctx *Context) *PassphraseKeyboard {
-	return newPPKeyboard(ctx, false, false)
+	return newPPKeyboard(ctx, false, false, false)
 }
 
-// NewTextKeyboard is NewPassphraseKeyboard plus a newline key and the gear
-// key that opens the engraving settings screen, for the free-text plate.
+// NewSeedKeyboard is NewPassphraseKeyboard for a value that is a seed -- the
+// hashlock phrase (design/FIX_seed_visible.md). The readout is cleartext from
+// the first character and the function row has no reveal key (page-cycle,
+// space, backspace). Passphrase keyboards are not seed keyboards: they keep
+// their masked default and their `show` key.
+func NewSeedKeyboard(ctx *Context) *PassphraseKeyboard {
+	return newPPKeyboard(ctx, false, false, true)
+}
+
+// NewTextKeyboard is NewSeedKeyboard plus a newline key and the gear
+// key that opens the engraving settings screen, for the free-text plate. It is
+// a seed keyboard (design/FIX_seed_visible.md, D7): a seed phrase is typed into
+// a free-text box, so its readout is cleartext and it has no show/hide key.
 //
 // The newline key is a PER-INSTANCE opt-in, not a fourth shared page entry,
 // because PassphraseKeyboard is also NewAddressKeyboard and BIP-85 index
@@ -94,7 +112,7 @@ func NewPassphraseKeyboard(ctx *Context) *PassphraseKeyboard {
 // screen offering engraving settings is not merely useless, it is a defect
 // (see TestGearIsNotOnThePassphraseKeyboard).
 func NewTextKeyboard(ctx *Context) *PassphraseKeyboard {
-	return newPPKeyboard(ctx, true, true)
+	return newPPKeyboard(ctx, true, true, true)
 }
 
 // NewLineKeyboard is NewTextKeyboard WITHOUT the gear, for the Title and Footer
@@ -114,11 +132,12 @@ func NewTextKeyboard(ctx *Context) *PassphraseKeyboard {
 // question for the operator, and drawing a dead key is the one answer that is
 // wrong under every outcome. See TestGearIsNotOnTheTitleOrFooterScreens.
 func NewLineKeyboard(ctx *Context) *PassphraseKeyboard {
-	return newPPKeyboard(ctx, true, false)
+	return newPPKeyboard(ctx, true, false, true)
 }
 
-func newPPKeyboard(ctx *Context, newline, settings bool) *PassphraseKeyboard {
+func newPPKeyboard(ctx *Context, newline, settings, seed bool) *PassphraseKeyboard {
 	k := new(PassphraseKeyboard)
+	k.seed = seed
 	style := ctx.Styles.keyboard
 	cell := style.Measure(math.MaxInt, "W") // uniform letter-cell glyph extent
 	const margin = 2
@@ -141,9 +160,14 @@ func newPPKeyboard(ctx *Context, newline, settings bool) *PassphraseKeyboard {
 			{label: "show", action: ppReveal}, // label re-derived from revealed in Layout
 			{action: ppBackspace},
 		}
+		if seed {
+			// A seed keyboard has no reveal key: its readout is always
+			// cleartext. Removed, not hidden, so no dead control is drawn.
+			fr = append(fr[:2], fr[3])
+		}
 		if newline {
 			// APPENDED, never inserted: passphrase_keyboard_test.go:200 asserts
-			// the reveal key is at index 2, and that assertion is worth more
+			// the reveal key (on a keyboard that has one) is at index 2, and that assertion is worth more
 			// than the key ordering.
 			//
 			// Labelled "nl". NOT "\u21b5": measured, that rune is 0px wide in
@@ -153,7 +177,7 @@ func newPPKeyboard(ctx *Context, newline, settings bool) *PassphraseKeyboard {
 		}
 		if settings {
 			// APPENDED for the same reason newline is: the reveal key's index
-			// is asserted, and that assertion is worth more than the key order.
+			// (on a keyboard that has one) is asserted, and that assertion is worth more than the key order.
 			fr = append(fr, ppKey{action: ppSettings})
 		}
 		for i := range fr {
@@ -247,7 +271,7 @@ func ppRowWidth(row []ppKey, margin int) int {
 func (k *PassphraseKeyboard) Clear() {
 	k.Fragment = ""
 	k.page = 0
-	k.revealed = false
+	k.revealed = k.seed // a seed keyboard stays cleartext; every other starts masked
 	rows := k.pages[k.page]
 	k.row = len(rows) / 2
 	k.col = len(rows[k.row]) / 2
@@ -277,7 +301,9 @@ func (k *PassphraseKeyboard) commit(key ppKey) {
 		k.row = len(rows) / 2
 		k.col = len(rows[k.row]) / 2
 	case ppReveal:
-		k.revealed = !k.revealed
+		if !k.seed { // no seed keyboard draws this key; never mask a seed
+			k.revealed = !k.revealed
+		}
 	case ppSettings:
 		k.settingsReq = true
 	}

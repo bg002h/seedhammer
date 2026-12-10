@@ -147,7 +147,6 @@ func TestHashlockPhraseScreenKeepsTheReadoutBudget(t *testing.T) {
 		kbd.MaxHeight, grid, ppReadoutGap, budget, one.Y)
 	if budget < one.Y {
 		t.Errorf("the readout budget is %d px and one line needs %d: PassphraseKeyboard.Layout "+
-			"clamps every rune away, so nothing is masked, nothing is revealed, and the "+
-			"`show` key is a dead control (F-481)", budget, one.Y)
+			"clamps every rune away, so the typed phrase is not drawn at all (F-481)", budget, one.Y)
 	}
 }

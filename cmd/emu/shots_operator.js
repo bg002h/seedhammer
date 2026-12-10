@@ -3,12 +3,12 @@
  *
  * The sibling of shots_pathological.js, and the same F-210 story: the document
  * was committed while the process that made its screenshots was not. This one
- * covers 19 shots across three program visits:
+ * covers 18 shots across three program visits:
  *
  *   j*  the carousel, and the doors of two programs the journey talks about but
  *       does not walk (Engrave Bundle's gatherer, Backup Wallet's M*1 entry).
- *   k*  Engrave Text, composing a plate: QR, font, size, the masked text field
- *       and its reveal, the confirmation.
+ *   k*  Engrave Text, composing a plate: QR, font, size, the text field, shown
+ *       as typed, the confirmation.
  *   p*  the cut -- two framebuffers and four plate overlays, the last taken
  *       after the head has parked.
  *
@@ -19,7 +19,7 @@
  * builder renders both the count and the list from that.
  *
  * WHAT IS TYPED, and why it is a label. The Engrave Text pages show a text field
- * being filled, masked and revealed; the string itself lived only in the
+ * being filled; the string itself lived only in the
  * screenshots, and the published PDF's prose never names it, so it could not be
  * recovered. TEXT below is a wallet label -- plain, public, and honest about
  * being a demonstration of the program rather than a recovered artifact.
@@ -48,8 +48,7 @@ const TEXT_ROWS = [
   { letters: "zxcvbnm", x0: 138, y: 242 },
 ];
 const TEXT_PITCH = 34;
-const KEY_SPACE = [175, 290];
-const KEY_SHOW = [260, 290];
+const KEY_SPACE = [215, 290];   // free-text seed keyboard: space x=178..256 (FIX_seed_visible)
 
 function textKey(ch) {
   for (const row of TEXT_ROWS) {
@@ -253,15 +252,13 @@ export async function run({ shotURL = "http://127.0.0.1:8732", measure = false }
   }
   if (!measure) await shot("k08-typed.png");
 
-  // The field masks by default; this is the reveal the document shows beside it.
-  await tap(KEY_SHOW, 400);
+  // The field shows what is typed (a seed keyboard, FIX_seed_visible).
   const revealed = squash(window.shScreen());
   if (!revealed.includes(squash(TEXT))) {
     throw new Error(
-      `the revealed field does not read ${JSON.stringify(TEXT)}; screen reads ` +
+      `the typed field does not read ${JSON.stringify(TEXT)}; screen reads ` +
       JSON.stringify(window.shScreen()));
   }
-  if (!measure) await shot("k09-revealed.png");
 
   // TITLE AND FOOTER ARE BOTH OPTIONAL FIELDS, and both are skipped -- the
   // shot after them is named "k13-after-footer" for a reason. Skipping is a
@@ -373,6 +370,6 @@ export async function run({ shotURL = "http://127.0.0.1:8732", measure = false }
   }
 
   window.shPace(pacedFrom);
-  return { ok: taken.length === 19, taken, captions, entries, planSteps: total,
+  return { ok: taken.length === 18, taken, captions, entries, planSteps: total,
            pace: PACE_FOR_CAPTURE, text: TEXT, screen: window.shScreen() };
 }

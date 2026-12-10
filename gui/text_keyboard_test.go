@@ -21,44 +21,43 @@ func funcRow(k *PassphraseKeyboard, p int) []ppKey {
 	return rows[len(rows)-1]
 }
 
-// TestTextKeyboardConstruction: six function-row keys, the newline and then
-// the settings gear each APPENDED last in turn so the reveal key keeps index
-// 2, on every page.
+// TestTextKeyboardConstruction: five function-row keys, the newline and then
+// the settings gear each APPENDED last in turn, on every page. The free-text
+// keyboard is a seed keyboard (design/FIX_seed_visible.md, STOP-1 ruling): it
+// has NO reveal key.
 func TestTextKeyboardConstruction(t *testing.T) {
 	ctx := NewContext(newPlatform())
 	k := NewTextKeyboard(ctx)
 	for p := range len(ppPages) {
 		fr := funcRow(k, p)
-		if len(fr) != 6 {
-			t.Fatalf("page %d function row: %d keys, want 6 (page-cycle/space/reveal/backspace/newline/settings)", p, len(fr))
+		if len(fr) != 5 {
+			t.Fatalf("page %d function row: %d keys, want 5 (page-cycle/space/backspace/newline/settings)", p, len(fr))
 		}
-		want := []ppAction{ppPageCycle, ppRune, ppReveal, ppBackspace, ppRune, ppSettings}
+		want := []ppAction{ppPageCycle, ppRune, ppBackspace, ppRune, ppSettings}
 		for i, a := range want {
 			if fr[i].action != a {
 				t.Errorf("page %d funcrow[%d].action = %v, want %v", p, i, fr[i].action, a)
 			}
 		}
-		// The reveal key stays at index 2 -- passphrase_keyboard_test.go:200
-		// depends on it.
-		if fr[2].action != ppReveal {
-			t.Errorf("page %d: reveal key is no longer at index 2", p)
+		for _, key := range fr {
+			if key.action == ppReveal {
+				t.Errorf("page %d: the free-text keyboard has a reveal key; a seed keyboard has none", p)
+			}
 		}
-		nl := fr[4]
+		nl := fr[3]
 		if nl.r != '\n' {
 			t.Errorf("page %d newline key r = %q, want '\\n'", p, nl.r)
 		}
 		if nl.label != "nl" {
 			t.Errorf("page %d newline key label = %q, want \"nl\"", p, nl.label)
 		}
-		// The settings gear is APPENDED after the newline, for the same reason
-		// the newline is appended after backspace: the reveal key's index is
-		// asserted, and that assertion outranks key ordering.
-		if fr[5].action != ppSettings {
-			t.Errorf("page %d: settings key is not last, at index 5", p)
+		// The settings gear is APPENDED after the newline.
+		if fr[4].action != ppSettings {
+			t.Errorf("page %d: settings key is not last, at index 4", p)
 		}
 	}
 	// It types a newline, not a literal "nl".
-	k.commit(funcRow(k, 0)[4])
+	k.commit(funcRow(k, 0)[3])
 	if k.Fragment != "\n" {
 		t.Errorf("committing the newline key produced %q, want \"\\n\"", k.Fragment)
 	}
@@ -100,8 +99,8 @@ func TestNewlineKeyAbsentFromEveryOtherKeyboard(t *testing.T) {
 func TestNewlineLabelHasATapTarget(t *testing.T) {
 	ctx := NewContext(newPlatform())
 	k := NewTextKeyboard(ctx)
-	nl := funcRow(k, 0)[4]
-	bs := funcRow(k, 0)[3]
+	nl := funcRow(k, 0)[3]
+	bs := funcRow(k, 0)[2]
 	if nl.size.X < bs.size.X {
 		t.Errorf("newline key glyph extent is %dpx, narrower than the backspace key's %dpx -- the smallest target already on this keyboard", nl.size.X, bs.size.X)
 	}
@@ -114,10 +113,11 @@ func TestNewlineLabelHasATapTarget(t *testing.T) {
 	if got := ctx.Styles.keyboard.Measure(1<<30, "%s", "nl").X; got != 24 {
 		t.Errorf("\"nl\" measures %dpx, not the 24px the row width was sized from", got)
 	}
-	// The whole function row, pinned: 328px on page 0 against a 480px panel
-	// (285px before the settings gear joined the row alongside newline).
-	if got := ppRowWidth(funcRow(k, 0), 2); got != 328 {
-		t.Errorf("free-text function row is %dpx, want the measured 328px", got)
+	// The whole function row, pinned: 251px on page 0 against a 480px panel
+	// (328px before the reveal key went, 285px before the settings gear joined
+	// the row alongside newline).
+	if got := ppRowWidth(funcRow(k, 0), 2); got != 251 {
+		t.Errorf("free-text function row is %dpx, want the measured 251px", got)
 	}
 	if got := ppRowWidth(funcRow(NewPassphraseKeyboard(ctx), 0), 2); got != 253 {
 		t.Errorf("passphrase function row is %dpx, want the measured 253px", got)
@@ -293,11 +293,11 @@ func TestOnlyTheFreeTextProgramBuildsATextKeyboard(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if strings.Contains(string(src), "NewTextKeyboard(") {
+		if strings.Contains(string(src), "NewTextKeyboard(") || strings.Contains(string(src), "NewLineKeyboard(") {
 			callers = append(callers, f)
 		}
 	}
 	if !slices.Equal(callers, []string{"freetext_flow.go"}) {
-		t.Errorf("NewTextKeyboard is constructed in %v, want only freetext_flow.go", callers)
+		t.Errorf("NewTextKeyboard or NewLineKeyboard is constructed in %v, want only freetext_flow.go", callers)
 	}
 }

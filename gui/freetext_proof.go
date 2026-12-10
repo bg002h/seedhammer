@@ -534,10 +534,13 @@ func ftProofForTrigger(typed string) (*ftProof, float32, bool) {
 // comment here claimed it did. Measured, both halves of that claim were wrong:
 // uiContains(content, "Test Pattern") is true even with the title not drawn at
 // all, because the body's own "test pattern?" survives the space-stripping; and
-// the trap it named is unreachable anyway, because NewTextKeyboard starts
-// unrevealed and the readout extracts as asterisks, never as TEXTPROOF!. Tests
-// that need to know whether the prompt went up watch for a FRAME, or for copy
-// only this screen carries -- see TestProofNeedsTheWholeField.
+// the trap it named WAS unreachable while NewTextKeyboard started unrevealed
+// (the readout extracted as asterisks, never as TEXTPROOF!). Since the
+// free-text keyboards became seed keyboards (design/FIX_seed_visible.md) the
+// readout is cleartext, so the trap is reachable again, which is a further
+// reason for the title. Tests that need to know whether the prompt went up
+// watch for a FRAME, or for copy only this screen carries -- see
+// TestProofNeedsTheWholeField.
 const ftProofPromptTitle = "Test Pattern"
 
 // ftProofAsk names the proof in the question itself, because the triggers
