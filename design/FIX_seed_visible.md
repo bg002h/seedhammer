@@ -88,6 +88,9 @@ No new on-screen text. Nothing else on the device changes.
   sizing and positioning (`fr = append(fr[:2], fr[3])`), so the row is laid out without it. `NewPassphraseKeyboard` passes
   `false`; `NewSeedKeyboard` passes `true`; `NewTextKeyboard` and `NewLineKeyboard` pass `true` (D7), and their doc
   comments say so (`NewTextKeyboard` is "NewSeedKeyboard plus a newline key and the gear").
+- The two comments in the newline and settings branches (`passphrase_keyboard.go`, "APPENDED, never inserted: ... the reveal
+  key is at index 2" and "the reveal key's index is asserted") gain "(on a keyboard that has one)", since a seed text
+  keyboard has no reveal key and `nl` sits at index 3 (probe diff).
 - `Clear()`: `k.revealed = false` becomes `k.revealed = k.seed`.
 - `commit`, `case ppReveal`: toggles only when `!k.seed` (no seed keyboard draws the key; this keeps a seed from
   ever being masked if one is added later).
@@ -113,9 +116,38 @@ reachable again (a further reason for the title `Test Pattern`), and then the un
 whether the prompt went up ..." sentence. Comment only; no behaviour change (`TestProofNeedsTheWholeField` and the
 other proof tests are green on the GREEN tree).
 
+### 4.5 `cmd/emu/walk_hashlock_phrase.js` (the build makes this change; in the probe diff)
+
+Removing the reveal key re-centres the function row, so the page-cycle key moves from x 116..169 to 153..209 and `space`
+to 216..294 (measured, review r1 I1). `const PP_PAGE_CYCLE = [130, PP_FN_Y];` becomes
+`const PP_PAGE_CYCLE = [180, PP_FN_Y];   // seed keyboard: page-cycle x=153..209 on every page`;
+`const PP_SPACE = [216, PP_FN_Y];` becomes `const PP_SPACE = [255, PP_FN_Y];        // page 0's space key, x=216..294 on the seed keyboard`;
+the comment sentence "`show` reveals nothing to read a character back from" becomes "there is no reveal key (a seed
+keyboard, design/FIX_seed_visible.md)"; "The page-cycle and reveal keys were found the same way, tapping along y=290."
+becomes "The page-cycle and space keys were re-measured for the seed keyboard (FIX_seed_visible), tapping along y=290."
+Without it the H2 acceptance walk fails as printed (it types page-0 letters where capitals were wanted and throws on the
+mixed-case digest).
+
+### 4.6 `cmd/emu/shots_operator.js` (seedhammer; in the probe diff) and the mnemonic-engrave journey (docs PR)
+
+The free-text `space` key is now x=178..256, so the walk's `KEY_SPACE = [175, 290]` misses and every space is silently
+dropped (the `squash` check strips whitespace, so it still passes). Seedhammer, in the probe diff:
+`const KEY_SPACE = [175, 290];` becomes `const KEY_SPACE = [215, 290];   // free-text seed keyboard: space x=178..256 (FIX_seed_visible)`;
+`const KEY_SHOW = [260, 290];`, the `await tap(KEY_SHOW, 400);` step and the `k09-revealed.png` shot are deleted, and the
+`squash` check runs on the k08 screen instead; "covers 19 shots" becomes "covers 18 shots" and `taken.length === 19`
+becomes `=== 18`; the header sentences "the masked text field and its reveal" and "being filled, masked and revealed" become
+"the text field, shown as typed" and "being filled". mnemonic-engrave (routed with S1/S2, §9): `design/journeys/build_pdf.py:478`
+`shot('k08-typed.png','Text entry masks by default')` becomes `shot('k08-typed.png','Text entry shows what you type')`
+(coordinator ruling 2026-12-09; one WORDING_REVIEW row, PROPOSED); the `show` caption at `:479` (`k09-revealed.png`) is
+deleted with its shot; `design/journeys/capture_operator.py:42` drops `"k09-revealed.png", `; the published
+`design/journeys/SeedHammer-II-operator-journey.pdf` is rebuilt.
+
 ## 5. Tests
 
 ### 5.1 Sweep: every text-entry keyboard at c311dcd
+
+Host tools were swept too: no `x/term`, termios or echo control exists anywhere in the Go tree, and `cmd/biptool`
+reads seeds from stdin with echo untouched (visible), so no host tool masks a seed.
 
 Only `PassphraseKeyboard` can mask (`passphrase_keyboard.go:440-441` is the one `strings.Repeat("*", ...)` in
 non-test gui code). The `Keyboard` type (`gui.go:1474`) has no readout of its own; its flows draw the fragment as
@@ -133,7 +165,7 @@ typed.
 | `freetext_flow.go:1150` `ftLineEntryFlow` (Title, Footer) | `NewLineKeyboard` | free-text title/footer | seed (STOP-1 yes) | masked, `show` key | **change** (D7): SV-SH-07 |
 | `gui.go:1086` `inputWordsFlow` (and every caller: seed, seedxor, derive_xpub, plate_verify, unlock_kdf) | `NewKeyboard(wordKeys)` | BIP-39 words | seed | cleartext, no mask path | unchanged |
 | `sysw_load.go:119` (via `inputWordsFlow`, title `Passphrase`) | `NewKeyboard(wordKeys)` | sysw passphrase as words | passphrase | cleartext, no mask path | unchanged (D3 changes nothing) |
-| `gui.go:1274` `inputCodex32Flow` (`newCodex32Keyboard`, `codex32_polish.go:264`) | `NewKeyboard(codex32Keys)` | ms1 / m*1 strings | seed | cleartext, no mask path | unchanged |
+| `gui.go:1274` `inputCodex32Flow` (`newCodex32Keyboard`, `codex32_polish.go:265`) | `NewKeyboard(codex32Keys)` | ms1 / m*1 strings | seed | cleartext, no mask path | unchanged |
 | `gui.go:1369` `inputSLIP39Flow` | `NewKeyboard(wordKeys)` | SLIP-39 words | seed | cleartext, no mask path | unchanged |
 | `composer_hash.go:238` `composerHexEntry` | `NewKeyboard(composerHexKeys)` | hash digest (`Type a digest`) | public | cleartext, no mask path | unchanged |
 | `composer_digitpad.go:42` `composerDigitEntry` | `NewKeyboard(composerDigitKeys)` | timelock numbers | public | cleartext, no mask path | unchanged |
@@ -196,8 +228,15 @@ the readout.
     251 px (was 328 px; measured on the GREEN tree).
   - `TestTextKeyboardFunctionRowFitsPanel`, `TestTextKeyboardEveryKeyReachableByTouch`,
     `TestNewlineKeyTypesANewlineByTouch`, `TestTextKeyboardRunesAllDecodeInTheEngravingFace`,
-    `TestOnlyTheFreeTextProgramBuildsATextKeyboard`, `TestGearIsOnTheTextKeyboardOnly`,
+    `TestGearIsOnTheTextKeyboardOnly`,
     `TestGearIsNotOnTheTitleOrFooterScreens`, the `freetext_clear_test.go` rows: pass unchanged.
+  - `TestOnlyTheFreeTextProgramBuildsATextKeyboard` (M1): the condition becomes
+    `if strings.Contains(string(src), "NewTextKeyboard(") || strings.Contains(string(src), "NewLineKeyboard(") {` and the message
+    reads `NewTextKeyboard or NewLineKeyboard is constructed in %v, want only freetext_flow.go`, so a later passphrase screen
+    built with either constructor fails it (checked: with `passphrase_flow.go:75` mutated to `NewLineKeyboard(ctx)` it FAILs
+    naming `[freetext_flow.go passphrase_flow.go]`; it passes on the GREEN tree).
+- `cmd/emu/walk_hashlock_phrase.js` (§4.5) and `cmd/emu/shots_operator.js` (§4.6): constants, comments and the shot count;
+  no Go test pins them, the emulator walks are their gate (§8).
 - `gui/freetext_proof.go:537-538`: comment only (§4.4).
 - Unchanged and still green (grep of `revealed`, `ppReveal`, `"show"`, `"hide"` and asterisk pins in gui tests):
   `passphrase_keyboard_test.go` (`NewPassphraseKeyboard` only: construction with four function keys and the reveal
@@ -237,10 +276,10 @@ Command: `go test ./gui/ -run '^TestSeedVisible' -count=1 -v`.
   - `--- FAIL: TestSeedVisibleFreeTextTitleAndFooterAreCleartextWithNoShowKey`
 - **Ordering RED** (why §5.3 is in the same commit): §4 applied, §5.3 not, rc=1:
   `composer_hashlock_test.go:1205: the phrase screen drew 0 asterisks for 10 typed characters; the readout is not drawn (F-481). frame: "...abcspaceabcdefghij..."`.
-- **GREEN** (the probe diff applied): the ten rows PASS; the whole gui package `gui-shard-test.sh ./gui/ 24`:
+- **GREEN** (the probe diff applied): the ten rows PASS; the whole gui package `bash /scratch/code/shibboleth/mnemonic-engrave/scripts/gui-shard-test.sh ./gui 24` (from the worktree root):
   `RESULT: ok -- all 1485 tests ran across 24 shards` (hashlock part, before the STOP-1 fold). After the STOP-1 fold
   (the three free-text rows added, `text_keyboard_test.go` changed, `freetext_proof.go` comment): ten plus three
-  `TestSeedVisible*` rows PASS and `bash mnemonic-engrave/scripts/gui-shard-test.sh ./gui 24` gives
+  `TestSeedVisible*` rows PASS and `bash /scratch/code/shibboleth/mnemonic-engrave/scripts/gui-shard-test.sh ./gui 24` gives
   `RESULT: ok -- all 1488 tests ran across 24 shards`. Before the `text_keyboard_test.go` fold the same shard run
   failed exactly `TestTextKeyboardConstruction` (`page 0 function row: 5 keys, want 6`) and
   `TestNewlineLabelHasATapTarget` (`free-text function row is 251px, want the measured 328px`).
@@ -269,23 +308,26 @@ Command: `go test ./gui/ -run '^TestSeedVisible' -count=1 -v`.
 
 ## 8. Gate (the repo's CI jobs, `.github/workflows/test.yml`; run once each to a file and grep it)
 
-The builder runs on the GREEN head: `mnemonic-engrave/scripts/gui-shard-test.sh ./gui/ 24` plus
+The builder runs on the GREEN head: `bash /scratch/code/shibboleth/mnemonic-engrave/scripts/gui-shard-test.sh ./gui 24`, run from the seedhammer worktree root, plus
 `CGO_ENABLED=0 go test -timeout 20m` over every other package; `go test -tags oraclelive -run '^$' ./oracle/ ./gui/
 ./sysw/ ./cmd/emu/`; `./scripts/test-32bit.sh`; `GOOS=js GOARCH=wasm go vet ./cmd/emu/` and with `-tags
 refugium`; `GOARCH=arm go vet ./md/` and `GOARCH=arm go build ./md/ ./gui/`; `./scripts/refugium-tagged-test.sh`;
 both TinyGo builds with CI's flags and `./scripts/refugium-elf-check.sh default.elf refugium.elf`; `gofmt -l` on
-the changed files (empty). Baseline noise, not this FIX: `go vet ./gui/` reports the go1.25 `testing.ArtifactDir`
+the changed files (empty); and the two emulator walks, headless as `scripts/emu-refugium-walk.sh` does (build `cmd/emu` for wasm,
+serve, drive with Playwright): `walk_hashlock_phrase.js` `run()` must return `ok: true`, and `shots_operator.js`
+`run({ measure: true })` must report `planSteps: 45620139` (= `PLAN_STEPS`; dropped spaces move it, the `squash` check cannot see
+them). The 18-shot capture itself needs the shot server and is not part of the gate. Baseline noise, not this FIX: `go vet ./gui/` reports the go1.25 `testing.ArtifactDir`
 findings (mnemonic-engrave FOLLOWUPS `sh-host-vet-artifactdir-go125`), and `gofmt -l gui/` lists
 `transaction.go`, `transaction_golden_test.go`, `transaction_txrecord_test.go` at c311dcd.
 
 ## 9. Lockstep and records
 
 **Routing (coordinator 2026-12-09):** the toolkit manual texts T1, T2 go to a mnemonic-toolkit docs PR, and the
-mnemonic-engrave spec texts S1, S2 go to a mnemonic-engrave docs PR, both opened by the build that lands this FIX.
+mnemonic-engrave spec texts S1, S2 and the journey edits J1-J3 go to a mnemonic-engrave docs PR, both opened by the build that lands this FIX.
 
 **Toolkit manual** (mnemonic-toolkit, PR track there; base `origin/master` 3484cc22,
 `docs/manual/src/40-cli-reference/43-ms.md`; each old text matches once at that base). The tk seed-visible FIX
-carries `43-ms.md` T4/T5 and names these lines out of its scope. Free-text (STOP-1): a grep of
+(31ece3cf) carries `43-ms.md` T4/T5 and does not touch these lines. Free-text (STOP-1): a grep of
 `docs/manual/src/40-cli-reference/43-ms.md` and `45-mr.md` for masked, `show`, `hide`, asterisk, reveal and
 free text finds no sentence that promises a masked free-text readout, so there is no further tk text to change.
 
@@ -310,11 +352,17 @@ each old text matches once):
   new: `The phrase is a` / ``seed: the readout is cleartext from the first character and there is no reveal
   (`show`) key (Brian 2026-12-09; seedhammer `design/FIX_seed_visible.md`).``
 
+- **J1** `design/journeys/build_pdf.py:478`: `shot('k08-typed.png','Text entry masks by default')` becomes
+  `shot('k08-typed.png','Text entry shows what you type')`. **J2** `:479` (`shot('k09-revealed.png', ...'show' reveals it)`): delete
+  the line. **J3** `design/journeys/capture_operator.py:42`: drop `"k09-revealed.png", ` from the expected shot list; rebuild
+  `SeedHammer-II-operator-journey.pdf`. (Text only here; the capture and the PDF are the docs PR's to run.)
+
 **WORDING_REVIEW rows** (mnemonic-toolkit `design/WORDING_REVIEW.md`, direct-pushed after the tk manual change
 merges; status PROPOSED, author-decided under the 2026-12-09 ruling):
 
 - **SVSH-W1** (43-ms.md `Hashlock phrase` screen, function-row sentence, T1): > "`space` and backspace. There is no `show` key: the phrase is a seed, and this screen always shows it as you type it."
 - **SVSH-W2** (43-ms.md "The readout, and how much it shows", first sentence, T2): > "The keyboard's readout line above the keys shows the phrase as you type it, in cleartext from the first character; nothing masks it."
+- **SVSH-W3** (mnemonic-engrave `design/journeys/build_pdf.py:478`, the k08 caption, J1; coordinator ruling 2026-12-09): > "Text entry shows what you type"
 
 **mnemonic-engrave free-text spec** (`design/SPEC_seedhammer_engrave_free_text.md`, `design/SPEC_seedhammer_freetext_face_size_picker.md`,
 `design/IMPLEMENTATION_PLAN_seedhammer_engrave_free_text.md`): a grep for masked, `show`, reveal and asterisk finds no
@@ -350,5 +398,12 @@ Every RED, ordering, GREEN and mutant row in §6 was run on c311dcd in `/scratch
 `mutD.log`). On the probe tree, rc=0 each (`gate.log`, `tinygo.log`): every non-gui package; oraclelive vet-build;
 `test-32bit.sh`; both wasm vets; arm vet and build; `refugium-tagged-test.sh` (`1343 passed, 69 stepped aside for
 the profile ... 0 FAIL of 1423`); both TinyGo builds (`-size short`, otherwise CI's flags) and
-`refugium-elf-check.sh` (`RESULT: ok`). The four §9 old texts were counted at their bases with a python
+`refugium-elf-check.sh` (`RESULT: ok`).
+
+Fold r1 (2026-12-09, Claude Sonnet 5.5, claude-sonnet-5-5; review `agent-reports/review-fixdoc-seed-visible-sh-1209.md`):
+I1-I3, M1, N1-N4 folded. On the probe-applied tree (probe diff now includes `cmd/emu`): `walk_hashlock_phrase.js` `run()`
+headless returned `ok: true`; `shots_operator.js` `run({ measure: true })` reported `planSteps: 45620139`;
+`bash /scratch/code/shibboleth/mnemonic-engrave/scripts/gui-shard-test.sh ./gui 24` gave `RESULT: ok -- all 1488 tests ran across 24 shards`.
+(That shard test needs `TMPDIR` set along with `GOTMPDIR`: with only `GOTMPDIR` set, `TestEngraveSinkCanKeepRawWords` fails its
+spill-path check, a harness artifact.) The four §9 old texts were counted at their bases with a python
 `str.count` (1 each). `git apply --check design/FIX_seed_visible-probe.diff` on c311dcd: clean.

@@ -1,3 +1,103 @@
+diff --git c/cmd/emu/shots_operator.js w/cmd/emu/shots_operator.js
+index 1d8fccd..5b49964 100644
+--- c/cmd/emu/shots_operator.js
++++ w/cmd/emu/shots_operator.js
+@@ -3,12 +3,12 @@
+  *
+  * The sibling of shots_pathological.js, and the same F-210 story: the document
+  * was committed while the process that made its screenshots was not. This one
+- * covers 19 shots across three program visits:
++ * covers 18 shots across three program visits:
+  *
+  *   j*  the carousel, and the doors of two programs the journey talks about but
+  *       does not walk (Engrave Bundle's gatherer, Backup Wallet's M*1 entry).
+- *   k*  Engrave Text, composing a plate: QR, font, size, the masked text field
+- *       and its reveal, the confirmation.
++ *   k*  Engrave Text, composing a plate: QR, font, size, the text field, shown
++ *       as typed, the confirmation.
+  *   p*  the cut -- two framebuffers and four plate overlays, the last taken
+  *       after the head has parked.
+  *
+@@ -19,7 +19,7 @@
+  * builder renders both the count and the list from that.
+  *
+  * WHAT IS TYPED, and why it is a label. The Engrave Text pages show a text field
+- * being filled, masked and revealed; the string itself lived only in the
++ * being filled; the string itself lived only in the
+  * screenshots, and the published PDF's prose never names it, so it could not be
+  * recovered. TEXT below is a wallet label -- plain, public, and honest about
+  * being a demonstration of the program rather than a recovered artifact.
+@@ -48,8 +48,7 @@ const TEXT_ROWS = [
+   { letters: "zxcvbnm", x0: 138, y: 242 },
+ ];
+ const TEXT_PITCH = 34;
+-const KEY_SPACE = [175, 290];
+-const KEY_SHOW = [260, 290];
++const KEY_SPACE = [215, 290];   // free-text seed keyboard: space x=178..256 (FIX_seed_visible)
+ 
+ function textKey(ch) {
+   for (const row of TEXT_ROWS) {
+@@ -253,15 +252,13 @@ export async function run({ shotURL = "http://127.0.0.1:8732", measure = false }
+   }
+   if (!measure) await shot("k08-typed.png");
+ 
+-  // The field masks by default; this is the reveal the document shows beside it.
+-  await tap(KEY_SHOW, 400);
++  // The field shows what is typed (a seed keyboard, FIX_seed_visible).
+   const revealed = squash(window.shScreen());
+   if (!revealed.includes(squash(TEXT))) {
+     throw new Error(
+-      `the revealed field does not read ${JSON.stringify(TEXT)}; screen reads ` +
++      `the typed field does not read ${JSON.stringify(TEXT)}; screen reads ` +
+       JSON.stringify(window.shScreen()));
+   }
+-  if (!measure) await shot("k09-revealed.png");
+ 
+   // TITLE AND FOOTER ARE BOTH OPTIONAL FIELDS, and both are skipped -- the
+   // shot after them is named "k13-after-footer" for a reason. Skipping is a
+@@ -373,6 +370,6 @@ export async function run({ shotURL = "http://127.0.0.1:8732", measure = false }
+   }
+ 
+   window.shPace(pacedFrom);
+-  return { ok: taken.length === 19, taken, captions, entries, planSteps: total,
++  return { ok: taken.length === 18, taken, captions, entries, planSteps: total,
+            pace: PACE_FOR_CAPTURE, text: TEXT, screen: window.shScreen() };
+ }
+diff --git c/cmd/emu/walk_hashlock_phrase.js w/cmd/emu/walk_hashlock_phrase.js
+index ec12620..42de9ac 100644
+--- c/cmd/emu/walk_hashlock_phrase.js
++++ w/cmd/emu/walk_hashlock_phrase.js
+@@ -103,7 +103,8 @@
+ // so that row is missing from its output entirely. The phrase screen has no
+ // usable readout either -- hashlockPhraseFlow gives the keyboard a MaxHeight
+ // that leaves no room for one, so PassphraseKeyboard.Layout clamps it away and
+-// `show` reveals nothing to read a character back from.
++// there is no reveal key (a seed
++// keyboard, design/FIX_seed_visible.md).
+ //
+ // So the grid was measured by TAPPING: x swept in 4 px steps across each row
+ // with the n/100 counter as the oracle (a tap that increments it hit a key; one
+@@ -115,7 +116,8 @@
+ //
+ // -- a uniform 34 px pitch (26 px of it live, 8 px dead) with every row centred
+ // on x=239, i.e. key j of an n-key row at 239 - 17(n-1) + 34j. The page-cycle
+-// and reveal keys were found the same way, tapping along y=290.
++// and space keys were re-measured for the seed keyboard (FIX_seed_visible), tapping along
++// y=290.
+ //
+ // None of that is what makes the mapping trustworthy: the DIGEST is. One
+ // mistyped character changes sha256 completely, so trial 1 landing on
+@@ -152,8 +154,8 @@ const PP_PAGES = [
+ ];
+ const PP_ROW_Y = [152, 198, 244];
+ const PP_FN_Y = 290;
+-const PP_PAGE_CYCLE = [130, PP_FN_Y];   // "ABC" / "?123" / "#+=" / "abc"
+-const PP_SPACE = [216, PP_FN_Y];        // page 0's `space` key (shTargets: x=177 w=78)
++const PP_PAGE_CYCLE = [180, PP_FN_Y];   // seed keyboard: page-cycle x=153..209 on every page
++const PP_SPACE = [255, PP_FN_Y];        // page 0's space key, x=216..294 on the seed keyboard
+ const PP_PITCH = 34;
+ const PP_NPAGES = 4;                    // lower, upper, symbols, symbols2
+ 
 diff --git c/gui/composer_hashlock.go w/gui/composer_hashlock.go
 index 76ff374..0ee38b2 100644
 --- c/gui/composer_hashlock.go
@@ -80,7 +180,7 @@ index 894908c..9f27bf9 100644
  
  // ftProofAsk names the proof in the question itself, because the triggers
 diff --git c/gui/passphrase_keyboard.go w/gui/passphrase_keyboard.go
-index e553d25..3adfce5 100644
+index e553d25..b440b2d 100644
 --- c/gui/passphrase_keyboard.go
 +++ w/gui/passphrase_keyboard.go
 @@ -67,6 +67,13 @@ type PassphraseKeyboard struct {
@@ -152,7 +252,7 @@ index e553d25..3adfce5 100644
  	style := ctx.Styles.keyboard
  	cell := style.Measure(math.MaxInt, "W") // uniform letter-cell glyph extent
  	const margin = 2
-@@ -141,6 +163,12 @@ func newPPKeyboard(ctx *Context, newline, settings bool) *PassphraseKeyboard {
+@@ -141,9 +163,15 @@ func newPPKeyboard(ctx *Context, newline, settings bool) *PassphraseKeyboard {
  			{label: "show", action: ppReveal}, // label re-derived from revealed in Layout
  			{action: ppBackspace},
  		}
@@ -164,7 +264,20 @@ index e553d25..3adfce5 100644
 +		}
  		if newline {
  			// APPENDED, never inserted: passphrase_keyboard_test.go:200 asserts
- 			// the reveal key is at index 2, and that assertion is worth more
+-			// the reveal key is at index 2, and that assertion is worth more
++			// the reveal key (on a keyboard that has one) is at index 2, and that assertion is worth more
+ 			// than the key ordering.
+ 			//
+ 			// Labelled "nl". NOT "\u21b5": measured, that rune is 0px wide in
+@@ -153,7 +181,7 @@ func newPPKeyboard(ctx *Context, newline, settings bool) *PassphraseKeyboard {
+ 		}
+ 		if settings {
+ 			// APPENDED for the same reason newline is: the reveal key's index
+-			// is asserted, and that assertion is worth more than the key order.
++			// (on a keyboard that has one) is asserted, and that assertion is worth more than the key order.
+ 			fr = append(fr, ppKey{action: ppSettings})
+ 		}
+ 		for i := range fr {
 @@ -247,7 +275,7 @@ func ppRowWidth(row []ppKey, margin int) int {
  func (k *PassphraseKeyboard) Clear() {
  	k.Fragment = ""
@@ -511,7 +624,7 @@ index 0000000..799d435
 +	}
 +}
 diff --git c/gui/text_keyboard_test.go w/gui/text_keyboard_test.go
-index 9db4546..73c910c 100644
+index 9db4546..ab3719f 100644
 --- c/gui/text_keyboard_test.go
 +++ w/gui/text_keyboard_test.go
 @@ -21,44 +21,43 @@ func funcRow(k *PassphraseKeyboard, p int) []ppKey {
@@ -602,3 +715,17 @@ index 9db4546..73c910c 100644
  	}
  	if got := ppRowWidth(funcRow(NewPassphraseKeyboard(ctx), 0), 2); got != 253 {
  		t.Errorf("passphrase function row is %dpx, want the measured 253px", got)
+@@ -293,11 +293,11 @@ func TestOnlyTheFreeTextProgramBuildsATextKeyboard(t *testing.T) {
+ 		if err != nil {
+ 			t.Fatal(err)
+ 		}
+-		if strings.Contains(string(src), "NewTextKeyboard(") {
++		if strings.Contains(string(src), "NewTextKeyboard(") || strings.Contains(string(src), "NewLineKeyboard(") {
+ 			callers = append(callers, f)
+ 		}
+ 	}
+ 	if !slices.Equal(callers, []string{"freetext_flow.go"}) {
+-		t.Errorf("NewTextKeyboard is constructed in %v, want only freetext_flow.go", callers)
++		t.Errorf("NewTextKeyboard or NewLineKeyboard is constructed in %v, want only freetext_flow.go", callers)
+ 	}
+ }
