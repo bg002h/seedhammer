@@ -53,8 +53,9 @@ func TestPlateLabelSeparatorRenders(t *testing.T) {
 // TestPlateLabelFitsThePanel bounds the WIDEST label the §6.4 record cap can
 // produce against the width the list actually lays out at.
 //
-// The list measures at dims.X - 2*8 (unlock_platelist.go:80). MaxRecords is 24
-// across both sections, so the widest realistic multi-card label has two-digit
+// The list measures at dims.X - 2*8 (unlock_platelist.go:80). MaxRecords is 1024
+// across both sections, so the widest label has three-digit indices (one
+// section holds at most 481 records) and the widest multi-card one two-digit
 // indices on both pairs. A label that overflows would wrap or clip mid-fraction,
 // which is the one place in this screen where losing characters changes meaning.
 func TestPlateLabelFitsThePanel(t *testing.T) {
@@ -63,7 +64,7 @@ func TestPlateLabelFitsThePanel(t *testing.T) {
 	ctx := NewContext(p)
 	lineWidth := sh2DisplaySize.X - 2*8
 
-	for _, s := range []string{"mk1 2/3 | 1/2", "md1 12/12 | 12/12", "mk1 24/24 | 24/24"} {
+	for _, s := range []string{"mk1 2/3 | 1/2", "md1 12/12 | 12/12", "mk1 24/24 | 24/24", "mk1 32/32 | 32/32", "md1 481/481 | 64/64"} {
 		_, sz := widget.Labelw(&ctx.B, ctx.Styles.body, lineWidth, descriptorTheme.Text, s)
 		t.Logf("%-20q %3dpx of %dpx", s, sz.X, lineWidth)
 		if sz.X > lineWidth {

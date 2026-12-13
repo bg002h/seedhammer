@@ -298,7 +298,7 @@ func TestUnlockWithKeyZeroesTheDecryptedPlaintext(t *testing.T) {
 // TestUnlockWithKeyZeroesThePlaintextOnAnErrorExit — the same buffer, on the
 // exit §11.2 names separately.
 //
-// §6.4's 1..24 cap is checked AFTER the decryption, so this route returns with a
+// §6.4's 1..1024 cap is checked AFTER the decryption, so this route returns with a
 // full plaintext section already in hand. It is the one non-success exit past
 // the defer that a test can construct, and it is the one that matters: a payload
 // built to be refused is exactly what an attacker hands the machine.

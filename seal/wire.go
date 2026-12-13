@@ -36,12 +36,13 @@ const (
 	MinIterations = 100_000
 	MaxIterations = 2_000_000
 
-	// MaxSectionLen is 8191, not 8192, because gui/scan.go computes
-	// `s.overflow = s.overflow || s.n == len(s.buf)` against an 8*1024
-	// buffer: overflow triggers when the buffer is exactly FULL. A payload of
-	// exactly 8192 bytes would pass every bound here, burn the full KDF,
-	// authenticate correctly, and only then die in the classifier — a
-	// spec-legal blob that can never engrave.
+	// MaxSectionLen is 8191. The number comes from the NFC scan buffer
+	// (gui/scan.go flags overflow when its 8*1024 buffer is exactly FULL), but
+	// a MNEMBLOB payload never passes through that buffer: the device reads it
+	// from flash over XIP (XIPReader, the only PayloadReader) and classifies
+	// each record on its own. 8191 is kept as a conservative bound that every
+	// reader and writer already shares; it is not a scan limit (amended
+	// 2026-12-13, FIX_me_seal_record_cap).
 	MaxSectionLen = 8191
 
 	// RegionLen is the flash region reserved for the payload at 0x10E00000
@@ -50,11 +51,13 @@ const (
 	RegionLen = 65_536
 
 	// §6.4's record bounds, consumed by container.go. The count cap is
-	// bounded by bundleReviewFlow's paged list, not by ChoiceScreen: the
-	// smallest multisig wallet that exists is 10 records and a 2-of-3 is 15,
-	// so a cap of 7 would have rejected the entire multisig product surface.
-	// The cap is over the TOTAL across BOTH sections (§6.4).
-	MaxRecords   = 24
+	// bounded by bundleReviewFlow's paged list, not by ChoiceScreen. 1024 is
+	// the smallest power of two above the most classifiable records a
+	// byte-legal payload can hold (the shortest record that classifies is 16
+	// bytes, so one MaxSectionLen section holds at most 481 and two hold
+	// 962): only the byte cap refuses a real wallet. The cap is over the
+	// TOTAL across BOTH sections (§6.4).
+	MaxRecords   = 1024
 	MaxRecordLen = 512
 )
 

@@ -93,7 +93,7 @@ func (o Opener) UnlockWithKey(blob []byte, p *Payload, key []byte) error {
 	if err != nil {
 		return describeRecordCount(err, p.nPub, nSec)
 	}
-	// §6.4's 1..24 cap is over the TOTAL across BOTH sections, which
+	// §6.4's 1..1024 cap is over the TOTAL across BOTH sections, which
 	// SplitSection cannot see — this is the only place the cross-section total
 	// is known.
 	if total := p.nPub + nSec; total > MaxRecords {

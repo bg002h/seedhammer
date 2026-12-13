@@ -60,7 +60,9 @@ const (
 	//
 	// so TWO maxed sections plus header plus tag still fit the region. A round
 	// 32,768 breaks it by 34 bytes. `seal`'s own cap stays 8191 and stays
-	// FROZEN -- EPD's container really is scanned.
+	// FROZEN; it is a conservative bound shared by every reader and writer, not a
+	// scan limit (a MNEMBLOB payload is read from flash over XIP, never through
+	// the NFC scan buffer).
 	MaxSectionLen = (RegionLen - HeaderLen - TagLen) / 2
 	MinIterations = 100_000
 	MaxIterations = 2_000_000

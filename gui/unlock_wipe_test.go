@@ -290,10 +290,10 @@ func TestUnlockFlowWipesOnTheCtxDoneAndErrorExits(t *testing.T) {
 		t.Cleanup(func() { unlockKeyHook = nil })
 
 		d := sealVector(t, "D")
-		// 5 public + 20 encrypted = 25, one past §6.4's cross-section cap, so
+		// 5 public + (MaxRecords-5+1) encrypted, one past §6.4's cross-section cap, so
 		// AdmitSection refuses AFTER the AEAD tag verified: the derivation ran,
 		// the key and passphrase existed, and the flow leaves by the error arm.
-		secret := make([]string, 20)
+		secret := make([]string, seal.MaxRecords-len(d.Public)+1)
 		for i := range secret {
 			secret[i] = "md1qqq"
 		}

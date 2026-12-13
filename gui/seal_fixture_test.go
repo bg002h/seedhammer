@@ -237,7 +237,7 @@ func TestSealBlobForTestBuildsTheBothSectionsShape(t *testing.T) {
 // bothSectionRecords composes vector D's public card set with vector C's
 // encrypted set (ms1 x1 / mk1 x2 / md1 x3). Both come from the normative vector
 // file, so the RECORDS are never hand-written here -- only their arrangement
-// into a shape no single vector has. Eleven records, under §6.4's cap of 24.
+// into a shape no single vector has. Eleven records, under §6.4's record cap.
 func bothSectionRecords(t *testing.T) (public, secret []string) {
 	t.Helper()
 	d := sealVector(t, "D")
