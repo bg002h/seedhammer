@@ -249,7 +249,7 @@ func describeRecordCount(err error, nPub, nSec int) error {
 
 // recordCountError names the count and the cap.
 //
-// §6.4: "The device MUST distinguish 'too many records (N, max 24)' from
+// §6.4: "The device MUST distinguish 'too many records (N, max 1024)' from
 // 'payload unreadable'." record_count is authenticated plaintext, so naming it
 // leaks nothing to anyone without the passphrase — and §6.2 uses "payload
 // unreadable" for a corrupt or TAMPERED blob, which §2.2 item 4 has taught the
@@ -257,6 +257,5 @@ func describeRecordCount(err error, nPub, nSec int) error {
 // wallet with an attack would send them chasing a compromise that did not
 // happen.
 func recordCountError(total, nPub, nSec int) error {
-	return fmt.Errorf("%w: %d records (%d public + %d encrypted); the cap is %d across both sections "+
-		"(a 2-of-3 multisig bundle is 15)", ErrTooManyRecords, total, nPub, nSec, MaxRecords)
+	return fmt.Errorf("%w: %d records (%d public + %d encrypted); the cap is %d across both sections", ErrTooManyRecords, total, nPub, nSec, MaxRecords)
 }

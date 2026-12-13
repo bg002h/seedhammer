@@ -730,10 +730,10 @@ func TestUnlockCancelNeverReachesThePlateList(t *testing.T) {
 // the operator chasing a compromise that did not happen.
 func TestUnlockTooManyRecordsIsNotReportedAsAWrongPassphrase(t *testing.T) {
 	d := sealVector(t, "D")
-	// Five public records plus twenty encrypted ones is 25, one past §6.4's
-	// cap of 24 across BOTH sections -- which is the only place the
+	// Five public records plus MaxRecords-5+1 encrypted ones is one past §6.4's
+	// record cap across BOTH sections -- which is the only place the
 	// cross-section total is known.
-	secret := make([]string, 20)
+	secret := make([]string, seal.MaxRecords-len(d.Public)+1)
 	for i := range secret {
 		secret[i] = "md1qqq"
 	}

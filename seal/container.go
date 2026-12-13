@@ -12,7 +12,7 @@ import (
 //
 //	record[0] LF record[1] LF … LF record[n-1]
 //
-// Both sections use this encoding, and §6.4's `1..24` cap is over the TOTAL
+// Both sections use this encoding, and §6.4's `1..1024` cap is over the TOTAL
 // across both — which SplitSection cannot see, so the caller checks
 // len(public)+len(secret). See open.go.
 //

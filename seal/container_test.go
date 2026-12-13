@@ -65,14 +65,14 @@ func TestOverlongSectionRejectsBeforeSplitting(t *testing.T) {
 	}
 }
 
-func TestRejectsMoreThan24Records(t *testing.T) {
+func TestRejectsMoreThanMaxRecords(t *testing.T) {
 	rec := vectorNamed(t, "D").Public[0]
 	ok := make([]string, MaxRecords)
 	for i := range ok {
 		ok[i] = rec
 	}
 	if _, n, err := SplitSection(joinRecords(ok)); err != nil || n != MaxRecords {
-		t.Errorf("%d records is legal (a 2-of-3 bundle is 15): n=%d err=%v", MaxRecords, n, err)
+		t.Errorf("%d records is legal: n=%d err=%v", MaxRecords, n, err)
 	}
 	too := append(ok, rec) //nolint:gocritic // deliberately one over the cap
 	_, n, err := SplitSection(joinRecords(too))
@@ -125,5 +125,20 @@ func TestSplitsASingleRecord(t *testing.T) {
 	recs, n, err := SplitSection([]byte("md1abc"))
 	if err != nil || n != 1 || len(recs) != 1 || string(recs[0]) != "md1abc" {
 		t.Errorf("single record: recs=%q n=%d err=%v", recs, n, err)
+	}
+}
+
+// TestCountCapIsAboveAnyByteLegalPayload (architect seal-record-cap-1213): the
+// shortest record that classifies is a 16-byte md1 (the 13-symbol checksum and
+// no data, codex32/mdmk.go), so one MaxSectionLen section holds at most 481 of
+// them and two hold 962. The count cap must sit above that, so that it refuses
+// only payloads no valid record set can form.
+func TestCountCapIsAboveAnyByteLegalPayload(t *testing.T) {
+	perSection := (MaxSectionLen + 1) / (16 + 1)
+	if perSection != 481 {
+		t.Fatalf("perSection = %d, want 481", perSection)
+	}
+	if 2*perSection >= MaxRecords {
+		t.Errorf("MaxRecords = %d; a byte-legal payload can hold %d classifiable records", MaxRecords, 2*perSection)
 	}
 }

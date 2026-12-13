@@ -40,7 +40,7 @@ const pubHashLabel = "MNEMBLOB/pub/v1"
 //     recorded. Vectors D and E pin this: same five public records, different
 //     digests.
 //
-//   - records is the count of records in the PUBLIC section — NOT §6.4's 1..24
+//   - records is the count of records in the PUBLIC section — NOT §6.4's 1..1024
 //     cap, which counts both sections. Vector D is 5 public of 6 total and the
 //     two produce different digests, so a host counting totals and a device
 //     counting public records would disagree on every mixed payload, teaching

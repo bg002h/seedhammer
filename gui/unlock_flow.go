@@ -162,7 +162,7 @@ func unlockPlatesOrNotice(ctx *Context, th *Colors, p *seal.Payload) {
 // and the sealed/unsealed shape.
 //
 // The count is len(p.Public) and NEVER len(p.Public)+len(p.Secret). §6.6 hashes
-// the public record count while §6.4's 1..24 cap counts both sections — vector
+// the public record count while §6.4's record cap counts both sections — vector
 // D is 5 public of 6 total, and the two counts produce DIFFERENT digests. A
 // screen displaying the total beside a hash computed over the public count
 // teaches the operator that mismatches are normal, which disarms the only

@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -33,7 +34,7 @@ func openerWithCounter() (Opener, *countingKDF) {
 // ---------------------------------------------------------------------------
 // A TEST-ONLY sealer. Production deliberately has no seal path — a device that
 // can seal is a device that can be made to emit a payload — but the hostile
-// payloads below (a 25-record split, a reordered public section) do not exist
+// payloads below (a MaxRecords+1-record split, a reordered public section) do not exist
 // in the vector file and have to be built.
 //
 // TestSealForTestReproducesEveryVector pins it against Plan A's own bytes, so
@@ -243,8 +244,32 @@ func TestBadHeaderNeverReachesTheKDF(t *testing.T) {
 	}
 }
 
-// §6.4's 1..24 cap is over the TOTAL across BOTH sections. Task 5's 25-record
-// test exercises only the single-section path, so with the caller-side check
+// Exactly MaxRecords across both sections is AT the cap: it must get past the
+// count rule (and then die in admission, since "x" classifies as nothing).
+func TestTotalCapAtExactlyMaxRecordsIsNotRefusedByCount(t *testing.T) {
+	d := vectorNamed(t, "D")
+	g := vectorNamed(t, "G")
+	public := append([]string(nil), g.Public...)
+	public = append(public, d.Public...)
+	public = append(public, singleMD1a, singleMD1b, "md1yqpqqxqsqgprhfjpjaz6d")
+	short := make([]string, MaxRecords-len(public))
+	for i := range short {
+		short[i] = "x"
+	}
+	blob := sealForTest(t, public, short, *d.Passphrase,
+		mustHex(t, d.SaltHex), mustHex(t, d.IVHex), d.Iterations)
+	o, _ := openerWithCounter()
+	_, err := o.Open(blob, *d.Passphrase)
+	if err == nil {
+		t.Fatal("short records cannot admit; the test would pass for the wrong reason")
+	}
+	if errors.Is(err, ErrTooManyRecords) {
+		t.Fatalf("exactly %d records is at the cap, not past it: %v", MaxRecords, err)
+	}
+}
+
+// §6.4's 1..1024 cap is over the TOTAL across BOTH sections. Task 5's single-section
+// (MaxRecords + 1) test exercises only the single-section path, so with the caller-side check
 // deleted this split passes everything else.
 func TestTotalRecordCapSpansBothSections(t *testing.T) {
 	d := vectorNamed(t, "D")
@@ -265,33 +290,36 @@ func TestTotalRecordCapSpansBothSections(t *testing.T) {
 		t.Fatalf("the 20 public records must decode, or this test passes for the wrong reason: %v", err)
 	}
 
-	secret := []string{d.Secret[0], d.Secret[0], d.Secret[0], d.Secret[0], d.Secret[0]}
-	blob := sealForTest(t, public, secret, *d.Passphrase,
-		mustHex(t, d.SaltHex), mustHex(t, d.IVHex), d.Iterations)
-
 	o, _ := openerWithCounter()
+	// 20 + 5 = 25 VALID records opens: the former, smaller cap refused it.
+	secret := []string{d.Secret[0], d.Secret[0], d.Secret[0], d.Secret[0], d.Secret[0]}
+	blob25 := sealForTest(t, public, secret, *d.Passphrase,
+		mustHex(t, d.SaltHex), mustHex(t, d.IVHex), d.Iterations)
+	if _, err := o.Open(blob25, *d.Passphrase); err != nil {
+		t.Errorf("25 valid records across both sections is legal: %v", err)
+	}
+	// One past the cap across BOTH sections: each section is under it. No
+	// byte-legal set of classifiable records reaches the cap, so the encrypted
+	// half is short records that only the count rule refuses -- and the count
+	// runs before any record is classified.
+	short := make([]string, MaxRecords-len(public)+1)
+	for i := range short {
+		short[i] = "x"
+	}
+	blob := sealForTest(t, public, short, *d.Passphrase,
+		mustHex(t, d.SaltHex), mustHex(t, d.IVHex), d.Iterations)
 	p, err := o.Open(blob, *d.Passphrase)
 	if !errors.Is(err, ErrTooManyRecords) {
-		t.Fatalf("20 + 5 = 25 records must be refused, got %v", err)
+		t.Fatalf("%d records must be refused, got %v", MaxRecords+1, err)
 	}
 	if p != nil {
 		t.Error("a rejected payload must yield nothing")
 	}
-	// §6.4: "The device MUST distinguish 'too many records (N, max 24)' from
-	// 'payload unreadable'." record_count is authenticated plaintext, so naming
-	// it leaks nothing — and conflating a too-large wallet with an attack would
-	// send the operator chasing a compromise that did not happen.
 	msg := err.Error()
-	for _, want := range []string{"25", "24"} {
+	for _, want := range []string{strconv.Itoa(MaxRecords + 1), strconv.Itoa(MaxRecords)} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("the error must name the count and the cap; %q lacks %q", msg, want)
 		}
-	}
-	// 24 total is legal: drop one secret record.
-	blob24 := sealForTest(t, public, secret[:4], *d.Passphrase,
-		mustHex(t, d.SaltHex), mustHex(t, d.IVHex), d.Iterations)
-	if _, err := o.Open(blob24, *d.Passphrase); err != nil {
-		t.Errorf("24 records across both sections is legal: %v", err)
 	}
 }
 
@@ -697,5 +725,14 @@ func TestUnlockTwiceWipesTheFirstResult(t *testing.T) {
 			t.Fatalf("the first Unlock's secret byte %d = %#x after a second Unlock — "+
 				"those bytes are now unreachable via p.Secret and would never be wiped", i, b)
 		}
+	}
+}
+
+// T-FORK (FIX_me_seal_record_cap §4): the whole message, with no
+// multisig-bundle clause, naming the count, both halves and the cap.
+func TestRecordCountErrorNamesCountAndCap(t *testing.T) {
+	const want = "seal: too many records: 1025 records (5 public + 1020 encrypted); the cap is 1024 across both sections"
+	if got := recordCountError(1025, 5, 1020).Error(); got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

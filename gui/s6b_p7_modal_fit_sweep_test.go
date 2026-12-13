@@ -384,14 +384,14 @@ func TestMultisigVerifyIncompleteTextWorstCase(t *testing.T) {
 // seal.FormatHash always renders 8 groups of 4 hex chars + 7 spaces = 39
 // fixed characters (seal/pubhash.go:67-80); unlockShape returns "SEALED" or
 // the longer "UNSEALED" (seal/wire.go:95, Header{} zero value is unsealed);
-// len(p.Public) is bounded by the section's own §6.4 total cap of 24
+// len(p.Public) is bounded by the section's own §6.4 total cap (seal.MaxRecords)
 // (unlockHashBody's own doc comment). unlockRetryBody's HasHash-false arm is
 // a plain literal, strictly shorter, so the HasHash-true arm is the worst
 // case for it too.
 func TestUnlockHashAndRetryBodiesWorstCase(t *testing.T) {
-	p := &seal.Payload{Public: make([]seal.AdmittedRecord, 24), HasHash: true}
-	assertModalBodyFits(t, "unlockHashBody, 24 public records, UNSEALED", errorScreenBody, unlockHashBody(p))
-	assertModalBodyFits(t, "unlockRetryBody, 24 public records, UNSEALED (HasHash)", errorScreenBody, unlockRetryBody(p))
+	p := &seal.Payload{Public: make([]seal.AdmittedRecord, seal.MaxRecords), HasHash: true}
+	assertModalBodyFits(t, "unlockHashBody, MaxRecords public records, UNSEALED", errorScreenBody, unlockHashBody(p))
+	assertModalBodyFits(t, "unlockRetryBody, MaxRecords public records, UNSEALED (HasHash)", errorScreenBody, unlockRetryBody(p))
 }
 
 // ─── UNGATED, WITH REASON ──────────────────────────────────────────────────────
