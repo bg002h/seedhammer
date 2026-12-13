@@ -34,7 +34,7 @@ func openerWithCounter() (Opener, *countingKDF) {
 // ---------------------------------------------------------------------------
 // A TEST-ONLY sealer. Production deliberately has no seal path — a device that
 // can seal is a device that can be made to emit a payload — but the hostile
-// payloads below (a 25-record split, a reordered public section) do not exist
+// payloads below (a MaxRecords+1-record split, a reordered public section) do not exist
 // in the vector file and have to be built.
 //
 // TestSealForTestReproducesEveryVector pins it against Plan A's own bytes, so
@@ -244,8 +244,32 @@ func TestBadHeaderNeverReachesTheKDF(t *testing.T) {
 	}
 }
 
-// §6.4's 1..1024 cap is over the TOTAL across BOTH sections. Task 5's 25-record
-// test exercises only the single-section path, so with the caller-side check
+// Exactly MaxRecords across both sections is AT the cap: it must get past the
+// count rule (and then die in admission, since "x" classifies as nothing).
+func TestTotalCapAtExactlyMaxRecordsIsNotRefusedByCount(t *testing.T) {
+	d := vectorNamed(t, "D")
+	g := vectorNamed(t, "G")
+	public := append([]string(nil), g.Public...)
+	public = append(public, d.Public...)
+	public = append(public, singleMD1a, singleMD1b, "md1yqpqqxqsqgprhfjpjaz6d")
+	short := make([]string, MaxRecords-len(public))
+	for i := range short {
+		short[i] = "x"
+	}
+	blob := sealForTest(t, public, short, *d.Passphrase,
+		mustHex(t, d.SaltHex), mustHex(t, d.IVHex), d.Iterations)
+	o, _ := openerWithCounter()
+	_, err := o.Open(blob, *d.Passphrase)
+	if err == nil {
+		t.Fatal("short records cannot admit; the test would pass for the wrong reason")
+	}
+	if errors.Is(err, ErrTooManyRecords) {
+		t.Fatalf("exactly %d records is at the cap, not past it: %v", MaxRecords, err)
+	}
+}
+
+// §6.4's 1..1024 cap is over the TOTAL across BOTH sections. Task 5's single-section
+// (MaxRecords + 1) test exercises only the single-section path, so with the caller-side check
 // deleted this split passes everything else.
 func TestTotalRecordCapSpansBothSections(t *testing.T) {
 	d := vectorNamed(t, "D")

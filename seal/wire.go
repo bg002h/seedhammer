@@ -53,7 +53,7 @@ const (
 	// §6.4's record bounds, consumed by container.go. The count cap is
 	// bounded by bundleReviewFlow's paged list, not by ChoiceScreen. 1024 is
 	// the smallest power of two above the most classifiable records a
-	// byte-legal payload can hold (the shortest record that classifies is 16
+	// byte-legal payload can hold (the shortest record the allow-list admits is 16
 	// bytes, so one MaxSectionLen section holds at most 481 and two hold
 	// 962): only the byte cap refuses a real wallet. The cap is over the
 	// TOTAL across BOTH sections (§6.4).

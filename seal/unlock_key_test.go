@@ -3,6 +3,7 @@ package seal
 import (
 	"bytes"
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -321,8 +322,12 @@ func TestUnlockWithKeyZeroesThePlaintextOnAnErrorExit(t *testing.T) {
 	}
 	key := DeriveKey(NormalisePassphrase(*v.Passphrase), salt, int(v.Iterations))
 	defer clear(key)
-	if err := o.UnlockWithKey(blob, p, key); !errors.Is(err, ErrTooManyRecords) {
+	err = o.UnlockWithKey(blob, p, key)
+	if !errors.Is(err, ErrTooManyRecords) {
 		t.Fatalf("UnlockWithKey on %d records = %v, want ErrTooManyRecords", len(secret), err)
+	}
+	if msg := err.Error(); !strings.Contains(msg, strconv.Itoa(len(secret))) || !strings.Contains(msg, strconv.Itoa(MaxRecords)) {
+		t.Errorf("the single-section overflow message must name %d and the cap %d, got %q", len(secret), MaxRecords, msg)
 	}
 	if held == nil {
 		t.Fatal("unlockPlaintextHook never fired; this test asserted nothing")
