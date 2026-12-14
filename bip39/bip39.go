@@ -385,6 +385,19 @@ func New(entropy []byte) Mnemonic {
 // unlockPlaintextHook, all added for the same §11.2 clause.
 var parseWordsHook func(Mnemonic)
 
+// English words and their abbreviations contain only ASCII letters.
+// Check before uppercasing so Unicode case mappings cannot change the input
+// into another spelling. This restriction does not apply to passphrases.
+func englishWordLetters[T string | []byte](w T) bool {
+	for i := 0; i < len(w); i++ {
+		c := w[i]
+		if !(('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z')) {
+			return false
+		}
+	}
+	return len(w) > 0
+}
+
 func Parse(buf []byte) (Mnemonic, error) {
 	// Preallocated to the maximum the loop below enforces, so append NEVER grows
 	// and never orphans a partial copy. A growing Mnemonic leaves the caller's
@@ -410,6 +423,10 @@ func Parse(buf []byte) (Mnemonic, error) {
 		if len(m) == 24 {
 			clear(m)
 			return nil, fmt.Errorf("bip39: parse: mnemonic too long")
+		}
+		if !englishWordLetters(w) {
+			clear(m)
+			return nil, fmt.Errorf("bip39: parse: unknown word at position %d", len(m)+1)
 		}
 		wu := bytes.ToUpper(w)
 		closest, valid := ClosestWord(string(wu))
@@ -447,14 +464,20 @@ func ParseMnemonic(mnemonic string) (Mnemonic, error) {
 	}
 	m := make(Mnemonic, len(words))
 	for i, w := range words {
+		if !englishWordLetters(w) {
+			clear(m)
+			return nil, fmt.Errorf("bip39: unknown word at position %d", i+1)
+		}
 		wu := strings.ToUpper(w)
 		closest, valid := ClosestWord(wu)
 		if !valid || LabelFor(closest) != wu {
-			return nil, fmt.Errorf("bip39: unknown word: %q", w)
+			clear(m)
+			return nil, fmt.Errorf("bip39: unknown word at position %d", i+1)
 		}
 		m[i] = closest
 	}
 	if !m.Valid() {
+		clear(m)
 		return nil, ErrInvalidChecksum
 	}
 	return m, nil

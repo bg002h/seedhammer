@@ -73,27 +73,20 @@ func plateLabel(r seal.AdmittedRecord, i int) string {
 // An EMPTY list never reaches here; unlockPayloadFlow shows a terminal notice
 // instead. See the comment at its call site for why.
 func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
-	// Labels are rebuilt on ENTRY and after every engrave, which is the only
-	// thing that can change one: `cut` is the sole mutable input and it moves
-	// only at the unlockEngraveFlow call below. (An earlier revision of this
-	// comment claimed they were rebuilt EACH FRAME. They are not -- relabel()
-	// is called exactly twice -- and the effect it described is nonetheless
-	// correct. Corrected rather than reworded, because a future reader adding a
-	// second mutable label input would have trusted it.)
-	labels := make([]string, len(plates))
-	relabel := func() {
-		for i, e := range plates {
-			labels[i] = unlockPlateLabel(e.rec, e.idx, e.sealed, e.cut)
-		}
+	// Keep formatted labels only for this page (and its lookahead row).
+	// Eight is a capacity hint. The display still determines the page size.
+	labels := make([]string, 0, 8)
+	labelFor := func(i int) string {
+		e := &plates[i]
+		return unlockPlateLabel(e.rec, e.idx, e.sealed, e.cut)
 	}
-	relabel()
 
 	backBtn := &Clickable{Button: Button1}
 	pageBtn := &Clickable{Button: Button2}
 	okBtn := &Clickable{Button: Button3, AltButton: Center}
 	// One hit target per entry. The zero Button is None, so these respond to
 	// touch only and never collide with the three nav slots.
-	entries := make([]Clickable, len(labels))
+	entries := make([]Clickable, len(plates))
 
 	dims := ctx.Platform.DisplaySize()
 	lineWidth := dims.X - 2*8
@@ -110,12 +103,13 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 			}
 		}
 		if okBtn.Clicked(ctx) && sel < len(plates) {
-			if unlockEngraveFlow(ctx, th, plates[sel].rec, labels[sel]) {
+			if unlockEngraveFlow(ctx, th, plates[sel].rec, labelFor(sel)) {
 				// Marked on COMPLETION only. Marking a cancelled plate would
 				// tell the operator a plate is in the tin when it is not.
 				plates[sel].cut = true
 			}
-			relabel()
+			clear(labels)
+			labels = labels[:0]
 			// start is untouched, so the operator lands back on the page they
 			// engraved from. Dropping them to page 1 after every plate is how
 			// a fifteen-record bundle gets one plate cut twice and another not
@@ -125,13 +119,16 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 
 		shown := 0
 		y := contentTop
-		body := make([]op.Op, 0, len(labels))
-		for i := start; i < len(labels); i++ {
+		body := make([]op.Op, 0, 8)
+		for i := start; i < len(plates); i++ {
 			col := th.Text
 			if i == sel {
 				col = th.Background
 			}
-			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, lineWidth, col, labels[i])
+			if len(labels) == i-start {
+				labels = append(labels, labelFor(i))
+			}
+			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, lineWidth, col, labels[i-start])
 			if i > start && y+sz.Y > contentBottom {
 				break
 			}
@@ -157,7 +154,9 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 			}
 		}
 		if pageBtn.Clicked(ctx) {
-			if start+shown < len(labels) {
+			clear(labels)
+			labels = labels[:0]
+			if start+shown < len(plates) {
 				start += shown
 			} else {
 				start = 0
