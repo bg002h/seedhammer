@@ -293,3 +293,18 @@ func TestParseUnknownWordErrorCarriesPositionNotWord(t *testing.T) {
 		}
 	}
 }
+
+// S3a (sh-D): ParseMnemonic's unknown-word exit follows the same rule as Parse:
+// a 1-based position, never the word.
+func TestParseMnemonicUnknownWordErrorCarriesPositionNotWord(t *testing.T) {
+	elevenZoo := strings.TrimSpace(strings.Repeat("zoo ", 11))
+	for _, tc := range []struct{ input, word, want string }{
+		{elevenZoo + " notaword", "notaword", "bip39: unknown word at position 12"},
+		{"qqqzzz " + elevenZoo, "qqqzzz", "bip39: unknown word at position 1"},
+	} {
+		_, err := ParseMnemonic(tc.input)
+		if err == nil || err.Error() != tc.want || strings.Contains(err.Error(), tc.word) {
+			t.Errorf("ParseMnemonic(%q) error %v; want %q", tc.input, err, tc.want)
+		}
+	}
+}

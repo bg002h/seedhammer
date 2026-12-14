@@ -49,20 +49,35 @@ func bhHDKey(t *testing.T, origin, children []any) []byte {
 	return enc
 }
 
-// Bug 36: parseKeypath only bounds child indices by MaxUint32, so an index of
-// 2^31 or more, which BCR-2020-007 forbids (child-index = uint31 =
-// uint32 .lt 0x80000000), aliases or wraps instead of being refused.
+// Bug 36: BCR-2020-007 represents a child index and the hardened flag
+// separately. A numeric index must fit in 31 bits before applying the flag.
 func TestBughuntSh236HDKeyIndexAtLeast2p31(t *testing.T) {
-	t.Skip("deferred-minor: sh-ur-hdkey-index-range")
-	// Positive controls: the boundary values are fine.
-	for _, comps := range [][]any{
-		{uint64(0), true},
-		{uint64(0x7FFFFFFF), true},
-		{uint64(0x7FFFFFFF), false},
+	for _, c := range []struct {
+		comps []any
+		want  uint32
+	}{
+		{[]any{uint64(0), false}, 0},
+		{[]any{uint64(0), true}, 0x80000000},
+		{[]any{uint64(0x7FFFFFFF), true}, 0xFFFFFFFF},
+		{[]any{uint64(0x7FFFFFFF), false}, 0x7FFFFFFF},
 	} {
-		if _, err := Parse("crypto-hdkey", bhHDKey(t, comps, nil)); err != nil {
-			t.Fatalf("control origin %v refused: %v", comps, err)
+		v, err := Parse("crypto-hdkey", bhHDKey(t, c.comps, nil))
+		if err != nil {
+			t.Fatalf("control origin %v refused: %v", c.comps, err)
 		}
+		if path := v.(bip380.Key).DerivationPath; len(path) != 1 || path[0] != c.want {
+			t.Errorf("origin %v gives %v, want [%d]", c.comps, path, c.want)
+		}
+	}
+	children := []any{uint64(0x7FFFFFFF), false, []any{uint64(0x7FFFFFFE), uint64(0x7FFFFFFF)}, false}
+	v, err := Parse("crypto-hdkey", bhHDKey(t, nil, children))
+	if err != nil {
+		t.Fatalf("valid upper child bounds refused: %v", err)
+	}
+	if got := v.(bip380.Key).Children; len(got) != 2 ||
+		got[0] != (bip380.Derivation{Type: bip380.ChildDerivation, Index: 0x7FFFFFFF}) ||
+		got[1] != (bip380.Derivation{Type: bip380.RangeDerivation, Index: 0x7FFFFFFE, End: 0x7FFFFFFF}) {
+		t.Errorf("unexpected upper child bounds: %+v", got)
 	}
 	for _, c := range []struct {
 		name  string
@@ -73,6 +88,8 @@ func TestBughuntSh236HDKeyIndexAtLeast2p31(t *testing.T) {
 		{"origin 2^31 hardened", "origin", []any{uint64(0x80000000), true}},
 		{"origin 2^32-1 hardened", "origin", []any{uint64(0xFFFFFFFF), true}},
 		{"children 2^31", "children", []any{uint64(0x80000000), false}},
+		{"children 2^31 hardened", "children", []any{uint64(0x80000000), true}},
+		{"children range starting at 2^31", "children", []any{[]any{uint64(0x80000000), uint64(0x80000001)}, false}},
 		{"children range ending at 2^31", "children", []any{[]any{uint64(0), uint64(0x80000000)}, false}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

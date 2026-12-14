@@ -50,25 +50,43 @@ func TestPlateLabelSeparatorRenders(t *testing.T) {
 	}
 }
 
-// TestPlateLabelFitsThePanel bounds the WIDEST label the §6.4 record cap can
-// produce against the width the list actually lays out at.
-//
-// The list measures at dims.X - 2*8 (unlock_platelist.go:80). MaxRecords is 1024
-// across both sections, so the widest label has three-digit indices (one
-// section holds at most 481 records) and the widest multi-card one two-digit
-// indices on both pairs. A label that overflows would wrap or clip mid-fraction,
-// which is the one place in this screen where losing characters changes meaning.
+// TestPlateLabelFitsThePanel exercises the actual labels, including both
+// status suffixes. The 481-card case is a conservative width bound from
+// classification, not a claim that a section can contain 481 decoded cards.
 func TestPlateLabelFitsThePanel(t *testing.T) {
 	p := newPlatform()
 	p.display = sh2DisplaySize
 	ctx := NewContext(p)
 	lineWidth := sh2DisplaySize.X - 2*8
 
-	for _, s := range []string{"mk1 2/3 | 1/2", "md1 12/12 | 12/12", "mk1 24/24 | 24/24", "mk1 32/32 | 32/32", "md1 481/481 | 64/64"} {
-		_, sz := widget.Labelw(&ctx.B, ctx.Styles.body, lineWidth, descriptorTheme.Text, s)
-		t.Logf("%-20q %3dpx of %dpx", s, sz.X, lineWidth)
-		if sz.X > lineWidth {
-			t.Errorf("label %q is %dpx, past the %dpx line", s, sz.X, lineWidth)
+	for _, tc := range []struct {
+		hrp                        byte
+		card, cards, plate, plates int
+		want                       string
+	}{
+		{'k', 2, 3, 1, 2, "mk1 2/3 | 1/2"},
+		{'d', 12, 12, 12, 12, "md1 12/12 | 12/12"},
+		{'k', 24, 24, 24, 24, "mk1 24/24 | 24/24"},
+		{'k', 32, 32, 32, 32, "mk1 32/32 | 32/32"},
+		{'d', 481, 481, 64, 64, "md1 481/481 | 64/64"},
+	} {
+		r := seal.AdmittedRecord{
+			Class: seal.ClassMDMK, HRP: tc.hrp,
+			CardIndex: tc.card, CardTotal: tc.cards,
+			PlateIndex: tc.plate, PlateTotal: tc.plates,
+		}
+		label := plateLabel(r, 0)
+		if label != tc.want {
+			t.Errorf("plateLabel = %q, want %q", label, tc.want)
+		}
+		for _, s := range []string{label, unlockPlateLabel(r, 0, true, true)} {
+			// Measuring only the wrapped width can hide a second line.
+			_, natural := widget.Label(&ctx.B, ctx.Styles.body, descriptorTheme.Text, s)
+			_, panel := widget.Labelw(&ctx.B, ctx.Styles.body, lineWidth, descriptorTheme.Text, s)
+			t.Logf("%-20q %3dpx of %dpx", s, natural.X, lineWidth)
+			if natural.X > lineWidth || panel.Y != natural.Y {
+				t.Errorf("label %q needs %v, got %v at width %d", s, natural, panel, lineWidth)
+			}
 		}
 	}
 }

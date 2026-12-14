@@ -306,8 +306,9 @@ func FuzzDeriveBip85Child(f *testing.F) {
 	f.Add(15, 0)  // out-of-spec word count
 	f.Add(12, -1) // negative index
 	f.Add(0, 0)
-	f.Add(12, 1<<31)      // = 2147483648: would wrap uint32 -> unhardened element 0 (R0-M1)
-	f.Add(12, 1<<31+1)    // = 2147483649: would wrap to unhardened element 1 (R0-M1)
+	for _, idx := range aboveBIP85IndexLimit() {
+		f.Add(12, idx)
+	}
 	f.Add(12, 2147483647) // = 2^31-1: the accepted boundary
 	f.Fuzz(func(t *testing.T, words, index int) {
 		// Must not panic. Errors are fine for out-of-spec inputs.
@@ -373,13 +374,23 @@ func TestParseBip85Index(t *testing.T) {
 	}
 }
 
+// Only construct test cases representable by the API's native int.
+// On 32-bit hosts the signed maximum is the last valid index.
+func aboveBIP85IndexLimit() []int {
+	n := int64(1) << 31
+	if int64(int(n)) != n {
+		return nil
+	}
+	return []int{int(n), int(n + 1)}
+}
+
 // TestDeriveBip85Child_RejectsHighIndex pins the defense-in-depth upper-bound
-// guard: an index > 2^31-1 MUST error, never silently truncate. On this 64-bit
+// guard: an index > 2^31-1 MUST error, never silently truncate. On a 64-bit
 // host, 1<<31 and 1<<31+1 fit an int and would otherwise wrap through
 // uint32(index)+h into an UNHARDENED element with no error (the R0-reproduced
 // bug). The lower bound (-1) still errors with its distinct message (R0-M3).
 func TestDeriveBip85Child_RejectsHighIndex(t *testing.T) {
-	for _, idx := range []int{1 << 31, 1<<31 + 1} { // 2147483648, 2147483649
+	for _, idx := range aboveBIP85IndexLimit() { // 2147483648, 2147483649
 		if _, err := deriveBip85Child(abandonAboutMnemonic(), "", 12, idx); err == nil {
 			t.Fatalf("index=%d: expected an error (silent uint32 truncation), got nil", idx)
 		}

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"seedhammer.com/codex32"
 )
 
 // §6.4 — the LF section encoding, used identically for the public and the
@@ -134,7 +136,36 @@ func TestSplitsASingleRecord(t *testing.T) {
 // them and two hold 962. The count cap must sit above that, so that it refuses
 // only payloads no valid record set can form.
 func TestCountCapIsAboveAnyByteLegalPayload(t *testing.T) {
-	perSection := (MaxSectionLen + 1) / (16 + 1)
+	if MaxRecords != 1024 {
+		t.Fatalf("MaxRecords = %d, want 1024", MaxRecords)
+	}
+	// A checksum alone meets the md1 classifier's minimum, even though
+	// there is no descriptor payload to decode.
+	md := codex32.AssembleMD1(nil)
+	if len(md) != 16 || !codex32.ValidMD(md) || Classify([]byte(md)) != ClassMDMK {
+		t.Fatalf("expected a 16-byte classifiable md1, got %q", md)
+	}
+	for n := 0; n < len(md); n++ {
+		if codex32.ValidMD(md[:n]) {
+			t.Fatalf("ValidMD accepted a %d-byte prefix", n)
+		}
+	}
+	// mk1 needs at least one data symbol in addition to its checksum.
+	// Use a correct checksum on both sides of that length boundary.
+	for _, data := range [][]byte{nil, {0}} {
+		check, err := codex32.MKChecksumSymbols(data, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mk := []byte("MK1")
+		for _, sym := range append(data, check...) {
+			mk = append(mk, codex32.Alphabet[sym])
+		}
+		if len(mk) != 16+len(data) || codex32.ValidMK(string(mk)) != (len(data) == 1) {
+			t.Fatalf("expected a 17-byte mk1 minimum, got %q", mk)
+		}
+	}
+	perSection := (MaxSectionLen + 1) / (len(md) + 1)
 	if perSection != 481 {
 		t.Fatalf("perSection = %d, want 481", perSection)
 	}
