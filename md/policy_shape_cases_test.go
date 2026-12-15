@@ -61,9 +61,9 @@ type shapeCase struct {
 }
 
 // policyShapeCaseCount is the number of cases at the pinned primary commit
-// (descriptor-mnemonic 1dac0e10). A count, not ">0": a truncated copy that kept
+// (descriptor-mnemonic 8b988d4f). A count, not ">0": a truncated copy that kept
 // one case would otherwise pass.
-const policyShapeCaseCount = 106
+const policyShapeCaseCount = 116
 
 func policyShapeCases(t *testing.T) []shapeCase {
 	t.Helper()
@@ -241,10 +241,10 @@ func TestPolicyShapeAgreesWithRustCases(t *testing.T) {
 			}
 		})
 	}
-	// 102 of the 106 carry a card; md1_absent names why the other four cannot
+	// 112 of the 116 carry a card; md1_absent names why the other four cannot
 	// (k = 0, k > n, no placeholder, multi in a tap leaf).
-	if fromCard != 102 {
-		t.Errorf("%d cases compared from a card, want 102", fromCard)
+	if fromCard != 112 {
+		t.Errorf("%d cases compared from a card, want 112", fromCard)
 	}
 }
 

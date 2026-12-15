@@ -188,6 +188,17 @@ func policyShape(tree node) PolicyShape {
 	if s.Complete && !treeTypeChecks(tree) {
 		s.Complete = false
 	}
+	// A standalone constant 1 and a never-satisfiable 0 arm both collapse to an
+	// entry with no conditions: never present either as a normal spending path
+	// (md-codec policy_shape, descriptor-mnemonic 8b988d4f, MD-09).
+	if s.Complete {
+		for _, b := range s.Branches {
+			if b.Keys == 0 && len(b.Locks) == 0 && len(b.Hashlocks) == 0 {
+				s.Complete = false
+				break
+			}
+		}
+	}
 	return s
 }
 
@@ -303,6 +314,17 @@ func splitBranches(root node, depth int, orBSecond bool) ([]Branch, bool) {
 		it := work[len(work)-1]
 		work = work[:len(work)-1]
 		n := it.n
+		switch {
+		case isZeroArmConjunction(n):
+			// or_i(X,0) and andor(X,Y,0) are conjunctions (the 0 arm is never
+			// satisfiable), as collectNode reads them: one entry, not a split.
+			br, ok := branchOf(n, depth, it.orBSecond)
+			if !ok {
+				return nil, false
+			}
+			out = append(out, br)
+			continue
+		}
 		switch n.tag {
 		case tagOrB, tagOrC, tagOrD, tagOrI:
 			b, ok := n.body.(childrenBody)
@@ -328,6 +350,26 @@ func splitBranches(root node, depth int, orBSecond bool) ([]Branch, bool) {
 		}
 	}
 	return out, true
+}
+
+// isZeroArmConjunction reports or_i with a 0 child, or andor whose third child
+// is 0 (Rust split_branches' conjunction arm).
+func isZeroArmConjunction(n node) bool {
+	b, ok := n.body.(childrenBody)
+	if !ok {
+		return false
+	}
+	switch n.tag {
+	case tagOrI:
+		for _, c := range b.children {
+			if c.tag == tagFalse {
+				return true
+			}
+		}
+	case tagAndOr:
+		return len(b.children) > 2 && b.children[2].tag == tagFalse
+	}
+	return false
 }
 
 // branchOf summarizes ONE spend path. ok=false means an unrecognised tag, or a

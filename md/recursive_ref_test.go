@@ -259,6 +259,13 @@ func walkTapTreeRec(n node, depth int, s *PolicyShape) {
 }
 
 func splitBranchesRec(n node, depth int, orBSecond bool) ([]Branch, bool) {
+	if isZeroArmConjunction(n) {
+		br, ok := branchOfRec(n, depth, orBSecond)
+		if !ok {
+			return nil, false
+		}
+		return []Branch{br}, true
+	}
 	switch n.tag {
 	case tagOrB, tagOrC, tagOrD, tagOrI:
 		b, ok := n.body.(childrenBody)
