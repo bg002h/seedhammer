@@ -176,7 +176,15 @@ var summaryGoldens = map[string][]string{
 	// every key signs, and four thresholds have no single k-of-n, so the
 	// count is honest and the threshold is "custom". Its five-multi twin is
 	// over the 100-witness-item limit, so it is incomplete and prints nothing.
-	"typed_witness_items_84": {"Spend path: 1", "  1: 20 key(s), custom"},
+	// md-codec 8b988d4f (MD-09): a 0 arm of or_i/andor is a conjunction, and a
+	// branch that still carries a condition stays displayable.
+	"condition_or_i_zero":        {"Spend path: 1", "  1: 1 key(s), custom"},
+	"condition_andor_zero":       {"Spend path: 1", "  1: 2 key(s), custom"},
+	"condition_or_d_key":         {"Spend paths: 2", "  1: 1 key(s), custom", "  2: 1 key(s), custom"},
+	"condition_or_d_timelock":    {"Spend paths: 2", "  1: 1 key(s), custom", "  2: 0 key(s), custom +timelock"},
+	"condition_or_d_hashlock":    {"Spend paths: 2", "  1: 1 key(s), custom", "  2: 0 key(s), custom +hashlock"},
+	"condition_or_d_and_n_older": {"Spend paths: 2", "  1: 1 key(s), custom", "  2: 1 key(s), custom +timelock"},
+	"typed_witness_items_84":     {"Spend path: 1", "  1: 20 key(s), custom"},
 }
 
 // TestPolicySummaryLinesForEveryVendoredCase: every complete case prints its
