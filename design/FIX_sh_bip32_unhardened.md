@@ -35,10 +35,12 @@ is added. The fix refuses an element whose digits are 2^31 or more, marked or no
 ## 2. Spec delta
 
 - R1. `ParsePathElement` refuses an element whose digit value (after any `h`/`'` suffix is stripped) is negative or
-  2^31 or more, with the existing error text `bip32: path element out of range: %q` (%q is the element with its suffix
-  stripped). It is checked after `ParseInt` succeeds and before the hardened offset is added.
+  2^31 or more, with the existing error text `bip32: path element out of range: %q` (%q now quotes the exact input,
+  including any suffix, for both invalid and out-of-range elements). It is checked after `ParseInt` succeeds and before the hardened offset is added.
 - R2. Every value that parsed before and is below 2^31 parses to the same uint32 as before; `0h`/`0'` give
-  0x80000000 and `2147483647h` gives 0xffffffff. Every element refused before stays refused; on 64-bit builds with the same text, and on the 32-bit device with the text `out of range` where it was `invalid path element` (M1, §4).
+  0x80000000 and `2147483647h` gives 0xffffffff. Every previously refused element stays refused.
+  The 32-bit device reports `out of range` for values that previously produced `invalid path element` due
+  to word size (M1, §4).
   (On 64-bit builds `2147483648h` and `-1` already gave `bip32: path element out of range`; on the 32-bit device `2147483648h` gave `bip32: invalid path element`.)
 - R3. `ParsePath` refuses any path that holds such an element (it calls `ParsePathElement`, bip32.go:94). No caller
   changes.
@@ -46,7 +48,7 @@ is added. The fix refuses an element whose digits are 2^31 or more, marked or no
   (`bip380.Parse` / `bip380.ParseKey` error). At the NFC scan door this makes it an unknown format; at the payload
   door it is `ClassUnknown` (inert). §3 lists exactly what the holder sees.
 
-No new holder-visible text, flag, exit code, type or command.
+The error now preserves the original hardening marker. Flags, exit codes, types and commands are unchanged.
 
 ## 3. Holder-visible changes (complete list)
 

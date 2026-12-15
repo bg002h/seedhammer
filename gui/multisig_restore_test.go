@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
 	"seedhammer.com/md"
 )
 
@@ -65,5 +64,4 @@ func TestMultisigRestoreLines(t *testing.T) {
 		}
 	})
 
-	_ = hdkeychain.HardenedKeyStart // keep the import if unused above
 }

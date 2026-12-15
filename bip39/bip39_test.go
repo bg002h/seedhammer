@@ -8,6 +8,37 @@ import (
 	"testing"
 )
 
+func TestEnglishMnemonicRequiresASCIILetters(t *testing.T) {
+	const phrase = "legal winner thank year wave sausage worth useful legal winner thank yellow"
+	want, err := ParseMnemonic(phrase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, parse := range []struct {
+		name string
+		run  func(string) (Mnemonic, error)
+	}{
+		{"Parse", func(text string) (Mnemonic, error) { return Parse([]byte(text)) }},
+		{"ParseMnemonic", ParseMnemonic},
+	} {
+		t.Run(parse.name, func(t *testing.T) {
+			mixed := strings.Replace(phrase, "sausage", "sAuSaGe", 1)
+			if got, err := parse.run(mixed); err != nil || !slices.Equal(got, want) {
+				t.Fatal("mixed-case ASCII reference words must preserve the mnemonic")
+			}
+			for _, tc := range []struct{ ascii, other string }{
+				{"sausage", "sau\u017fage"},
+				{"winner", "w\u0131nner"},
+			} {
+				changed := strings.Replace(phrase, tc.ascii, tc.other, 1)
+				if got, err := parse.run(changed); got != nil || err == nil {
+					t.Fatalf("accepted non-ASCII letters in %s", tc.ascii)
+				}
+			}
+		})
+	}
+}
+
 func TestVectors(t *testing.T) {
 	for _, v := range testVectors {
 		m, err := ParseMnemonic(v.mnemonic)
@@ -375,6 +406,7 @@ func TestParseZeroesItsAccumulatorOnEveryErrorExit(t *testing.T) {
 	}{
 		{"invalid checksum (holds ALL twelve words)", twelveZoo, 2047, 12},
 		{"unknown word after eleven good ones", elevenZoo + " notaword", 2047, 11},
+		{"non-ASCII word after eleven good ones", elevenZoo + " w\u0131nner", 2047, 11},
 		{"mnemonic too long (holds all 24)", twentyFiveZoo, 2047, 24},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

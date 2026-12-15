@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
 	"github.com/btcsuite/btcd/chaincfg/v2"
 	"seedhammer.com/address"
 	"seedhammer.com/bip380"
@@ -174,6 +173,3 @@ func TestSingleSigRestoreDocLines(t *testing.T) {
 		t.Errorf("restore lines leak private material:\n%s", joined)
 	}
 }
-
-// guard against an unused import if hdkeychain helpers are removed.
-var _ = hdkeychain.HardenedKeyStart

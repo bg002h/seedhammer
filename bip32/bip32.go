@@ -67,12 +67,13 @@ func NetworkFor(xpub *hdkeychain.ExtendedKey) (*chaincfg.Params, error) {
 }
 
 func ParsePathElement(p string) (uint32, error) {
+	digits := p
 	offset := uint32(0)
 	if strings.HasSuffix(p, "h") || strings.HasSuffix(p, "'") {
 		offset = hdkeychain.HardenedKeyStart
-		p = p[:len(p)-1]
+		digits = p[:len(p)-1]
 	}
-	idx, err := strconv.ParseInt(p, 10, 64)
+	idx, err := strconv.ParseInt(digits, 10, 64)
 	if err != nil {
 		return 0, fmt.Errorf("bip32: invalid path element: %q", p)
 	}

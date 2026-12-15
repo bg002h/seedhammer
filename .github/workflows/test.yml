@@ -137,9 +137,9 @@ jobs:
     # The firmware's int is 32 bits (TinyGo, RP2350). An untyped constant
     # that fits a 64-bit int but not a 32-bit one compiles on the host and
     # breaks the device build (thresh review r2 C-1), so md is vetted and the
-    # device-side packages built for a 32-bit target on every run. (gui's
-    # tests are not vetted here: gui/singlesig_restore_test.go already
-    # overflows a 32-bit int.)
+    # device-side packages built for a 32-bit target on every run. Compile the GUI tests as well so
+    # boundary fixtures continue to fit native 32-bit ints.
+    - run: CGO_ENABLED=0 GOARCH=arm go test -c -o "$RUNNER_TEMP/gui-arm.test" ./gui/
     - run: GOARCH=arm go vet ./md/
     - run: GOARCH=arm go build ./md/ ./gui/
     # gui's suite under the tag. The script enumerates the tagged test list,

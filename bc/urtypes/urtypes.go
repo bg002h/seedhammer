@@ -6,7 +6,6 @@ package urtypes
 import (
 	"errors"
 	"fmt"
-	"math"
 	"reflect"
 
 	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
@@ -414,6 +413,8 @@ func parseOutputDescriptor(mode cbor.DecMode, enc []byte) (*bip380.Descriptor, e
 	return desc, nil
 }
 
+// The hardened flag is separate. Check both origin and child indices here,
+// before parseHDKey folds the flag into the high bit of an origin step.
 func parseKeypath(comp []any) ([]bip380.Derivation, error) {
 	if len(comp)%2 == 1 {
 		return nil, errors.New("odd number of components")
@@ -424,7 +425,7 @@ func parseKeypath(comp []any) ([]bip380.Derivation, error) {
 		var deriv bip380.Derivation
 		switch d := d.(type) {
 		case uint64:
-			if d > math.MaxUint32 {
+			if d >= hdkeychain.HardenedKeyStart {
 				return nil, errors.New("child index out of range")
 			}
 			deriv = bip380.Derivation{
@@ -440,7 +441,7 @@ func parseKeypath(comp []any) ([]bip380.Derivation, error) {
 			case 2:
 				start, ok1 := d[0].(uint64)
 				end, ok2 := d[1].(uint64)
-				if !ok1 || !ok2 || start > math.MaxUint32 || end > math.MaxUint32 {
+				if !ok1 || !ok2 || start >= hdkeychain.HardenedKeyStart || end >= hdkeychain.HardenedKeyStart {
 					return nil, errors.New("invalid range derivation")
 				}
 				deriv = bip380.Derivation{
