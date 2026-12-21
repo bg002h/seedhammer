@@ -53,10 +53,33 @@ func sealBlobForTest(t *testing.T, public, secret []string, passphrase string, i
 // with the same package, so any byte-order or offset mistake is symmetric and
 // invisible. "Agrees with the normative vectors" was true of about 19 of the
 // header's 60-odd bytes.
-func sealBlobWith(t *testing.T, public, secret []string, passphrase string, iterations uint32, salt [seal.SaltLen]byte, iv [seal.IVLen]byte) []byte {
+//
+// SH-4 (S1b 14.2, 14.4, 14.5): the trailing options make it a v2 sealer.
+// sealV2(pwForm) writes version 2 and the pw_form byte; sealTitles(list) appends
+// the titles record (`text:` and the lower-case hex of the titles block) as the
+// LAST record of the encrypted section. The password words are NOT normalised
+// here: the key is derived from seal.NormalisePassphrase(passphrase), exactly
+// as the device does, so an unnormalised password ("  BEEF\tbeef ...") seals
+// the same blob as the normal one. With no option the output is v1, unchanged.
+func sealBlobWith(t *testing.T, public, secret []string, passphrase string, iterations uint32, salt [seal.SaltLen]byte, iv [seal.IVLen]byte, opts ...sealOpt) []byte {
 	t.Helper()
+	var o sealOpts
+	for _, f := range opts {
+		f(&o)
+	}
+	if o.titles != nil {
+		var blk strings.Builder
+		blk.WriteString("refugium-plates 2\n")
+		for _, ti := range o.titles {
+			blk.WriteString("title " + ti + "\n")
+		}
+		secret = append(append([]string(nil), secret...), "text:"+hex.EncodeToString([]byte(blk.String())))
+	}
 	pub := []byte(strings.Join(public, "\n"))
 	h := seal.Header{PubLen: uint32(len(pub))}
+	if o.v2 {
+		h.Version, h.PwForm = seal.VersionV2, o.pwForm
+	}
 	if len(secret) > 0 {
 		pt := []byte(strings.Join(secret, "\n"))
 		h.Iterations = iterations
@@ -79,6 +102,20 @@ func sealBlobWith(t *testing.T, public, secret []string, passphrase string, iter
 	}
 	hdr := h.Encode()
 	return append(append([]byte(nil), hdr[:]...), pub...)
+}
+
+type sealOpts struct {
+	v2     bool
+	pwForm byte
+	titles []string
+}
+
+// sealOpt configures sealBlobWith's v2 shape.
+type sealOpt func(*sealOpts)
+
+func sealV2(pwForm byte) sealOpt { return func(o *sealOpts) { o.v2, o.pwForm = true, pwForm } }
+func sealTitles(titles ...string) sealOpt {
+	return func(o *sealOpts) { o.titles = titles }
 }
 
 // fixturePassphrase is the §8.1-normalised twelve words every gui fixture uses.
@@ -285,5 +322,23 @@ func TestSealBlobForTestReproducesEveryVectorByteForByte(t *testing.T) {
 	// file that lost its passphrases cannot leave this test green over nothing.
 	if checked != 6 {
 		t.Fatalf("checked %d vectors, want 6", checked)
+	}
+	// SH-4: the four positive V2 vectors (V2-A, V2-B, V2-C, V2-D), through the
+	// v2 options. The password words are the vector's own "passphrase" field.
+	var v2checked int
+	for _, v := range v2Vectors(t)[:4] {
+		var salt [seal.SaltLen]byte
+		var iv [seal.IVLen]byte
+		copy(salt[:], mustHexBytes(t, v.SaltHex))
+		copy(iv[:], mustHexBytes(t, v.IVHex))
+		got := sealBlobWith(t, v.Public, v.seedSecrets(), v.Passphrase, v.Iterations, salt, iv, v.sealOptsFor()...)
+		if h := hex.EncodeToString(got); h != v.BlobHex {
+			t.Errorf("v2 vector %s: fixture produced %d bytes that differ from the "+
+				"normative blob_hex (%d bytes)", v.Name, len(got), len(v.BlobHex)/2)
+		}
+		v2checked++
+	}
+	if v2checked != 4 {
+		t.Fatalf("checked %d v2 vectors, want 4", v2checked)
 	}
 }

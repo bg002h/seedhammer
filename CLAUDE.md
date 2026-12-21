@@ -12,6 +12,12 @@ Our public-domain (Unlicense) fork of the SeedHammer II firmware. `main` tracks 
 - **R0 gate before code:** brainstorm specs and implementation plans pass an opus architect R0 review and converge to 0 Critical / 0 Important before implementation; planning docs + reviews persist in `mnemonic-engrave/design/` (this tree kept clean).
 - Upstream PRs branch off `upstream/main`; commits signed + DCO, authored Brian Goss; keep PRs small and focused. Host-test `gui`/`codex32`/`bip39` with `go test`; full firmware build is TinyGo/Nix.
 
+## Release
+
+Before tagging any fork release other than an alpha, run
+`ME_WT=<mnemonic-engrave master checkout> <that checkout>/scripts/plan-gate-fork-refugium-kit.sh release`;
+a non-zero exit blocks the tag.
+
 ## Parallel execution — this machine has 24 CPU cores
 
 **Standing directive (2026-08-19): consider parallel execution for ALL tests,

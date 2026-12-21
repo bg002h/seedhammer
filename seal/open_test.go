@@ -44,21 +44,59 @@ func openerWithCounter() (Opener, *countingKDF) {
 
 func sealForTest(t *testing.T, public, secret []string, passphrase string, salt, iv []byte, iterations uint32) []byte {
 	t.Helper()
-	pub := strings.Join(public, "\n")
+	return sealSpecForTest(t, sealSpec{
+		Version: Version, Public: public, Secret: secret, Words: passphrase,
+		Salt: salt, IV: iv, Iterations: iterations,
+	})
+}
+
+// sealSpec is sealForTest's full input. Version is Version (v1) or VersionV2;
+// Words is the UNNORMALISED password (the helper normalises it as the device
+// does); Titles, when non-nil, is written as the titles record LAST in the
+// encrypted section (as the Rust seal_v2_deterministic does).
+type sealSpec struct {
+	Version    byte
+	PwForm     byte
+	Public     []string
+	Secret     []string
+	Titles     []string
+	Words      string
+	Salt, IV   []byte
+	Iterations uint32
+}
+
+// titlesRecord is the §14.4 record for titles: `text:` and the lower-case hex
+// of the block. It does not check the titles (the refusal tests need hostile
+// ones).
+func titlesRecord(titles []string) string {
+	block := "refugium-plates 2\n"
+	for _, t := range titles {
+		block += "title " + t + "\n"
+	}
+	return "text:" + hex.EncodeToString([]byte(block))
+}
+
+func sealSpecForTest(t *testing.T, s sealSpec) []byte {
+	t.Helper()
+	secret := s.Secret
+	if s.Titles != nil {
+		secret = append(append([]string(nil), secret...), titlesRecord(s.Titles))
+	}
+	pub := strings.Join(s.Public, "\n")
 	sec := strings.Join(secret, "\n")
-	h := Header{PubLen: uint32(len(pub))}
+	h := Header{Version: s.Version, PwForm: s.PwForm, PubLen: uint32(len(pub))}
 	if len(secret) > 0 {
-		h.Iterations = iterations
+		h.Iterations = s.Iterations
 		h.CtLen = uint32(len(sec))
-		copy(h.Salt[:], salt)
-		copy(h.IV[:], iv)
+		copy(h.Salt[:], s.Salt)
+		copy(h.IV[:], s.IV)
 	}
 	hdr := h.Encode()
 	blob := append(append([]byte(nil), hdr[:]...), pub...)
 	if len(secret) == 0 {
 		return blob
 	}
-	key := DeriveKey(NormalisePassphrase(passphrase), h.Salt[:], int(h.Iterations))
+	key := DeriveKey(NormalisePassphrase(s.Words), h.Salt[:], int(h.Iterations))
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		t.Fatal(err)
@@ -80,6 +118,24 @@ func TestSealForTestReproducesEveryVector(t *testing.T) {
 			mustHex(t, v.SaltHex), mustHex(t, v.IVHex), v.Iterations)
 		if h := hex.EncodeToString(got); h != v.BlobHex {
 			t.Errorf("vector %s: the test sealer does not reproduce Plan A's bytes\n got %s\nwant %s",
+				v.Name, h, v.BlobHex)
+		}
+	}
+	// The four V2 positive vectors, byte for byte, through the v2 helper (the
+	// titles list is written as the titles record, last).
+	for _, v := range loadV2Vectors(t)[:4] {
+		var secret []string
+		secret = append(secret, v.Secret...)
+		if v.Titles != nil {
+			secret = secret[:len(secret)-1] // the helper writes the record itself
+		}
+		got := sealSpecForTest(t, sealSpec{
+			Version: VersionV2, PwForm: v.PwForm, Public: v.Public, Secret: secret,
+			Titles: v.Titles, Words: v.Password,
+			Salt: mustHex(t, v.SaltHex), IV: mustHex(t, v.IVHex), Iterations: v.Iterations,
+		})
+		if h := hex.EncodeToString(got); h != v.BlobHex {
+			t.Errorf("v2 vector %s: the test sealer does not reproduce the blob\n got %s\nwant %s",
 				v.Name, h, v.BlobHex)
 		}
 	}
@@ -205,7 +261,7 @@ func TestBadHeaderNeverReachesTheKDF(t *testing.T) {
 		want error
 	}{
 		{"bad magic", mutate(a, putByte(0, 'X')), ErrBadMagic},
-		{"bad version", mutate(a, putByte(8, 0x02)), ErrUnknownVersion},
+		{"bad version", mutate(a, putByte(8, 0x03)), ErrUnknownVersion},
 		{"reserved not zero", mutate(a, putByte(11, 0x01)), ErrReservedNotZero},
 		{"bad kdf id", mutate(a, putByte(9, 0x02)), ErrUnknownKDF},
 		{"bad aead id", mutate(a, putByte(10, 0x02)), ErrUnknownAEAD},

@@ -38,6 +38,10 @@ const (
 	// FIX sec-sh-sysw-plaintext-refuse: an unsealed payload holding a secret
 	// class is refused at load, before the digest.
 	refugiumSkipPlaintextSecret = "an unsealed payload holding a secret is refused at load (FIX sec-sh-sysw-plaintext-refuse)"
+
+	// S1b 14.6: the sealed ms1 plate is cut as a Standard SeedQR plate, not
+	// as the string's text and QR.
+	refugiumSkipSealedMS1SeedQR = "the sealed ms1 plate is a SeedQR plate in this build (S1b 14.6)"
 )
 
 // ppQuestion is the passphrase step's needle in THIS build (review I-2): the

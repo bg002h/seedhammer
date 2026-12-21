@@ -325,8 +325,19 @@ func permitted(section Section, c Classification) bool {
 // it returns NO records: rejection is whole-payload, and an empty result is
 // Phase A's expression of "nothing was engraved".
 func AdmitSection(records [][]byte, section Section) ([]AdmittedRecord, error) {
+	return admitSection(records, section, false)
+}
+
+// admitSection is AdmitSection. titlesExempt is a v2 encrypted section (S1b
+// §14.4): a record beginning `text:` is exempt from the allow-list and the
+// lowercase pass and is NOT admitted; checkTitles reads it from the raw records.
+// Indices in refusals stay the records' own, the exempt ones counted.
+func admitSection(records [][]byte, section Section, titlesExempt bool) ([]AdmittedRecord, error) {
 	out := make([]AdmittedRecord, 0, len(records))
 	for i, r := range records {
+		if titlesExempt && bytes.HasPrefix(r, []byte(titlesPrefix)) {
+			continue
+		}
 		// Pass 1 — §6.4's all-lowercase rule, BEFORE classification, binding
 		// BOTH sections. Measured: ValidMD returns true for a fully uppercased
 		// md1, by design, and the device's own keyboard-entry path emits

@@ -44,3 +44,19 @@ tautology.
 `passphrase`, `derived_key_hex` and `tag_hex` are `null` for vector E, the
 unsealed shape: it has no key and no tag. `pubhash_sealed`/`pubhash_unsealed`
 are `null` whenever `pub_len == 0` (§10.2 step 3 displays nothing then).
+
+## `seal_v2_vectors.json`
+
+**Generated. Never hand-edited.** The MNEMBLOB v2 vectors of S1b §14.9 (21 of them: V2-A to V2-D and the 17 N vectors),
+copied verbatim from the normative Rust implementation, as `vectors.json` is. A disagreement between this file and this
+package is a Go bug; the fix is never to edit the JSON.
+
+| | |
+| --- | --- |
+| Source repo | `mnemonic-engrave` |
+| Source commit | `0d9c01d0d278243002cc6073907ed09495faacb1` (mnemonic-engrave `master`, merge of me#122, phase ME-2b) |
+| Source path | `crates/me-cli/testdata/seal_v2_vectors.json` |
+| Generating command | `ME_EMIT_VECTORS=1 cargo test -p mnemonic-engrave --lib seal::v2_tests::v2_vectors_match_the_independent_generator` |
+| sha256 | `bb3a9384daa7d32d40808a907df6b353fae318dd0f7f9c7d3251def09847f565` |
+
+`TestV2VectorsMatchTheIndependentGenerator` asserts the file's digest equals the row above.

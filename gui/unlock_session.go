@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/btcsuite/btcd/chaincfg/v2"
 	"seedhammer.com/backup"
@@ -117,9 +118,16 @@ func unlockSecretSession(ctx *Context, th *Colors, p *seal.Payload) {
 		total[p.Secret[i].Class]++
 	}
 	seen := make(map[seal.Classification]int, 2)
-	for _, i := range at {
+	for k, i := range at {
 		c := p.Secret[i].Class
-		unlockSecretPlate(ctx, th, p, i, unlockSecretLabel(c, seen[c], total[c]))
+		// S1b 14.4: the titles record has one title per SEED record, so it is
+		// indexed by k, the position among the IsSecret records, and never by
+		// i, the position in p.Secret (an md1/mk1 card can sit before a seed).
+		title := ""
+		if p.Titles != nil && k < len(p.Titles) {
+			title = p.Titles[k]
+		}
+		unlockSecretPlate(ctx, th, p, i, unlockSecretLabel(c, seen[c], total[c]), title)
 		seen[c]++
 	}
 }
@@ -130,7 +138,7 @@ func unlockSecretSession(ctx *Context, th *Colors, p *seal.Payload) {
 // "by any route" a property of the code rather than of the author remembering
 // every branch -- and the branches are not obvious: EngraveScreen.Engrave has
 // two returns but five reachable exits, including a panic unwind.
-func unlockSecretPlate(ctx *Context, th *Colors, p *seal.Payload, i int, label string) {
+func unlockSecretPlate(ctx *Context, th *Colors, p *seal.Payload, i int, label, title string) {
 	defer func() {
 		p.WipeSecretAt(i)
 		// Guarded on the same bound WipeSecretAt fails closed on, three lines up:
@@ -143,9 +151,13 @@ func unlockSecretPlate(ctx *Context, th *Colors, p *seal.Payload, i int, label s
 	if unlockSecretHook != nil {
 		unlockSecretHook("offered", i, p.Secret[i].Record)
 	}
+	lead := "SECRET seed material"
+	if title != "" {
+		lead = "title " + title + "\n" + lead
+	}
 	cs := &ChoiceScreen{
 		Title:   label,
-		Lead:    "SECRET seed material",
+		Lead:    lead,
 		Choices: []string{"Cut this plate", "Skip"},
 		// IconDiscard, not the default IconBack. Back here is NOT "step back one
 		// screen": it takes the Skip path and the deferred WipeSecretAt then
@@ -164,7 +176,7 @@ func unlockSecretPlate(ctx *Context, th *Colors, p *seal.Payload, i int, label s
 	}
 	switch p.Secret[i].Class {
 	case seal.ClassCodex32Secret:
-		unlockEngraveCodex32(ctx, th, p.Secret[i].Record)
+		unlockEngraveCodex32(ctx, th, p.Secret[i].Record, title)
 	case seal.ClassMnemonic:
 		unlockEngraveMnemonic(ctx, th, p.Secret[i].Record)
 	}
@@ -187,7 +199,7 @@ func unlockSecretPlate(ctx *Context, th *Colors, p *seal.Payload, i int, label s
 // and the Plate derived from it hold further copies. None can be zeroed. What
 // this function guarantees is that seal's OWN buffer is zeroed by the caller's
 // defer and the derived copies are dropped; TinyGo's GC decides the rest.
-func unlockEngraveCodex32(ctx *Context, th *Colors, rec []byte) {
+func unlockEngraveCodex32(ctx *Context, th *Colors, rec []byte, title string) {
 	s, err := codex32.New(string(rec))
 	if err != nil {
 		// Unreachable behind §10.2.1's allow-list, which admitted this record
@@ -203,10 +215,13 @@ func unlockEngraveCodex32(ctx *Context, th *Colors, rec []byte) {
 		return
 	}
 	params := ctx.Platform.EngraverParams()
-	plan, err := unlockCodex32Plan(params, s)
+	plan, err := unlockCodex32Plan(params, s, title)
 	if err != nil {
 		showError(ctx, th, unlockTitle, "This record does not fit any plate size.")
 		return
+	}
+	if unlockPlanHook != nil {
+		unlockPlanHook(plan)
 	}
 	plate, err := toPlate(plan, params)
 	if err != nil {
@@ -351,11 +366,101 @@ func unlockEngraveMnemonic(ctx *Context, th *Colors, rec []byte) {
 // engraveSeedStringPlate, so the Refugium build cuts it text only (F7 §4.4);
 // split out of unlockEngraveCodex32 so a test can hold the plate it cuts
 // against backup.EngraveSeedStringTextOnly (review M-6).
-func unlockCodex32Plan(params engrave.Params, s codex32.String) (engrave.Engraving, error) {
-	id, _, _ := s.Split()
+func unlockCodex32Plan(params engrave.Params, s codex32.String, title string) (engrave.Engraving, error) {
+	if title == "" {
+		title, _, _ = s.Split()
+	}
+	if refugiumProfile && unlockSeedQRPlateEligible(s) {
+		return unlockCodex32SeedQRPlan(params, s, title)
+	}
 	return engraveSeedStringPlate(params, backup.SeedString{
-		Title: id,
+		Title: title,
 		Seed:  s.String(),
 		Font:  constant.Font,
 	})
+}
+
+// unlockSeedQRPlateEligible is S1b 14.6's gate: only an unshared `entr` string
+// whose entropy is 16 or 32 bytes gets the SeedQR plate. Everything else (a
+// share, another identifier, a 20/24/28-byte seed, a string DecodeMS1 refuses)
+// is cut text only, which is never the "does not fit" screen. The id compare is
+// case-insensitive (EqualFold), so the upper-case form of a string qualifies.
+//
+// The decode here allocates its own entropy copy; it is zeroed before this
+// returns.
+func unlockSeedQRPlateEligible(s codex32.String) bool {
+	f, err := codex32.ParsePrefix(s.String())
+	if err != nil || !f.ThresholdKnown || f.Threshold != 0 || !f.Unshared ||
+		!f.IdentifierKnown || !strings.EqualFold(f.Identifier, "entr") {
+		return false
+	}
+	prefix, _, entropy, err := codex32.DecodeMS1(s)
+	defer clear(entropy)
+	if unlockEligibleEntropyHook != nil {
+		unlockEligibleEntropyHook(entropy)
+	}
+	return err == nil && prefix == 0 && (len(entropy) == 16 || len(entropy) == 32)
+}
+
+// Seams for S1b 14.6's wipes. Each fires exactly once per
+// unlockCodex32SeedQRPlan call, with that function's OWN slice (not a copy)
+// while it still holds the secret, so a test keeps the slice and reads it zero
+// after the call returns. nil in production, in the style of unlockSecretHook.
+// unlockPlanHook is the test-only view of the plan unlockEngraveCodex32 hands
+// to toPlate.
+var (
+	unlockSeedQREntropyHook func([]byte)
+	unlockSeedQRWordsHook   func(bip39.Mnemonic)
+	unlockPlanHook          func(engrave.Engraving)
+	// unlockEligibleEntropyHook sees the eligibility pre-check's own entropy
+	// copy (unlockSeedQRPlateEligible) before that function's deferred clear.
+	unlockEligibleEntropyHook func([]byte)
+)
+
+// unlockCodex32SeedQRPlan is the Refugium build's sealed ms1 plate (S1b 14.6):
+// a Standard SeedQR of the words of the string's entropy, text of the title
+// and the string beside it. Any refusal of EngraveSeedStringSeedQR (the string
+// is not the canonical encoding of its entropy, errSeedQRDisagree, is the one
+// that matters) falls back to the text-only plate inside this function, so the
+// holder never sees "does not fit" for a string that engraves as text.
+//
+// Wipes: the entropy slice and the bip39.Mnemonic are zeroed by defers that run
+// before this function returns, on the success and the error path alike, which
+// is before unlockEngraveCodex32 builds the engrave screen (so neither is
+// resident through the ~21-minute cut).
+//
+// HONEST CAVEAT, the same as unlockEngraveCodex32's and backup's inventory of
+// EngraveSeedStringSeedQR: LIVE and not wipeable are the codex32 string copies
+// (a Go string), bip39.New's hash state, the SeedQR digit string and the
+// qr.Code bitmap the engraving holds (F-88), and the plate.Spline (F-83).
+func unlockCodex32SeedQRPlan(params engrave.Params, s codex32.String, title string) (engrave.Engraving, error) {
+	textOnly := func() (engrave.Engraving, error) {
+		return backup.EngraveSeedStringTextOnly(params, backup.SeedString{
+			Title: title,
+			Seed:  s.String(),
+			Font:  constant.Font,
+		})
+	}
+	_, _, entropy, err := codex32.DecodeMS1(s)
+	defer clear(entropy)
+	if err != nil {
+		return textOnly()
+	}
+	if unlockSeedQREntropyHook != nil {
+		unlockSeedQREntropyHook(entropy)
+	}
+	m := bip39.New(entropy)
+	defer clear(m)
+	if unlockSeedQRWordsHook != nil {
+		unlockSeedQRWordsHook(m)
+	}
+	plan, err := backup.EngraveSeedStringSeedQR(params, backup.SeedString{
+		Title: title,
+		Seed:  s.String(),
+		Font:  constant.Font,
+	}, m)
+	if err != nil {
+		return textOnly()
+	}
+	return plan, nil
 }

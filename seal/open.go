@@ -33,6 +33,11 @@ type Payload struct {
 	Public []AdmittedRecord
 	Secret []AdmittedRecord
 
+	// Titles are a v2 payload's plate titles (S1b §14.4), one per seed record in
+	// section order; nil for v1 and for a v2 payload with no titles record. They
+	// are not secret. The titles record itself is never in Secret.
+	Titles []string
+
 	// Hash is the §6.6 public-data hash, meaningful only when HasHash is true.
 	// HasHash is false exactly when pub_len == 0: the digest of an empty record
 	// set is a constant, and showing the same number on every fully-encrypted

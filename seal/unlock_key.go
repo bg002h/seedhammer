@@ -31,9 +31,10 @@ var unlockPlaintextHook func(plaintext []byte)
 // a frame in. Unlock is now this function plus the derivation, so there is one
 // implementation of the open-split-allow-list pipeline and not two.
 //
-// On failure p is left INTACT — Header, Public and Hash stay valid — which is
-// what lets Phase B keep the §6.6 hash on screen through the retry loop
-// (§10.2 step 8).
+// On failure p is left INTACT — Header, Public and Hash stay valid — except a
+// v2 titles refusal (§14.4), which zeroes every record of both sections before
+// it returns; p.Header and p.Hash stay valid. The intact case is what lets
+// Phase B keep the §6.6 hash on screen through the retry loop (§10.2 step 8).
 //
 // The key is the caller's to wipe. This function neither zeroes nor retains it.
 func (o Opener) UnlockWithKey(blob []byte, p *Payload, key []byte) error {
@@ -99,9 +100,29 @@ func (o Opener) UnlockWithKey(blob []byte, p *Payload, key []byte) error {
 	if total := p.nPub + nSec; total > MaxRecords {
 		return recordCountError(total, p.nPub, nSec)
 	}
-	admitted, err := AdmitSection(recs, SectionEncrypted)
+	v2 := h.Version == VersionV2
+	admitted, err := admitSection(recs, SectionEncrypted, v2)
 	if err != nil {
 		return err
+	}
+	// §14.4's titles rule, v2 only, after the tag verified and the per-record
+	// pass succeeded. A refusal is whole-payload: every record of both sections
+	// is wiped BEFORE the refusal is returned (and so before it is shown).
+	var titles []string
+	if v2 {
+		var terr *TitlesError
+		titles, terr = checkTitles(recs, admitted)
+		if terr != nil {
+			for _, r := range admitted {
+				clear(r.Record)
+			}
+			p.Wipe()
+			p.Secret, p.Titles = nil, nil
+			if titlesRefusalHook != nil {
+				titlesRefusalHook(admitted)
+			}
+			return terr
+		}
 	}
 	// Wipe any secrets a PREVIOUS unlock left here before dropping the
 	// reference. Overwriting p.Secret makes those bytes unreachable, so Phase B
@@ -110,5 +131,6 @@ func (o Opener) UnlockWithKey(blob []byte, p *Payload, key []byte) error {
 		clear(r.Record)
 	}
 	p.Secret = admitted
+	p.Titles = titles
 	return nil
 }

@@ -694,26 +694,3 @@ func TestRefugiumFreeTextWalkEngravesNoQR(t *testing.T) {
 		t.Fatalf("the confirm screen: %q", h.content)
 	}
 }
-
-// §4.4, review M-6: the sealed-unlock codex32 plate. unlockEngraveCodex32
-// cuts unlockCodex32Plan, and under the profile that is byte for byte the
-// text-only plate for the SeedString it builds.
-func TestRefugiumUnlockCodex32PlateIsTextOnly(t *testing.T) {
-	s, err := codex32.New(refugiumMS1Vec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	id, _, _ := s.Split()
-	got, err := unlockCodex32Plan(engraverParams, s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := backup.EngraveSeedStringTextOnly(engraverParams,
-		backup.SeedString{Title: id, Seed: s.String(), Font: constant.Font})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(planBytes(t, got), planBytes(t, want)) {
-		t.Fatal("the unlock codex32 plate is not the text-only plate")
-	}
-}
