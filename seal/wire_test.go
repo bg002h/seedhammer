@@ -21,11 +21,11 @@ func sealedHeader() Header {
 	for i := range iv {
 		iv[i] = 0xc0
 	}
-	return Header{Iterations: 100000, Salt: salt, IV: iv, PubLen: 396, CtLen: 75}
+	return Header{Version: Version, Iterations: 100000, Salt: salt, IV: iv, PubLen: 396, CtLen: 75}
 }
 
 func unsealedHeader() Header {
-	return Header{Iterations: 0, PubLen: 396, CtLen: 0}
+	return Header{Version: Version, Iterations: 0, PubLen: 396, CtLen: 0}
 }
 
 func TestBothShapesRoundTrip(t *testing.T) {
@@ -74,7 +74,7 @@ func TestRejectsBadMagicVersionReservedKDFAndAEAD(t *testing.T) {
 		want error
 	}{
 		{0, 'X', ErrBadMagic},
-		{8, 0x02, ErrUnknownVersion},
+		{8, 0x03, ErrUnknownVersion},
 		{11, 0x01, ErrReservedNotZero},
 		{9, 0x02, ErrUnknownKDF},
 		{10, 0x02, ErrUnknownAEAD},

@@ -22,8 +22,14 @@ import (
 const (
 	// Magic is the 8-byte blob signature. §6.1: a blob is present iff the
 	// first 8 bytes are this. Erased flash reads 0xFF, which is not.
-	Magic   = "MNEMBLOB"
-	Version = 0x01
+	Magic     = "MNEMBLOB"
+	Version   = 0x01
+	VersionV2 = 0x02
+
+	// PwWordsMin and PwWordsMax bound a v2 header's pw_form when it names an
+	// n-word password (S1b §14.2); 0 means §8's twelve generated words.
+	PwWordsMin = 6
+	PwWordsMax = 12
 
 	KDFPBKDF2SHA256 = 0x01
 	AEADAES256GCM   = 0x01
@@ -34,7 +40,10 @@ const (
 	TagLen    = 16
 
 	MinIterations = 100_000
-	MaxIterations = 2_000_000
+	// MinIterationsNWord is the floor for a v2 payload with pw_form 6 to 12
+	// (S1b §14.2, STOP-4).
+	MinIterationsNWord = 600_000
+	MaxIterations      = 2_000_000
 
 	// MaxSectionLen is 8191. The number comes from the NFC scan buffer
 	// (gui/scan.go flags overflow when its 8*1024 buffer is exactly FULL), but
@@ -79,10 +88,16 @@ var (
 	ErrEmpty                = errors.New("seal: payload is empty (pub_len and ct_len are both 0)")
 	ErrUnsealedFieldNotZero = errors.New("seal: field must be zero when nothing is encrypted")
 	ErrTooLarge             = errors.New("seal: blob does not fit the flash region")
+	ErrPwForm               = errors.New("seal: password form byte must be 0 or 6 to 12")
 )
 
 // Header is the parsed §6 header: 52 bytes, big-endian.
 type Header struct {
+	// Version is Version (v1) or VersionV2. The zero value encodes as v1.
+	Version byte
+	// PwForm is offset 11 of a v2 header: 0, or 6 to 12 for an n-word password.
+	// Always 0 for v1 (where offset 11 is the reserved byte).
+	PwForm byte
 	// Iterations is 0 when nothing is encrypted.
 	Iterations uint32
 	Salt       [SaltLen]byte
@@ -104,11 +119,16 @@ func (h Header) Encode() [HeaderLen]byte {
 	var out [HeaderLen]byte
 	copy(out[:8], Magic)
 	out[8] = Version
+	if h.Version == VersionV2 {
+		out[8] = VersionV2
+	}
 	if h.Sealed() {
 		out[9] = KDFPBKDF2SHA256
 		out[10] = AEADAES256GCM
 	}
-	out[11] = 0 // reserved
+	if h.Version == VersionV2 {
+		out[11] = h.PwForm
+	} // else the reserved byte, 0
 	binary.BigEndian.PutUint32(out[12:16], h.Iterations)
 	copy(out[16:32], h.Salt[:])
 	copy(out[32:44], h.IV[:])
