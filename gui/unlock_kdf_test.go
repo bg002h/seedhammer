@@ -44,6 +44,11 @@ import (
 type kdfCounter struct {
 	calls      int
 	iterations []int
+	// pass holds each password slice AS HANDED to the deriver (the same backing
+	// array the flow zeroes) and passText the bytes it held at that moment
+	// (SH-4: the n-word buffer is asserted capacity 128 and zero afterwards).
+	pass     [][]byte
+	passText []string
 }
 
 func installKDFCounter(t *testing.T) *kdfCounter {
@@ -53,6 +58,8 @@ func installKDFCounter(t *testing.T) *kdfCounter {
 	newDeriver = func(passphrase, salt []byte, iterations int) *seal.Deriver {
 		c.calls++
 		c.iterations = append(c.iterations, iterations)
+		c.pass = append(c.pass, passphrase)
+		c.passText = append(c.passText, string(passphrase))
 		return seal.NewDeriver(passphrase, salt, iterations)
 	}
 	t.Cleanup(func() { newDeriver = prev })

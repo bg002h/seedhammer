@@ -88,7 +88,7 @@ var unlockKeyHook func(key []byte)
 // the §10.2 step 8 error carrying the §6.6 hash, and then this -- before the
 // keyboard came back. It also put a screen BETWEEN the hash and the retry, on
 // the one path where the hash is the signal the operator is meant to act on.
-func unlockPassphraseNotice(ctx *Context, th *Colors) {
+func unlockPassphraseNotice(ctx *Context, th *Colors, pwForm byte) {
 	showNotice(ctx, th, unlockTitle,
 		"Enter the 12-word passphrase for this payload.\n\n"+
 			"These words are the payload's passphrase. They are NOT a seed and no "+
@@ -106,7 +106,7 @@ func unlockPassphraseNotice(ctx *Context, th *Colors) {
 //
 // The notice is the CALLER's (unlockSealedFlow), once per session -- see
 // unlockPassphraseNotice.
-func unlockPassphraseFlow(ctx *Context, th *Colors) (bip39.Mnemonic, bool) {
+func unlockPassphraseFlow(ctx *Context, th *Colors, pwForm byte) (bip39.Mnemonic, bool) {
 	if unlockPassphraseHook != nil {
 		unlockPassphraseHook()
 	}
@@ -234,6 +234,11 @@ func unlockKDFLead(done, total int, elapsed time.Duration) string {
 	// estimated.)
 	left := time.Duration(int64(elapsed) * int64(total-done) / int64(done))
 	return fmt.Sprintf("Unlocking. About %d seconds left.", int(left.Seconds()+0.5))
+}
+
+// unlockKDFLeadFor is unlockKDFLead for one payload's header. RED-commit stub.
+func unlockKDFLeadFor(h seal.Header, done, total int, elapsed time.Duration) string {
+	return unlockKDFLead(done, total, elapsed)
 }
 
 // unlockDerive runs the KDF a slice at a time, drawing a frame between slices.
@@ -480,9 +485,9 @@ func unlockSealedFlow(ctx *Context, th *Colors, blob []byte, p *seal.Payload) bo
 	// ONCE per session, above the retry loop. Inside it the operator dismissed
 	// this notice again after every wrong passphrase, with the §6.6 hash they
 	// are meant to be comparing pushed one screen further back each time.
-	unlockPassphraseNotice(ctx, th)
+	unlockPassphraseNotice(ctx, th, p.Header.PwForm)
 	for !ctx.Done {
-		m, ok := unlockPassphraseFlow(ctx, th)
+		m, ok := unlockPassphraseFlow(ctx, th, p.Header.PwForm)
 		if !ok {
 			return false
 		}

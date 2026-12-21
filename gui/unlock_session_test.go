@@ -1298,7 +1298,7 @@ func runUnlockEngraveCodex32(t *testing.T, pf Platform, rec []byte) *sessionHarn
 	ctx := NewContext(pf)
 	returned := false
 	frame, drawer, quit := runUITouch(ctx, func() {
-		unlockEngraveCodex32(ctx, &descriptorTheme, rec)
+		unlockEngraveCodex32(ctx, &descriptorTheme, rec, "")
 		returned = true
 	})
 	h := &sessionHarness{t: t, ctx: ctx, done: &returned}

@@ -112,6 +112,37 @@ func TestUnlockPassphraseBracketExcludesTheKDF(t *testing.T) {
 	if !reachedPlateList {
 		t.Fatalf("the vector's own passphrase did not unlock the payload; last frame %q", h.content)
 	}
+
+	// SH-4: the same bracket for an n-word password (pw_form 6, 600,000
+	// iterations, about 1,200 drawn KDF frames).
+	a := v2Vector(t, "V2-A")
+	h = newUnlockHarness(t, payloadReaderFrom(t, a.blob(t)))
+	h.toPassword(false, 6)
+	h.typeWords(fieldsOf(a.Passphrase))
+	sampled, reachedPlateList = 0, false
+	for i := 0; i < 4096; i++ {
+		c, ok := h.frame()
+		if !ok {
+			t.Fatalf("n-word: the flow produced no frame; last frame %q", h.content)
+		}
+		h.content = c
+		if uiContains(c, "Unlocking") {
+			sampled++
+			if h.ctx.wipe != nil {
+				t.Fatalf("n-word: ctx.wipe is non-nil on a KDF progress frame (sample %d): %q", sampled, c)
+			}
+		}
+		if uiContains(c, "SECRET seed material") {
+			reachedPlateList = true
+			break
+		}
+	}
+	if sampled == 0 {
+		t.Fatal("n-word positive control failed: no KDF progress frame was observed")
+	}
+	if !reachedPlateList {
+		t.Fatalf("n-word: the vector's own password did not unlock the payload; last frame %q", h.content)
+	}
 }
 
 // TestUnlockPassphraseWarningIsNotArmedOnTheHashScreens -- 9.3(3).
@@ -170,7 +201,7 @@ func TestUnlockPassphraseWarningShowsTheRow4Subject(t *testing.T) {
 				ctx.Done = true
 				return
 			}
-			unlockPassphraseFlow(ctx, &descriptorTheme)
+			unlockPassphraseFlow(ctx, &descriptorTheme, 0)
 		}
 		var sawRow4, sawRow1 bool
 		onDraw := func(o op.Op, text string) {

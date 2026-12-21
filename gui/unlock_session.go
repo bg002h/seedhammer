@@ -164,7 +164,7 @@ func unlockSecretPlate(ctx *Context, th *Colors, p *seal.Payload, i int, label s
 	}
 	switch p.Secret[i].Class {
 	case seal.ClassCodex32Secret:
-		unlockEngraveCodex32(ctx, th, p.Secret[i].Record)
+		unlockEngraveCodex32(ctx, th, p.Secret[i].Record, "")
 	case seal.ClassMnemonic:
 		unlockEngraveMnemonic(ctx, th, p.Secret[i].Record)
 	}
@@ -187,7 +187,7 @@ func unlockSecretPlate(ctx *Context, th *Colors, p *seal.Payload, i int, label s
 // and the Plate derived from it hold further copies. None can be zeroed. What
 // this function guarantees is that seal's OWN buffer is zeroed by the caller's
 // defer and the derived copies are dropped; TinyGo's GC decides the rest.
-func unlockEngraveCodex32(ctx *Context, th *Colors, rec []byte) {
+func unlockEngraveCodex32(ctx *Context, th *Colors, rec []byte, title string) {
 	s, err := codex32.New(string(rec))
 	if err != nil {
 		// Unreachable behind §10.2.1's allow-list, which admitted this record
@@ -203,10 +203,13 @@ func unlockEngraveCodex32(ctx *Context, th *Colors, rec []byte) {
 		return
 	}
 	params := ctx.Platform.EngraverParams()
-	plan, err := unlockCodex32Plan(params, s)
+	plan, err := unlockCodex32Plan(params, s, title)
 	if err != nil {
 		showError(ctx, th, unlockTitle, "This record does not fit any plate size.")
 		return
+	}
+	if unlockPlanHook != nil {
+		unlockPlanHook(plan)
 	}
 	plate, err := toPlate(plan, params)
 	if err != nil {
@@ -351,11 +354,22 @@ func unlockEngraveMnemonic(ctx *Context, th *Colors, rec []byte) {
 // engraveSeedStringPlate, so the Refugium build cuts it text only (F7 §4.4);
 // split out of unlockEngraveCodex32 so a test can hold the plate it cuts
 // against backup.EngraveSeedStringTextOnly (review M-6).
-func unlockCodex32Plan(params engrave.Params, s codex32.String) (engrave.Engraving, error) {
+func unlockCodex32Plan(params engrave.Params, s codex32.String, title string) (engrave.Engraving, error) {
 	id, _, _ := s.Split()
 	return engraveSeedStringPlate(params, backup.SeedString{
 		Title: id,
 		Seed:  s.String(),
 		Font:  constant.Font,
 	})
+}
+
+// RED-commit stubs (S1b 14.6 wipe seams and the plan seam); GREEN fills them.
+var (
+	unlockSeedQREntropyHook func([]byte)
+	unlockSeedQRWordsHook   func(bip39.Mnemonic)
+	unlockPlanHook          func(engrave.Engraving)
+)
+
+func unlockCodex32SeedQRPlan(params engrave.Params, s codex32.String, title string) (engrave.Engraving, error) {
+	return unlockCodex32Plan(params, s, title)
 }
