@@ -162,7 +162,7 @@ func TestUnlockRefusesAnUnreadablePayload(t *testing.T) {
 		mangle func(b []byte) []byte
 	}{
 		{"bad magic", func(b []byte) []byte { b[0] = 'X'; return b }},
-		{"unknown version", func(b []byte) []byte { b[8] = 0x02; return b }},
+		{"unknown version", func(b []byte) []byte { b[8] = 0x03; return b }},
 		{"truncated", func(b []byte) []byte { return b[:len(b)-8] }},
 		{"corrupt public record", func(b []byte) []byte {
 			// A byte inside the public section: BCH-valid no longer, so the

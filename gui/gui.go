@@ -238,7 +238,7 @@ const (
 	// conditionally-visible trailing entries cannot both be expressed as one
 	// bound, which is why this one is always shown and reports an empty region
 	// itself. It is NOT the Sealed Payload: different container, different
-	// region, and that one stays frozen.
+	// region, and that one is frozen except for the v2 amendment (S1b §14.11).
 	loadPayload
 	bip85Derive
 	// unlockPayload is APPENDED, not inserted, and it is the one program whose
@@ -2115,7 +2115,9 @@ func uiFlow(ctx *Context, version string) {
 
 	// The SYSTEMWIDE payload, offered once at boot. Separate from the Sealed
 	// Payload above in every way that matters -- different container, different
-	// region (0x10D00000), different program -- and that one stays frozen.
+	// region (0x10D00000), different program -- and the Sealed Payload's format is
+	// frozen except for the narrow v2 amendment (S1b §14.11), which this program
+	// does not touch.
 	//
 	// Offered, not imposed: syswLoadFlow asks before reading, and a machine with
 	// no payload never sees a prompt at all. The operator can also reach it any

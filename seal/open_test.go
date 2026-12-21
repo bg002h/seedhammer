@@ -261,7 +261,7 @@ func TestBadHeaderNeverReachesTheKDF(t *testing.T) {
 		want error
 	}{
 		{"bad magic", mutate(a, putByte(0, 'X')), ErrBadMagic},
-		{"bad version", mutate(a, putByte(8, 0x02)), ErrUnknownVersion},
+		{"bad version", mutate(a, putByte(8, 0x03)), ErrUnknownVersion},
 		{"reserved not zero", mutate(a, putByte(11, 0x01)), ErrReservedNotZero},
 		{"bad kdf id", mutate(a, putByte(9, 0x02)), ErrUnknownKDF},
 		{"bad aead id", mutate(a, putByte(10, 0x02)), ErrUnknownAEAD},
