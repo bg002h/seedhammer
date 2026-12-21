@@ -31,9 +31,10 @@ var unlockPlaintextHook func(plaintext []byte)
 // a frame in. Unlock is now this function plus the derivation, so there is one
 // implementation of the open-split-allow-list pipeline and not two.
 //
-// On failure p is left INTACT — Header, Public and Hash stay valid — which is
-// what lets Phase B keep the §6.6 hash on screen through the retry loop
-// (§10.2 step 8).
+// On failure p is left INTACT — Header, Public and Hash stay valid — except a
+// v2 titles refusal (§14.4), which zeroes every record of both sections before
+// it returns; p.Header and p.Hash stay valid. The intact case is what lets
+// Phase B keep the §6.6 hash on screen through the retry loop (§10.2 step 8).
 //
 // The key is the caller's to wipe. This function neither zeroes nor retains it.
 func (o Opener) UnlockWithKey(blob []byte, p *Payload, key []byte) error {

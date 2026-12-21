@@ -229,6 +229,11 @@ func TestV2PublicOnlyRefusesNonzeroPwForm(t *testing.T) {
 	if !strings.HasSuffix(err.Error(), ": pw_form") {
 		t.Errorf("text %q does not end with %q", err.Error(), ": pw_form")
 	}
+	// Order (S1b 14.2): a nonzero salt is refused before pw_form.
+	_, err = ParseHeader(withByte(withByte(withByte(e, 8, VersionV2), 11, 6), 16, 1))
+	if !errors.Is(err, ErrUnsealedFieldNotZero) || !strings.HasSuffix(err.Error(), ": salt") {
+		t.Errorf("nonzero salt plus pw_form 6: got %v, want ErrUnsealedFieldNotZero ending %q", err, ": salt")
+	}
 }
 
 func TestV1StillRefusesANonzeroReservedByte(t *testing.T) {
@@ -260,7 +265,7 @@ func TestV2VectorsMatchTheIndependentGenerator(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(readme, []byte(wantFile)) || !bytes.Contains(readme, []byte("07cb0e42d840eed72f5f252bd36b542932d27864")) {
+	if !bytes.Contains(readme, []byte(wantFile)) || !bytes.Contains(readme, []byte("0d9c01d0d278243002cc6073907ed09495faacb1")) {
 		t.Error("testdata/README.md does not carry the digest and the source commit of the v2 vectors")
 	}
 	for _, v := range loadV2Vectors(t) {

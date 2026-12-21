@@ -54,10 +54,9 @@ package is a Go bug; the fix is never to edit the JSON.
 | | |
 | --- | --- |
 | Source repo | `mnemonic-engrave` |
-| Source commit | `07cb0e42d840eed72f5f252bd36b542932d27864` (branch `build/me2b-titles`, phase ME-2b; not yet merged to `master`) |
+| Source commit | `0d9c01d0d278243002cc6073907ed09495faacb1` (mnemonic-engrave `master`, merge of me#122, phase ME-2b) |
 | Source path | `crates/me-cli/testdata/seal_v2_vectors.json` |
 | Generating command | `ME_EMIT_VECTORS=1 cargo test -p mnemonic-engrave --lib seal::v2_tests::v2_vectors_match_the_independent_generator` |
 | sha256 | `bb3a9384daa7d32d40808a907df6b353fae318dd0f7f9c7d3251def09847f565` |
 
-`TestV2VectorsMatchTheIndependentGenerator` asserts the file's digest equals the row above. When the ME-2b merge commit
-exists, update the source commit here in the same change as the port (the digest must not move).
+`TestV2VectorsMatchTheIndependentGenerator` asserts the file's digest equals the row above.
