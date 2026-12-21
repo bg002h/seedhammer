@@ -670,3 +670,31 @@ func engravingBytes(t *testing.T, e engrave.Engraving) []byte {
 	}
 	return []byte(b.String())
 }
+
+// SH-4 fold r1 (review s1 M1): the idle wipe warning on the n-word entry says
+// "password", and the 12-word entry keeps "passphrase".
+func TestUnlockNWordWipeWarningSubject(t *testing.T) {
+	const (
+		nWord  = "This machine holds a partly typed password and has been idle."
+		twelve = "This machine holds a partly typed passphrase and has been idle."
+	)
+	a := v2Vector(t, "V2-A")
+	h := newUnlockHarness(t, payloadReaderFrom(t, a.blob(t)))
+	h.toPassword(false, 6)
+	if h.ctx.wipe == nil {
+		t.Fatal("ctx.wipe is nil during n-word entry")
+	}
+	if got := h.ctx.wipe.warningSubject(); got != nWord {
+		t.Errorf("n-word warning subject = %q, want %q", got, nWord)
+	}
+
+	cv := v2Vector(t, "V2-C")
+	h = newUnlockHarness(t, payloadReaderFrom(t, cv.blob(t)))
+	h.toPassphrase(true)
+	if h.ctx.wipe == nil {
+		t.Fatal("ctx.wipe is nil during 12-word entry")
+	}
+	if got := h.ctx.wipe.warningSubject(); got != twelve {
+		t.Errorf("12-word warning subject = %q, want %q", got, twelve)
+	}
+}

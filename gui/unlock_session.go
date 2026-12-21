@@ -396,6 +396,9 @@ func unlockSeedQRPlateEligible(s codex32.String) bool {
 	}
 	prefix, _, entropy, err := codex32.DecodeMS1(s)
 	defer clear(entropy)
+	if unlockEligibleEntropyHook != nil {
+		unlockEligibleEntropyHook(entropy)
+	}
 	return err == nil && prefix == 0 && (len(entropy) == 16 || len(entropy) == 32)
 }
 
@@ -409,6 +412,9 @@ var (
 	unlockSeedQREntropyHook func([]byte)
 	unlockSeedQRWordsHook   func(bip39.Mnemonic)
 	unlockPlanHook          func(engrave.Engraving)
+	// unlockEligibleEntropyHook sees the eligibility pre-check's own entropy
+	// copy (unlockSeedQRPlateEligible) before that function's deferred clear.
+	unlockEligibleEntropyHook func([]byte)
 )
 
 // unlockCodex32SeedQRPlan is the Refugium build's sealed ms1 plate (S1b 14.6):

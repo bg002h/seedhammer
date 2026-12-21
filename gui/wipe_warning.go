@@ -27,6 +27,9 @@ const wipeWarningDelay = 30 * time.Second
 const (
 	wipeWarningSubjectSecret     = "This machine still holds decrypted seed material and has been idle."
 	wipeWarningSubjectPassphrase = "This machine holds a partly typed passphrase and has been idle."
+	// The n-word (pw_form 6-12) entry calls its words a password (S1b 14.5), so
+	// its warning does too.
+	wipeWarningSubjectPassword = "This machine holds a partly typed password and has been idle."
 )
 
 // warnBufHook reports the warning buffer's size after each warning frame. Nil

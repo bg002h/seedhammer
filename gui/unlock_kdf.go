@@ -142,7 +142,11 @@ func unlockPassphraseFlow(ctx *Context, th *Colors, pwForm byte) (bip39.Mnemonic
 	// but save-and-restore makes that a structural fact rather than an
 	// accident of call order (task9-r0.md M2).
 	prev := ctx.wipe
-	ctx.wipe = &wipeGuard{subject: wipeWarningSubjectPassphrase}
+	subject := wipeWarningSubjectPassphrase
+	if pwForm != 0 {
+		subject = wipeWarningSubjectPassword
+	}
+	ctx.wipe = &wipeGuard{subject: subject}
 	defer func() {
 		ctx.wipe = prev
 		// F-107 (R0 round 0, I1): §8's twelve-word passphrase is rendered HERE,
@@ -252,7 +256,7 @@ func unlockKDFLead(done, total int, elapsed time.Duration) string {
 	return fmt.Sprintf("Unlocking. About %d seconds left.", int(left.Seconds()+0.5))
 }
 
-// unlockKDFLeadFor is unlockKDFLead for one payload's header. RED-commit stub.
+// unlockKDFLeadFor is unlockKDFLead for one payload's header.
 func unlockKDFLeadFor(h seal.Header, done, total int, elapsed time.Duration) string {
 	if (done <= 0 || elapsed <= 0) && h.PwForm != 0 {
 		// S1b 14.5: before a rate is measured an n-word payload (600,000
@@ -268,13 +272,40 @@ func unlockKDFLeadFor(h seal.Header, done, total int, elapsed time.Duration) str
 // operator left.
 func unlockDerive(ctx *Context, th *Colors, h seal.Header, pass []byte) ([]byte, bool) {
 	d := newDeriver(pass, h.Salt[:], int(h.Iterations))
+	// Registered before anything can return. Key() hands back a copy, so this
+	// does not zero the result out from under the caller.
 	defer d.Wipe()
 	backBtn := &Clickable{Button: Button1}
 	start := time.Now()
+	// derived accumulates the time spent INSIDE d.Step and nothing else.
+	//
+	// §7.1 is closed by Task 9.3 reading the log line below off the real
+	// machine and re-deriving the iteration count from it, so the line must
+	// report the DERIVATION, not the wall clock. Wall time here also covers
+	// ~600 full-panel repaints, and -- the part that actually bites -- any
+	// interval in which Run's screensaver has parked this loop, which is
+	// unbounded (see the frame-deadline note below and F-93). §7.1's own
+	// history is a rate estimate wrong by 1.54x that set the default to
+	// 450,000; a parked wall-clock reading would repeat that error larger, and
+	// this time with the number "measured on the real part".
+	//
+	// Both are logged: the rate comes from `derived`, and `wall` is what §7.1
+	// separately asks for -- "the number the operator actually experiences".
 	var derived time.Duration
 	draw := func(first bool) {
 		dims := ctx.Platform.DisplaySize()
 		titleOp, _ := layoutTitle(ctx, dims.X, th.Text, unlockTitle)
+		// d.Done()*100 is computed in int, which is 32 bits on this target, and
+		// it is safe only because of seal.MaxIterations. Done() <= Total() <=
+		// 2,000,000, so the product peaks at 200,000,000 against int32's
+		// 2,147,483,647 -- 10.7x of headroom, but headroom that is a silent
+		// consequence of a constant in ANOTHER package. The largest
+		// seal.MaxIterations this expression tolerates is 21,474,836
+		// (x100 = 2,147,483,600); at 21,474,837 it wraps and the screen renders
+		// a NEGATIVE percentage during the one operation §10.2 step 7 exists to
+		// keep legible. Pinned at the bound by
+		// TestUnlockDerivesAtTheMaximumIterationCount. If MaxIterations is ever
+		// raised, widen this to int64 rather than re-deriving the margin.
 		pctOp, pctSz := widget.Label(&ctx.B, ctx.Styles.progress, th.Text,
 			fmt.Sprintf("%d%%", d.Done()*100/d.Total()))
 		lead := unlockKDFLeadFor(h, d.Done(), d.Total(), time.Since(start))
@@ -287,6 +318,39 @@ func unlockDerive(ctx *Context, th *Colors, h seal.Header, pass []byte) ([]byte,
 		nav, _ := layoutNavigation(&ctx.B, th, dims, []NavButton{
 			{Clickable: backBtn, Style: StyleSecondary, Icon: assets.IconDiscard},
 		}...)
+		// BEFORE ctx.Frame, and the order is load-bearing. ctx.Frame IS the
+		// yield, and Run reads the deadline for the frame it has just been
+		// handed (`wakeup := ctx.Wakeup`, gui/gui.go:2972) BEFORE its own
+		// ctx.Reset(). So a WakeupAt placed AFTER Frame governs the NEXT frame,
+		// never this one -- and frame 1 then inherits whatever the preceding
+		// screen left, which is Run's own ctx.WakeupAt(idleWakeup): the twelfth
+		// word's OK release plus THREE MINUTES. The derivation parks at
+		// 500/300,000 iterations, the screensaver takes the screen, and
+		// ctx.Frame never returns.
+		//
+		// That is worse than the blocking pbkdf2.Key this design replaced, which
+		// at least finished in ~31 s, and it defeats the operator decision this
+		// whole screen exists to satisfy. EngraveScreen.Engrave has the correct
+		// order (gui/gui.go:2733 before :2741); this now matches it.
+		//
+		// F-93, closed by Task 5. Run refreshes a.idle.start only on
+		// `len(evts) > 0`, and a derivation produces no events, so without
+		// the KeepAwake call below a derivation longer than idleTimeout still
+		// trips the saver -- whose branch `continue`s without breaking, so
+		// ctx.Frame does not return and the KDF stops until a touch. At
+		// §7.1's measured 9,715 it/s that is iterations >= 180 * 9,715 =
+		// 1,748,700, against §6.2's ceiling of 2,000,000 (205.9 s): the top
+		// 13.2% of the LEGAL range, reachable with a conforming blob. The
+		// default is 300,000 (30.9 s), nowhere near it.
+		//
+		// ctx.KeepAwake() is the caller half of the fix; the Run-side term
+		// (`ctx.keepAwake && !armed`, run_flow.go) is the other, and the
+		// `&& !armed` there is what reconciles this with §10.2.4's residency
+		// timer: KeepAwake is ignored whenever the timer is armed, so a
+		// derivation can never use it to postpone a wipe (F-93's own scope is
+		// the screensaver, not the wipe). It must be called BEFORE
+		// ctx.Frame, for the same reason WakeupAt must: Run reads and clears
+		// the flag from inside this very call.
 		ctx.KeepAwake()
 		ctx.WakeupAt(time.Now())
 		ctx.Frame(op.Layer(
@@ -312,6 +376,11 @@ func unlockDerive(ctx *Context, th *Colors, h seal.Header, pass []byte) ([]byte,
 		done := d.Step(kdfStepIterations)
 		derived += time.Since(stepStart)
 		if done {
+			// §7.1 still owes an in-situ rate on RP2350B silicon. Logging it
+			// here makes the operator's real unlock that measurement, in the
+			// real call path, rather than a benchmark's idealised loop. The
+			// iteration count travels in the header and is public, so this
+			// leaks nothing.
 			log.Printf("seal: kdf %d iterations in %s derived (%s wall)",
 				d.Total(), derived, time.Since(start))
 			return d.Key(), true

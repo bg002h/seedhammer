@@ -10,7 +10,6 @@ import (
 	"seedhammer.com/backup"
 	"seedhammer.com/bip39"
 	"seedhammer.com/codex32"
-	"seedhammer.com/engrave"
 	"seedhammer.com/font/constant"
 )
 
@@ -123,6 +122,7 @@ func TestRefugiumSealedMS1TextOnlyFallback(t *testing.T) {
 		{"2-of-n share", msShare, "ENTR"},
 		{"test id", msTest, "TEST"},
 		{"A16 padding bit", msA16Pad, "ENTR"},
+		{"A16 padding bit titled", msA16Pad, "SEED A"},
 		{"A16 padding bit upper", strings.ToUpper(msA16Pad), "ENTR"},
 		{"24-byte entr", ms24Bytes, "ENTR"},
 	} {
@@ -226,5 +226,33 @@ func TestRefugiumSealedMS1WipePoints(t *testing.T) {
 	if n != 2 {
 		t.Errorf("two cuts fired the entropy hook %d times, want 2", n)
 	}
-	var _ engrave.Engraving
+}
+
+// SH-4 fold r1 (review s1 M2, secret): the eligibility pre-check decodes the
+// entropy a second time; its copy is zeroed before the function returns, for an
+// eligible string and for an ineligible length alike.
+func TestRefugiumSealedMS1EligibilityEntropyWiped(t *testing.T) {
+	for _, tc := range []struct {
+		name, s string
+		want    bool
+	}{
+		{"P (32 bytes)", msP, true},
+		{"24-byte entr", ms24Bytes, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var kept []byte
+			var live bool
+			unlockEligibleEntropyHook = func(e []byte) { kept, live = e, !allZeroBytes(e) }
+			t.Cleanup(func() { unlockEligibleEntropyHook = nil })
+			if got := unlockSeedQRPlateEligible(mustCodex32(t, tc.s)); got != tc.want {
+				t.Fatalf("eligible = %v, want %v", got, tc.want)
+			}
+			if kept == nil || !live {
+				t.Fatalf("premise broken: the hook saw no live entropy (%x)", kept)
+			}
+			if !allZeroBytes(kept) {
+				t.Errorf("the eligibility entropy SURVIVED the call: %x", kept)
+			}
+		})
+	}
 }
