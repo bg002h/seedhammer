@@ -89,6 +89,15 @@ var unlockKeyHook func(key []byte)
 // keyboard came back. It also put a screen BETWEEN the hash and the retry, on
 // the one path where the hash is the signal the operator is meant to act on.
 func unlockPassphraseNotice(ctx *Context, th *Colors, pwForm byte) {
+	if pwForm != 0 {
+		// S1b 14.5: an n-word payload's words are a password for the plates,
+		// worded so they are not mistaken for a seed.
+		showNotice(ctx, th, unlockTitle,
+			fmt.Sprintf("Enter the %d-word plates password for this payload.\n\n", pwForm)+
+				"These words are the payload's password. They are NOT a seed and no "+
+				"wallet is derived from them.")
+		return
+	}
 	showNotice(ctx, th, unlockTitle,
 		"Enter the 12-word passphrase for this payload.\n\n"+
 			"These words are the payload's passphrase. They are NOT a seed and no "+
@@ -153,11 +162,18 @@ func unlockPassphraseFlow(ctx *Context, th *Colors, pwForm byte) (bip39.Mnemonic
 	// literally true, and it keeps the existing
 	// `uiContains(content, "Word 1 of")` negative assertion working.
 	for !ctx.Done {
-		m := emptyBIP39Mnemonic(12)
+		// pw_form 0 is today's 12-word passphrase with its checksum gate; an
+		// n-word password (S1b 14.5) is exactly n slots with NO gate, since its
+		// words are not a BIP-39 mnemonic, and ends when slot n is filled.
+		n, gate := 12, true
+		if pwForm != 0 {
+			n, gate = int(pwForm), false
+		}
+		m := emptyBIP39Mnemonic(n)
 		if unlockPassphraseWordsHook != nil {
 			unlockPassphraseWordsHook(m)
 		}
-		inputWordsFlow(ctx, th, m, 0, "", wordEntryOpts{checksumGate: true})
+		inputWordsFlow(ctx, th, m, 0, "", wordEntryOpts{checksumGate: gate})
 		// inputWordsFlow returns on Back with whatever has been typed, so an
 		// incomplete mnemonic is the ordinary shape of "the operator left".
 		// Treating it as an error would report a typo they did not make.
@@ -165,7 +181,7 @@ func unlockPassphraseFlow(ctx *Context, th *Colors, pwForm byte) (bip39.Mnemonic
 			clear(m)
 			return nil, false
 		}
-		if !m.Valid() {
+		if pwForm == 0 && !m.Valid() {
 			// Structurally hard to reach: LastWordCandidates restricts the
 			// final slot to the 128 checksum-valid words. Not impossible, and
 			// the cost of being wrong is a 31 s wait ending in a message that
@@ -238,6 +254,12 @@ func unlockKDFLead(done, total int, elapsed time.Duration) string {
 
 // unlockKDFLeadFor is unlockKDFLead for one payload's header. RED-commit stub.
 func unlockKDFLeadFor(h seal.Header, done, total int, elapsed time.Duration) string {
+	if (done <= 0 || elapsed <= 0) && h.PwForm != 0 {
+		// S1b 14.5: before a rate is measured an n-word payload (600,000
+		// iterations or more) says how long it will take, 10 seconds per 75,000
+		// iterations rounded up, instead of today's fixed 30.
+		return fmt.Sprintf("Unlocking. This takes about %d seconds.", 10*((int(h.Iterations)+74999)/75000))
+	}
 	return unlockKDFLead(done, total, elapsed)
 }
 
@@ -246,96 +268,25 @@ func unlockKDFLeadFor(h seal.Header, done, total int, elapsed time.Duration) str
 // operator left.
 func unlockDerive(ctx *Context, th *Colors, h seal.Header, pass []byte) ([]byte, bool) {
 	d := newDeriver(pass, h.Salt[:], int(h.Iterations))
-	// Registered before anything can return. Key() hands back a copy, so this
-	// does not zero the result out from under the caller.
 	defer d.Wipe()
 	backBtn := &Clickable{Button: Button1}
 	start := time.Now()
-	// derived accumulates the time spent INSIDE d.Step and nothing else.
-	//
-	// §7.1 is closed by Task 9.3 reading the log line below off the real
-	// machine and re-deriving the iteration count from it, so the line must
-	// report the DERIVATION, not the wall clock. Wall time here also covers
-	// ~600 full-panel repaints, and -- the part that actually bites -- any
-	// interval in which Run's screensaver has parked this loop, which is
-	// unbounded (see the frame-deadline note below and F-93). §7.1's own
-	// history is a rate estimate wrong by 1.54x that set the default to
-	// 450,000; a parked wall-clock reading would repeat that error larger, and
-	// this time with the number "measured on the real part".
-	//
-	// Both are logged: the rate comes from `derived`, and `wall` is what §7.1
-	// separately asks for -- "the number the operator actually experiences".
 	var derived time.Duration
-	for !ctx.Done {
-		if backBtn.Clicked(ctx) {
-			return nil, false
-		}
-		stepStart := time.Now()
-		done := d.Step(kdfStepIterations)
-		derived += time.Since(stepStart)
-		if done {
-			// §7.1 still owes an in-situ rate on RP2350B silicon. Logging it
-			// here makes the operator's real unlock that measurement, in the
-			// real call path, rather than a benchmark's idealised loop. The
-			// iteration count travels in the header and is public, so this
-			// leaks nothing.
-			log.Printf("seal: kdf %d iterations in %s derived (%s wall)",
-				d.Total(), derived, time.Since(start))
-			return d.Key(), true
-		}
+	draw := func(first bool) {
 		dims := ctx.Platform.DisplaySize()
 		titleOp, _ := layoutTitle(ctx, dims.X, th.Text, unlockTitle)
-		// d.Done()*100 is computed in int, which is 32 bits on this target, and
-		// it is safe only because of seal.MaxIterations. Done() <= Total() <=
-		// 2,000,000, so the product peaks at 200,000,000 against int32's
-		// 2,147,483,647 -- 10.7x of headroom, but headroom that is a silent
-		// consequence of a constant in ANOTHER package. The largest
-		// seal.MaxIterations this expression tolerates is 21,474,836
-		// (x100 = 2,147,483,600); at 21,474,837 it wraps and the screen renders
-		// a NEGATIVE percentage during the one operation §10.2 step 7 exists to
-		// keep legible. Pinned at the bound by
-		// TestUnlockDerivesAtTheMaximumIterationCount. If MaxIterations is ever
-		// raised, widen this to int64 rather than re-deriving the margin.
 		pctOp, pctSz := widget.Label(&ctx.B, ctx.Styles.progress, th.Text,
 			fmt.Sprintf("%d%%", d.Done()*100/d.Total()))
-		leadOp, leadSz := widget.Labelw(&ctx.B, ctx.Styles.lead, dims.X-2*8, th.Text,
-			unlockKDFLead(d.Done(), d.Total(), time.Since(start)))
+		lead := unlockKDFLeadFor(h, d.Done(), d.Total(), time.Since(start))
+		if first {
+			// No step has run, so there is no rate: the pre-measurement text,
+			// whatever the deriver's own set-up work reports as done.
+			lead = unlockKDFLeadFor(h, 0, d.Total(), 0)
+		}
+		leadOp, leadSz := widget.Labelw(&ctx.B, ctx.Styles.lead, dims.X-2*8, th.Text, lead)
 		nav, _ := layoutNavigation(&ctx.B, th, dims, []NavButton{
 			{Clickable: backBtn, Style: StyleSecondary, Icon: assets.IconDiscard},
 		}...)
-		// BEFORE ctx.Frame, and the order is load-bearing. ctx.Frame IS the
-		// yield, and Run reads the deadline for the frame it has just been
-		// handed (`wakeup := ctx.Wakeup`, gui/gui.go:2972) BEFORE its own
-		// ctx.Reset(). So a WakeupAt placed AFTER Frame governs the NEXT frame,
-		// never this one -- and frame 1 then inherits whatever the preceding
-		// screen left, which is Run's own ctx.WakeupAt(idleWakeup): the twelfth
-		// word's OK release plus THREE MINUTES. The derivation parks at
-		// 500/300,000 iterations, the screensaver takes the screen, and
-		// ctx.Frame never returns.
-		//
-		// That is worse than the blocking pbkdf2.Key this design replaced, which
-		// at least finished in ~31 s, and it defeats the operator decision this
-		// whole screen exists to satisfy. EngraveScreen.Engrave has the correct
-		// order (gui/gui.go:2733 before :2741); this now matches it.
-		//
-		// F-93, closed by Task 5. Run refreshes a.idle.start only on
-		// `len(evts) > 0`, and a derivation produces no events, so without
-		// the KeepAwake call below a derivation longer than idleTimeout still
-		// trips the saver -- whose branch `continue`s without breaking, so
-		// ctx.Frame does not return and the KDF stops until a touch. At
-		// §7.1's measured 9,715 it/s that is iterations >= 180 * 9,715 =
-		// 1,748,700, against §6.2's ceiling of 2,000,000 (205.9 s): the top
-		// 13.2% of the LEGAL range, reachable with a conforming blob. The
-		// default is 300,000 (30.9 s), nowhere near it.
-		//
-		// ctx.KeepAwake() is the caller half of the fix; the Run-side term
-		// (`ctx.keepAwake && !armed`, run_flow.go) is the other, and the
-		// `&& !armed` there is what reconciles this with §10.2.4's residency
-		// timer: KeepAwake is ignored whenever the timer is armed, so a
-		// derivation can never use it to postpone a wipe (F-93's own scope is
-		// the screensaver, not the wipe). It must be called BEFORE
-		// ctx.Frame, for the same reason WakeupAt must: Run reads and clears
-		// the flag from inside this very call.
 		ctx.KeepAwake()
 		ctx.WakeupAt(time.Now())
 		ctx.Frame(op.Layer(
@@ -345,6 +296,27 @@ func unlockDerive(ctx *Context, th *Colors, h seal.Header, pass []byte) ([]byte,
 			leadOp.Offset(image.Pt((dims.X-leadSz.X)/2, (dims.Y+pctSz.Y)/2)),
 			op.Color(&ctx.B, th.Background),
 		))
+	}
+	if h.PwForm != 0 {
+		// S1b 14.5: an n-word payload draws its first frame BEFORE the first
+		// step, so the holder sees the whole-run estimate (80 seconds at
+		// 600,000 iterations) while no rate is measured yet. A v1 or pw_form 0
+		// payload has no such frame, as before.
+		draw(true)
+	}
+	for !ctx.Done {
+		if backBtn.Clicked(ctx) {
+			return nil, false
+		}
+		stepStart := time.Now()
+		done := d.Step(kdfStepIterations)
+		derived += time.Since(stepStart)
+		if done {
+			log.Printf("seal: kdf %d iterations in %s derived (%s wall)",
+				d.Total(), derived, time.Since(start))
+			return d.Key(), true
+		}
+		draw(false)
 	}
 	return nil, false
 }
@@ -361,7 +333,7 @@ func unlockAttemptOnce(ctx *Context, th *Colors, blob []byte, p *seal.Payload, m
 	// false on a partial mnemonic too, but NormalisePassphrase silently repairs
 	// a partial into a well-formed WRONG passphrase, and the operator then
 	// waits 31 s for a message that blames the payload.
-	if !isMnemonicComplete(m) || !m.Valid() {
+	if !isMnemonicComplete(m) || (p.Header.PwForm == 0 && !m.Valid()) {
 		return errUnlockChecksum
 	}
 	pass := passphraseBytes(m)
@@ -463,6 +435,9 @@ func unlockRecordNoun(e *seal.RecordNotPermittedError) string {
 // item 4 exists to raise.
 func unlockRetryBody(p *seal.Payload) string {
 	msg := "Wrong passphrase, or this payload has been altered.\n\n"
+	if p.Header.PwForm != 0 {
+		msg = "Wrong password, or this payload has been altered.\n\n"
+	}
 	if !p.HasHash {
 		// pub_len == 0: there is no hash to compare, and inventing one would be
 		// the empty-record-set constant -- furniture, per §10.2 step 3.
@@ -499,6 +474,7 @@ func unlockSealedFlow(ctx *Context, th *Colors, blob []byte, p *seal.Payload) bo
 		// than inside the case; it is re-zeroed on every iteration by the
 		// assignment errors.As performs, and read only on the arm that matched.
 		var notPermitted *seal.RecordNotPermittedError
+		var titles *seal.TitlesError
 		switch {
 		case err == nil:
 			return true
@@ -508,6 +484,20 @@ func unlockSealedFlow(ctx *Context, th *Colors, blob []byte, p *seal.Payload) bo
 			showError(ctx, th, unlockTitle, "Not a valid passphrase, check the words.")
 		case errors.Is(err, seal.ErrAuthentication):
 			showError(ctx, th, unlockTitle, unlockRetryBody(p))
+		case errors.As(err, &titles):
+			// S1b 14.4: the payload authenticated, and its titles record
+			// disagrees with its seed records. Nothing was opened (seal wiped
+			// every record); the program returns to the menu. Check 10 names the
+			// title and the seed's own letter, the other nine are one text.
+			if titles.Check == 10 {
+				showError(ctx, th, unlockTitle, fmt.Sprintf(
+					"This payload titles a plate %s, but that seed's letter is %c. Nothing was opened.",
+					titles.Title, titles.Letter))
+			} else {
+				showError(ctx, th, unlockTitle,
+					"This payload's plate titles do not match its seed records. Nothing was opened.")
+			}
+			return false
 		case errors.Is(err, seal.ErrTooManyRecords):
 			// §6.4 requires this be distinguishable from "unreadable": the
 			// count is authenticated plaintext, so naming it leaks nothing, and

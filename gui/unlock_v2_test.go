@@ -146,7 +146,15 @@ func TestUnlockNWordEntry(t *testing.T) {
 	h = newUnlockHarness(t, payloadReaderFrom(t, a.blob(t)))
 	h.toPassword(false, 6)
 	h.typeWords(fieldsOf(a.Passphrase))
-	c := h.reach(4096, "Unlocking")
+	// The accepting OK of word 6 pumps the flow's next frame, which is the KDF's
+	// first (drawn before any step); a later frame carries the measured countdown.
+	c := h.content
+	if !uiContains(c, "Unlocking") {
+		c = h.reach(4096, "Unlocking")
+	}
+	if !uiContains(c, "Unlocking. This takes about 80 seconds.") {
+		t.Errorf("the first KDF frame of a 600,000-iteration payload is not the 80-second estimate: %q", c)
+	}
 	if uiContains(c, "Word 7") {
 		t.Errorf("entry did not end at slot 6: %q", c)
 	}
