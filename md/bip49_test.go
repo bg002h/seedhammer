@@ -18,6 +18,8 @@ import (
 //
 // A keyed card carries the origin md itself chose for the shape, which is
 // md-codec's canonical_origin answer. md writes no keyed card without one.
+// A shape md-codec adds after 0.25.0 turns nothing red here; compare
+// canonical_origin.rs on each re-pin.
 
 type canonicalShape struct {
 	shape string
@@ -256,8 +258,22 @@ func TestShWpkhKeyedPathlessCardReadsBip49(t *testing.T) {
 	if err != nil {
 		t.Fatalf("split: %v", err)
 	}
+	if o, err := resolveOriginRaw(reassembled(t, chunks), 0); err != nil || len(o.components) != 0 {
+		t.Fatalf("the card still carries a path: %v (%v)", o.components, err)
+	}
 	checkIDs(t, reassembled(t, chunks), s.templateID, s.keyedPolicyID)
 	checkExpandedPaths(t, chunks, hardenedPath(s.origin))
+}
+
+func TestShWpkhEntryNeedsExactlyOneChild(t *testing.T) {
+	wpkh := node{tag: tagWpkh, body: keyArgBody{}}
+	two := node{tag: tagSh, body: childrenBody{children: []node{wpkh, wpkh}}}
+	if isShWpkh(two) {
+		t.Error("isShWpkh accepts sh with two children")
+	}
+	if _, ok := canonicalOrigin(two); ok {
+		t.Error("canonicalOrigin answers for sh with two children")
+	}
 }
 
 // A card that says another path keeps it: md's cards for m/49'/1'/1'.

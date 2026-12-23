@@ -496,20 +496,20 @@ func TestClassifyPolicyShWpkhRenders(t *testing.T) {
 	}
 }
 
-// TestInnerWpkhNesting: innerWpkhNesting is true only for sh(wpkh); false for a
-// bare wpkh, for sh(wsh(...)), and for a non-sh root.
+// TestInnerWpkhNesting: isShWpkh (Template.InnerWpkh) is true only for
+// sh(wpkh); false for a bare wpkh, for sh(wsh(...)), and for a non-sh root.
 func TestInnerWpkhNesting(t *testing.T) {
-	if !innerWpkhNesting(shWpkhNode()) {
-		t.Fatal("innerWpkhNesting(sh(wpkh)) = false, want true")
+	if !isShWpkh(shWpkhNode()) {
+		t.Fatal("isShWpkh(sh(wpkh)) = false, want true")
 	}
 	bareWpkh := node{tag: tagWpkh, body: keyArgBody{index: 0}}
-	if innerWpkhNesting(bareWpkh) {
-		t.Fatal("innerWpkhNesting(wpkh) = true, want false")
+	if isShWpkh(bareWpkh) {
+		t.Fatal("isShWpkh(wpkh) = true, want false")
 	}
 	// sh(wsh(...)) must NOT be classified as inner-wpkh.
 	wsh := node{tag: tagWsh, body: childrenBody{children: []node{{tag: tagSortedMulti, body: multiKeysBody{k: 1, indices: []uint8{0, 1}}}}}}
 	shWsh := node{tag: tagSh, body: childrenBody{children: []node{wsh}}}
-	if innerWpkhNesting(shWsh) {
-		t.Fatal("innerWpkhNesting(sh(wsh(...))) = true, want false")
+	if isShWpkh(shWsh) {
+		t.Fatal("isShWpkh(sh(wsh(...))) = true, want false")
 	}
 }

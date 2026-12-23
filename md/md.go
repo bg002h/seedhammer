@@ -1311,7 +1311,9 @@ func mkOrigin(comps ...pathComponent) originPath { return originPath{components:
 
 func isWshInnerMulti(t tag) bool { return t == tagMulti || t == tagSortedMulti }
 
-// isShWpkh reports the shape sh(wpkh(@N)): sh with one child, a wpkh with one key.
+// isShWpkh reports the shape sh(wpkh(@N)), BIP-49 P2SH-P2WPKH: sh with one
+// child, a wpkh with one key. False for a bare wpkh, for any
+// sh(wsh(...))/sh(multi), and for any non-sh root.
 func isShWpkh(tree node) bool {
 	b, ok := tree.body.(childrenBody)
 	if tree.tag != tagSh || !ok || len(b.children) != 1 || b.children[0].tag != tagWpkh {
@@ -1651,25 +1653,6 @@ func innerWshNesting(tree node) bool {
 	return b.children[0].tag == tagWsh
 }
 
-// innerWpkhNesting reports whether tree is an sh(wpkh) wrapper — the single-sig
-// nested-segwit discriminant (BIP-49 P2SH-P2WPKH). It mirrors innerWshNesting:
-// an sh with a single wpkh-key child. Returns false for a bare wpkh, for any
-// sh(wsh(...))/sh(multi), and for any non-sh root.
-func innerWpkhNesting(tree node) bool {
-	if tree.tag != tagSh {
-		return false
-	}
-	b, ok := tree.body.(childrenBody)
-	if !ok || len(b.children) != 1 {
-		return false
-	}
-	if b.children[0].tag != tagWpkh {
-		return false
-	}
-	_, ok = b.children[0].body.(keyArgBody)
-	return ok
-}
-
 func summarize(d *descriptor) Template {
 	root := rootScriptKind(d.tree.tag)
 	policy, k, m := classifyPolicy(d.tree)
@@ -1693,7 +1676,7 @@ func summarize(d *descriptor) Template {
 		Keys:       keys,
 		Renderable: renderable,
 		InnerWsh:   innerWshNesting(d.tree),
-		InnerWpkh:  innerWpkhNesting(d.tree),
+		InnerWpkh:  isShWpkh(d.tree),
 		KeyPath:    rootKeyPath(d.tree),
 	}
 }
