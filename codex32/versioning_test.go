@@ -21,11 +21,24 @@ func versioningRead(s string) error {
 	return err
 }
 
+// The device reads the kind from the first content byte and not from the id
+// (see IsPreimage), so it reads the two strings whose id names the other kind,
+// which the Rust readers refuse.
+var idNotRead = map[string]bool{"ms1-id-entr-kind-3": true, "ms1-id-hash-kind-0": true}
+
 func versioningRow(r versionrule.Row) error {
 	if len(r.Strings) != 1 {
 		return fmt.Errorf("%d strings", len(r.Strings))
 	}
+	if idNotRead[r.ID] {
+		return versioningRead(r.Strings[0])
+	}
 	switch r.Result {
+	case "repair":
+		if versioningRead(r.Strings[0]) == nil {
+			return fmt.Errorf("read as given")
+		}
+		return r.Refused(versioningRead(r.Corrected[0]))
 	case "ok":
 		return versioningRead(r.Strings[0])
 	case "version", "mismatch", "field", "kind", "reserved", "any":

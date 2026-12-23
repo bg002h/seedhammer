@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -43,11 +44,16 @@ func versioningMrRow(r versionrule.Row) error {
 	return fmt.Errorf("unknown result %s", r.Result)
 }
 
-// versioningCardReaderRow is a card reader's row (coordinator ruling, 12-22):
-// its string has good `mr1` framing and content a card reader refuses. The
-// device reads framing only, so it accepts the string, and it must not say that
-// the card's content was checked. It is the only row handled apart.
-const versioningCardReaderRow = "mr1-old-1"
+// versioningCardReaderRows are the card readers' rows (coordinator ruling,
+// 12-22): their strings have good `mr1` framing and content a card reader
+// refuses. The device reads framing only, so it accepts the strings, and it
+// must not say that the card's content was checked. No other row is handled
+// apart.
+var versioningCardReaderRows = []string{
+	"mr1-old-1",
+	"mr1-content-chunk-flag",
+	"mr1-carried-md1-version-2",
+}
 
 // versioningMrCardReader asserts what the device does with a card reader's row:
 // the framing is accepted, and no screen of the kit walk (door, list, first
@@ -105,7 +111,7 @@ func TestVersioningVectors(t *testing.T) {
 	wrong, cardReader := 0, 0
 	for _, r := range rows {
 		var err error
-		if r.ID == versioningCardReaderRow {
+		if slices.Contains(versioningCardReaderRows, r.ID) {
 			cardReader++
 			err = versioningMrCardReader(t, r)
 		} else {
@@ -116,8 +122,8 @@ func TestVersioningVectors(t *testing.T) {
 			t.Errorf("%s: %v", r.ID, err)
 		}
 	}
-	if cardReader != 1 {
-		t.Errorf("%d rows named %s, want 1", cardReader, versioningCardReaderRow)
+	if cardReader != len(versioningCardReaderRows) {
+		t.Errorf("%d card readers' rows, want %v", cardReader, versioningCardReaderRows)
 	}
-	t.Logf("mr1: %d rows, %d wrong; %s is a card reader's row", len(rows), wrong, versioningCardReaderRow)
+	t.Logf("mr1: %d rows, %d wrong; %v are card readers' rows", len(rows), wrong, versioningCardReaderRows)
 }

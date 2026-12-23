@@ -661,7 +661,8 @@ type tlvSection struct {
 }
 
 // readTLV consumes all remaining bits, parsing TLV entries with ascending-tag
-// ordering and ≤7-bit trailing-padding rollback tolerance.
+// ordering and ≤7-bit trailing-padding rollback tolerance. With an error it
+// returns the fields read before the fault (tlv.rs read_fields).
 func readTLV(r *bitReader, kiw uint8, n uint8) (tlvSection, error) {
 	var section tlvSection
 	haveLastTag := false
@@ -672,7 +673,7 @@ func readTLV(r *bitReader, kiw uint8, n uint8) (tlvSection, error) {
 			// Not enough bits for even a tag — the codex32 byte padding. The
 			// reference encoder always zero-pads, so a set bit is malformed.
 			if err := rejectNonZeroPad(r); err != nil {
-				return tlvSection{}, err
+				return section, err
 			}
 			break
 		}
@@ -684,11 +685,11 @@ func readTLV(r *bitReader, kiw uint8, n uint8) (tlvSection, error) {
 		r.restore(entryStart)
 		if r.remaining() <= 7 {
 			if err := rejectNonZeroPad(r); err != nil {
-				return tlvSection{}, err
+				return section, err
 			}
 			break
 		}
-		return tlvSection{}, err
+		return section, err
 	}
 	return section, nil
 }
@@ -1011,6 +1012,10 @@ func decodePayload(b []byte, totalBits int) (*descriptor, error) {
 	}
 	tlv, err := readTLV(r, kiw, pd.n)
 	if err != nil {
+		// An unknown field is named before a fault in the bits after it.
+		if len(tlv.unknown) > 0 {
+			return nil, &UnknownFieldError{Tag: tlv.unknown[0].tag}
+		}
 		return nil, err
 	}
 	return &descriptor{
@@ -1054,6 +1059,7 @@ var (
 	errPlaceholderOrder         = errors.New("md: placeholder first-occurrence out of order")
 	errMultipathAltMismatch     = errors.New("md: multipath alt-count mismatch")
 	errForbiddenTapLeaf         = errors.New("md: forbidden tap-tree leaf")
+	errTapTreeOutsideTr         = errors.New("md: tap-tree branch outside a tr script tree")
 	errNUMSConflict             = errors.New("md: NUMS sentinel conflict")
 	errInvalidXpubBytes         = errors.New("md: invalid xpub bytes")
 )
@@ -1189,6 +1195,48 @@ func validateTapScriptTree(root node) error {
 		}
 		if isForbiddenLeafTag(n.tag) {
 			return errForbiddenTapLeaf
+		}
+	}
+	return nil
+}
+
+// validateTapTreePlacement: a TapTree branch belongs only to the script tree of
+// a tr(); under sh, wsh or a miniscript operator it is not a descriptor (port
+// of md-codec validate.rs validate_tap_tree_placement). An explicit stack, as
+// in validateTapScriptTree.
+func validateTapTreePlacement(root node) error {
+	type item struct {
+		n             node
+		branchAllowed bool
+	}
+	work := []item{{root, false}}
+	for len(work) > 0 {
+		it := work[len(work)-1]
+		work = work[:len(work)-1]
+		if it.n.tag == tagTapTree {
+			if !it.branchAllowed {
+				return errTapTreeOutsideTr
+			}
+			if b, ok := it.n.body.(childrenBody); ok {
+				for _, c := range b.children {
+					work = append(work, item{c, true})
+				}
+			}
+			continue
+		}
+		switch b := it.n.body.(type) {
+		case trBody:
+			if b.tree != nil {
+				work = append(work, item{*b.tree, true})
+			}
+		case childrenBody:
+			for _, c := range b.children {
+				work = append(work, item{c, false})
+			}
+		case variableBody:
+			for _, c := range b.children {
+				work = append(work, item{c, false})
+			}
 		}
 	}
 	return nil
@@ -1330,6 +1378,9 @@ func decodePayloadValidated(b []byte, totalBits int) (*descriptor, error) {
 				return nil, err
 			}
 		}
+	}
+	if err := validateTapTreePlacement(d.tree); err != nil {
+		return nil, err
 	}
 	if err := validateNoEmptyOriginOverrides(d); err != nil {
 		return nil, err

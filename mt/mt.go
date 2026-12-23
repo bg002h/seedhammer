@@ -105,7 +105,7 @@ func parseHeaderSyms(syms []byte) (Header, error) {
 		return Header{}, err
 	}
 	if len(syms) < headerSyms {
-		return Header{}, errNotMT1 // unreachable: ValidMT enforces the minimum
+		return Header{}, errNotMT1 // version 1, but no whole header
 	}
 	var bits uint64
 	for _, s := range syms[:headerSyms] {
