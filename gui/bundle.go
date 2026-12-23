@@ -231,6 +231,8 @@ type bundleGatherer struct {
 	// sub-gatherers keep one string per index, and a second one must hide no
 	// fault (R49).
 	mkGiven, mdGiven map[uint32][]string
+	// named are the strings already refused.
+	named map[string]bool
 }
 
 // offer classifies one scanned object and routes it. A card is added to cards
@@ -271,9 +273,9 @@ func (g *bundleGatherer) offer(obj any) bundleOfferStatus {
 }
 
 // checkSet asks of every chunk offered so far for this set id, str included,
-// whether any choice of them is a card this release does not read. If one is,
-// those strings and the cards holding them are dropped, the others are gathered
-// again, and the status names the fault.
+// whether one is only in cards this release does not read. Such a string is left
+// out of the gather, and the status names its fault; the others are gathered
+// again, and a card already gathered stays.
 func (g *bundleGatherer) checkSet(cls scanClass, csid uint32, str string) (bundleOfferStatus, bool) {
 	given, kind, again := &g.mkGiven, cardMK1, g.offerChunkedMK1
 	if cls == clsChunkedMD1 {
@@ -287,40 +289,66 @@ func (g *bundleGatherer) checkSet(cls scanClass, csid uint32, str string) (bundl
 		all = append(all, str)
 		(*given)[csid] = all
 	}
-	var refusal error
-	var read, bad []string
-	for i, err := range sysw.MDMKUnread(all) {
-		if err == nil {
-			read = append(read, all[i])
-			continue
-		}
-		bad = append(bad, all[i])
-		if refusal == nil {
-			refusal = err
-		}
-	}
-	if refusal == nil {
-		return bundleDropped, false
-	}
-	(*given)[csid] = read
-	holds := func(c bundleCard, strs []string) bool {
-		return c.kind == kind && slices.ContainsFunc(c.strings, func(s string) bool {
-			return slices.Contains(strs, s)
+	held := func(s string) bool {
+		return slices.ContainsFunc(g.cards, func(c bundleCard) bool {
+			return c.kind == kind && slices.Contains(c.strings, s)
 		})
 	}
-	g.cards = slices.DeleteFunc(g.cards, func(c bundleCard) bool { return holds(c, bad) })
-	// A card already made of strings that are read stays, with its set.
-	if !slices.ContainsFunc(g.cards, func(c bundleCard) bool { return holds(c, read) }) {
+	// refusal is that of str, or of the first string newly refused.
+	var refusal error
+	var read, ofWhole []string
+	bad := false
+	unread, whole := sysw.MDMKRead(all)
+	for i, err := range unread {
+		s := all[i]
+		if err == nil || held(s) {
+			read = append(read, s)
+			if whole[i] {
+				ofWhole = append(ofWhole, s)
+			}
+			continue
+		}
+		bad = true
+		if s == str || (refusal == nil && !g.named[s]) {
+			refusal = err
+		}
+		if g.named == nil {
+			g.named = map[string]bool{}
+		}
+		g.named[s] = true
+	}
+	made := slices.ContainsFunc(read, held)
+	// A whole card among the strings is gathered from its own strings, so
+	// that a stray holding one index keeps none of them out.
+	if !bad && (made || len(ofWhole) == 0) {
+		return bundleDropped, false
+	}
+	var status bundleOfferStatus
+	if made {
+		// The card is made: its set stays as it is.
+		if slices.Contains(read, str) {
+			status = again(csid, str)
+		}
+	} else {
+		if len(ofWhole) > 0 {
+			read = ofWhole
+		}
 		if cls == clsChunkedMD1 {
 			delete(g.mdSets, csid)
 		} else {
 			delete(g.mkSets, csid)
 		}
 		for _, s := range read {
-			again(csid, s)
+			st := again(csid, s)
+			if s == str || st == bundleCardComplete {
+				status = st
+			}
 		}
 	}
-	return g.refuse(refusal), true
+	if refusal != nil {
+		status = g.refuse(refusal)
+	}
+	return status, true
 }
 
 // refuse is the status of a card that err refuses: named when this release does
