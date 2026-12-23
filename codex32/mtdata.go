@@ -20,10 +20,11 @@ const (
 	mtRegularTargetHi uint64 = 0x1
 	mtRegularTargetLo uint64 = 0xa2fc877f9528d7c1
 
-	// The 11-symbol chunk header (version 5 | chunk_set_id 20 | count-1 15 |
-	// index 15 bits) plus the 13-symbol checksum: nothing shorter can be an
-	// mt1 string.
-	mtMinDataLen = 11 + 13
+	// The version symbol plus the 13-symbol checksum. A string shorter than
+	// the 11-symbol header is still let through here, so that mt.ParseHeader
+	// can name its version first (SPEC_versioning R16) and refuse its length
+	// after.
+	mtMinDataLen = 1 + 13
 	mtMaxDataLen = 93
 )
 
