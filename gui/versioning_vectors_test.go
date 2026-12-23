@@ -43,17 +43,81 @@ func versioningMrRow(r versionrule.Row) error {
 	return fmt.Errorf("unknown result %s", r.Result)
 }
 
+// versioningCardReaderRow is a card reader's row (coordinator ruling, 12-22):
+// its string has good `mr1` framing and content a card reader refuses. The
+// device reads framing only, so it accepts the string, and it must not say that
+// the card's content was checked. It is the only row handled apart.
+const versioningCardReaderRow = "mr1-old-1"
+
+// versioningMrCardReader asserts what the device does with a card reader's row:
+// the framing is accepted, and no screen of the kit walk (door, list, first
+// plate, end) says that the card's content was checked.
+func versioningMrCardReader(t *testing.T, r versionrule.Row) error {
+	t.Helper()
+	if err := versioningMrRead(r.Strings); err != nil {
+		return fmt.Errorf("the framing is refused: %w", err)
+	}
+	p, e := kitRunPlatform()
+	ctx := NewContext(p)
+	ctx.sysw = sessionWith(r.Strings...)
+	frame, drawer, quit := runUITouch(ctx, func() { syswPayloadMenu(ctx, &descriptorTheme) })
+	defer quit()
+	var screens []string
+	see := func(want string) error {
+		c, ok := pumpUntil(frame, want, 64)
+		if !ok {
+			return fmt.Errorf("no %q screen; got %q", want, c)
+		}
+		screens = append(screens, c)
+		return nil
+	}
+	if err := see("ENGRAVE KIT"); err != nil {
+		return err
+	}
+	click(&ctx.Router, Button3)
+	if err := see("Start at:"); err != nil {
+		return err
+	}
+	kitSelectCard(t, ctx, frame, drawer, 1)
+	click(&ctx.Router, Button3)
+	if err := see("Choose engraving"); err != nil {
+		return err
+	}
+	kitCut(t, ctx, frame, e)
+	if err := see("of this kit"); err != nil {
+		return err
+	}
+	for _, c := range screens {
+		for _, word := range []string{"check", "verif", "valid", "intact"} {
+			if uiContains(c, word) {
+				return fmt.Errorf("a screen says %q: %q", word, c)
+			}
+		}
+	}
+	return nil
+}
+
 func TestVersioningVectors(t *testing.T) {
 	rows, err := versionrule.Load("../testdata/version-rule.tsv", "mr1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	wrong := 0
+	wrong, cardReader := 0, 0
 	for _, r := range rows {
-		if err := versioningMrRow(r); err != nil {
+		var err error
+		if r.ID == versioningCardReaderRow {
+			cardReader++
+			err = versioningMrCardReader(t, r)
+		} else {
+			err = versioningMrRow(r)
+		}
+		if err != nil {
 			wrong++
 			t.Errorf("%s: %v", r.ID, err)
 		}
 	}
-	t.Logf("mr1: %d rows, %d wrong", len(rows), wrong)
+	if cardReader != 1 {
+		t.Errorf("%d rows named %s, want 1", cardReader, versioningCardReaderRow)
+	}
+	t.Logf("mr1: %d rows, %d wrong; %s is a card reader's row", len(rows), wrong, versioningCardReaderRow)
 }

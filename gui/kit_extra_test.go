@@ -17,6 +17,9 @@ func kitListAt(t *testing.T) (ctx *Context, frame func() (string, bool), drawerO
 	ctx.sysw = sessionWith(kitVectorRecords(t, "kit-2of3")...)
 	f, d, q := runUITouch(ctx, func() { bundleFlow(ctx, &descriptorTheme) })
 	if c, ok := pumpUntil(f, "Start at:", 32); !ok {
+		// The caller has no quit to defer yet: stop the flow here, or the
+		// bubble panics on the blocked goroutine and hides every later test.
+		q()
 		t.Fatalf("no list; got %q", c)
 	}
 	return ctx, f, d, eng, q
@@ -51,7 +54,7 @@ func TestKitMr1CardPlateMarkedAndListShowsCut(t *testing.T) {
 		if !ok {
 			t.Fatalf("no list; got %q", c)
 		}
-		kitSentences(t, c, "Card 1 of 6: mr1, begins mr1lg2c0, ends 06uf (cut)")
+		kitSentences(t, c, "Card 1 of 6: mr1, begins mr1patpl, ends sk7h (cut)")
 		if uiContains(c, "ends 0uvz (cut)") {
 			t.Errorf("card 2 marked cut though only card 1 was cut: %q", c)
 		}

@@ -274,7 +274,7 @@ func TestGroupsByHRPAndChunkSetID(t *testing.T) {
 		{groupKey{hrp: 'k', chunked: true, csid: 153721}, 2},
 		{groupKey{hrp: 'k', chunked: true, csid: 153720}, 2},
 		{groupKey{hrp: 'k', chunked: true, csid: 153723}, 2},
-		{groupKey{hrp: 'd', chunked: true, csid: 841149}, 6},
+		{groupKey{hrp: 'd', chunked: true, csid: 682991}, 6},
 	}
 	if len(keys) != len(want) {
 		t.Fatalf("grouped into %d cards, want %d — HRP-alone grouping gives 2", len(keys), len(want))

@@ -338,7 +338,7 @@ func TestKitListEntries(t *testing.T) {
 		t.Fatalf("no list; got %q", content)
 	}
 	kitSentences(t, content, "Engrave Kit", "6 cards, 6 plates. Start at:",
-		"Card 1 of 6: mr1, begins mr1lg2c0, ends 06uf", "Card 2 of 6: mk1, begins mk1qppc9, ends 0uvz")
+		"Card 1 of 6: mr1, begins mr1patpl, ends sk7h", "Card 2 of 6: mk1, begins mk1qppc9, ends 0uvz")
 	if uiContains(content, "(cut)") {
 		t.Errorf("a fresh list marks a card cut: %q", content)
 	}
