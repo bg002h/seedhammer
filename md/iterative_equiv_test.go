@@ -163,12 +163,12 @@ func eqCorpusTrees(t *testing.T) []node {
 	return trees
 }
 
-// eqEncode is the tree's bits at a kiw and version, or ok=false when the
-// recursive writer refuses it.
-func eqEncode(n node, kiw, version uint8) ([]byte, int, bool) {
+// eqEncode is the tree's bits at a kiw, or ok=false when the recursive writer
+// refuses it.
+func eqEncode(n node, kiw uint8) ([]byte, int, bool) {
 	var w bitWriter
 	if catch(func() {
-		if err := writeNodeRec(&w, n, kiw, version); err != nil {
+		if err := writeNodeRec(&w, n, kiw); err != nil {
 			w.bytes = nil
 		}
 	}) != nil || w.bytes == nil {
@@ -178,12 +178,12 @@ func eqEncode(n node, kiw, version uint8) ([]byte, int, bool) {
 }
 
 // decodeAgrees reads b with both decoders and reports any difference.
-func decodeAgrees(b []byte, bitLimit int, kiw, version, depth uint8) string {
+func decodeAgrees(b []byte, bitLimit int, kiw, depth uint8) string {
 	r1, r2 := newBitReader(b, bitLimit), newBitReader(b, bitLimit)
 	var n1, n2 node
 	var e1, e2 error
-	p1 := catch(func() { n1, e1 = readNodeDepthRec(r1, kiw, version, depth) })
-	p2 := catch(func() { n2, e2 = readNodeDepth(r2, kiw, version, depth) })
+	p1 := catch(func() { n1, e1 = readNodeDepthRec(r1, kiw, depth) })
+	p2 := catch(func() { n2, e2 = readNodeDepth(r2, kiw, depth) })
 	switch {
 	case !reflect.DeepEqual(p1, p2):
 		return fmt.Sprintf("panic %v vs %v", p1, p2)
@@ -199,48 +199,44 @@ func decodeAgrees(b []byte, bitLimit int, kiw, version, depth uint8) string {
 
 func TestIterativeDecodeMatchesRecursive(t *testing.T) {
 	r := rand.New(rand.NewSource(20261126))
-	check := func(what string, b []byte, bitLimit int, kiw, version, depth uint8) {
+	check := func(what string, b []byte, bitLimit int, kiw, depth uint8) {
 		t.Helper()
-		if d := decodeAgrees(b, bitLimit, kiw, version, depth); d != "" {
-			t.Fatalf("%s (kiw %d, v%d, depth %d, %x/%d bits): %s", what, kiw, version, depth, b, bitLimit, d)
+		if d := decodeAgrees(b, bitLimit, kiw, depth); d != "" {
+			t.Fatalf("%s (kiw %d, depth %d, %x/%d bits): %s", what, kiw, depth, b, bitLimit, d)
 		}
 	}
-	versions := []uint8{wfRedesignVersion, wfUnspendableVersion, 0}
 	// Every fixed tree, encoded whole, truncated, and with bits flipped; and
 	// started below the root, so the depth limit falls inside it.
 	for i, tree := range eqCorpusTrees(t) {
-		for _, version := range versions[:2] {
-			b, bits, ok := eqEncode(tree, 5, version)
-			if !ok {
-				continue
-			}
-			what := fmt.Sprintf("corpus tree %d", i)
-			check(what, b, bits, 5, version, 0)
-			check(what, b, bits, 5, version, uint8(r.Intn(130)))
-			check(what, b, r.Intn(bits+1), 5, version, 0)
-			for f := 0; f < 8; f++ {
-				fb := bytes.Clone(b)
-				pos := r.Intn(bits)
-				fb[pos/8] ^= 0x80 >> (pos % 8)
-				check(what+" flipped", fb, bits, 5, version, 0)
-			}
+		b, bits, ok := eqEncode(tree, 5)
+		if !ok {
+			continue
+		}
+		what := fmt.Sprintf("corpus tree %d", i)
+		check(what, b, bits, 5, 0)
+		check(what, b, bits, 5, uint8(r.Intn(130)))
+		check(what, b, r.Intn(bits+1), 5, 0)
+		for f := 0; f < 8; f++ {
+			fb := bytes.Clone(b)
+			pos := r.Intn(bits)
+			fb[pos/8] ^= 0x80 >> (pos % 8)
+			check(what+" flipped", fb, bits, 5, 0)
 		}
 	}
 	// Generated trees, encoded.
 	for i := 0; i < equivRounds(t, 20000); i++ {
 		tree := eqTree(r, 1+r.Intn(8))
 		kiw := uint8(r.Intn(6))
-		version := versions[r.Intn(2)]
-		b, bits, ok := eqEncode(tree, kiw, version)
+		b, bits, ok := eqEncode(tree, kiw)
 		if !ok {
 			continue
 		}
-		check("generated tree", b, bits, kiw, version, 0)
+		check("generated tree", b, bits, kiw, 0)
 		if bits > 0 {
-			check("generated tree, truncated", b, r.Intn(bits), kiw, version, 0)
+			check("generated tree, truncated", b, r.Intn(bits), kiw, 0)
 			pos := r.Intn(bits)
 			b[pos/8] ^= 0x80 >> (pos % 8)
-			check("generated tree, flipped", b, bits, kiw, version, uint8(r.Intn(4)))
+			check("generated tree, flipped", b, bits, kiw, uint8(r.Intn(4)))
 		}
 	}
 	// Random bitstreams: mostly malformed, with every error the reader has.
@@ -251,7 +247,7 @@ func TestIterativeDecodeMatchesRecursive(t *testing.T) {
 		if r.Intn(3) == 0 {
 			limit = r.Intn(limit + 1)
 		}
-		check("random bits", b, limit, uint8(r.Intn(6)), versions[r.Intn(3)], uint8(r.Intn(3)))
+		check("random bits", b, limit, uint8(r.Intn(6)), uint8(r.Intn(3)))
 	}
 }
 
@@ -376,11 +372,10 @@ func TestIterativeTreeHelpersMatchRecursive(t *testing.T) {
 			func() any { return errText(validateTapScriptTree(tree)) })
 		compare(what+": checkPlaceholderBounds", func() any { return errText(checkPlaceholderBoundsRec(tree, n)) },
 			func() any { return errText(checkPlaceholderBounds(tree, n)) })
-		compare(what+": needsV8", func() any { return needsV8Rec(tree) }, func() any { return needsV8(tree) })
 		compare(what+": cloneNode", func() any { return cloneNodeRec(tree) }, func() any { return cloneNode(tree) })
 		compare(what+": remapIndices", func() any { return remapIndicesRec(tree, perm) },
 			func() any { return remapIndices(tree, perm) })
-		kiw, version := uint8(r.Intn(6)), []uint8{wfRedesignVersion, wfUnspendableVersion}[r.Intn(2)]
+		kiw := uint8(r.Intn(6))
 		type written struct {
 			Bytes []byte
 			Bits  int
@@ -388,11 +383,11 @@ func TestIterativeTreeHelpersMatchRecursive(t *testing.T) {
 		}
 		compare(what+": writeNode", func() any {
 			var w bitWriter
-			err := writeNodeRec(&w, tree, kiw, version)
+			err := writeNodeRec(&w, tree, kiw)
 			return written{w.intoBytes(), w.bitLen(), errText(err)}
 		}, func() any {
 			var w bitWriter
-			err := writeNode(&w, tree, kiw, version)
+			err := writeNode(&w, tree, kiw)
 			return written{w.intoBytes(), w.bitLen(), errText(err)}
 		})
 	}

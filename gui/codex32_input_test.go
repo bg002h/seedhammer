@@ -46,7 +46,7 @@ func TestInputSeedCodex32(t *testing.T) {
 // Typing a valid md1 string returns it as mdmkText (routed to mdmkFlow), proving
 // the HRP-dispatched entry handles md/mk, not just ms. (Phase B.)
 func TestInputMStarMD1(t *testing.T) {
-	const valid = "md1yqpqqxqq8xtwhw4xwn4qh"
+	const valid = "md1pqqgqpsqw3qj3kpgceney"
 	ctx := NewContext(newPlatform())
 	click(&ctx.Router, Down, Down, Button3) // menu -> M*1 STRING (index 2)
 	runes(&ctx.Router, valid)
@@ -84,8 +84,8 @@ func TestInputMStarMK1(t *testing.T) {
 // invalid-in-window) corrects it; the confirm screen's Button3 accepts; the now
 // valid string OKs through as mdmkText. (Phase B; orientation/diff end to end.)
 func TestInputMStarFixMD1(t *testing.T) {
-	const valid = "md1yqpqqxqq8xtwhw4xwn4qh"
-	const corrupted = "md1yqzqqxqq8xtwhw4xwn4qh" // data index 2 ('p'->'z'); any single bech32 sub works
+	const valid = "md1pqqgqpsqw3qj3kpgceney"
+	const corrupted = "md1pqzgqpsqw3qj3kpgceney" // data index 2 ('q'->'z'); any single bech32 sub works
 	if corrupted == valid {
 		t.Fatal("test corruption is a no-op")
 	}
@@ -112,7 +112,7 @@ func TestInputMStarFixMD1(t *testing.T) {
 // hangs on the re-rendered ChoiceScreen.
 func TestInputMStarFixUncorrectable(t *testing.T) {
 	// 5 substitutions in an md1 — beyond t=4; codex32.Correct returns (_,false).
-	const corrupted = "md1zzzzzxqq8xtwhw4xwn4qh"
+	const corrupted = "md1zzzzzpsqw3qj3kpgceney"
 	ctx := NewContext(newPlatform())
 	click(&ctx.Router, Down, Down, Button3) // menu -> M*1 STRING -> entry
 	runes(&ctx.Router, corrupted)

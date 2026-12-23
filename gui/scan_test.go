@@ -52,8 +52,8 @@ func TestScan(t *testing.T) {
 		},
 		{
 			Name:    "md1",
-			Encoded: "md1yqpqqxqq8xtwhw4xwn4qh",
-			Content: mdmkText("md1yqpqqxqq8xtwhw4xwn4qh"),
+			Encoded: "md1pqqgqpsqw3qj3kpgceney",
+			Content: mdmkText("md1pqqgqpsqw3qj3kpgceney"),
 		},
 		{
 			Name:    "mk1",

@@ -386,6 +386,8 @@ func syswOfferCards(ctx *Context, th *Colors, want sysw.Class, lead string) ([]s
 type chunkSink interface {
 	offer(string) gatherStatus
 	isPrimed() bool
+	// unreadText is the sentence for the last chunk this release does not read.
+	unreadText() string
 }
 
 // syswPrimeCard completes an ALREADY-IDENTIFIED chunk set from the loaded
@@ -409,7 +411,7 @@ type chunkSink interface {
 // payload could silently substitute a payload card for the card the operator
 // asked about. Once `first` has primed the set, every record fed here can only
 // ADD to that set — offer() answers gatherForeign to any other chunk-set-id.
-func syswPrimeCard(ctx *Context, g chunkSink) {
+func syswPrimeCard(ctx *Context, g chunkSink) (unread string) {
 	if ctx.sysw == nil || !g.isPrimed() {
 		return
 	}
@@ -418,6 +420,9 @@ func syswPrimeCard(ctx *Context, g chunkSink) {
 		return
 	}
 	for _, r := range pool {
-		g.offer(r)
+		if g.offer(r) == gatherUnsupportedVersion {
+			unread = g.unreadText()
+		}
 	}
+	return unread
 }

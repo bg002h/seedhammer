@@ -9,7 +9,7 @@ import "testing"
 // Rust is normative. Every expectation here is RUST's answer, taken from the
 // review's measured table, not from what this port happens to do.
 func TestClassifyMatchesTheRustPrimary(t *testing.T) {
-	const md1 = "md1ytpqqxpp3zcpydzk0zdt492xzr7r9qxfc"
+	const md1 = "md1pzcgqpsgvgkqfrg4ncn2cx5uu6feam9ppr"
 	const seed = "abandon abandon abandon abandon abandon abandon " +
 		"abandon abandon abandon abandon abandon about"
 

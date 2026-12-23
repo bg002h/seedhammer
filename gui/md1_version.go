@@ -2,7 +2,6 @@ package gui
 
 import (
 	"errors"
-	"fmt"
 
 	"seedhammer.com/md"
 )
@@ -19,11 +18,12 @@ func md1VersionRefusal(err error) (uint8, bool) {
 }
 
 // md1VersionMessage is the ONE phrasing every surface shows for that refusal,
-// so no two screens say it differently. It states what the card declares and
-// what this firmware can do -- never that the card is intact, current or from
-// a newer tool: a BCH mis-correction can land on any header value (F-643).
+// the sentence every release says (SPEC_versioning_v0_1 R24). It states what
+// the card declares and what this release reads -- never that the card is
+// intact, current or from a newer tool: a BCH mis-correction can land on any
+// header value (F-643).
 func md1VersionMessage(v uint8) string {
-	return fmt.Sprintf("This firmware cannot read md1 version %d.", v)
+	return (&md.WireVersionError{Got: v}).Error()
 }
 
 // md1StringVersionRefusal is md1VersionRefusal for a raw md1 string: the

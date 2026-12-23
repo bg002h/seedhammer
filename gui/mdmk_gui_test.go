@@ -9,7 +9,7 @@ import (
 // variants (the TEXT+QR / TEXT / QR-ONLY plates mdmkFlow offers).
 func TestMdmkEngrave(t *testing.T) {
 	ctx := NewContext(newPlatform())
-	labels, plates, err := validateMdmk(ctx.Platform, "md1yqpqqxqq8xtwhw4xwn4qh", "", "")
+	labels, plates, err := validateMdmk(ctx.Platform, "md1pqqgqpsqw3qj3kpgceney", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}

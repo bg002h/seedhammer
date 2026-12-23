@@ -99,7 +99,7 @@ func FuzzExpandWalletPolicy(f *testing.F) {
 // FuzzParseChunkHeader feeds arbitrary strings to ParseChunkHeader: it must
 // never panic and only ever return a typed error or a ChunkHeader.
 func FuzzParseChunkHeader(f *testing.F) {
-	f.Add("md1yqpqqxqq8xtwhw4xwn4qh") // wpkh_basic
+	f.Add("md1pqqgqpsqw3qj3kpgceney") // wpkh_basic
 	if chunks, err := split(chunkedMD1Vector()); err == nil && len(chunks) > 0 {
 		f.Add(chunks[0])
 	}

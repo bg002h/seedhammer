@@ -112,6 +112,8 @@ func (s *bundleGatherScreen) feedback(status bundleOfferStatus) string {
 		return "Not an md1/mk1 card."
 	case bundleUnsupportedMD1Version:
 		return md1VersionMessage(s.g.refusedMD1Version)
+	case bundleUnread:
+		return s.g.unread
 	default: // bundleChunkProgress — shown via the tally, no message.
 		return ""
 	}
@@ -231,7 +233,10 @@ func bundleGatherFlowResume(ctx *Context, th *Colors, title string, prev []bundl
 		if seed == "" {
 			continue
 		}
-		scr.g.offer(mdmkText(seed))
+		// A payload string this release does not read is named, not dropped.
+		if st := scr.g.offer(mdmkText(seed)); st == bundleUnread || st == bundleUnsupportedMD1Version {
+			scr.msg = scr.feedback(st)
+		}
 	}
 	ctx.syswBundleSeeds = nil
 	// One loop, one shape, one backoff -- see startScanner (F-126). A nil

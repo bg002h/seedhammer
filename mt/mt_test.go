@@ -68,7 +68,7 @@ func TestParseHeader(t *testing.T) {
 			t.Errorf("chunk %d: got %+v, want %+v", i, h, want)
 		}
 	}
-	if _, err := ParseHeader("md1yqpqqxqq8xtwhw4xwn4qh"); err == nil {
+	if _, err := ParseHeader("md1pqqgqpsqw3qj3kpgceney"); err == nil {
 		t.Error("ParseHeader must refuse a non-mt string")
 	}
 }

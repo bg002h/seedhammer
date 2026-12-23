@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	testMD1 = "md1yqpqqxqq8xtwhw4xwn4qh"
+	testMD1 = "md1pqqgqpsqw3qj3kpgceney"
 	testMK1 = "mk1yqpqqxqq8xtwhw4xwn4qh"
 )
 

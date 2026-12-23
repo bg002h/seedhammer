@@ -15,7 +15,7 @@ func decodePhraseToDescriptor(t *testing.T, phrase string) *descriptor {
 	if err != nil {
 		t.Fatalf("MDDataSymbols(%q): %v", phrase, err)
 	}
-	if len(syms) == 0 || syms[0]&1 == 1 {
+	if len(syms) < 2 || syms[1]>>4&1 == 1 {
 		t.Fatalf("phrase %q is chunked or empty", phrase)
 	}
 	b := symbolsToBytes(syms)

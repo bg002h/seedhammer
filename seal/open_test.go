@@ -307,7 +307,7 @@ func TestTotalCapAtExactlyMaxRecordsIsNotRefusedByCount(t *testing.T) {
 	g := vectorNamed(t, "G")
 	public := append([]string(nil), g.Public...)
 	public = append(public, d.Public...)
-	public = append(public, singleMD1a, singleMD1b, "md1yqpqqxqsqgprhfjpjaz6d")
+	public = append(public, singleMD1a, singleMD1b, "md1pqqgqpsy3xkm3f7hlwgtk")
 	short := make([]string, MaxRecords-len(public))
 	for i := range short {
 		short[i] = "x"
@@ -337,7 +337,7 @@ func TestTotalRecordCapSpansBothSections(t *testing.T) {
 	// reached, and deleting the combined-cap check left the whole suite green.
 	public := append([]string(nil), g.Public...) // 12 records, 4 cards
 	public = append(public, d.Public...)         // +5 records, 2 cards (distinct csids)
-	public = append(public, singleMD1a, singleMD1b, "md1yqpqqxqsqgprhfjpjaz6d")
+	public = append(public, singleMD1a, singleMD1b, "md1pqqgqpsy3xkm3f7hlwgtk")
 	if len(public) != 20 {
 		t.Fatalf("the public half must be 20 records, got %d", len(public))
 	}

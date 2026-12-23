@@ -7,7 +7,7 @@ import (
 
 // keylessWshSortedmulti2of3 builds the keyless template descriptor for
 // wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*)) — the golden oracle
-// (md1yzpqqxppcgsc9kdmw6d5dp08f) whose WalletDescriptorTemplateId is the pinned
+// (md1pqsgqpsgwzyxvl9a4s42r660w) whose WalletDescriptorTemplateId is the pinned
 // b02b44037119e6b6fd1d82f61aa17e21 (md inspect, descriptor-mnemonic@54dd765).
 // n=3, shared "m" origin, use-site <0;1>/*, no pubkeys/fp/overrides.
 func keylessWshSortedmulti2of3() *descriptor {
@@ -78,8 +78,8 @@ func TestWalletDescriptorTemplateId_Golden(t *testing.T) {
 // Golden from md inspect (descriptor-mnemonic@54dd765, md-codec v0.37.0):
 //
 //	$ md encode 'wsh(sortedmulti(2,@0/<0;1>/*,@1/<2;3>/*,@2/<0;1>/*))' --group-size 0
-//	md1yzpqqxppcgscpdtq2zcknf8ygsz0m039
-//	$ md inspect --json md1yzpqqxppcgscpdtq2zcknf8ygsz0m039  → wallet_descriptor_template_id
+//	md1pqsgqpsgwzyxqt2czskawkf7229lyt2n
+//	$ md inspect --json md1pqsgqpsgwzyxqt2czskawkf7229lyt2n  → wallet_descriptor_template_id
 //	ca812f8fc0bfea0fd1329ebfd34e5b07
 //
 // The codec stores the override as use_site_path_overrides = [(1, <2;3>/*)] with

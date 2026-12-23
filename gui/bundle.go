@@ -208,6 +208,8 @@ const (
 	// firmware does not read (SPEC §6a) -- NOT bundleDropped, whose message is
 	// false about it.
 	bundleUnsupportedMD1Version
+	// bundleUnread: any other card this release does not read (R50, R24).
+	bundleUnread
 )
 
 // bundleGatherer accumulates distinct verified cards. Chunked cards are keyed by
@@ -221,6 +223,8 @@ type bundleGatherer struct {
 	// refusedMD1Version: the wire version the last bundleUnsupportedMD1Version
 	// card declared, for the operator message.
 	refusedMD1Version uint8
+	// unread: the sentence for the last bundleUnread card.
+	unread string
 }
 
 // offer classifies one scanned object and routes it. A card is added to cards
@@ -245,8 +249,23 @@ func (g *bundleGatherer) offer(obj any) bundleOfferStatus {
 				return bundleUnsupportedMD1Version
 			}
 		}
+		if hasMKPrefix(str) {
+			if _, err := mk.ParseHeader(str); err != nil {
+				return g.refuse(err)
+			}
+		}
 		return bundleDropped
 	}
+}
+
+// refuse is the status of a card that err refuses: named when this release does
+// not read it (R50, R24), else dropped.
+func (g *bundleGatherer) refuse(err error) bundleOfferStatus {
+	if text, ok := unreadCard(err); ok {
+		g.unread = text
+		return bundleUnread
+	}
+	return bundleDropped
 }
 
 // offerStandaloneMD1 validates a single-string md1 via md.Decode (BCH + full
@@ -262,7 +281,7 @@ func (g *bundleGatherer) offerStandaloneMD1(str string) bundleOfferStatus {
 			g.refusedMD1Version = v
 			return bundleUnsupportedMD1Version
 		}
-		return bundleDropped
+		return g.refuse(err)
 	}
 	g.cards = append(g.cards, bundleCard{
 		kind:    cardMD1,
@@ -308,7 +327,7 @@ func (g *bundleGatherer) offerChunkedMK1(csid uint32, str string) bundleOfferSta
 			// Reassembly/integrity failed — the set is not added (I-1). Reset the
 			// sub-gatherer so a fresh, correct scan can recover.
 			delete(g.mkSets, csid)
-			return bundleDropped
+			return g.refuse(err)
 		}
 		bc := bundleCard{
 			kind:    cardMK1,
@@ -359,7 +378,7 @@ func (g *bundleGatherer) offerChunkedMD1(csid uint32, str string) bundleOfferSta
 		tpl, err := md.DecodeChunks(collected)
 		if err != nil {
 			delete(g.mdSets, csid)
-			return bundleDropped
+			return g.refuse(err)
 		}
 		g.cards = append(g.cards, bundleCard{
 			kind:    cardMD1,

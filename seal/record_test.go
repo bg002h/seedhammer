@@ -23,8 +23,8 @@ const smuggledMD1 = "md1qqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0sdmjz
 // {Chunked:false ChunkSetID:0}, md.Decode succeeds, md.Reassemble fails with
 // "wire version mismatch".
 const (
-	singleMD1a = "md1yppqqxppsg2vlumagltz27le"
-	singleMD1b = "md1yzpqqxppsgsc8dua4tu0kekyl"
+	singleMD1a = "md1pqggqpsgvzzsu2rgrgtmydl5x"
+	singleMD1b = "md1pqsgqpsgvzyxc8tgd7mjmuk3l"
 )
 
 // THE lowercase check, and it runs BEFORE classification and binds BOTH

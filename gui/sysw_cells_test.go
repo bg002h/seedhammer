@@ -169,7 +169,7 @@ func TestDecliningTheSeamPassphraseOfferReachesTheKeyboard(t *testing.T) {
 func TestMultisigTakesItsFirstCardFromThePayload(t *testing.T) {
 	// A complete, non-chunked md1: it decodes on its own, so the gatherer counts
 	// it immediately rather than waiting for chunks that will never be scanned.
-	const md1 = "md1yqpqqxqq8xtwhw4xwn4qh"
+	const md1 = "md1pqqgqpsqw3qj3kpgceney"
 	if got := sysw.Classify(md1); got != sysw.ClassMDMK {
 		t.Fatalf("INCONCLUSIVE: the fixture classifies as %v, not ClassMDMK", got)
 	}

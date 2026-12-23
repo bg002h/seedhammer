@@ -216,6 +216,14 @@ func recoverCodex32Flow(ctx *Context, th *Colors, first codex32.String) (codex32
 // engraved. Returns true (recognized/handled) in all terminal cases — Back is a
 // deliberate decline, NOT "Unknown format".
 func engraveCodex32(ctx *Context, th *Colors, scan codex32.String) bool {
+	// SPEC_versioning_v0_1 R70: a scanned or typed ms1 whose version or kind
+	// this release does not read is not shown and not engraved. This comes
+	// before the preimage check and the confirm screen. A secret recovered
+	// from shares (below) has the id of its shares and is not asked.
+	if err := codex32.CheckMS1(scan); err != nil {
+		showError(ctx, th, "Secret", err.Error())
+		return true
+	}
 	for {
 		// H0 (SPEC_ms_hashlock §9). INSIDE the loop, and first: `scan` is
 		// reassigned by the codex32Recover arm below, so a test placed before

@@ -294,15 +294,15 @@ func TestPinnedKeyReuseVectorsAreTheShapeTheyClaim(t *testing.T) {
 //
 //	for f in md/testdata/forkbuilt/*; do echo "$(basename $f) $(sha256sum $f | cut -d' ' -f1)"; done
 var forkbuiltPinnedFiles = map[string]string{
-	"dup_seat_wsh_sortedmulti_k1.md1.txt":          "bfe49796dbf8a4c7f6440fce2df85d7a2b6582b69ddbdea34fc0589da25cfeca",
-	"dup_seat_wsh_sortedmulti_k1_keyless.md1.txt":  "b35e1b0c2f67c67567a2c5d90524057bf31b54e87cc49375d6930aa5b8872b4b",
-	"dup_seat_wsh_sortedmulti_k2.md1.txt":          "b836b38ca08dd250f36753fa6ffc216963f93b32e18f5db91027ab37e81013d4",
-	"keyed_tr_multi_a.conformance.json":            "bf42efab0146c4baeb8de51f814bae3e8168821f9e22f1b65720f048cc7a67c3",
-	"keyed_tr_multi_a.md1.txt":                     "65af36d6406285aef3a38678b1326ffee5d70b9d5b8fdc606d6c097060fada37",
-	"keyed_tr_sortedmulti_a.conformance.json":      "2c8757048e1452d4cb4c2772fab4020e963dc2a2139274af8ab5e2828b97ead0",
-	"keyed_tr_sortedmulti_a.md1.txt":               "93c8cdf9f937be33204f0c60e67f6e28b6cd87ea089f018e1eee12333d20b258",
-	"keyed_wsh_timelock_hashlock.conformance.json": "4474e8a642d12e6c31da529bf804fa6fc8e4fd21dad32a9a71a46d354138f6e0",
-	"keyed_wsh_timelock_hashlock.md1.txt":          "109ce8c78128e0162648da1da53ce151611990e642f9fc952bb8ba5aeeb9ad08",
+	"dup_seat_wsh_sortedmulti_k1.md1.txt":          "2ad008852272f53939010f20d8b89987d00f9bffef13fdd800c5c59ea0375447",
+	"dup_seat_wsh_sortedmulti_k1_keyless.md1.txt":  "6028ea6e0a8d4b61e1a58f577be621cb9685a26c2a9ce2cb01178df3f73d972b",
+	"dup_seat_wsh_sortedmulti_k2.md1.txt":          "7df86076a7e7af401127ac9279b7ca561cfa213648fe6e8f226a253c278f792a",
+	"keyed_tr_multi_a.conformance.json":            "a6cfa0c2af8b36e39511fd27284c25d9e3a4fbf57f31371d29a8b9634a83feae",
+	"keyed_tr_multi_a.md1.txt":                     "f1e800e6e8f15fe2d4f28deb12fb81a38bc19499708e2df2c8029693d4915fcb",
+	"keyed_tr_sortedmulti_a.conformance.json":      "64ca513bbd5a795f33ae13596b72257d90c56d9df03bb412e8c5ae045132f2ec",
+	"keyed_tr_sortedmulti_a.md1.txt":               "a9f828455fd451f9c03bc4e6e49eeb026822cbe073e69a7bfe1363d5d124b2f7",
+	"keyed_wsh_timelock_hashlock.conformance.json": "c89313aaae751e572a1acc0bca72c71da55f062f1291f732a9d5d55a789756c5",
+	"keyed_wsh_timelock_hashlock.md1.txt":          "bccb4b74215fd27ba6ea72232fd0eb10b0b0ba615315196ae46b1fa83e588e81",
 }
 
 func TestForkbuiltPinsAreAClosedHashedSet(t *testing.T) {

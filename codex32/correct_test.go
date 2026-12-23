@@ -8,7 +8,7 @@ import (
 // Valid fork literals (codex32_test.go / mdmk_test.go) used as correction seeds.
 const (
 	tvMS1Short = "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw"
-	tvMD1      = "md1yqpqqxqq8xtwhw4xwn4qh"
+	tvMD1      = "md1pqqgqpsqw3qj3kpgceney"
 	tvMK1Reg   = "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x"
 	tvMK1Long  = "mk1qp0zgpzp3xqgpqqgqjyty8ssyqcq0tdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtddq2vfczmkedtrj2rjl6la2h9ek48q"
 	tvMS1Long  = "ms100c8vsm32zxfguhpchtlupzry9x8gf2tvdw0s3jn54khce6mua7lqpzygsfjd6an074rxvcemlh8wu3tk925acdefghjklmnpqrstuvwxy06fhpv80undvarhrak"

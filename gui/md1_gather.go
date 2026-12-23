@@ -28,13 +28,18 @@ type md1Gatherer struct {
 	// refusedVersion: the wire version the last gatherUnsupportedVersion
 	// chunk declared, for the operator message.
 	refusedVersion uint8
+	// unread: the sentence for that chunk.
+	unread string
 }
+
+func (g *md1Gatherer) unreadText() string { return g.unread }
 
 func (g *md1Gatherer) offer(s string) gatherStatus {
 	h, err := md.ParseChunkHeader(s)
 	if err != nil {
 		if v, ok := md1VersionRefusal(err); ok {
 			g.refusedVersion = v
+			g.unread = md1VersionMessage(v)
 			return gatherUnsupportedVersion
 		}
 		return gatherIgnored
@@ -98,10 +103,10 @@ func md1GatherFlow(ctx *Context, th *Colors, first string) bool {
 	// version is one this firmware does not read, when there is no set to
 	// gather and "Captured 0 of 0" would be a screen about nothing.
 	if g.offer(first) == gatherUnsupportedVersion {
-		showError(ctx, th, "md1 descriptor", md1VersionMessage(g.refusedVersion))
+		showError(ctx, th, "md1 descriptor", g.unread)
 		return false
 	}
-	syswPrimeCard(ctx, g)
+	msg := syswPrimeCard(ctx, g)
 	if g.complete() {
 		gatheredDescriptorFlow(ctx, th, g.collected())
 		return true
@@ -109,6 +114,9 @@ func md1GatherFlow(ctx *Context, th *Colors, first string) bool {
 	// No reader in this build (Refugium plan F7 §4.2): the payload was the
 	// only source, and it did not finish the set. Say so once and return.
 	if !ctx.scanOffered() {
+		if msg != "" {
+			showError(ctx, th, "Inspect descriptor", msg)
+		}
 		showError(ctx, th, "Inspect descriptor", chunkGatherRefusal(len(g.set), g.total))
 		return false
 	}
@@ -118,7 +126,6 @@ func md1GatherFlow(ctx *Context, th *Colors, first string) bool {
 	defer stopScanner()
 	backBtn := &Clickable{Button: Button1}
 	dims := ctx.Platform.DisplaySize()
-	msg := ""
 	for !ctx.Done {
 		if backBtn.Clicked(ctx) {
 			return false
@@ -140,7 +147,7 @@ func md1GatherFlow(ctx *Context, th *Colors, first string) bool {
 				case gatherIgnored:
 					msg = "Not an md1 descriptor chunk."
 				case gatherUnsupportedVersion:
-					msg = md1VersionMessage(g.refusedVersion)
+					msg = g.unread
 				}
 			}
 		default:
@@ -188,7 +195,7 @@ func gatheredDescriptorFlow(ctx *Context, th *Colors, collected []string) {
 		case errors.Is(err, md.ErrChunkSetIDMismatch):
 			showError(ctx, th, "Inspect descriptor", "Chunks don't match - mixed or tampered set.")
 		default:
-			showError(ctx, th, "Inspect descriptor", "Can't decode this descriptor set.")
+			showError(ctx, th, "Inspect descriptor", unreadCardOr(err, "Can't decode this descriptor set."))
 		}
 		return
 	}

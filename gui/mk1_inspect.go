@@ -37,9 +37,9 @@ const (
 	gatherForeign                     // valid mk1 but a different chunk set
 	gatherDup                         // chunk index already captured
 	gatherAdded                       // new chunk added
-	// gatherUnsupportedVersion: a well-formed md1 chunk whose wire version this
-	// firmware does not read (SPEC §6a). NOT gatherIgnored, whose message --
-	// "Not an md1 descriptor chunk." -- is false about such a card.
+	// gatherUnsupportedVersion: a well-formed md1 or mk1 chunk this release
+	// does not read (SPEC_versioning_v0_1 R50). NOT gatherIgnored, whose
+	// message -- "Not an md1 descriptor chunk." -- is false about such a card.
 	gatherUnsupportedVersion
 )
 
@@ -59,11 +59,19 @@ type mk1Gatherer struct {
 	// parseHeaderSyms only guards total > maxChunks || index >= total). Both
 	// proxies are wrong; this field is not a proxy.
 	chunked bool
+	// unread: the sentence for the last gatherUnsupportedVersion chunk.
+	unread string
 }
+
+func (g *mk1Gatherer) unreadText() string { return g.unread }
 
 func (g *mk1Gatherer) offer(s string) gatherStatus {
 	h, err := mk.ParseHeader(s)
 	if err != nil {
+		if text, ok := unreadCard(err); ok {
+			g.unread = text
+			return gatherUnsupportedVersion
+		}
 		return gatherIgnored
 	}
 	if !g.primed {
@@ -194,14 +202,22 @@ func mk1DisplayFlow(ctx *Context, th *Colors, card mk.Card) {
 // the payload is offered to the gatherer before the reader is opened.
 func mk1GatherFlow(ctx *Context, th *Colors, first string) (mk.Card, bool) {
 	g := &mk1Gatherer{}
-	g.offer(first) // first came from a ValidMK mdmkText; primes the set.
-	syswPrimeCard(ctx, g)
+	// first came from a ValidMK mdmkText; it primes the set, unless this
+	// release does not read it.
+	if g.offer(first) == gatherUnsupportedVersion {
+		showError(ctx, th, "Inspect key", g.unread)
+		return mk.Card{}, false
+	}
+	msg := syswPrimeCard(ctx, g)
 	if g.complete() {
 		return decodeGathered(ctx, th, g)
 	}
 	// No reader in this build (Refugium plan F7 §4.2): the payload was the
 	// only source, and it did not finish the set. Say so once and return.
 	if !ctx.scanOffered() {
+		if msg != "" {
+			showError(ctx, th, "Inspect key", msg)
+		}
 		showError(ctx, th, "Inspect key", chunkGatherRefusal(len(g.set), g.total))
 		return mk.Card{}, false
 	}
@@ -211,7 +227,6 @@ func mk1GatherFlow(ctx *Context, th *Colors, first string) (mk.Card, bool) {
 	defer stopScanner()
 	backBtn := &Clickable{Button: Button1}
 	dims := ctx.Platform.DisplaySize()
-	msg := ""
 	for !ctx.Done {
 		if backBtn.Clicked(ctx) {
 			return mk.Card{}, false
@@ -231,6 +246,8 @@ func mk1GatherFlow(ctx *Context, th *Colors, first string) (mk.Card, bool) {
 					msg = "Already captured that chunk."
 				case gatherIgnored:
 					msg = "Not an mk1 key chunk."
+				case gatherUnsupportedVersion:
+					msg = g.unread
 				}
 			}
 		default:
@@ -261,7 +278,7 @@ func mk1GatherFlow(ctx *Context, th *Colors, first string) (mk.Card, bool) {
 func decodeGathered(ctx *Context, th *Colors, g *mk1Gatherer) (mk.Card, bool) {
 	card, err := mk.Decode(g.collected())
 	if err != nil {
-		showError(ctx, th, "Inspect key", "Can't decode this key set.")
+		showError(ctx, th, "Inspect key", unreadCardOr(err, "Can't decode this key set."))
 		return mk.Card{}, false
 	}
 	// device-csid-warning Contract 2: gated on the EXPLICIT g.chunked field

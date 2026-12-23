@@ -18,23 +18,23 @@ type tvec struct {
 }
 
 var parity = []tvec{
-	{"wpkh_basic", "md1yqpqqxqq8xtwhw4xwn4qh", 1, ScriptWpkh, PolicySingle, 0, 0,
+	{"wpkh_basic", "md1pqqgqpsqw3qj3kpgceney", 1, ScriptWpkh, PolicySingle, 0, 0,
 		[]KeyOrigin{{Index: 0, Fingerprint: "", OriginPath: "m", UseSite: "<0;1>/*"}}, true},
-	{"pkh_basic", "md1yqpqqxzq2qwfv8urt848e", 1, ScriptPkh, PolicySingle, 0, 0,
+	{"pkh_basic", "md1pqqgqpssfl2l33x0yhyr7", 1, ScriptPkh, PolicySingle, 0, 0,
 		[]KeyOrigin{{Index: 0, Fingerprint: "", OriginPath: "m", UseSite: "<0;1>/*"}}, true},
-	{"wsh_multi_2of2", "md1yppqqxppsg2vlumagltz27le", 2, ScriptWsh, PolicyMulti, 2, 2,
+	{"wsh_multi_2of2", "md1pqggqpsgvzzsu2rgrgtmydl5x", 2, ScriptWsh, PolicyMulti, 2, 2,
 		[]KeyOrigin{{0, "", "m", "<0;1>/*"}, {1, "", "m", "<0;1>/*"}}, true},
-	{"wsh_multi_2of3", "md1yzpqqxppsgsc8dua4tu0kekyl", 3, ScriptWsh, PolicyMulti, 2, 3,
+	{"wsh_multi_2of3", "md1pqsgqpsgvzyxc8tgd7mjmuk3l", 3, ScriptWsh, PolicyMulti, 2, 3,
 		[]KeyOrigin{{0, "", "m", "<0;1>/*"}, {1, "", "m", "<0;1>/*"}, {2, "", "m", "<0;1>/*"}}, true},
-	{"wsh_sortedmulti", "md1yzpqqxppcgsc9kdmw6d5dp08f", 3, ScriptWsh, PolicySortedMulti, 2, 3,
+	{"wsh_sortedmulti", "md1pqsgqpsgwzyxvl9a4s42r660w", 3, ScriptWsh, PolicySortedMulti, 2, 3,
 		[]KeyOrigin{{0, "", "m", "<0;1>/*"}, {1, "", "m", "<0;1>/*"}, {2, "", "m", "<0;1>/*"}}, true},
-	{"tr_keyonly", "md1yqpqqxqsqgprhfjpjaz6d", 1, ScriptTr, PolicySingle, 0, 0,
+	{"tr_keyonly", "md1pqqgqpsy3xkm3f7hlwgtk", 1, ScriptTr, PolicySingle, 0, 0,
 		[]KeyOrigin{{0, "", "m", "<0;1>/*"}}, true},
-	{"sh_wsh_multi", "md1yppqqxpsscy96gddy0v67f8tp", 2, ScriptSh, PolicyMulti, 2, 2,
+	{"sh_wsh_multi", "md1pqggqpsvyxppgq7zvtnska306s", 2, ScriptSh, PolicyMulti, 2, 2,
 		[]KeyOrigin{{0, "", "m", "<0;1>/*"}, {1, "", "m", "<0;1>/*"}}, true},
-	{"wsh_with_fingerprints", "md1yppqqxppsg2z7zdatd7aljh7h2lqp277wajaesknu", 2, ScriptWsh, PolicyMulti, 2, 2,
+	{"wsh_with_fingerprints", "md1pqggqpsgvzzshsn02m0h0u4l46hck9je4d29wvqfn", 2, ScriptWsh, PolicyMulti, 2, 2,
 		[]KeyOrigin{{0, "deadbeef", "m", "<0;1>/*"}, {1, "cafebabe", "m", "<0;1>/*"}}, true},
-	{"wsh_divergent_paths", "md1yppqqxppsg2qknq2zc2ktzhwekmddzh", 2, ScriptWsh, PolicyMulti, 2, 2,
+	{"wsh_divergent_paths", "md1pqggqpsgvzzs95czsk9asumhypvtmyx", 2, ScriptWsh, PolicyMulti, 2, 2,
 		[]KeyOrigin{{0, "", "m", "<0;1>/*"}, {1, "", "m", "<2;3>/*"}}, true},
 }
 
@@ -65,7 +65,7 @@ func TestDecodeParity(t *testing.T) {
 func TestDecodeChunkedRefused(t *testing.T) {
 	// wsh_multi_chunked: the md1 chunk line (line 2 of phrase.txt, after the
 	// "chunk-set-id:" comment) — verbatim.
-	const chunk = "md1fz4awqqpqsgqpsgvyyxqql8saf74dwdyqv"
+	const chunk = "md1p64a3qqqyzpqqxppssscqxx0z3hpk9cqn7"
 	if _, err := Decode(chunk); !errors.Is(err, ErrChunkedUnsupported) {
 		t.Fatalf("chunked md1: want ErrChunkedUnsupported, got %v", err)
 	}
@@ -116,14 +116,16 @@ func (w *testBitWriter) bytes() ([]byte, int) {
 	return out, w.bitLen
 }
 
-// writeHeader writes the 5-bit header: bit4 = divergent, bits3..0 = version.
+// writeHeader writes the 7-bit header: version(5), chunk flag(1) = 0,
+// divergent(1).
 func (w *testBitWriter) writeHeader(divergent bool, version uint8) {
+	w.write(uint64(version&0b11111), 5)
+	w.write(0, 1)
 	var b uint64
 	if divergent {
-		b |= 1 << 4
+		b = 1
 	}
-	b |= uint64(version & 0b1111)
-	w.write(b, 5)
+	w.write(b, 1)
 }
 
 // writeSharedPathDecl writes n-1 (5 bits) then a single shared origin path of
@@ -157,8 +159,8 @@ func TestDecodeNegative(t *testing.T) {
 		wantErr error
 	}{
 		{
-			// Header version field != 4 (set to 3) → WireVersionMismatch.
-			name: "wire_version_not_4",
+			// Header version field != 1 (set to 3) → WireVersionMismatch.
+			name: "wire_version_not_1",
 			build: func() ([]byte, int) {
 				w := &testBitWriter{}
 				w.writeHeader(false, 3)
@@ -171,7 +173,7 @@ func TestDecodeNegative(t *testing.T) {
 			name: "reserved_extension_root_tag",
 			build: func() ([]byte, int) {
 				w := &testBitWriter{}
-				w.writeHeader(false, 4)
+				w.writeHeader(false, 1)
 				w.writeEmptySharedPathDecl(1)
 				w.writeStdUseSite()
 				w.write(0x3F, 6) // extension prefix tag
@@ -185,7 +187,7 @@ func TestDecodeNegative(t *testing.T) {
 			name: "reserved_root_tag_0x24",
 			build: func() ([]byte, int) {
 				w := &testBitWriter{}
-				w.writeHeader(false, 4)
+				w.writeHeader(false, 1)
 				w.writeEmptySharedPathDecl(1)
 				w.writeStdUseSite()
 				w.write(0x24, 6)
@@ -199,7 +201,7 @@ func TestDecodeNegative(t *testing.T) {
 			name: "non_canonical_root_multi",
 			build: func() ([]byte, int) {
 				w := &testBitWriter{}
-				w.writeHeader(false, 4)
+				w.writeHeader(false, 1)
 				w.writeEmptySharedPathDecl(2) // n=2 → kiw=1
 				w.writeStdUseSite()
 				w.write(uint64(tagMulti), 6)
@@ -216,7 +218,7 @@ func TestDecodeNegative(t *testing.T) {
 			name: "k_greater_than_n",
 			build: func() ([]byte, int) {
 				w := &testBitWriter{}
-				w.writeHeader(false, 4)
+				w.writeHeader(false, 1)
 				w.writeEmptySharedPathDecl(2) // n=2 → kiw=1
 				w.writeStdUseSite()
 				w.write(uint64(tagWsh), 6)
@@ -232,7 +234,7 @@ func TestDecodeNegative(t *testing.T) {
 			name: "depth_exceeded",
 			build: func() ([]byte, int) {
 				w := &testBitWriter{}
-				w.writeHeader(false, 4)
+				w.writeHeader(false, 1)
 				w.writeEmptySharedPathDecl(1)
 				w.writeStdUseSite()
 				// 130 nested Sh wrappers, then a wpkh(@0) leaf — the recursion
@@ -247,12 +249,12 @@ func TestDecodeNegative(t *testing.T) {
 			wantErr: errDepthExceeded,
 		},
 		{
-			// Truncation: header says version 4 but the stream ends before the
+			// Truncation: header says version 1 but the stream ends before the
 			// path decl / use-site / root tag can be read.
 			name: "truncated_after_header",
 			build: func() ([]byte, int) {
 				w := &testBitWriter{}
-				w.writeHeader(false, 4) // only 5 bits total
+				w.writeHeader(false, 1) // only 7 bits total
 				return w.bytes()
 			},
 			wantErr: errTruncated,
@@ -266,7 +268,7 @@ func TestDecodeNegative(t *testing.T) {
 			name: "placeholder_not_referenced",
 			build: func() ([]byte, int) {
 				w := &testBitWriter{}
-				w.writeHeader(false, 4)
+				w.writeHeader(false, 1)
 				w.writeEmptySharedPathDecl(2) // n=2 → kiw=1
 				w.writeStdUseSite()
 				w.write(uint64(tagWpkh), 6)
@@ -282,7 +284,7 @@ func TestDecodeNegative(t *testing.T) {
 			name: "placeholder_order",
 			build: func() ([]byte, int) {
 				w := &testBitWriter{}
-				w.writeHeader(false, 4)
+				w.writeHeader(false, 1)
 				w.writeEmptySharedPathDecl(2) // n=2 → kiw=1
 				w.writeStdUseSite()
 				w.write(uint64(tagWsh), 6)
@@ -331,11 +333,11 @@ func TestDecodeNegative(t *testing.T) {
 func TestDecodeRenderableClassification(t *testing.T) {
 	t.Run("wsh_and_v_complex_renderable_false", func(t *testing.T) {
 		// `md encode "wsh(and_v(v:pk(@0/48'/0'/0'/2'/<0;1>/*),older(144)))"`
-		// → md1yqfdsssj5qqcynxjnsqqqqys4xvkthlcn66xz
-		// bytecode: 2012d84212a001824cd29c00000090 (120 bits).
+		// → md1pqztvyyy4qqxpye55uqqqqpyq6g977nwszhedn
+		// bytecode: 0804b61084a800609334a70000002400 (122 bits).
 		// Valid + passes all 5 validators (explicit shared origin m/48'/0'/0'/2'),
 		// but the wsh body is and_v(...), outside §4.2 → Renderable=false.
-		const s = "md1yqfdsssj5qqcynxjnsqqqqys4xvkthlcn66xz"
+		const s = "md1pqztvyyy4qqxpye55uqqqqpyq6g977nwszhedn"
 		tpl, err := Decode(s)
 		if err != nil {
 			t.Fatalf("Decode: %v", err)
@@ -360,11 +362,11 @@ func TestDecodeRenderableClassification(t *testing.T) {
 
 	t.Run("sh_multi_explicit_origin_renderable_true", func(t *testing.T) {
 		// `md encode "sh(multi(2,@0/48'/0'/0'/1'/<0;1>/*,@1/48'/0'/0'/1'/<0;1>/*))"`
-		// → md1ypfdsss3cqpsvvzzs5wdf8hn5h5kle
-		// bytecode: 2052d84211c00306304280 (81 bits).
+		// → md1pq2tvyyywqqvrrqs5zqkwxma46ygr7
+		// bytecode: 0814b610847000c18c10a0 (83 bits).
 		// sh(multi) is renderable ONLY with explicit origins (sh(multi) is not
 		// in the canonical-origin table). Shared origin m/48'/0'/0'/1'.
-		const s = "md1ypfdsss3cqpsvvzzs5wdf8hn5h5kle"
+		const s = "md1pq2tvyyywqqvrrqs5zqkwxma46ygr7"
 		tpl, err := Decode(s)
 		if err != nil {
 			t.Fatalf("Decode: %v", err)
@@ -387,11 +389,11 @@ func TestDecodeRenderableClassification(t *testing.T) {
 
 	t.Run("sh_multi_elided_origin_missing_explicit", func(t *testing.T) {
 		// `md encode "sh(multi(2,@0/<0;1>/*,@1/<0;1>/*))"` (no origin path)
-		// → md1yppqqxp3sg2gqhhzr55an9eu
+		// → md1pqggqpsvvzzsud3eldtmhwj0k
 		// `md decode` of this string errors: "non-canonical wrapper requires
 		// explicit origin for @0" — i.e. MissingExplicitOrigin. sh(multi) is
 		// not canonical, so elided origins are a decode REJECT (never a Template).
-		const s = "md1yppqqxp3sg2gqhhzr55an9eu"
+		const s = "md1pqggqpsvvzzsud3eldtmhwj0k"
 		tpl, err := Decode(s)
 		if !errors.Is(err, errMissingExplicitOrigin) {
 			t.Fatalf("elided-origin sh(multi): want errMissingExplicitOrigin, got %v (tpl=%+v)", err, tpl)
@@ -407,14 +409,14 @@ func TestDecodeRenderableClassification(t *testing.T) {
 		// synthetic xpubs). Descriptor:
 		//   tr(NUMS, sortedmulti_a(2,@0,@1,@2)) with is_nums=true, shared origin
 		//   m/48'/0'/0'/2', standard <0;1>/* use-site, n=3.
-		//   encode_md1_string → md1yzfdsssj5qqcrjggscp5uv69zawle9l
-		//   encode_payload bytes: 2092d84212a00181c90886 (88 bits)
+		//   encode_md1_string → md1pqjtvyyy4qqxq6fpzrqktjs8f8rv9fvg
+		//   encode_payload bytes: 0824b61084a80060692110c0 (91 bits)
 		// `md decode` confirms it round-trips to
 		//   tr(50929b74…ac0, sortedmulti_a(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*)).
 		// Exercises the is_nums variable-width cursor (spec §2.13): is_nums
 		// suppresses the kiw-bit key-index field. Taproot script-path is refused
 		// (FOLD A / §4.2) → Renderable=false.
-		const s = "md1yzfdsssj5qqcrjggscp5uv69zawle9l"
+		const s = "md1pqjtvyyy4qqxq6fpzrqktjs8f8rv9fvg"
 		tpl, err := Decode(s)
 		if err != nil {
 			t.Fatalf("Decode: %v", err)
@@ -455,9 +457,9 @@ func TestDecodeRenderableBytecodeProvenance(t *testing.T) {
 		renderable bool
 		policy     PolicyKind
 	}{
-		{"wsh_and_v", "2012d84212a001824cd29c00000090", 120, false, PolicyComplex},
-		{"sh_multi", "2052d84211c00306304280", 81, true, PolicyMulti},
-		{"tr_nums_sortedmulti_a", "2092d84212a00181c90886", 88, false, PolicyComplex},
+		{"wsh_and_v", "0804b61084a800609334a70000002400", 122, false, PolicyComplex},
+		{"sh_multi", "0814b610847000c18c10a0", 83, true, PolicyMulti},
+		{"tr_nums_sortedmulti_a", "0824b61084a80060692110c0", 91, false, PolicyComplex},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -7,9 +7,8 @@ import (
 	"seedhammer.com/codex32"
 )
 
-// md1AtVersion rewrites an md1 string's 4-bit wire version and re-checksums
-// it: a BCH-valid card at a version no encoder emits. (Test-local twin of
-// md/wire_version8_test.go's withVersion; gui cannot import md's test code.)
+// md1AtVersion rewrites an md1 string's 5-bit wire version and re-checksums
+// it: a BCH-valid card at a version no encoder emits.
 func md1AtVersion(t *testing.T, s string, v uint8) string {
 	t.Helper()
 	syms, err := codex32.MDDataSymbols(s)
@@ -17,11 +16,7 @@ func md1AtVersion(t *testing.T, s string, v uint8) string {
 		t.Fatal(err)
 	}
 	syms = append([]byte(nil), syms...)
-	if syms[0]&1 == 1 {
-		syms[0] = v<<1 | 1
-	} else {
-		syms[0] = syms[0]&0b10000 | v&0b1111
-	}
+	syms[0] = v
 	return codex32.AssembleMD1(syms)
 }
 
@@ -124,7 +119,7 @@ func TestVersion8CardsAreReadOnEveryRoute(t *testing.T) {
 		}
 	}
 	quit()
-	for _, lie := range []string{"cannot read md1 version", "Can't decode this descriptor"} {
+	for _, lie := range []string{"is not one this release reads", "Can't decode this descriptor"} {
 		if uiContains(all.String(), lie) {
 			t.Errorf("v8 single card: screen says %q", lie)
 		}

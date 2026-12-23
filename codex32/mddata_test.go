@@ -4,7 +4,7 @@ import "testing"
 
 func TestMDDataSymbols(t *testing.T) {
 	// wpkh_basic phrase (single-string md1), verbatim from md-codec tests/vectors/wpkh_basic.phrase.txt
-	const s = "md1yqpqqxqq8xtwhw4xwn4qh"
+	const s = "md1pqqgqpsqw3qj3kpgceney"
 	syms, err := MDDataSymbols(s)
 	if err != nil {
 		t.Fatalf("MDDataSymbols(valid md1): %v", err)
@@ -18,9 +18,10 @@ func TestMDDataSymbols(t *testing.T) {
 	if want := len(data) - mdmkShortSyms; len(syms) != want { // 13-sym checksum stripped
 		t.Fatalf("len(syms)=%d want %d", len(syms), want)
 	}
-	// Single-payload header: first symbol LSB 0 (version 4 = 0b00100).
-	if syms[0]&1 != 0 {
-		t.Fatalf("single-string md1 sym0 LSB = 1, want 0 (got %05b)", syms[0])
+	// Single-payload header: the version (1) fills the first symbol and the
+	// chunk flag, bit 4 of the second, is 0.
+	if syms[0] != 1 || syms[1]&0x10 != 0 {
+		t.Fatalf("single-string md1 header = %05b %05b, want version 1 and chunk flag 0", syms[0], syms[1])
 	}
 	if _, err := MDDataSymbols("mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x"); err == nil {
 		t.Fatal("MDDataSymbols(mk1): want error")

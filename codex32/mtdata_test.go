@@ -45,7 +45,7 @@ func TestValidMTRejectsDamageMixedCaseAndSiblings(t *testing.T) {
 		t.Error("mixed case must be refused")
 	}
 	// A valid md1 is not an mt1 — the target residues differ.
-	md1 := "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3"
+	md1 := "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq"
 	if !ValidMD(md1) {
 		t.Fatal("premise: the md1 fixture is valid")
 	}
@@ -104,7 +104,7 @@ func TestMTDataSymbolsStripsTheChecksum(t *testing.T) {
 	if syms[0] != 1 {
 		t.Errorf("version symbol = %d, want 1", syms[0])
 	}
-	if _, err := MTDataSymbols("md1yqpqqxqq8xtwhw4xwn4qh"); err == nil {
+	if _, err := MTDataSymbols("md1pqqgqpsqw3qj3kpgceney"); err == nil {
 		t.Error("MTDataSymbols must refuse a non-mt string")
 	}
 }

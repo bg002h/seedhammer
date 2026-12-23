@@ -207,6 +207,11 @@ func unlockEngraveCodex32(ctx *Context, th *Colors, rec []byte, title string) {
 		showError(ctx, th, unlockTitle, "This record is not a readable codex32 secret.")
 		return
 	}
+	// SPEC_versioning_v0_1 R70: before the preimage check.
+	if err := codex32.CheckMS1(s); err != nil {
+		showError(ctx, th, unlockTitle, err.Error())
+		return
+	}
 	if codex32.IsPreimage(s) {
 		// Unreachable behind seal.Classify's H0 guard, which never admits a
 		// preimage plate as ClassCodex32Secret. Named rather than assumed:

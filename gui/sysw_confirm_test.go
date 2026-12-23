@@ -15,9 +15,9 @@ import (
 // The same cards vector S-J carries, so the session test and the cross-language
 // vector cannot drift apart.
 const (
-	gMD1A     = "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3"
-	gMD1B     = "md1fv9wjpqg0yq82l0czvx85ae43vtfd26hsmngjecmqy44k2pgttqh74qwxlawq374"
-	gMD1C     = "md1fv9wjpqsp2026hh65xpvugtfhd9792zxgunymm0a82pdju6442q0jskj9gzfaqmz"
+	gMD1A     = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq"
+	gMD1B     = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu"
+	gMD1C     = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe"
 	gSeed     = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 	gFreeText = "text:6869"
 )

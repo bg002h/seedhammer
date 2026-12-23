@@ -690,7 +690,7 @@ func (g *txGather) offer(s string) (txCandidate, bool) {
 	{
 		h, err := mt.ParseHeader(s)
 		if err != nil {
-			g.msg = "Not an mt1 string."
+			g.msg = unreadCardOr(err, "Not an mt1 string.")
 			return txCandidate{}, false
 		}
 		for _, have := range g.sets[h.ChunkSetID] {
