@@ -284,7 +284,7 @@ func bundleGatherFlowResume(ctx *Context, th *Colors, title string, prev []bundl
 		select {
 		case scan := <-scans:
 			if scan.Object != nil {
-				scr.msg = scr.feedback(scr.g.offer(scan.Object))
+				scr.msg = scr.feedback(scr.g.scan(scan.Object))
 			}
 		default:
 		}

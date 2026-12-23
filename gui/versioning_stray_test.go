@@ -328,3 +328,35 @@ func TestVersioningTwoCardsOneSetID(t *testing.T) {
 		t.Errorf("the first card did not stay: %d cards", len(g.cards))
 	}
 }
+
+// A repeated string makes no new set, so the sets are not read again.
+func TestVersioningRepeatNotReadAgain(t *testing.T) {
+	records := slices.Concat(vrManyMK10[:15], vrManyMK11[:15])
+	var g bundleGatherer
+	for _, s := range records {
+		g.offer(mdmkText(s))
+	}
+	last := records[len(records)-1]
+	if n := testing.AllocsPerRun(3, func() { g.offer(mdmkText(last)) }); n > 100 {
+		t.Errorf("%v allocations for a repeated string, want at most 100", n)
+	}
+}
+
+// The sentence's advice can be followed in the same gather: the strings of one
+// card, given by hand after too many, make the card.
+func TestVersioningManySetsAdvice(t *testing.T) {
+	_, good := vrManyRecords(t, 0)
+	var g bundleGatherer
+	for _, s := range slices.Concat(vrManyMK10[:16], vrManyMK11[:16], good[:1]) {
+		g.scan(mdmkText(s))
+	}
+	if len(g.cards) != 0 {
+		t.Fatalf("%d cards, want none", len(g.cards))
+	}
+	for _, s := range good {
+		g.scan(mdmkText(s))
+	}
+	if len(g.cards) != 1 || !slices.Equal(g.cards[0].strings, good) {
+		t.Errorf("%d cards after the strings of one card, want that card", len(g.cards))
+	}
+}

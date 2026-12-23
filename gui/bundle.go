@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -231,8 +232,8 @@ type bundleGatherer struct {
 	// sub-gatherers keep one string per index, and a second one must hide no
 	// fault (R49).
 	mkGiven, mdGiven map[uint32][]string
-	// named are the strings already refused.
-	named map[string]bool
+	// named are the strings already refused, with why.
+	named map[string]error
 }
 
 // offer classifies one scanned object and routes it. A card is added to cards
@@ -285,10 +286,15 @@ func (g *bundleGatherer) checkSet(cls scanClass, csid uint32, str string) (bundl
 		*given = map[uint32][]string{}
 	}
 	all := (*given)[csid]
-	if !slices.Contains(all, str) {
-		all = append(all, str)
-		(*given)[csid] = all
+	if slices.Contains(all, str) {
+		// A repeated string makes no new set: nothing is read again.
+		if err := g.named[str]; err != nil {
+			return g.refuse(err), true
+		}
+		return bundleDropped, false
 	}
+	all = append(all, str)
+	(*given)[csid] = all
 	held := func(s string) bool {
 		return slices.ContainsFunc(g.cards, func(c bundleCard) bool {
 			return c.kind == kind && slices.Contains(c.strings, s)
@@ -304,19 +310,20 @@ func (g *bundleGatherer) checkSet(cls scanClass, csid uint32, str string) (bundl
 		// The gather has no list to refuse: a string of a good card is read.
 		if err == nil || held(s) || whole[i] {
 			read = append(read, s)
+			delete(g.named, s)
 			if whole[i] {
 				ofWhole = append(ofWhole, s)
 			}
 			continue
 		}
 		bad = true
-		if s == str || (refusal == nil && !g.named[s]) {
+		if s == str || (refusal == nil && g.named[s] == nil) {
 			refusal = err
 		}
 		if g.named == nil {
-			g.named = map[string]bool{}
+			g.named = map[string]error{}
 		}
-		g.named[s] = true
+		g.named[s] = err
 	}
 	made := slices.ContainsFunc(read, held)
 	// A whole card among the strings is gathered from its own strings, so
@@ -350,6 +357,26 @@ func (g *bundleGatherer) checkSet(cls scanClass, csid uint32, str string) (bundl
 		status = g.refuse(refusal)
 	}
 	return status, true
+}
+
+// scan is offer for a string the holder gives by hand. A set id with too many
+// sets starts again from that string, so that the sentence's advice can be
+// followed; a payload's list is offered whole and never starts again.
+func (g *bundleGatherer) scan(obj any) bundleOfferStatus {
+	st := g.offer(obj)
+	cls, csid, str := classify(obj)
+	given := g.mkGiven
+	if cls == clsChunkedMD1 {
+		given = g.mdGiven
+	}
+	var many *sysw.ManySetsError
+	if unread := sysw.MDMKUnread(given[csid]); len(unread) > 0 && errors.As(unread[0], &many) {
+		for _, s := range given[csid] {
+			delete(g.named, s)
+		}
+		given[csid] = []string{str}
+	}
+	return st
 }
 
 // refuse is the status of a card that err refuses: named when this release does
