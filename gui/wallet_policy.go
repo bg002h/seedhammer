@@ -461,6 +461,10 @@ func walletPolicyKeyCards(cards []bundleCard) ([]mk.Card, error) {
 // indistinguishable from a broken device. Each of these names what the device
 // saw and what the operator can do about it.
 func seatRefusalMessage(err error) error {
+	var network errSeatTestNetworkCard
+	if errors.As(err, &network) {
+		return errors.New(testNetworkCardRefusal(network.who))
+	}
 	switch {
 	case errors.Is(err, errSeatNotThisPolicy):
 		// The likeliest cause by far, and it is not operator error: a key card
