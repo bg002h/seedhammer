@@ -1,6 +1,10 @@
 package codex32
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
 
 // m-format ms1 payload prefix bytes (ms-codec consts.rs:17,39). The prefix is
 // the FIRST byte of the codex32 data payload (Seed()[0]) — NOT the 4-char
@@ -26,6 +30,47 @@ var MSLanguageNames = [10]string{
 	"French", "Italian", "Czech", "Portuguese",
 }
 
+// MSVersionError refuses an ms1 card of a version this release does not read.
+type MSVersionError struct{ Got int }
+
+func (e *MSVersionError) Error() string {
+	return fmt.Sprintf("ms1 version %d is not one this release reads (it reads 0)", e.Got)
+}
+
+// MSKindError refuses an ms1 card of a kind this release does not read.
+type MSKindError struct{ Got int }
+
+func (e *MSKindError) Error() string {
+	return fmt.Sprintf("ms1 kind %d is not one this release reads (it reads 0, 2, 3)", e.Got)
+}
+
+// CheckMS1 refuses an m-format card of another version or kind. The first
+// content byte of an unshared string under the id `entr` or `hash` is
+// version:5, kind:3. A share, any other id and an empty payload are not such a
+// card and pass.
+func CheckMS1(s String) error {
+	f, err := ParsePrefix(s.String())
+	if err != nil || !f.Unshared {
+		return nil
+	}
+	if id, _, _ := s.Split(); !strings.EqualFold(id, "entr") && !strings.EqualFold(id, "hash") {
+		return nil
+	}
+	d := s.Seed()
+	if len(d) == 0 {
+		return nil
+	}
+	if v := int(d[0] >> 3); v != 0 {
+		return &MSVersionError{Got: v}
+	}
+	switch k := int(d[0] & 7); k {
+	case msPrefixEntr, msPrefixMnem, msPrefixPreimage:
+		return nil
+	default:
+		return &MSKindError{Got: k}
+	}
+}
+
 // DecodeMS1 decodes the m-format ms1 secret payload from a New-valid, UNSHARED
 // codex32 string: prefix = Seed()[0] (msPrefixEntr/msPrefixMnem); for mnem,
 // language = Seed()[1] (0..9); entropy = the remaining 16/20/24/28/32 bytes.
@@ -33,6 +78,9 @@ var MSLanguageNames = [10]string{
 // scrubs). Callers MUST pass only the unshared secret — a K-of-N share carries
 // an SSS-evaluated point, not an m-format payload, and yields errMSBadPrefix/Length.
 func DecodeMS1(s String) (prefix, language int, entropy []byte, err error) {
+	if err := CheckMS1(s); err != nil {
+		return 0, 0, nil, err
+	}
 	data := s.Seed()
 	if len(data) < 2 {
 		return 0, 0, nil, errMSBadPrefix
@@ -143,6 +191,9 @@ func IsPreimageKind(s String) bool {
 // all treat the result as a SEED. The returned preimage is SECRET; the caller
 // scrubs. No screen calls this in stage H2.
 func DecodeMS1Preimage(s String) (preimage [32]byte, err error) {
+	if err := CheckMS1(s); err != nil {
+		return preimage, err
+	}
 	f, perr := ParsePrefix(s.String())
 	if perr != nil || !f.Unshared {
 		return preimage, errMSBadPrefix

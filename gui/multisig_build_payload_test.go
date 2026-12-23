@@ -342,7 +342,7 @@ func TestInterleavedPayloadStillAssemblesInRecordOrder(t *testing.T) {
 		}
 	}
 	// And a non-card record keeps its place among the cards.
-	const md1 = "md1yqpqqxqq8xtwhw4xwn4qh"
+	const md1 = "md1pqqgqpsqw3qj3kpgceney"
 	mixed := append([]string{md1}, interleaved...)
 	if got := groupRecordsByCard(mixed); got[0] != md1 {
 		t.Errorf("grouping moved a standalone md1 from the front: %q", got[0])
@@ -353,7 +353,7 @@ func TestInterleavedPayloadStillAssemblesInRecordOrder(t *testing.T) {
 // item 3). A systemwide payload carries whatever the operator packed, and the
 // Build path wants keys; a descriptor in the same blob is normal.
 func TestBuildIgnoresMd1RecordsInThePayload(t *testing.T) {
-	const md1 = "md1yqpqqxqq8xtwhw4xwn4qh"
+	const md1 = "md1pqqgqpsqw3qj3kpgceney"
 	// md1 FIRST, so a filter that only looked at the tail would fail here.
 	records := append([]string{md1}, cosignerCardRecords(t, 2)...)
 

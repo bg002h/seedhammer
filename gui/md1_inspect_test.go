@@ -54,7 +54,7 @@ func TestMdmkFlowMD1ShowsInspect(t *testing.T) {
 	p := newPlatform()
 	p.engraver = newEngraver()
 	ctx := NewContext(p)
-	frame, quit := runUI(ctx, func() { mdmkFlow(ctx, &descriptorTheme, mdmkText("md1yqpqqxqq8xtwhw4xwn4qh")) })
+	frame, quit := runUI(ctx, func() { mdmkFlow(ctx, &descriptorTheme, mdmkText("md1pqqgqpsqw3qj3kpgceney")) })
 	defer quit()
 	content, ok := frame()
 	if !ok {

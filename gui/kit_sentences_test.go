@@ -36,8 +36,9 @@ func kitExpected(reason string, d kitVecDetail, recs []string) string {
 		return fmt.Sprintf("%s begins mr1 but is %d characters long; an mr1 string is 17 to 96 characters long.", R, len(rec))
 	case "MR_CHECKSUM":
 		return R + " is an mr1 string whose checksum does not match: at least one character is wrong."
-	case "MR_RESERVED_SYMBOL":
-		return fmt.Sprintf("%s begins %s, which no mr1 card or chunk begins with.", R, rec[:4])
+	case "MR_VERSION":
+		// The version is the 5 bits of the first data symbol after `mr1`.
+		return fmt.Sprintf("%s: mr1 version %d is not one this release reads (it reads 1)", R, strings.IndexByte("qpzry9x8gf2tvdw0s3jn54khce6mua7l", rec[3]))
 	case "MR_CHUNK_SHORT":
 		return R + " is an mr1 chunk too short to hold its chunk header."
 	case "MR_CHUNK_PADDING":
@@ -128,7 +129,7 @@ func TestKitSentencesDevice(t *testing.T) {
 			check(v.Name, v.Records, *v.Reason, v.Detail)
 		}
 	}
-	for _, r := range []string{"MR_CASE", "MR_CHARACTER", "MR_LENGTH", "MR_CHECKSUM", "MR_RESERVED_SYMBOL", "MR_CHUNK_SHORT",
+	for _, r := range []string{"MR_CASE", "MR_CHARACTER", "MR_LENGTH", "MR_CHECKSUM", "MR_VERSION", "MR_CHUNK_SHORT",
 		"MR_CHUNK_PADDING", "SET_COUNT", "SET_INDEX", "SET_DUPLICATE", "SET_MISSING", "SET_SLICES", "SET_ID", "CARD_SPLIT",
 		"KIT_OTHER_RECORD", "KIT_UNCONFIRMED_MDMK"} {
 		if !seen[r] {

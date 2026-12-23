@@ -81,7 +81,8 @@ func TestSplitChunkedMD1Vector(t *testing.T) {
 
 // TestSplitForceChunkedVector: wsh_multi_chunked is force-chunked but tiny — its
 // payload fits a single chunk, so split() yields exactly 1 chunk that is still
-// chunked-format (chunked-flag set). Its csid must equal the golden 0x157ae.
+// chunked-format (chunked-flag set). Its csid must equal the golden 0xaaf62
+// (the vendored wsh_multi_chunked.phrase.txt header).
 func TestSplitForceChunkedVector(t *testing.T) {
 	d := loadDescriptor(t, "wsh_multi_chunked")
 	chunks, err := split(d)
@@ -101,8 +102,8 @@ func TestSplitForceChunkedVector(t *testing.T) {
 	if !h.Chunked {
 		t.Fatal("Chunked=false for force-chunked vector")
 	}
-	if h.ChunkSetID != 0x157ae {
-		t.Fatalf("csid=%#x want 0x157ae (golden)", h.ChunkSetID)
+	if h.ChunkSetID != 0xaaf62 {
+		t.Fatalf("csid=%#x want 0xaaf62 (golden)", h.ChunkSetID)
 	}
 	if h.TotalChunks != 1 || h.ChunkIndex != 0 {
 		t.Fatalf("total=%d index=%d want 1,0", h.TotalChunks, h.ChunkIndex)
@@ -146,7 +147,7 @@ func splitWithCSID(t *testing.T, d *descriptor, csid uint32) []string {
 		}
 		cp := payloadBytes[start:end]
 		var w bitWriter
-		hdr := ChunkHeader{Version: wfRedesignVersion, Chunked: true, ChunkSetID: csid, TotalChunks: count, ChunkIndex: index}
+		hdr := ChunkHeader{Version: mdVersion, Chunked: true, ChunkSetID: csid, TotalChunks: count, ChunkIndex: index}
 		if err := hdr.write(&w); err != nil {
 			t.Fatalf("hdr.write: %v", err)
 		}

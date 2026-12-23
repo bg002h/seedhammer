@@ -43,7 +43,8 @@ func mrEnc(data []int) string {
 	return sb.String()
 }
 
-// mrChunkStr builds one chunk: tag l, 20-bit set id, count-1, index, slice.
+// mrChunkStr builds one chunk: version 1, chunk flag, 20-bit set id, count-1,
+// index, slice.
 func mrChunkStr(csid uint32, count, index int, slice []byte) string {
 	var bits []int
 	push := func(v uint32, n int) {
@@ -51,7 +52,8 @@ func mrChunkStr(csid uint32, count, index int, slice []byte) string {
 			bits = append(bits, int(v>>uint(i))&1)
 		}
 	}
-	push(31, 5)
+	push(mrVersion, 5)
+	push(1, 1)
 	push(csid, 20)
 	push(uint32(count-1), 6)
 	push(uint32(index), 6)
@@ -93,15 +95,15 @@ func mrCard(content []byte) []string {
 }
 
 // 14b's edges: L = 14 and 93 symbols after mr1 are the shortest and longest
-// mr1 strings; the three reserved first symbols; chunk data lengths 8 and 13
-// (0 and 4 padding bits at the extremes).
+// mr1 strings; three unread first symbols; chunk data lengths 8 and 10
+// (2 and 4 padding bits).
 func TestMrStringEdgesAndOrder(t *testing.T) {
 	zeros := func(n int) []int { return make([]int, n) }
 	ok := map[string]string{
 		"L=14 (shortest)":         mrEnc([]int{1}),
 		"L=93 (longest)":          mrEnc(append([]int{1}, zeros(79)...)),
-		"chunk of 8 data symbols": mrEnc(append([]int{31}, zeros(7)...)),
-		"chunk with 4 pad bits":   mrEnc(append([]int{31}, zeros(12)...)),
+		"chunk of 8 data symbols": mrEnc(append([]int{1, 16}, zeros(6)...)),
+		"chunk with 4 pad bits":   mrEnc(append([]int{1, 16}, zeros(8)...)),
 	}
 	for name, rec := range ok {
 		if got := MrStringReason(rec); got != "" || Classify(rec) != ClassMr {
@@ -111,9 +113,9 @@ func TestMrStringEdgesAndOrder(t *testing.T) {
 	bad := map[string]string{
 		"L=13":                    MrLength,
 		"L=94":                    MrLength,
-		"reserved u":              MrReservedSymbol,
-		"reserved a":              MrReservedSymbol,
-		"reserved 7":              MrReservedSymbol,
+		"reserved u":              MrVersion,
+		"reserved a":              MrVersion,
+		"reserved 7":              MrVersion,
 		"chunk of 7 data symbols": MrChunkShort,
 		"bad char and bad length": MrCharacter,
 		"capital and bad char":    MrCase,
@@ -124,7 +126,7 @@ func TestMrStringEdgesAndOrder(t *testing.T) {
 		"reserved u":              mrEnc([]int{28, 0}),
 		"reserved a":              mrEnc([]int{29, 0}),
 		"reserved 7":              mrEnc([]int{30, 0}),
-		"chunk of 7 data symbols": mrEnc(append([]int{31}, zeros(6)...)),
+		"chunk of 7 data symbols": mrEnc(append([]int{1, 16}, zeros(5)...)),
 		"bad char and bad length": "mr1b",
 		"capital and bad char":    "Mr1b",
 	}
@@ -142,6 +144,7 @@ func TestMrSetSliceRuleEdges(t *testing.T) {
 		for i := range content {
 			content[i] = byte(i*7 + 3)
 		}
+		content[0] = mrVersion << 3 // the content's first 5 bits are the version
 		card := mrCard(content)
 		if ref, bad := MrSetProblem(card); bad {
 			t.Errorf("%d bytes in %d chunks: refused %s", n, len(card), ref.Reason)

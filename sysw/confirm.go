@@ -1,6 +1,7 @@
 package sysw
 
 import (
+	"errors"
 	"sort"
 	"strings"
 
@@ -49,6 +50,38 @@ type mdmkGroup struct {
 	kind      string
 	idxs      []int
 	confirmed bool
+	// err is why the card's header or decoder refused it, or nil.
+	err error
+}
+
+// unreadByName reports whether err is a codec refusal that names a version,
+// a field, a type or reserved bits this release does not read (T1 to T5).
+func unreadByName(err error) bool {
+	var (
+		wire     *md.WireVersionError
+		mdDiffer *md.VersionDisagreesError
+		field    *md.UnknownFieldError
+		mkWire   *mk.VersionError
+		mkDiffer *mk.VersionDisagreesError
+		mkType   *mk.TypeError
+		many     *ManySetsError
+	)
+	return errors.As(err, &many) || errors.As(err, &wire) || errors.As(err, &mdDiffer) || errors.As(err, &field) ||
+		errors.As(err, &mkWire) || errors.As(err, &mkDiffer) ||
+		errors.As(err, &mkType) || errors.Is(err, mk.ErrReservedBits)
+}
+
+// cardError is the header's refusal of one md1 or mk1 record, or nil.
+func cardError(record string) error {
+	switch {
+	case codex32.ValidMD(record):
+		_, err := md.ParseChunkHeader(record)
+		return err
+	case codex32.ValidMK(record):
+		_, err := mk.ParseHeader(record)
+		return err
+	}
+	return nil
 }
 
 // mdmkGroups groups the ClassMDMK records of a payload BY RUNS, in every
@@ -83,7 +116,7 @@ func mdmkGroups(records []string) []mdmkGroup {
 		}
 		k, count, ok := cardKeyOf(r)
 		if !ok {
-			groups = append(groups, mdmkGroup{kind: kind, idxs: []int{i}})
+			groups = append(groups, mdmkGroup{kind: kind, idxs: []int{i}, err: cardError(r)})
 			continue
 		}
 		if !k.chunked {
@@ -115,15 +148,13 @@ func mdmkGroups(records []string) []mdmkGroup {
 		k, _, _ := cardKeyOf(first)
 		switch {
 		case k.hrp == 'd' && k.chunked:
-			_, err := md.Reassemble(set)
-			g.confirmed = err == nil
+			_, g.err = md.Reassemble(set)
 		case k.hrp == 'd':
-			_, err := md.Decode(set[0])
-			g.confirmed = err == nil
+			_, g.err = md.Decode(set[0])
 		default: // 'k'
-			_, err := mk.Decode(set)
-			g.confirmed = err == nil
+			_, g.err = mk.Decode(set)
 		}
+		g.confirmed = g.err == nil
 	}
 	return groups
 }
@@ -166,11 +197,11 @@ type card struct {
 //
 // WHERE THE TWO IMPLEMENTATIONS TAKE DIFFERENT ROUTES TO THE SAME ANSWER. Rust
 // asks ChunkHeader::read and treats ANY failure as "not chunked", so a record
-// whose wire version is not 4 becomes a non-chunked card that then fails to
-// decode. md.ParseChunkHeader consults the syms[0]&1 discriminator first and
-// then errors on a bad version, so the same record lands in the arm above
-// instead. Both end at UNCONFIRMED, which is what §12.6 binds; only the route
-// differs, and vector S-J pins that the agreement is real for every card form.
+// of an unread version becomes a non-chunked card that then fails to decode.
+// md.ParseChunkHeader errors on the version, so the same record lands in the
+// arm above instead. Both end at UNCONFIRMED, which is what §12.6 binds; only
+// the route differs, and vector S-J pins that the agreement is real for every
+// card form.
 func cardKeyOf(record string) (card, int, bool) {
 	switch {
 	case codex32.ValidMD(record):

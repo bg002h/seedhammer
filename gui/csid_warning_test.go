@@ -499,7 +499,7 @@ func TestShowBundleCSIDMismatchNoticesSilentOnCleanTwin(t *testing.T) {
 // "a stray mk1" and "a csid-mismatched mk1 specifically".
 func TestEngraveMultisigRefusesAnyMK1BeforeCSIDCouldMatter(t *testing.T) {
 	mismatched := gatherRowIntoBundle(t, csidPinnedRow(t))
-	md1card := bundleCard{kind: cardMD1, label: "md1 descriptor", strings: []string{"md1yqpqqxqq8xtwhw4xwn4qh"}}
+	md1card := bundleCard{kind: cardMD1, label: "md1 descriptor", strings: []string{"md1pqqgqpsqw3qj3kpgceney"}}
 	if _, ok := extractSuppliedMd1([]bundleCard{md1card, mismatched}); ok {
 		t.Fatal("extractSuppliedMd1 accepted a set carrying a csid-mismatched mk1 -- Contract 3's Engrave Multisig disposition (unconditional refusal) does not hold")
 	}

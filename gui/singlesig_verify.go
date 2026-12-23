@@ -193,7 +193,7 @@ func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithP
 		// otherwise abandon to the GC.
 		_, _, ent, err := codex32.DecodeMS1(s)
 		if err != nil {
-			showError(ctx, th, "Verify Bundle", "That isn't a valid ms1 secret share.")
+			showError(ctx, th, "Verify Bundle", unreadCardOr(err, "That isn't a valid ms1 secret share."))
 			return false
 		}
 		wipeBytes(ent)

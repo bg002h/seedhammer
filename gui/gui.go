@@ -2817,6 +2817,10 @@ func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, t
 // engraving. md1 behaviour is unchanged until T2c.
 func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 	str := string(s)
+	if text, unread := unreadString(str); unread {
+		showError(ctx, th, "Engrave", text)
+		return
+	}
 	labels, engravings, err := validateMdmk(ctx.Platform, str, "", "")
 	if err != nil {
 		// Only reached if no engraving variant fits a plate (rare for an md1/mk1
@@ -2857,11 +2861,7 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 					// condition — not a fixed line — anchors this arm.
 					md1GatherFlow(ctx, th, str)
 				default:
-					if v, ok := md1VersionRefusal(err); ok {
-						showError(ctx, th, "md1 descriptor", md1VersionMessage(v))
-						break
-					}
-					showError(ctx, th, "md1 descriptor", "Can't decode this descriptor.")
+					showError(ctx, th, "md1 descriptor", unreadCardOr(err, "Can't decode this descriptor."))
 				}
 			}
 			continue

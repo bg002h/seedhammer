@@ -30,11 +30,12 @@
   "repo": "mnemonic-engrave",
   "remote": "git@github.com:bg002h/mnemonic-engrave.git",
   "path": "crates/me-cli/testdata/sysw_vectors.json",
-  "commit": "c50979f1a389858825ec97be36dffb25c01c193a",
-  "file_commit": "2b570fc6ba4c35b16760e52e5f405613244a90bd",
+  "commit": "7cded54f43a8d5f538bc2a35083dcd0851804161",
+  "commit_branch": "versioning/me",
+  "file_commit": "7cded54f43a8d5f538bc2a35083dcd0851804161",
   "repo_clean_when_recorded": true,
-  "sha256": "7e58779d7f0c80ab4713d17ae50c5200197cc422f77a7ef280a22acbc291a0ac",
+  "sha256": "cb25f0259a9fb77b160c4b0b8fefe8956010662043c8deea6f56e34a56aa5691",
   "bytes": 8549,
   "vectors": 8,
-  "recorded_at": "2026-08-15"
+  "recorded_at": "2026-12-22"
 }

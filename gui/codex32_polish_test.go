@@ -52,7 +52,7 @@ func TestCodex32FieldLine(t *testing.T) {
 // this line, and contributes zero pixels; "|" is the operator's established
 // substitute, already used by unlockPlateLabel).
 func TestMstarStatusLineSeparator(t *testing.T) {
-	const frag = "md1yqpqqxqq8xtwhw4xwn4qh"
+	const frag = "md1pqqgqpsqw3qj3kpgceney"
 	f, _ := codex32.ParsePrefix(frag)
 	if !codex32.MStarInWindow(frag) {
 		t.Fatalf("setup: %q must be in the md/mk status window", frag)
@@ -334,7 +334,7 @@ func TestRecoverRejectsNonCodex32(t *testing.T) {
 	// Enter a VALID md1 for "share 2": OK it (Button3 → mdmkText), the
 	// type-assert rejects it with a modal (dismissed by Button3), then Back
 	// (Button1) exits recovery.
-	runes(&ctx.Router, "md1yqpqqxqq8xtwhw4xwn4qh")
+	runes(&ctx.Router, "md1pqqgqpsqw3qj3kpgceney")
 	click(&ctx.Router, Button3, Button3, Button1) // OK md1 → dismiss modal → Back
 	_, ok := recoverCodex32Flow(ctx, &descriptorTheme, shareA)
 	if ok {
@@ -346,8 +346,8 @@ func TestRecoverRejectsNonCodex32(t *testing.T) {
 // is drained every frame (must not block Button3 — the multishare R0-C1 lesson).
 func TestConfirmCorrectionFlow(t *testing.T) {
 	res := codex32.CorrectionResult{
-		Corrected: "MD1YQPQQXQQ8XTWHW4XWN4QH",
-		Edits:     []codex32.Edit{{Pos: 5, Was: 'Z', Now: 'P'}},
+		Corrected: "MD1PQQGQPSQW3QJ3KPGCENEY",
+		Edits:     []codex32.Edit{{Pos: 5, Was: 'Z', Now: 'Q'}},
 	}
 	// Accept (Button3).
 	ctx := NewContext(newPlatform())

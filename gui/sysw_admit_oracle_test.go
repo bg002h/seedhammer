@@ -132,7 +132,7 @@ var syswConsumers = []syswConsumer{
 		"§8r's lead counts what the payload holds -- four classes through one " +
 			"switch, and H6 §5.2 step 2 added the preimage/phrase pair so the lead " +
 			"and the routes agree"},
-	{"composer_hashlock_plates.go", "hashlockPlatesStub", []syswProgram{progWalletPolicy},
+	{"composer_hashlock_plates.go", "hashlockPlatesPolicy", []syswProgram{progWalletPolicy},
 		"H6 §6.3's `mk1 stub` locator row: an md1 record in the SAME payload is " +
 			"the only source, because no payload record carries an id"},
 }

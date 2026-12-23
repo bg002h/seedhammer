@@ -8,6 +8,7 @@ import (
 	"seedhammer.com/gui/op"
 	"seedhammer.com/gui/widget"
 	"seedhammer.com/seal"
+	"seedhammer.com/sysw"
 )
 
 // §10.3's plate list — paged, selectable, and Back IS Lock.
@@ -103,6 +104,10 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 			}
 		}
 		if okBtn.Clicked(ctx) && sel < len(plates) {
+			if err := unlockUnread(plates, sel); err != nil {
+				showError(ctx, th, unlockTitle, err.Error())
+				continue
+			}
 			if unlockEngraveFlow(ctx, th, plates[sel].rec, labelFor(sel)) {
 				// Marked on COMPLETION only. Marking a cancelled plate would
 				// tell the operator a plate is in the tin when it is not.
@@ -183,6 +188,20 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 		frameOps = append(frameOps, op.Color(&ctx.B, th.Background))
 		ctx.Frame(op.Layer(frameOps...))
 	}
+}
+
+// unlockUnread says why the card holding plate i is not read, or nil. The whole
+// list is asked: a fault of the content shows only in the complete set.
+func unlockUnread(plates []unlockPlate, i int) error {
+	records := make([]string, len(plates))
+	for j := range plates {
+		// Only cards are copied into strings: a secret record stays in the
+		// bytes that Payload.Wipe can zero.
+		if plates[j].rec.Class == seal.ClassMDMK {
+			records[j] = string(plates[j].rec.Record)
+		}
+	}
+	return sysw.MDMKUnread(records)[i]
 }
 
 // unlockEngraveFlow engraves one public record: validateMdmk -> a variant

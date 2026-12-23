@@ -154,11 +154,11 @@ func TestEncodeMultisigTemplateParity(t *testing.T) {
 	}{
 		// wsh_sortedmulti is the sortedmulti template golden (n=3, k=2, [0,1,2]) —
 		// exact match.
-		{"wsh_sortedmulti", mkTree(tagWsh, false, tagSortedMulti, 2, []uint8{0, 1, 2}), "2082001821c22180"},
+		{"wsh_sortedmulti", mkTree(tagWsh, false, tagSortedMulti, 2, []uint8{0, 1, 2}), "0820800608708860"},
 		// sh_wsh_multi is the only vendored sh(wsh) wrapper golden (n=2, k=2, [0,1]);
 		// it carries tagMulti, so build the matching tagMulti tree to assert the
 		// wrapper layout at the vector's own n.
-		{"sh_wsh_multi", mkTree(tagSh, true, tagMulti, 2, []uint8{0, 1}), "2042001830860850"},
+		{"sh_wsh_multi", mkTree(tagSh, true, tagMulti, 2, []uint8{0, 1}), "081080060c218214"},
 	} {
 		t.Run(tc.vector, func(t *testing.T) {
 			// The vendored template golden has NO origin/usesite/pubkeys TLV; build
@@ -354,12 +354,12 @@ func TestEncodeMultisigFullPolicyParity(t *testing.T) {
 // testdata, so the 6 strings are inlined; they are guarded by A3 byte-equality
 // AND by the gui-side TestSuppliedMultisigFixtureIsFullPolicy).
 var t6bChunks = []string{
-	"md1fvgfqzspqjtvyyy4qqxppcgsc27rczqg3yyc5z5tpwxqergd3c8g7ruszzg3ryssjfstllhxufdm4",
-	"md1fvgfqzs2jvfeg9y4zktpd9chs82fefgh35nuevya8z62kep2q7md6duvfx8px8ygw3q3umhs2q3cu",
-	"md1fvgfqzss8ygdjvlt5pterdm5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5zq9ner9ltnl8fnz",
-	"md1fvgfqzsllphut2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4sk08xmsudrng93",
-	"md1fvgfqz3qhwf72vyq3zgf3g9gkzuvpjxsmrsw3u8eqyy3zxfp9ycnjs2f29vkz6ts908m9qqcmg97l",
-	"md1fvgfqz3f0qtrqglu5g8kh6mfsg4qxa9wq0nv9cauwfwxw70984wkqnw2uwz0w27h0f8nmf46cm8",
+	"md1p633jpgqyzfdsssj5qqcy8pzrptc0qgpzysnzs23v9ccrydpk8qarc0jqgfzyvjqug4mut48rcht4",
+	"md1p633jpgx2f389q5j52ev95hz7qaf899z7xj0n9sn5utf2my9grmdhfh33ycuycusdyl0qad6trm2q",
+	"md1p633jpgfqu3pkfnaws90ydhwsv0jskp2rsal4egz4ep5859p875x67p5s3wem7sgx20t6gv3h2qp7",
+	"md1p633jpgvluxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jw5h6jseax4uwzad",
+	"md1p633jpgjzae8efsszyfpx9q4zct3sxg6rvwp68slyqsjygeyy5nzw2pf9g4jctfv0tm8mr3l0puj6",
+	"md1p633jpgk9upvvprlj3q76ltdxpz5qm54cp7dshrh3e9cemeu5746czdet3cfaegqq6trhwhknnrgd",
 }
 
 // TestEncodeMultisigT6bByteExact (A3): fed the three decoded T6b cosigners

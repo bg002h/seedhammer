@@ -66,6 +66,23 @@ var (
 	errNotATransaction = errors.New("mt: reassembled bytes are not one serialized transaction")
 )
 
+// VersionError refuses an mt1 string of a version this release does not read.
+type VersionError struct{ Got int }
+
+func (e *VersionError) Error() string {
+	return fmt.Sprintf("mt1 version %d is not one this release reads (it reads 1)", e.Got)
+}
+
+// checkVersion reads the version symbol, the first after "mt1".
+func checkVersion(syms []byte) error {
+	if len(syms) > 0 {
+		if v := int(syms[0] & 0x1f); v != mtVersion {
+			return &VersionError{Got: v}
+		}
+	}
+	return nil
+}
+
 // Header is the parsed 11-symbol header of one mt1 string.
 type Header struct {
 	Version     int
@@ -84,6 +101,9 @@ func ParseHeader(s string) (Header, error) {
 }
 
 func parseHeaderSyms(syms []byte) (Header, error) {
+	if err := checkVersion(syms); err != nil {
+		return Header{}, err
+	}
 	if len(syms) < headerSyms {
 		return Header{}, errNotMT1 // unreachable: ValidMT enforces the minimum
 	}
@@ -96,9 +116,6 @@ func parseHeaderSyms(syms []byte) (Header, error) {
 		ChunkSetID:  uint32(bits >> (wCount + wIndex) & (1<<wSetID - 1)),
 		TotalChunks: int(bits>>wIndex&(1<<wCount-1)) + 1, // count-1 on the wire
 		ChunkIndex:  int(bits & (1<<wIndex - 1)),
-	}
-	if h.Version != mtVersion {
-		return Header{}, fmt.Errorf("mt: unsupported version %d", h.Version)
 	}
 	if h.ChunkIndex >= h.TotalChunks || h.TotalChunks > maxChunks {
 		return Header{}, fmt.Errorf("mt: header index %d out of range for count %d",
@@ -203,11 +220,21 @@ func Decode(in []string) (Tx, error) {
 	}
 	var first *Header
 	slots := make(map[int][]byte)
+	// Every checksum, then every string's version, before any header field.
+	all := make([][]byte, 0, len(in))
 	for _, s := range in {
 		syms, err := codex32.MTDataSymbols(s)
 		if err != nil {
 			return Tx{}, errNotMT1
 		}
+		all = append(all, syms)
+	}
+	for _, syms := range all {
+		if err := checkVersion(syms); err != nil {
+			return Tx{}, err
+		}
+	}
+	for _, syms := range all {
 		h, err := parseHeaderSyms(syms)
 		if err != nil {
 			return Tx{}, err

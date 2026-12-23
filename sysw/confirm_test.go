@@ -12,17 +12,17 @@ import (
 // uses, so a disagreement between the two implementations shows up here as well
 // as in the shared vector:
 //
-//	md1fv9wjpq...  chunk_set_id 398802, chunks 0,1,2 of 3
-//	md1fe4dazs...  chunk_set_id 841149, chunk  0    of 6
+//	md1pesneqs...  chunk_set_id 623858, chunks 0,1,2 of 3
+//	md1p6d0h3g... chunk_set_id 682991, chunk  0    of 6
 //	md1yqpqq...    NOT chunked, decodes on its own
 //	mk1qpzg69p...  a complete 2-chunk mk1 card (74565)
 //	mk1qpykrep...  chunk 0 of a 2-chunk mk1 card (153721)
 const (
-	tMD1A      = "md1fv9wjpqpqpm6jzzqqvqpdqnf4ztqq4gy99tzyzyzdv7xh9vpdwu3t7dhhesk2tl3"
-	tMD1B      = "md1fv9wjpqg0yq82l0czvx85ae43vtfd26hsmngjecmqy44k2pgttqh74qwxlawq374"
-	tMD1C      = "md1fv9wjpqsp2026hh65xpvugtfhd9792zxgunymm0a82pdju6442q0jskj9gzfaqmz"
-	tMD1Other  = "md1fe4dazspq3m67zzqqvzrs3pstucnf4ztqz4pk6ujgjycfn6zhs79nmzdp9frd6dzth6asfu2za4mwgfkg6"
-	tMD1Single = "md1yqpqqxqq8xtwhw4xwn4qh"
+	tMD1A      = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq"
+	tMD1B      = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu"
+	tMD1C      = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe"
+	tMD1Other  = "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk"
+	tMD1Single = "md1pqqgqpsqw3qj3kpgceney"
 	tMK1A      = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf"
 	tMK1B      = "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x"
 	tMK1Lone   = "mk1qpykrepqqspjtpuhfqjc096gykrewjy6dgjcqpcy3zepaggqseet8ky6z2jxm56yh04m5mqslrmueekdmecm0js2h978k03jfvkwz2rxj8r8"
@@ -35,9 +35,10 @@ const (
 	// because the fork has no md1 payload writer and Rust is primary anyway.
 	tSmuggled = "md14w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w4sltupm5etwtesk"
 
-	// The same thing with 0x01 instead of 0xAB, which leaves the chunked-flag
-	// bit CLEAR -- so both implementations take the NON-CHUNKED path and this
-	// record actually reaches the grouping.
+	// Bytes that are no card, at the version this release reads and with the
+	// chunked-flag bit CLEAR -- so both implementations take the NON-CHUNKED
+	// path and this record actually reaches the grouping, where only the decode
+	// refuses it.
 	//
 	// It exists because the first version of this file used tSmuggled for the
 	// two-cards test below and the collapse-the-uniq mutant SURVIVED: tSmuggled
@@ -45,7 +46,7 @@ const (
 	// errors and the record is reported from the fail-closed arm without ever
 	// being grouped. The test read as coverage of a line it never executed.
 	// The primary's mirror of this test was corrected the same way.
-	tSmuggledNonChunked = "md1qyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqs27czt2jar0dnj"
+	tSmuggledNonChunked = "md1pyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyyst8yln60l77yyx"
 )
 
 func eq(t *testing.T, got, want []int, ctx string) {
@@ -73,7 +74,7 @@ func TestTheCompleteSetIsConfirmed(t *testing.T) {
 // COMPLETE card as unconfirmed -- the R1-I2 shape.
 func TestGroupingIsByChunkSetIDNotByHRPAlone(t *testing.T) {
 	eq(t, MDMKUnconfirmed([]string{tMD1A, tMD1B, tMD1C, tMD1Other}), []int{3},
-		"the complete 398802 set must confirm beside a stray chunk of 841149")
+		"the complete 623858 set must confirm beside a stray chunk of 682991")
 }
 
 // R1-I2 the other way round: filter the ITERATION, never the indices. A walk

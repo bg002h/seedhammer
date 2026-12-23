@@ -29,7 +29,7 @@ var (
 	errEmptyInput             = errors.New("mk: empty input")
 	errUnexpectedEnd          = errors.New("mk: unexpected end of data")
 	errTrailingBytes          = errors.New("mk: trailing bytes after xpub")
-	errReservedBits           = errors.New("mk: reserved header bits set")
+	ErrReservedBits           = errors.New("mk1: reserved bits are not 0")
 	errStubCount              = errors.New("mk: stub_count must be >= 1")
 	errMalformedPadding       = errors.New("mk: malformed payload padding")
 	errChunkedHeaderMalformed = errors.New("mk: chunked header malformed")
@@ -49,6 +49,39 @@ const (
 	chunkedHeaderSyms = 8
 	maxChunks         = 32
 )
+
+// VersionError refuses an mk1 string of a version this release does not read.
+type VersionError struct{ Got int }
+
+func (e *VersionError) Error() string {
+	return fmt.Sprintf("mk1 version %d is not one this release reads (it reads 0)", e.Got)
+}
+
+// VersionDisagreesError refuses a card whose content names another version than
+// its strings.
+type VersionDisagreesError struct{ Strings, Content int }
+
+func (e *VersionDisagreesError) Error() string {
+	return fmt.Sprintf("mk1: the strings say version %d and their content says version %d", e.Strings, e.Content)
+}
+
+// TypeError refuses an mk1 string of a header type this release does not read.
+type TypeError struct{ Got int }
+
+func (e *TypeError) Error() string {
+	return fmt.Sprintf("mk1 type %d is not one this release reads (it reads 0, 1)", e.Got)
+}
+
+// checkVersion reads the version symbol, the first after "mk1".
+func checkVersion(syms []byte) error {
+	if len(syms) == 0 {
+		return errUnexpectedEnd
+	}
+	if v := int(syms[0] & 0x1f); v != mkVersionV01 {
+		return &VersionError{Got: v}
+	}
+	return nil
+}
 
 // Header is a parsed string-layer header for one mk1 string.
 type Header struct {
@@ -71,11 +104,11 @@ func ParseHeader(s string) (Header, error) {
 // parseHeaderSyms reads the string-layer header off the front of syms and
 // returns it plus the number of symbols consumed (2 single / 8 chunked).
 func parseHeaderSyms(syms []byte) (Header, int, error) {
+	if err := checkVersion(syms); err != nil {
+		return Header{}, 0, err
+	}
 	if len(syms) < singleHeaderSyms {
 		return Header{}, 0, errUnexpectedEnd
-	}
-	if version := syms[0] & 0x1f; version != mkVersionV01 {
-		return Header{}, 0, fmt.Errorf("mk: unsupported version: 0x%02x", version)
 	}
 	switch syms[1] & 0x1f {
 	case typeSingle:
@@ -93,7 +126,7 @@ func parseHeaderSyms(syms []byte) (Header, int, error) {
 		}
 		return Header{Chunked: true, ChunkSetID: csid, TotalChunks: total, ChunkIndex: index}, chunkedHeaderSyms, nil
 	default:
-		return Header{}, 0, fmt.Errorf("mk: unsupported card type: 0x%02x", syms[1]&0x1f)
+		return Header{}, 0, &TypeError{Got: int(syms[1] & 0x1f)}
 	}
 }
 
@@ -127,7 +160,7 @@ func fiveBitToBytes(syms []byte) ([]byte, error) {
 
 const (
 	fingerprintFlagMask   = 0x04
-	reservedMask          = 0x0b // bits 0,1,3
+	reservedMask          = 0x03 // bits 0,1
 	explicitPathIndicator = 0xFE
 	maxPathComponents     = 10
 	xpubCompactBytes      = 73
@@ -155,12 +188,22 @@ func Decode(in []string) (Card, error) {
 	if len(in) == 0 {
 		return Card{}, errEmptyInput
 	}
-	frags := make([]chunkFrag, 0, len(in))
+	// Every checksum, then every string's version, before any header field.
+	all := make([][]byte, 0, len(in))
 	for _, s := range in {
 		syms, err := codex32.MKDataSymbols(s)
 		if err != nil {
 			return Card{}, err
 		}
+		all = append(all, syms)
+	}
+	for _, syms := range all {
+		if err := checkVersion(syms); err != nil {
+			return Card{}, err
+		}
+	}
+	frags := make([]chunkFrag, 0, len(in))
+	for _, syms := range all {
 		h, n, err := parseHeaderSyms(syms)
 		if err != nil {
 			return Card{}, err
@@ -243,11 +286,11 @@ func decodeBytecode(b []byte) (Card, error) {
 	if err != nil {
 		return Card{}, err
 	}
-	if hdr[0]>>4 != 0 {
-		return Card{}, fmt.Errorf("mk: unsupported bytecode version: %d", hdr[0]>>4)
+	if v := int(hdr[0] >> 3); v != mkVersionV01 {
+		return Card{}, &VersionDisagreesError{Strings: mkVersionV01, Content: v}
 	}
 	if hdr[0]&reservedMask != 0 {
-		return Card{}, errReservedBits
+		return Card{}, ErrReservedBits
 	}
 	fpPresent := hdr[0]&fingerprintFlagMask != 0
 	scb, err := read(1)

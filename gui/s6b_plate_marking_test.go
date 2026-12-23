@@ -20,7 +20,7 @@ import (
 // paragraph content.
 func TestValidateMdmkMarkingRendersInEveryVariant(t *testing.T) {
 	const (
-		md1Str = "md1yqpqqxqq8xtwhw4xwn4qh"
+		md1Str = "md1pqqgqpsqw3qj3kpgceney"
 		mk1Str = "mk1yqpqqxqq8xtwhw4xwn4qh"
 	)
 	for _, s := range []string{md1Str, mk1Str} {

@@ -16,15 +16,15 @@ import (
 // testdata/vectors.json, and every chunk-set id asserted here was MEASURED
 // against the fork's own md/mk packages, not copied from a doc comment.
 
-const smuggledMD1 = "md1qqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0sdmjzeptm5fdk0"
+const smuggledMD1 = "md1pqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0svyzpu3qdpkus0"
 
 // Two distinct NON-chunked md1 cards, from md/md_test.go's decode parity table
 // (wsh_multi_2of2 and wsh_multi_2of3). Measured: ParseChunkHeader returns
 // {Chunked:false ChunkSetID:0}, md.Decode succeeds, md.Reassemble fails with
 // "wire version mismatch".
 const (
-	singleMD1a = "md1yppqqxppsg2vlumagltz27le"
-	singleMD1b = "md1yzpqqxppsgsc8dua4tu0kekyl"
+	singleMD1a = "md1pqggqpsgvzzsu2rgrgtmydl5x"
+	singleMD1b = "md1pqsgqpsgvzyxc8tgd7mjmuk3l"
 )
 
 // THE lowercase check, and it runs BEFORE classification and binds BOTH
@@ -274,7 +274,7 @@ func TestGroupsByHRPAndChunkSetID(t *testing.T) {
 		{groupKey{hrp: 'k', chunked: true, csid: 153721}, 2},
 		{groupKey{hrp: 'k', chunked: true, csid: 153720}, 2},
 		{groupKey{hrp: 'k', chunked: true, csid: 153723}, 2},
-		{groupKey{hrp: 'd', chunked: true, csid: 841149}, 6},
+		{groupKey{hrp: 'd', chunked: true, csid: 682991}, 6},
 	}
 	if len(keys) != len(want) {
 		t.Fatalf("grouped into %d cards, want %d — HRP-alone grouping gives 2", len(keys), len(want))

@@ -26,46 +26,7 @@ var (
 	errDivergentCount    = errors.New("md: divergent path count != n")
 	errPathDeclNMismatch = errors.New("md: pathDecl.n != descriptor.n")
 	// errOverrideOrder is reused from md.go.
-	// errLianaNeedsVersion8: a Liana-unspendable internal key reached a write
-	// at a version below 8, where it has no kind bit (SPEC §3d).
-	errLianaNeedsVersion8 = errors.New("md: Liana-unspendable internal key needs wire version 8")
 )
-
-// wireVersion is the MINIMUM wire version that can express d's tree -- port of
-// md-codec encode.rs Descriptor::wire_version (SPEC §3d/§3e): 8 iff some Tr
-// node anywhere carries a Liana-unspendable internal key, else 4. Every writer
-// of tree bits takes its version from here, the identity hashes included, so
-// two wallets that differ only in the internal-key kind never share an id.
-func (d *descriptor) wireVersion() uint8 {
-	if needsV8(d.tree) {
-		return wfUnspendableVersion
-	}
-	return wfRedesignVersion
-}
-
-func needsV8(root node) bool {
-	// An explicit stack (review r3 I-P1); the answer does not depend on the
-	// order of visits.
-	work := []node{root}
-	for len(work) > 0 {
-		n := work[len(work)-1]
-		work = work[:len(work)-1]
-		switch b := n.body.(type) {
-		case trBody:
-			if b.ik == InternalKeyLianaUnspendable {
-				return true
-			}
-			if b.tree != nil {
-				work = append(work, *b.tree)
-			}
-		case childrenBody:
-			work = append(work, b.children...)
-		case variableBody:
-			work = append(work, b.children...)
-		}
-	}
-	return false
-}
 
 // kiw = ⌈log₂(n)⌉ = 32 - leadingZeros(n-1), clamped to 0 at n ∈ {0,1}
 // (encode.rs:37-41; mirrors the decoder's md.go:842 computation, using
@@ -114,9 +75,11 @@ func writeVarint(w *bitWriter, value uint32) error {
 
 // ─── header (inverse of readHeader md.go:308-319; header.rs:30-33). ──────────
 
+// writeHeader writes version(5), a clear chunk flag(1), divergent paths(1).
 func writeHeader(w *bitWriter, h header) {
-	v := (uint64(b2u(h.divergentPaths)) << 4) | uint64(h.version&0b1111)
-	w.write(v, 5)
+	w.write(uint64(h.version), 5)
+	w.write(0, 1)
+	w.write(uint64(b2u(h.divergentPaths)), 1)
 }
 
 // ─── origin path (inverse of readOriginPath/readPathDecl; origin_path.rs). ───
@@ -195,12 +158,7 @@ const maxAltCount = 9
 
 // writeNode encodes a node: the 6-bit TAG is written FIRST on EVERY arm
 // (R0-I1), then the body. keyIndexWidth is the per-@N index field width (kiw).
-//
-// wireVersion is the version this write targets (tree.rs write_node): the Tr
-// arm writes a kind bit only at version 8. Callers pass
-// descriptor.wireVersion(), NEVER a constant -- the identity hashes included
-// (SPEC §3e: at version 4 the two unspendable kinds hash identically).
-func writeNode(w *bitWriter, root node, keyIndexWidth uint8, wireVersion uint8) error {
+func writeNode(w *bitWriter, root node, keyIndexWidth uint8) error {
 	// An explicit stack in pre-order, children left to right: the bits, and
 	// the first error, are the recursion's (review r3 I-P1: computeEncodingID
 	// re-encodes every decoded card, so this ran at the card's depth too).
@@ -208,7 +166,7 @@ func writeNode(w *bitWriter, root node, keyIndexWidth uint8, wireVersion uint8) 
 	for len(work) > 0 {
 		n := work[len(work)-1]
 		work = work[:len(work)-1]
-		children, err := writeNodeHead(w, n, keyIndexWidth, wireVersion)
+		children, err := writeNodeHead(w, n, keyIndexWidth)
 		if err != nil {
 			return err
 		}
@@ -219,7 +177,7 @@ func writeNode(w *bitWriter, root node, keyIndexWidth uint8, wireVersion uint8) 
 
 // writeNodeHead writes n's tag and own fields and returns the children
 // writeNode writes next.
-func writeNodeHead(w *bitWriter, n node, keyIndexWidth uint8, wireVersion uint8) ([]node, error) {
+func writeNodeHead(w *bitWriter, n node, keyIndexWidth uint8) ([]node, error) {
 	writeTag(w, n.tag)
 	switch b := n.body.(type) {
 	case keyArgBody:
@@ -257,18 +215,11 @@ func writeNodeHead(w *bitWriter, n node, keyIndexWidth uint8, wireVersion uint8)
 			w.write(uint64(idx), int(keyIndexWidth))
 		}
 	case trBody:
-		// is_nums 1b; [kind 1b iff is_nums && v==8]; if !is_nums key_index@kiw;
+		// is_nums 1b; [kind 1b iff is_nums]; if !is_nums key_index@kiw;
 		// has_tree 1b; optional subtree.
 		w.write(uint64(b2u(b.isNums())), 1)
 		if b.isNums() {
-			if wireVersion == wfUnspendableVersion {
-				w.write(uint64(b2u(b.ik == InternalKeyLianaUnspendable)), 1)
-			} else if b.ik == InternalKeyLianaUnspendable {
-				// Kind 1 has no representation below version 8; writing it
-				// would silently emit a NUMS wallet. Fail closed (Rust
-				// debug_asserts the same state at tree.rs write_node).
-				return nil, errLianaNeedsVersion8
-			}
+			w.write(uint64(b2u(b.ik == InternalKeyLianaUnspendable)), 1)
 		}
 		if !b.isNums() {
 			w.write(uint64(b.keyIndex), int(keyIndexWidth))
@@ -466,10 +417,14 @@ func encodePayload(d *descriptor) ([]byte, int, error) {
 		return nil, 0, errPathDeclNMismatch
 	}
 
-	version := dc.wireVersion()
+	// Never carry a field this build does not read.
+	if len(dc.tlv.unknown) > 0 {
+		return nil, 0, &UnknownFieldError{Tag: dc.tlv.unknown[0].tag}
+	}
+
 	var w bitWriter
 	writeHeader(&w, header{
-		version:        version,
+		version:        mdVersion,
 		divergentPaths: dc.pathDecl.divergent != nil,
 	})
 	if err := writePathDecl(&w, dc.pathDecl); err != nil {
@@ -479,7 +434,7 @@ func encodePayload(d *descriptor) ([]byte, int, error) {
 		return nil, 0, err
 	}
 	width := kiw(dc.pathDecl.n)
-	if err := writeNode(&w, dc.tree, width, version); err != nil {
+	if err := writeNode(&w, dc.tree, width); err != nil {
 		return nil, 0, err
 	}
 	if err := writeTLVSection(&w, dc.tlv, width); err != nil {

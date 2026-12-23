@@ -125,15 +125,16 @@ func composeFamily() []composeFamilyRow {
 }
 
 // The two no-corpus entries, as `md encode --experimental --force-chunked`
-// printed them at descriptor-mnemonic 66bdf2f4 (2026-09-02).
+// printed them at descriptor-mnemonic 66bdf2f4 (2026-09-02), made again at wire
+// version 1: the same two wallets, read by md built at dca903fc.
 var noCorpusChunks = map[string][]string{
 	"compose_wsh_keyless_hash_path": {
-		"md1f8mjcqs9qjtvyyy5jmpprjjtvyy49gqpsfsxpzrye4m29g4z52329g4q6xvdgtdqavtat",
-		"md1f8mjcqs252329g4z52329g4z52329g4z52329g4z52329gdsq9guvq2q8uaha9yndk0",
+		"md1pmaz7sgq9zfdsssjjtvyyw2fdssj54qqxpxqcygvnxhdg4z52329g4z557dl9npzg8mzg",
+		"md1pmaz7sgy2329g4z52329g4z52329g4z52329g4z52329g4pkqq4r3sqqzraq4nucwztdp",
 	},
 	"compose_wsh_keyless_hash_only": {
-		"md1f8kl5qspqztvyyy4qqxpxfdm29g4z52329g4z52329g559vylcxqps8u",
-		"md1f8kl5qsf29g4z52329g4z52329g4z52329g4z52sq3yc9v383ler7a",
+		"md1p3xmdqgqyqfdsssj5qqcye9hdg4z52329g4z52329g5lwqd08kavwasp",
+		"md1p3xmdqgx9g4z52329g4z52329g4z52329g4z5232qqtelqx9d9wu7gw",
 	},
 }
 

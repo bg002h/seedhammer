@@ -256,7 +256,7 @@ func TestV2VectorsMatchTheIndependentGenerator(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The provenance entry in testdata/README.md records this digest.
-	const wantFile = "bb3a9384daa7d32d40808a907df6b353fae318dd0f7f9c7d3251def09847f565"
+	const wantFile = "b8fa93ea8a207c3e6ca2302026fcb61adb6b6575080f4d2bfd22d18c15045231"
 	sum := sha256.Sum256(raw)
 	if got := hex.EncodeToString(sum[:]); got != wantFile {
 		t.Fatalf("%s digest is %s, but testdata/README.md records %s", v2VectorsPath, got, wantFile)
@@ -265,7 +265,7 @@ func TestV2VectorsMatchTheIndependentGenerator(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(readme, []byte(wantFile)) || !bytes.Contains(readme, []byte("0d9c01d0d278243002cc6073907ed09495faacb1")) {
+	if !bytes.Contains(readme, []byte(wantFile)) || !bytes.Contains(readme, []byte("7cded54f43a8d5f538bc2a35083dcd0851804161")) {
 		t.Error("testdata/README.md does not carry the digest and the source commit of the v2 vectors")
 	}
 	for _, v := range loadV2Vectors(t) {
@@ -343,8 +343,8 @@ func TestV2OpenRoundTripsEachPositiveVector(t *testing.T) {
 				t.Errorf("Titles = %q, want %q", p.Titles, v.Titles)
 			}
 			if v.Name == "V2-C" {
-				if !p.HasHash || hex.EncodeToString(p.Hash[:]) != "a26ed22bb747dfd0236706ad14c19679" {
-					t.Errorf("V2-C hash = %x (HasHash %v), want a26ed22bb747dfd0236706ad14c19679", p.Hash, p.HasHash)
+				if !p.HasHash || hex.EncodeToString(p.Hash[:]) != "a8dd3260ee8e1e1fb9cfa7776d6010fd" {
+					t.Errorf("V2-C hash = %x (HasHash %v), want a8dd3260ee8e1e1fb9cfa7776d6010fd", p.Hash, p.HasHash)
 				}
 				if len(p.Public) != 5 {
 					t.Errorf("V2-C has %d public records, want 5", len(p.Public))

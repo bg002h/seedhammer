@@ -1,12 +1,23 @@
 package gui
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
 	"seedhammer.com/bip39"
 	"seedhammer.com/sysw"
 )
+
+// syswHeaderRefusal is the header's own sentence for a container of another
+// version or with a reserved byte set (SPEC_versioning_v0_1 R51), else other.
+// Read refuses both too: it parses the header to size the region.
+func syswHeaderRefusal(err error, other string) string {
+	if errors.Is(err, sysw.ErrVersion) || errors.Is(err, sysw.ErrReserved) {
+		return err.Error()
+	}
+	return other
+}
 
 // syswLoadFlow reads the SYSTEMWIDE region, opens what it finds, shows the
 // operator the number they must compare, and fills the session.
@@ -57,13 +68,14 @@ func syswLoadFlow(ctx *Context, th *Colors, r sysw.Reader, atBoot bool) bool {
 	if err != nil {
 		// §5.2: never the words "payload unreadable" for a structural failure —
 		// that phrase teaches the operator to read a wrong file as tampering.
-		showError(ctx, th, "Load Payload", "Could not read the payload region.")
+		showError(ctx, th, "Load Payload",
+			syswHeaderRefusal(err, "Could not read the payload region."))
 		return false
 	}
 	h, err := sysw.ParseHeader(blob)
 	if err != nil {
 		showError(ctx, th, "Load Payload",
-			"There is no systemwide container at 0x10D00000.")
+			syswHeaderRefusal(err, "There is no systemwide container at 0x10D00000."))
 		return false
 	}
 	if len(blob) < h.TotalLen() {

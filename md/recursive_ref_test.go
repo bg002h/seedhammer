@@ -8,9 +8,10 @@ import btcaddr "github.com/btcsuite/btcd/address/v2"
 // Test-only: iterative_equiv_test.go holds the iterative versions to these,
 // result for result and error for error. Only the names changed (a Rec
 // suffix); keep the bodies as they were, so the comparison stays against the
-// code that shipped.
+// code that shipped. One change since: md1 has one wire version, so no walk
+// takes a version and the kind bit always follows is_nums = 1.
 
-func readNodeDepthRec(r *bitReader, kiw uint8, wireVersion uint8, depth uint8) (node, error) {
+func readNodeDepthRec(r *bitReader, kiw uint8, depth uint8) (node, error) {
 	if depth >= maxDecodeDepth {
 		return node{}, errDepthExceeded
 	}
@@ -27,41 +28,41 @@ func readNodeDepthRec(r *bitReader, kiw uint8, wireVersion uint8, depth uint8) (
 		}
 		b = keyArgBody{index: uint8(idx)}
 	case tagSh, tagWsh, tagCheck, tagVerify, tagSwap, tagAlt, tagDupIf, tagNonZero, tagZeroNotEqual:
-		child, err := readNodeDepthRec(r, kiw, wireVersion, depth+1)
+		child, err := readNodeDepthRec(r, kiw, depth+1)
 		if err != nil {
 			return node{}, err
 		}
 		b = childrenBody{children: []node{child}}
 	case tagAndV, tagAndB, tagOrB, tagOrC, tagOrD, tagOrI:
-		l, err := readNodeDepthRec(r, kiw, wireVersion, depth+1)
+		l, err := readNodeDepthRec(r, kiw, depth+1)
 		if err != nil {
 			return node{}, err
 		}
-		r2, err := readNodeDepthRec(r, kiw, wireVersion, depth+1)
+		r2, err := readNodeDepthRec(r, kiw, depth+1)
 		if err != nil {
 			return node{}, err
 		}
 		b = childrenBody{children: []node{l, r2}}
 	case tagAndOr:
-		a, err := readNodeDepthRec(r, kiw, wireVersion, depth+1)
+		a, err := readNodeDepthRec(r, kiw, depth+1)
 		if err != nil {
 			return node{}, err
 		}
-		bb, err := readNodeDepthRec(r, kiw, wireVersion, depth+1)
+		bb, err := readNodeDepthRec(r, kiw, depth+1)
 		if err != nil {
 			return node{}, err
 		}
-		c, err := readNodeDepthRec(r, kiw, wireVersion, depth+1)
+		c, err := readNodeDepthRec(r, kiw, depth+1)
 		if err != nil {
 			return node{}, err
 		}
 		b = childrenBody{children: []node{a, bb, c}}
 	case tagTapTree:
-		l, err := readNodeDepthRec(r, kiw, wireVersion, depth+1)
+		l, err := readNodeDepthRec(r, kiw, depth+1)
 		if err != nil {
 			return node{}, err
 		}
-		r2, err := readNodeDepthRec(r, kiw, wireVersion, depth+1)
+		r2, err := readNodeDepthRec(r, kiw, depth+1)
 		if err != nil {
 			return node{}, err
 		}
@@ -105,7 +106,7 @@ func readNodeDepthRec(r *bitReader, kiw uint8, wireVersion uint8, depth uint8) (
 		}
 		children := make([]node, 0, count)
 		for i := 0; i < count; i++ {
-			c, err := readNodeDepthRec(r, kiw, wireVersion, depth+1)
+			c, err := readNodeDepthRec(r, kiw, depth+1)
 			if err != nil {
 				return node{}, err
 			}
@@ -113,7 +114,7 @@ func readNodeDepthRec(r *bitReader, kiw uint8, wireVersion uint8, depth uint8) (
 		}
 		b = variableBody{k: k, children: children}
 	case tagTr:
-		// is_nums(1) | [kind(1) iff is_nums && v==8] | [key_index(kiw) iff
+		// is_nums(1) | [kind(1) iff is_nums] | [key_index(kiw) iff
 		// !is_nums] | has_tree(1) | [tree] -- tree.rs read_node's Tr arm.
 		isNums, err := r.readBool()
 		if err != nil {
@@ -122,14 +123,12 @@ func readNodeDepthRec(r *bitReader, kiw uint8, wireVersion uint8, depth uint8) (
 		ik := InternalKeySlot
 		if isNums {
 			ik = InternalKeyNUMS
-			if wireVersion == wfUnspendableVersion {
-				kind, err := r.readBool()
-				if err != nil {
-					return node{}, err
-				}
-				if kind { // SPEC §3d: kind bit 1 = Liana unspendable, 0 = NUMS.
-					ik = InternalKeyLianaUnspendable
-				}
+			kind, err := r.readBool()
+			if err != nil {
+				return node{}, err
+			}
+			if kind { // SPEC §3d: kind bit 1 = Liana unspendable, 0 = NUMS.
+				ik = InternalKeyLianaUnspendable
 			}
 		}
 		var keyIndex uint8
@@ -146,7 +145,7 @@ func readNodeDepthRec(r *bitReader, kiw uint8, wireVersion uint8, depth uint8) (
 		}
 		var sub *node
 		if hasTree {
-			child, err := readNodeDepthRec(r, kiw, wireVersion, depth+1)
+			child, err := readNodeDepthRec(r, kiw, depth+1)
 			if err != nil {
 				return node{}, err
 			}
@@ -772,34 +771,14 @@ func cloneNodeRec(n node) node {
 	}
 }
 
-func needsV8Rec(n node) bool {
-	switch b := n.body.(type) {
-	case trBody:
-		return b.ik == InternalKeyLianaUnspendable || (b.tree != nil && needsV8Rec(*b.tree))
-	case childrenBody:
-		for _, c := range b.children {
-			if needsV8Rec(c) {
-				return true
-			}
-		}
-	case variableBody:
-		for _, c := range b.children {
-			if needsV8Rec(c) {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func writeNodeRec(w *bitWriter, n node, keyIndexWidth uint8, wireVersion uint8) error {
+func writeNodeRec(w *bitWriter, n node, keyIndexWidth uint8) error {
 	writeTag(w, n.tag)
 	switch b := n.body.(type) {
 	case keyArgBody:
 		w.write(uint64(b.index), int(keyIndexWidth))
 	case childrenBody:
 		for _, c := range b.children {
-			if err := writeNodeRec(w, c, keyIndexWidth, wireVersion); err != nil {
+			if err := writeNodeRec(w, c, keyIndexWidth); err != nil {
 				return err
 			}
 		}
@@ -817,7 +796,7 @@ func writeNodeRec(w *bitWriter, n node, keyIndexWidth uint8, wireVersion uint8) 
 		w.write(uint64(b.k-1), 5)
 		w.write(uint64(len(b.children)-1), 5)
 		for _, c := range b.children {
-			if err := writeNodeRec(w, c, keyIndexWidth, wireVersion); err != nil {
+			if err := writeNodeRec(w, c, keyIndexWidth); err != nil {
 				return err
 			}
 		}
@@ -838,25 +817,18 @@ func writeNodeRec(w *bitWriter, n node, keyIndexWidth uint8, wireVersion uint8) 
 			w.write(uint64(idx), int(keyIndexWidth))
 		}
 	case trBody:
-		// is_nums 1b; [kind 1b iff is_nums && v==8]; if !is_nums key_index@kiw;
+		// is_nums 1b; [kind 1b iff is_nums]; if !is_nums key_index@kiw;
 		// has_tree 1b; optional subtree.
 		w.write(uint64(b2u(b.isNums())), 1)
 		if b.isNums() {
-			if wireVersion == wfUnspendableVersion {
-				w.write(uint64(b2u(b.ik == InternalKeyLianaUnspendable)), 1)
-			} else if b.ik == InternalKeyLianaUnspendable {
-				// Kind 1 has no representation below version 8; writing it
-				// would silently emit a NUMS wallet. Fail closed (Rust
-				// debug_asserts the same state at tree.rs write_node).
-				return errLianaNeedsVersion8
-			}
+			w.write(uint64(b2u(b.ik == InternalKeyLianaUnspendable)), 1)
 		}
 		if !b.isNums() {
 			w.write(uint64(b.keyIndex), int(keyIndexWidth))
 		}
 		w.write(uint64(b2u(b.tree != nil)), 1)
 		if b.tree != nil {
-			if err := writeNodeRec(w, *b.tree, keyIndexWidth, wireVersion); err != nil {
+			if err := writeNodeRec(w, *b.tree, keyIndexWidth); err != nil {
 				return err
 			}
 		}

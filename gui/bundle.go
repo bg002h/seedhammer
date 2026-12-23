@@ -1,12 +1,15 @@
 package gui
 
 import (
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"seedhammer.com/codex32"
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
+	"seedhammer.com/sysw"
 )
 
 // ─── T5: guided bundle sequencing (multi-card md1/mk1 → confirm → engrave) ───
@@ -208,6 +211,8 @@ const (
 	// firmware does not read (SPEC §6a) -- NOT bundleDropped, whose message is
 	// false about it.
 	bundleUnsupportedMD1Version
+	// bundleUnread: any other card this release does not read (R50, R24).
+	bundleUnread
 )
 
 // bundleGatherer accumulates distinct verified cards. Chunked cards are keyed by
@@ -221,6 +226,14 @@ type bundleGatherer struct {
 	// refusedMD1Version: the wire version the last bundleUnsupportedMD1Version
 	// card declared, for the operator message.
 	refusedMD1Version uint8
+	// unread: the sentence for the last bundleUnread card.
+	unread string
+	// mkGiven and mdGiven are the different chunks offered for each set id: the
+	// sub-gatherers keep one string per index, and a second one must hide no
+	// fault (R49).
+	mkGiven, mdGiven map[uint32][]string
+	// named are the strings already refused, with why.
+	named map[string]error
 }
 
 // offer classifies one scanned object and routes it. A card is added to cards
@@ -235,8 +248,14 @@ func (g *bundleGatherer) offer(obj any) bundleOfferStatus {
 	case clsStandaloneMD1:
 		return g.offerStandaloneMD1(str)
 	case clsChunkedMK1:
+		if status, unread := g.checkSet(cls, csid, str); unread {
+			return status
+		}
 		return g.offerChunkedMK1(csid, str)
 	case clsChunkedMD1:
+		if status, unread := g.checkSet(cls, csid, str); unread {
+			return status
+		}
 		return g.offerChunkedMD1(csid, str)
 	default:
 		if hasMDPrefix(str) {
@@ -245,8 +264,129 @@ func (g *bundleGatherer) offer(obj any) bundleOfferStatus {
 				return bundleUnsupportedMD1Version
 			}
 		}
+		if hasMKPrefix(str) {
+			if _, err := mk.ParseHeader(str); err != nil {
+				return g.refuse(err)
+			}
+		}
 		return bundleDropped
 	}
+}
+
+// checkSet asks of every chunk offered so far for this set id, str included,
+// whether one is only in cards this release does not read. Such a string is left
+// out of the gather, and the status names its fault; the others are gathered
+// again, and a card already gathered stays.
+func (g *bundleGatherer) checkSet(cls scanClass, csid uint32, str string) (bundleOfferStatus, bool) {
+	given, kind, again := &g.mkGiven, cardMK1, g.offerChunkedMK1
+	if cls == clsChunkedMD1 {
+		given, kind, again = &g.mdGiven, cardMD1, g.offerChunkedMD1
+	}
+	if *given == nil {
+		*given = map[uint32][]string{}
+	}
+	all := (*given)[csid]
+	if slices.Contains(all, str) {
+		// A repeated string makes no new set: nothing is read again.
+		if err := g.named[str]; err != nil {
+			return g.refuse(err), true
+		}
+		return bundleDropped, false
+	}
+	all = append(all, str)
+	(*given)[csid] = all
+	held := func(s string) bool {
+		return slices.ContainsFunc(g.cards, func(c bundleCard) bool {
+			return c.kind == kind && slices.Contains(c.strings, s)
+		})
+	}
+	// refusal is that of str, or of the first string newly refused.
+	var refusal error
+	var read, ofWhole []string
+	bad := false
+	unread, whole := sysw.MDMKRead(all)
+	for i, err := range unread {
+		s := all[i]
+		// The gather has no list to refuse: a string of a good card is read.
+		if err == nil || held(s) || whole[i] {
+			read = append(read, s)
+			delete(g.named, s)
+			if whole[i] {
+				ofWhole = append(ofWhole, s)
+			}
+			continue
+		}
+		bad = true
+		if s == str || (refusal == nil && g.named[s] == nil) {
+			refusal = err
+		}
+		if g.named == nil {
+			g.named = map[string]error{}
+		}
+		g.named[s] = err
+	}
+	made := slices.ContainsFunc(read, held)
+	// A whole card among the strings is gathered from its own strings, so
+	// that a stray holding one index keeps none of them out.
+	if !bad && (made || len(ofWhole) == 0) {
+		return bundleDropped, false
+	}
+	var status bundleOfferStatus
+	if made {
+		// The card is made: its set stays as it is.
+		if slices.Contains(read, str) {
+			status = again(csid, str)
+		}
+	} else {
+		if len(ofWhole) > 0 {
+			read = ofWhole
+		}
+		if cls == clsChunkedMD1 {
+			delete(g.mdSets, csid)
+		} else {
+			delete(g.mkSets, csid)
+		}
+		for _, s := range read {
+			st := again(csid, s)
+			if s == str || st == bundleCardComplete {
+				status = st
+			}
+		}
+	}
+	if refusal != nil {
+		status = g.refuse(refusal)
+	}
+	return status, true
+}
+
+// scan is offer for a string the holder gives by hand. A set id with too many
+// sets starts again from that string, so that the sentence's advice can be
+// followed; a payload's list is offered whole and never starts again.
+func (g *bundleGatherer) scan(obj any) bundleOfferStatus {
+	st := g.offer(obj)
+	cls, csid, str := classify(obj)
+	given := g.mkGiven
+	if cls == clsChunkedMD1 {
+		given = g.mdGiven
+	}
+	var many *sysw.ManySetsError
+	if unread := sysw.MDMKUnread(given[csid]); len(unread) > 0 && errors.As(unread[0], &many) {
+		for _, s := range given[csid] {
+			delete(g.named, s)
+		}
+		given[csid] = []string{str}
+	}
+	return st
+}
+
+// refuse is the status of a card that err refuses: named when this release does
+// not read it (R50, R24), else dropped.
+func (g *bundleGatherer) refuse(err error) bundleOfferStatus {
+	if text, ok := unreadCard(err); ok {
+		g.unread = text
+		return bundleUnread
+	}
+	return bundleDropped
 }
 
 // offerStandaloneMD1 validates a single-string md1 via md.Decode (BCH + full
@@ -262,7 +402,7 @@ func (g *bundleGatherer) offerStandaloneMD1(str string) bundleOfferStatus {
 			g.refusedMD1Version = v
 			return bundleUnsupportedMD1Version
 		}
-		return bundleDropped
+		return g.refuse(err)
 	}
 	g.cards = append(g.cards, bundleCard{
 		kind:    cardMD1,
@@ -308,7 +448,7 @@ func (g *bundleGatherer) offerChunkedMK1(csid uint32, str string) bundleOfferSta
 			// Reassembly/integrity failed — the set is not added (I-1). Reset the
 			// sub-gatherer so a fresh, correct scan can recover.
 			delete(g.mkSets, csid)
-			return bundleDropped
+			return g.refuse(err)
 		}
 		bc := bundleCard{
 			kind:    cardMK1,
@@ -359,7 +499,7 @@ func (g *bundleGatherer) offerChunkedMD1(csid uint32, str string) bundleOfferSta
 		tpl, err := md.DecodeChunks(collected)
 		if err != nil {
 			delete(g.mdSets, csid)
-			return bundleDropped
+			return g.refuse(err)
 		}
 		g.cards = append(g.cards, bundleCard{
 			kind:    cardMD1,

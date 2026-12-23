@@ -49,7 +49,7 @@ func (p *engravedAwarePlatform) PlateEngraved(id uint64) {
 // cut. Announce a single id and the census would silently depend on which
 // variant they picked.
 func TestValidateMdmkAnnouncesOneIdPerVariant(t *testing.T) {
-	const md1 = "md1yqpqqxqq8xtwhw4xwn4qh"
+	const md1 = "md1pqqgqpsqw3qj3kpgceney"
 	p := newEngravedAwarePlatform()
 
 	labels, plates, err := validateMdmk(p, md1, "", "")
@@ -105,7 +105,7 @@ func TestValidateMdmkAnnouncesOneIdPerVariant(t *testing.T) {
 func TestNothingIsEngravedUntilItIsAccepted(t *testing.T) {
 	p := newEngravedAwarePlatform()
 
-	if _, _, err := validateMdmk(p, "md1yqpqqxqq8xtwhw4xwn4qh", "", ""); err != nil {
+	if _, _, err := validateMdmk(p, "md1pqqgqpsqw3qj3kpgceney", "", ""); err != nil {
 		t.Fatalf("validateMdmk: %v", err)
 	}
 	if len(p.engraved) != 0 {
@@ -127,7 +127,7 @@ func TestNothingIsEngravedUntilItIsAccepted(t *testing.T) {
 func TestAnUnannouncedPlateIsIgnored(t *testing.T) {
 	p := newEngravedAwarePlatform()
 
-	if _, _, err := validateMdmk(p, "md1yqpqqxqq8xtwhw4xwn4qh", "", ""); err != nil {
+	if _, _, err := validateMdmk(p, "md1pqqgqpsqw3qj3kpgceney", "", ""); err != nil {
 		t.Fatalf("validateMdmk: %v", err)
 	}
 	// The seed plate finishes: id 0, never announced.
@@ -151,7 +151,7 @@ func TestAnUnannouncedPlateIsIgnored(t *testing.T) {
 		}
 	}
 	notifyPlateEngraved(p, anyID)
-	if !slices.Contains(p.engraved, "md1yqpqqxqq8xtwhw4xwn4qh") {
+	if !slices.Contains(p.engraved, "md1pqqgqpsqw3qj3kpgceney") {
 		t.Errorf("an ANNOUNCED plate was not recorded either (%q) -- the assertions above prove "+
 			"nothing, because nothing is being recorded at all", p.engraved)
 	}
@@ -169,7 +169,7 @@ func TestAnUnannouncedPlateIsIgnored(t *testing.T) {
 // walked away from.
 func TestEngraveScreenReportsTheStringItEngraved(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		const md1 = "md1yqpqqxqq8xtwhw4xwn4qh"
+		const md1 = "md1pqqgqpsqw3qj3kpgceney"
 		e := newEngraver()
 		p := newEngravedAwarePlatform()
 		p.engraver = e

@@ -26,7 +26,7 @@ import (
 func TestSyswTakeAllYieldsEveryMDMKRecord(t *testing.T) {
 	// Three DISTINCT ClassMDMK records. Distinctness is what makes "all three"
 	// and "in order" checkable at all.
-	a := "md1yqpqqxqq8xtwhw4xwn4qh"
+	a := "md1pqqgqpsqw3qj3kpgceney"
 	cards := cosignerCardFixtures(t, 2)
 	b, c := cards[0][0], cards[1][0]
 	for i, r := range []string{a, b, c} {

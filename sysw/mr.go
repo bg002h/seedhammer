@@ -23,13 +23,15 @@ import (
 // The reasons are the spec's own identifiers; the device sentences (section
 // 14g) are the gui's.
 const (
-	MrCase           = "MR_CASE"
-	MrCharacter      = "MR_CHARACTER"
-	MrLength         = "MR_LENGTH"
-	MrChecksum       = "MR_CHECKSUM"
-	MrReservedSymbol = "MR_RESERVED_SYMBOL"
-	MrChunkShort     = "MR_CHUNK_SHORT"
-	MrChunkPadding   = "MR_CHUNK_PADDING"
+	MrCase      = "MR_CASE"
+	MrCharacter = "MR_CHARACTER"
+	MrLength    = "MR_LENGTH"
+	MrChecksum  = "MR_CHECKSUM"
+	// MrVersion: a string, or the joined content of a set (Detail.Mismatch),
+	// names a version this release does not read.
+	MrVersion      = "MR_VERSION"
+	MrChunkShort   = "MR_CHUNK_SHORT"
+	MrChunkPadding = "MR_CHUNK_PADDING"
 
 	SetCount     = "SET_COUNT"
 	SetIndex     = "SET_INDEX"
@@ -38,6 +40,9 @@ const (
 	SetSlices    = "SET_SLICES"
 	SetID        = "SET_ID"
 	CardSplit    = "CARD_SPLIT"
+	// MrManySets: the strings of one set id make too many sets to read
+	// (Detail.Err, a [ManySetsError]).
+	MrManySets = "MR_MANY_SETS"
 
 	KitOtherRecord     = "KIT_OTHER_RECORD"
 	KitUnconfirmedMDMK = "KIT_UNCONFIRMED_MDMK"
@@ -49,9 +54,14 @@ const (
 	mrChecksumSyms = 13
 	mrMinL         = 14
 	mrMaxL         = 93
-	// The 37-bit chunk header (section 14b) and the largest slice (S1 14c
+	// The one version read: the first symbol of a string and the top 5 bits
+	// of the content.
+	mrVersion = 1
+	// The chunk flag is the first bit of the second symbol.
+	mrChunkFlag = 0x10
+	// The 38-bit chunk header (section 14b) and the largest slice (S1 14c
 	// SET_SLICES: count = max(2, ceil(len/45))).
-	mrHeaderBits  = 37
+	mrHeaderBits  = 38
 	mrChunkBytes  = 45
 	mrChunkDomain = "mr1/chunks"
 )
@@ -73,6 +83,13 @@ type MrDetail struct {
 	Kind string
 	// Class is {class}: the class of a KIT_OTHER_RECORD record.
 	Class Class
+	// Got is the version an MR_VERSION refusal found; Mismatch says it was
+	// found in the joined content, not on a string.
+	Got      int
+	Mismatch bool
+	// Err is the codec's own refusal of a KIT_UNCONFIRMED_MDMK card of an
+	// unread version or field, or nil for any other fault.
+	Err error
 }
 
 // MrRefusal is a reason and its detail.
@@ -112,16 +129,15 @@ func MrStringReason(record string) string {
 	if !codex32.ValidMR(rec) {
 		return MrChecksum
 	}
-	switch body[0] {
-	case 'u', 'a', '7':
-		return MrReservedSymbol
+	if symbolValue(body[0]) != mrVersion {
+		return MrVersion
 	}
-	if body[0] == 'l' {
+	if isMrChunk(rec) {
 		d := len(body) - mrChecksumSyms
 		if d < 8 {
 			return MrChunkShort
 		}
-		// Whole bytes after the 37-bit header, then 0 to 4 zero bits.
+		// Whole bytes after the 38-bit header, then 0 to 4 zero bits.
 		rest := 5*d - mrHeaderBits
 		pad := rest % 8
 		if pad > 4 {
@@ -149,7 +165,7 @@ func symbolBits(body string, d, start, n int) uint32 {
 	return v
 }
 
-// mrChunk is a parsed ClassMr chunk (its first symbol is `l`).
+// mrChunk is a parsed ClassMr chunk (its chunk flag is set).
 type mrChunk struct {
 	record int
 	csid   uint32
@@ -158,15 +174,19 @@ type mrChunk struct {
 	slice  []byte
 }
 
-func isMrChunk(rec string) bool { return len(rec) > 3 && rec[3] == 'l' }
+// isMrChunk reads the chunk flag of a trimmed mr1 string that has passed the
+// length check. A string of one data symbol has no flag.
+func isMrChunk(rec string) bool {
+	return len(rec) >= 3+mrChecksumSyms+2 && symbolValue(rec[4])&mrChunkFlag != 0
+}
 
-// parseMrChunk reads the 37-bit header and the slice of a ClassMr chunk.
+// parseMrChunk reads the 38-bit header and the slice of a ClassMr chunk.
 func parseMrChunk(i int, rec string) mrChunk {
 	body := rec[3:]
 	d := len(body) - mrChecksumSyms
-	csid := symbolBits(body, d, 5, 20)
-	count := int(symbolBits(body, d, 25, 6)) + 1
-	index := int(symbolBits(body, d, 31, 6))
+	csid := symbolBits(body, d, 6, 20)
+	count := int(symbolBits(body, d, 26, 6)) + 1
+	index := int(symbolBits(body, d, 32, 6))
 	n := (5*d - mrHeaderBits) / 8
 	sl := make([]byte, n)
 	for j := range sl {
@@ -285,6 +305,10 @@ func setProblem(set mrSet, trimmed []string) (MrRefusal, bool) {
 	if !ok {
 		return MrRefusal{SetSlices, MrDetail{Begins: begins}}, true
 	}
+	// The content repeats the strings' version, checked before the set id.
+	if v := int(content[0] >> 3); v != mrVersion {
+		return MrRefusal{MrVersion, MrDetail{Begins: begins, Record: first.record, Got: v, Mismatch: true}}, true
+	}
 	h := sha256.New()
 	h.Write([]byte(mrChunkDomain))
 	h.Write(content)
@@ -378,7 +402,11 @@ func EvaluateKit(records []string) Kit {
 	for i, r := range records {
 		if IsMrCandidate(r) {
 			if reason := MrStringReason(r); reason != "" {
-				return refuse(reason, MrDetail{Record: i})
+				d := MrDetail{Record: i}
+				if reason == MrVersion {
+					d.Got = int(symbolValue(strings.TrimSpace(r)[3]))
+				}
+				return refuse(reason, d)
 			}
 		}
 	}
@@ -390,15 +418,31 @@ func EvaluateKit(records []string) Kit {
 			return refuse(KitOtherRecord, MrDetail{Record: i, Class: classes[i]})
 		}
 	}
-	// 3. the section 14c reasons.
+	// 3. the section 14c reasons. A set id with too many sets is not read
+	// (R49).
+	if ref, many := mrManySets(trimmed, isMr); many {
+		k.Refusal = ref
+		return k
+	}
 	sets := mrSets(trimmed, isMr)
 	for _, set := range sets {
 		if ref, bad := setProblem(set, trimmed); bad {
+			// A repeated string breaks the set above and would hide the
+			// version of its content (R49).
+			if version, ok := mrContentVersion(trimmed, isMr, set.csid); ok {
+				ref = version
+			}
 			k.Refusal = ref
 			return k
 		}
 	}
-	// 4. an md1/mk1 record unconfirmed under [mdmk-decode].
+	// 4. an md1 or mk1 record that is not read, named at the first such record;
+	// then one unconfirmed under [mdmk-decode].
+	for i, err := range MDMKUnread(records) {
+		if err != nil {
+			return refuse(KitUnconfirmedMDMK, MrDetail{Record: i, Err: err})
+		}
+	}
 	groups := mdmkGroups(records)
 	for i := range records {
 		if classes[i] != ClassMDMK {

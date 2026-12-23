@@ -24,9 +24,9 @@ var (
 		"mk1qph25epp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwa2n97735qp69khmdydd",
 	}
 	wpkhMD1 = []string{
-		"md1fgdxlpqpqpm6jzzqqvqpdqw0za5zs4gyy55aq4vsmnhy4s6wyaypu34c7raqu8np",
-		"md1fgdxlpqf2zcgefcpupmel75q5435j7seugaj5jr7qyur6vt76es5cdeyrq7zdy0d",
-		"md1fgdxlpq3xa2dk8vwpj7gx74hwqxqdp083jehp5tdrfa0n5zdfkqcdlrvnh5r62jn",
+		"md1pean9ssqyq802gggqpsq95peutks2z4qsjjn5z4jrwwujkrfcn5x7u88nrnyrygv",
+		"md1pean9ss99gtpr98q8s808l6szjkxjt6r83rk2jg0cqns0f30mtxq4agmphnztunt",
+		"md1pean9ssgym4fkca3cxteqm6kacqcp59u7xtxux3d5d847wsf4xclsk42kngjkxqx",
 	}
 )
 
@@ -56,9 +56,9 @@ func bip44Bundle() Bundle {
 			"mk1qpljgwppfjgslnc8l2tgsm48jncdtjhdntlrpdzts0m7yyamj2fsul05h59vh4dpp9yddv6g95v0e",
 		},
 		MD1: []string{
-			"md1fwujrpqpqpmtyyyqqcgz6qu79mg9p2sg8kjtcxg2y6qpz8f3ltvph7alcz39q6r0",
-			"md1fwujrpq0mjg972nldnnhcmcsnyv3zme984p5g5seqdm5eyg0euq52wvs9ycxx7yc",
-			"md1fwujrpqhl2tgsm48jncdtjhdntlrpdzts0m7yyamj2fsul05h5qfrpa458scjl0p",
+			"md1p553wssqyq8dvsssqrpqtgrnchdq592pq76f0qepgngqygax8av3les3x4rdqd40",
+			"md1p553wss8lwfqhe20akwwlr0zzv3jyt0y575x3zjryphwny3pl8san4mplhf8v2h9",
+			"md1p553wssglafdzrw5720p4w2akd0uv95fwpl0csnhwffxrna7j7se90lf8wqgrv0u",
 		},
 	}
 }
@@ -85,9 +85,9 @@ func trBundle() Bundle {
 			"mk1qpdtndppsfu29zzu3wuczjq43528gc6qj7shn3jz7g70rnqymf3f43hsldv83jtr2cvxjuzwdcvpv",
 		},
 		MD1: []string{
-			"md1f0v9epqpqpm66zzqqvpqtgrnchdq592prrp4re8axqcyv2dy3zvs74fg8q3asx79",
-			"md1f0v9epqtglxqr44sdhv3tgc8jrvxy0ethuqs2cc4gp5rqnc52yy57wwa5lkavfzd",
-			"md1f0v9epqnj9mnq2gzkx3garrgzt6z7wxgtereuwvqndx9xkx7rasjh5hmwdzq9uja",
+			"md1plw82qsqyq80tgggqpsypdqw0za5zs4gyvvx50yl5crq33f5jyg03fx3ckv56q3l",
+			"md1plw82qs8drucqwkkpkaj9drq7gdsc3l9wlszptrz4qxsvz0z3gsu2strmquxt4fm",
+			"md1plw82qsfwghwvpfq2c69r5vdqf0gtecep0y083eszd5c56cmc0k346extqcclcmm",
 		},
 	}
 }
@@ -286,7 +286,7 @@ func templateBundle() Bundle {
 			"mk1qpg4m4pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qjuq3c9tru385fac",
 			"mk1qpg4m4pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpm4xs9a0men698",
 		},
-		MD1: []string{"md1fvwrwqqpqqgqpsqqq3uaau4ctxyl7"}, // keyless bip84 template
+		MD1: []string{"md1p65tgsqqyqpqqxqq53gxhz8hrtxe5"}, // keyless bip84 template
 	}
 }
 
@@ -307,7 +307,7 @@ func TestVerifyTemplateBundleForeignMk1Fails(t *testing.T) {
 	foreign := Bundle{
 		MS1: wpkhMS1,
 		MK1: append([]string(nil), wpkhMK1...),            // full-policy card, foreign stub
-		MD1: []string{"md1fvwrwqqpqqgqpsqqq3uaau4ctxyl7"}, // keyless template md1
+		MD1: []string{"md1p65tgsqqyqpqqxqq53gxhz8hrtxe5"}, // keyless template md1
 	}
 	err := Verify(foreign, foreign)
 	if err == nil {

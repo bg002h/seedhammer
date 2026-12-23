@@ -6,13 +6,13 @@
  "string_vectors": [
   {
    "name": "single-card",
-   "record": "mr1q2qyyter2scsqzpl40veqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmg0770kkufgjegg",
+   "record": "mr1ppgqs30yd2rzqqg874anyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6fzsyv2qhsullj",
    "class": "Mr",
    "reason": null,
    "why": "a signet single-string card (owner-heir), 75 characters",
    "mr": {
     "args": [
-     "mr1q2qyyter2scsqzpl40veqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmg0770kkufgjegg"
+     "mr1ppgqs30yd2rzqqg874anyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6fzsyv2qhsullj"
     ],
     "verdict": "accept",
     "says": "shape 0"
@@ -20,13 +20,13 @@
   },
   {
    "name": "chunk-0",
-   "record": "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
+   "record": "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
    "class": "Mr",
    "reason": null,
    "why": "chunk 0 of a signet 2-chunk card (2of3-heir)",
    "mr": {
     "args": [
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn"
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6"
     ],
     "verdict": "refuse",
     "says": "chunk 1 is missing"
@@ -34,13 +34,13 @@
   },
   {
    "name": "chunk-1",
-   "record": "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf",
+   "record": "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
    "class": "Mr",
    "reason": null,
    "why": "chunk 1 of the same card",
    "mr": {
     "args": [
-     "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf"
+     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h"
     ],
     "verdict": "refuse",
     "says": "chunk 0 is missing"
@@ -48,13 +48,13 @@
   },
   {
    "name": "upper",
-   "record": "MR1Q2QYYTER2SCSQZPL40VEQYPPQQXPXPGNXJAKQQN88SQHS32RD4EYSMYJSMG0770KKUFGJEGG",
+   "record": "MR1PPGQS30YD2RZQQG874ANYQPQGGQPSFS2YE5HDSQYEEUQ9UY2SMDWFYXEY5X6FZSYV2QHSULLJ",
    "class": "Unknown",
    "reason": "MR_CASE",
    "why": "all upper case: mr reads it, the container refuses it",
    "mr": {
     "args": [
-     "MR1Q2QYYTER2SCSQZPL40VEQYPPQQXPXPGNXJAKQQN88SQHS32RD4EYSMYJSMG0770KKUFGJEGG"
+     "MR1PPGQS30YD2RZQQG874ANYQPQGGQPSFS2YE5HDSQYEEUQ9UY2SMDWFYXEY5X6FZSYV2QHSULLJ"
     ],
     "verdict": "accept",
     "says": "shape 0"
@@ -62,13 +62,13 @@
   },
   {
    "name": "mixed",
-   "record": "mr1q2qyyteR2scsqzpl40veqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmg0770kkufgjegg",
+   "record": "mr1ppgqs30Yd2rzqqg874anyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6fzsyv2qhsullj",
    "class": "Unknown",
    "reason": "MR_CASE",
    "why": "one capital letter",
    "mr": {
     "args": [
-     "mr1q2qyyteR2scsqzpl40veqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmg0770kkufgjegg"
+     "mr1ppgqs30Yd2rzqqg874anyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6fzsyv2qhsullj"
     ],
     "verdict": "refuse",
     "says": "mixes upper and lower case"
@@ -76,13 +76,13 @@
   },
   {
    "name": "character-b",
-   "record": "mr1q2qyyter2scsqzpl4bveqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmg0770kkufgjegg",
+   "record": "mr1ppgqs30yd2rzqqg87banyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6fzsyv2qhsullj",
    "class": "Unknown",
    "reason": "MR_CHARACTER",
    "why": "'b' is not in the mr1 alphabet",
    "mr": {
     "args": [
-     "mr1q2qyyter2scsqzpl4bveqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmg0770kkufgjegg"
+     "mr1ppgqs30yd2rzqqg87banyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6fzsyv2qhsullj"
     ],
     "verdict": "refuse",
     "says": "not in the codex32 alphabet"
@@ -90,13 +90,13 @@
   },
   {
    "name": "checksum",
-   "record": "mr1q2qyyter2scsqzpl40veqyppqqxzxpgnxjakqqn88sqhs32rd4eysmyjsmg0770kkufgjegg",
+   "record": "mr1ppgqs30yd2rzqqg874anyqpqggqzsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6fzsyv2qhsullj",
    "class": "Unknown",
    "reason": "MR_CHECKSUM",
    "why": "one substitution",
    "mr": {
     "args": [
-     "mr1q2qyyter2scsqzpl40veqyppqqxzxpgnxjakqqn88sqhs32rd4eysmyjsmg0770kkufgjegg"
+     "mr1ppgqs30yd2rzqqg874anyqpqggqzsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6fzsyv2qhsullj"
     ],
     "verdict": "refuse",
     "says": "checksum does not verify"
@@ -104,13 +104,13 @@
   },
   {
    "name": "too-long",
-   "record": "mr1q2qyyter2scsqzpl40veqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmgq2qyyter2scsqzpl40veqyzf4nn2y3djaa9",
+   "record": "mr1ppgqs30yd2rzqqg874anyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6ppgqs30yd2rzqqg874anyq8w2vmjd5tecc",
    "class": "Unknown",
    "reason": "MR_LENGTH",
    "why": "94 symbols after mr1, checksum valid",
    "mr": {
     "args": [
-     "mr1q2qyyter2scsqzpl40veqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmgq2qyyter2scsqzpl40veqyzf4nn2y3djaa9"
+     "mr1ppgqs30yd2rzqqg874anyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6ppgqs30yd2rzqqg874anyq8w2vmjd5tecc"
     ],
     "verdict": "refuse",
     "says": "94 symbols after mr1"
@@ -132,61 +132,61 @@
   },
   {
    "name": "reserved-u",
-   "record": "mr1u2qyyter2scsqzpl40veqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmgsss9537dpszy3",
+   "record": "mr1upgqs30yd2rzqqg874anyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6ay8xpuhwes620",
    "class": "Unknown",
-   "reason": "MR_RESERVED_SYMBOL",
-   "why": "first data symbol u (card version 7)",
+   "reason": "MR_VERSION",
+   "why": "first data symbol u (version 28)",
    "mr": {
     "args": [
-     "mr1u2qyyter2scsqzpl40veqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmgsss9537dpszy3"
+     "mr1upgqs30yd2rzqqg874anyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6ay8xpuhwes620"
     ],
     "verdict": "refuse",
-    "says": "card version 7 is reserved"
+    "says": "version 28"
    }
   },
   {
    "name": "chunk-short",
-   "record": "mr1lqqqqqq78tvea325kvxt",
+   "record": "mr1psqqqqq4j76dx4nh7paz",
    "class": "Unknown",
    "reason": "MR_CHUNK_SHORT",
    "why": "a chunk with 7 data symbols, checksum valid",
    "mr": {
     "args": [
-     "mr1lqqqqqq78tvea325kvxt",
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn"
+     "mr1psqqqqq4j76dx4nh7paz",
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6"
     ],
     "verdict": "refuse",
-    "says": "too few for its 37-bit chunk header"
+    "says": "too few for its 38-bit chunk header"
    }
   },
   {
    "name": "chunk-pad-long",
-   "record": "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqqlh6xz2c8jsd0y",
+   "record": "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85qqqu253d9ztvutmf",
    "class": "Unknown",
    "reason": "MR_CHUNK_PADDING",
-   "why": "chunk 1 plus one zero symbol: 5 padding bits",
+   "why": "chunk 1 plus two zero symbols: 6 padding bits",
    "mr": {
     "args": [
-     "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqqlh6xz2c8jsd0y",
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn"
+     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85qqqu253d9ztvutmf",
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6"
     ],
     "verdict": "refuse",
-    "says": "ends in 5 bits"
+    "says": "ends in 6 bits"
    }
   },
   {
    "name": "chunk-pad-nonzero",
-   "record": "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4yezrpwmgytevymr",
+   "record": "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5nsz5he99jt5um2",
    "class": "Unknown",
    "reason": "MR_CHUNK_PADDING",
-   "why": "chunk 0 with its last of 2 padding bits set",
+   "why": "chunk 0 with its last of 1 padding bits set",
    "mr": {
     "args": [
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4yezrpwmgytevymr",
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn"
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5nsz5he99jt5um2",
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6"
     ],
     "verdict": "refuse",
-    "says": "ends in 2 bits"
+    "says": "ends in 1 bits"
    }
   }
  ],
@@ -194,8 +194,8 @@
   {
    "name": "complete",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf"
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h"
    ],
    "pack": "ok",
    "reason": null,
@@ -203,8 +203,8 @@
    "why": "the 2-chunk card, in order",
    "mr": {
     "args": [
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-     "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf"
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h"
     ],
     "verdict": "accept",
     "says": "shape 0"
@@ -213,8 +213,8 @@
   {
    "name": "complete-reversed",
    "records": [
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf",
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn"
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6"
    ],
    "pack": "ok",
    "reason": null,
@@ -222,8 +222,8 @@
    "why": "the same card, chunk 1 first: order inside a card is free",
    "mr": {
     "args": [
-     "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf",
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn"
+     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6"
     ],
     "verdict": "accept",
     "says": "shape 0"
@@ -232,19 +232,19 @@
   {
    "name": "missing",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn"
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6"
    ],
    "pack": "refused",
    "reason": "SET_MISSING",
    "detail": {
-    "begins": "mr1lg2c0",
+    "begins": "mr1patpl",
     "index": 1,
     "count": 2
    },
    "why": "chunk 1 of 2 missing",
    "mr": {
     "args": [
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn"
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6"
     ],
     "verdict": "refuse",
     "says": "chunk 1 is missing"
@@ -253,14 +253,14 @@
   {
    "name": "duplicate",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf"
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h"
    ],
    "pack": "refused",
    "reason": "SET_DUPLICATE",
    "detail": {
-    "begins": "mr1lg2c0",
+    "begins": "mr1patpl",
     "index": 0,
     "records": [
      0,
@@ -270,9 +270,9 @@
    "why": "chunk 0 twice, even byte-identical",
    "mr": {
     "args": [
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-     "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf"
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h"
     ],
     "verdict": "refuse",
     "says": "chunk 0 is given twice"
@@ -281,13 +281,13 @@
   {
    "name": "count",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0pqtf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqt787lqsmndml2"
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplssxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q7pme9xgyf6m79"
    ],
    "pack": "refused",
    "reason": "SET_COUNT",
    "detail": {
-    "begins": "mr1lg2c0",
+    "begins": "mr1patpl",
     "record": 1,
     "count": 3,
     "first_count": 2
@@ -295,8 +295,8 @@
    "why": "chunk 1 re-framed to say 3 chunks",
    "mr": {
     "args": [
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-     "mr1lg2c0pqtf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqt787lqsmndml2"
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+     "mr1patplssxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q7pme9xgyf6m79"
     ],
     "verdict": "refuse",
     "says": "says the card has 3 chunks"
@@ -305,13 +305,13 @@
   {
    "name": "index",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qsnf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaq9fgm68eugrl6d"
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsg2d9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85qgq3sfpc8dev47"
    ],
    "pack": "refused",
    "reason": "SET_INDEX",
    "detail": {
-    "begins": "mr1lg2c0",
+    "begins": "mr1patpl",
     "record": 1,
     "index": 2,
     "count": 2
@@ -319,8 +319,8 @@
    "why": "chunk 1 re-framed as index 2 of 2",
    "mr": {
     "args": [
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-     "mr1lg2c0qsnf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaq9fgm68eugrl6d"
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+     "mr1patplsg2d9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85qgq3sfpc8dev47"
     ],
     "verdict": "refuse",
     "says": "gives index 2 in a set of 2"
@@ -329,19 +329,19 @@
   {
    "name": "id",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qstg0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaql234ysck4v0e0"
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgxd4akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85qxxyasjxj7fwuv"
    ],
    "pack": "refused",
    "reason": "SET_ID",
    "detail": {
-    "begins": "mr1lg2c0"
+    "begins": "mr1patpl"
    },
    "why": "chunk 1 with one content bit flipped (checksum valid)",
    "mr": {
     "args": [
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-     "mr1lg2c0qstg0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaql234ysck4v0e0"
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+     "mr1patplsgxd4akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85qxxyasjxj7fwuv"
     ],
     "verdict": "refuse",
     "says": "these chunks are not one card"
@@ -350,19 +350,19 @@
   {
    "name": "slices",
    "records": [
-    "mr1luxgmqsqqqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3c8gsr0yty5736tup",
-    "mr1luxgmqsg7ruszzg3rysjjvfeg9y4zktpd9chnqvgy99dzpsc3zq3q"
+    "mr1p7rydsgqqqzqsrqszsvpcgpy9qkrqdpc83qygjzv2p29shrqv35xcur5yx6ym95ywknxj",
+    "mr1p7rydsgy0p7gppyg3jgffxyu5zj23t9skjutesxyg5xfnhgt2ygjg"
    ],
    "pack": "refused",
    "reason": "SET_SLICES",
    "detail": {
-    "begins": "mr1luxgm"
+    "begins": "mr1p7ryd"
    },
    "why": "50 bytes sliced 30+20 instead of 25+25; id correct",
    "mr": {
     "args": [
-     "mr1luxgmqsqqqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3c8gsr0yty5736tup",
-     "mr1luxgmqsg7ruszzg3rysjjvfeg9y4zktpd9chnqvgy99dzpsc3zq3q"
+     "mr1p7rydsgqqqzqsrqszsvpcgpy9qkrqdpc83qygjzv2p29shrqv35xcur5yx6ym95ywknxj",
+     "mr1p7rydsgy0p7gppyg3jgffxyu5zj23t9skjutesxyg5xfnhgt2ygjg"
     ],
     "verdict": "refuse",
     "says": "[30, 20] bytes"
@@ -371,21 +371,21 @@
   {
    "name": "count-formula",
    "records": [
-    "mr1luxgmpqqqqypqxpq9qcrsszg2pvxq6rs0zq8p97zvkyrmc08",
-    "mr1luxgmpqg3zgf3g9gkzuvpjxsmrsw3u8eqyye4sz9szh0kcvn",
-    "mr1luxgmpq3zyvjz2f389q5j52ev95hz7vp367cspfaukda47"
+    "mr1p7rydssqqqzqsrqszsvpcgpy9qkrqdpc83qczrpzgp5fu46t",
+    "mr1p7rydssyg3yyc5z5tpwxqergd3c8g7ruszz2eyumzgw0thrc",
+    "mr1p7rydssg3zxfp9ycnjs2f29vkz6t30xqcsatpg975344l2x"
    ],
    "pack": "refused",
    "reason": "SET_SLICES",
    "detail": {
-    "begins": "mr1luxgm"
+    "begins": "mr1p7ryd"
    },
    "why": "50 bytes in 3 chunks where the rule gives 2; id correct",
    "mr": {
     "args": [
-     "mr1luxgmpqqqqypqxpq9qcrsszg2pvxq6rs0zq8p97zvkyrmc08",
-     "mr1luxgmpqg3zgf3g9gkzuvpjxsmrsw3u8eqyye4sz9szh0kcvn",
-     "mr1luxgmpq3zyvjz2f389q5j52ev95hz7vp367cspfaukda47"
+     "mr1p7rydssqqqzqsrqszsvpcgpy9qkrqdpc83qczrpzgp5fu46t",
+     "mr1p7rydssyg3yyc5z5tpwxqergd3c8g7ruszz2eyumzgw0thrc",
+     "mr1p7rydssg3zxfp9ycnjs2f29vkz6t30xqcsatpg975344l2x"
     ],
     "verdict": "refuse",
     "says": "[17, 17, 16] bytes"
@@ -394,25 +394,25 @@
   {
    "name": "split",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "md1fgl68qs9qel40veprs874anyywx0atmxggu50atmxgguhqqxpxrgyg5qmkljvvahhzr8z",
-    "md1fgl68qst3f8z5nxj7mqqfnncqvgs9gdkhy3pkf9pk5cwjvn5ujycfn6qhzc5yfl9s9ajk",
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf"
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "md1plkalsgq9r874anyywql6hkvs3cel40veprj3l40veprjuqqcycdq3zs4ydpcr4cecyuz",
+    "md1plkalsgyw9yu2jv6tmvqpxw0qp3zq4pk6ujyxey5x6np6fjwnjgnpx0gwkqamag6xa2s4",
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h"
    ],
    "pack": "refused",
    "reason": "CARD_SPLIT",
    "detail": {
     "kind": "mr1",
-    "begins": "mr1lg2c0",
+    "begins": "mr1patpl",
     "record": 1
    },
    "why": "an md1 card between the two chunks",
    "mr": {
     "args": [
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-     "md1fgl68qs9qel40veprs874anyywx0atmxggu50atmxgguhqqxpxrgyg5qmkljvvahhzr8z",
-     "md1fgl68qst3f8z5nxj7mqqfnncqvgs9gdkhy3pkf9pk5cwjvn5ujycfn6qhzc5yfl9s9ajk",
-     "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf"
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+     "md1plkalsgq9r874anyywql6hkvs3cel40veprj3l40veprjuqqcycdq3zs4ydpcr4cecyuz",
+     "md1plkalsgyw9yu2jv6tmvqpxw0qp3zq4pk6ujyxey5x6np6fjwnjgnpx0gwkqamag6xa2s4",
+     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h"
     ],
     "verdict": "refuse",
     "says": "is an md1 string"
@@ -421,21 +421,21 @@
   {
    "name": "mixed-cards",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lj3x5qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqknhs48cfxu72m"
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1pjjfkqg9xd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85qku3vyu7lax2cf"
    ],
    "pack": "refused",
    "reason": "SET_MISSING",
    "detail": {
-    "begins": "mr1lg2c0",
+    "begins": "mr1patpl",
     "index": 1,
     "count": 2
    },
    "why": "chunk 0 of one card and chunk 1 of another",
    "mr": {
     "args": [
-     "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-     "mr1lj3x5qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqknhs48cfxu72m"
+     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+     "mr1pjjfkqg9xd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85qku3vyu7lax2cf"
     ],
     "verdict": "refuse",
     "says": "is of the chunk set that begins"
@@ -444,9 +444,9 @@
   {
    "name": "framing-only",
    "records": [
-    "mr1l8hadpqqqqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3c8g7ruszz4yz5l2m9g3jfu",
-    "mr1l8hadpqfzyvjz2f389q5j52ev95hz7vp3xgengdfkxuurjw3m8s7nu06qg9pyxazg24c64w9xtw",
-    "mr1l8hadpqjyg4rywjzfff95cn2wfag9z5jn2324v46ct9d9khzate0kqctzvvjlkkssx3cy2u3"
+    "mr1pcyjeqsqyqjzstpsxsurcszyfpx9q4zct3sxg6rvwp68slyqsjygeyy5nzw2pfrdfmxa7r9r8xg",
+    "mr1pcyjeqsy4zktpd9chnqvfjxv6r2d3h8qun5weu85lr7szpgfp5g32xgayyjjjt3vl6sanysnvwx",
+    "mr1pcyjeqsfxy6nj02pg4y56524t9wkzetfd4ch27tasxzcnrv3jkvemgd94xkdjxqs0xautd99"
    ],
    "pack": "ok",
    "reason": null,
@@ -454,12 +454,12 @@
    "why": "3 chunks of 100 bytes that are not a card: the container does not decode cards (STOP-1); mr refuses it",
    "mr": {
     "args": [
-     "mr1l8hadpqqqqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3c8g7ruszz4yz5l2m9g3jfu",
-     "mr1l8hadpqfzyvjz2f389q5j52ev95hz7vp3xgengdfkxuurjw3m8s7nu06qg9pyxazg24c64w9xtw",
-     "mr1l8hadpqjyg4rywjzfff95cn2wfag9z5jn2324v46ct9d9khzate0kqctzvvjlkkssx3cy2u3"
+     "mr1pcyjeqsqyqjzstpsxsurcszyfpx9q4zct3sxg6rvwp68slyqsjygeyy5nzw2pfrdfmxa7r9r8xg",
+     "mr1pcyjeqsy4zktpd9chnqvfjxv6r2d3h8qun5weu85lr7szpgfp5g32xgayyjjjt3vl6sanysnvwx",
+     "mr1pcyjeqsfxy6nj02pg4y56524t9wkzetfd4ch27tasxzcnrv3jkvemgd94xkdjxqs0xautd99"
     ],
     "verdict": "refuse",
-    "says": "U field"
+    "says": "the rounds field is refused"
    }
   }
  ],
@@ -467,8 +467,8 @@
   {
    "name": "kit-2of3",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf",
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
     "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
     "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz",
     "mk1qpk4mtpqqsqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgxn4qsa8a092r3u5",
@@ -477,8 +477,8 @@
     "mk1qpumhjppc04r2g49rl4x2hdcldcwqnqrrvluur9spfxscytkjlks79u7kthvjxwkyqys68vx5w63mssz6hp7dmedq5uythh2tplszm8et",
     "mk1qprduapqqsqm3vrdeqjycfn6lcpue0vssqygrqyqsqyg8qyqsqyqgdv8elctket6rgys0yye8c7dv4af8qkj7qs3z23g6gx4fsrynsykuq9w",
     "mk1qprduappkn4ru8adws2dxu4resk0njszjqtw5dgm3pwcutcdh4rn3rxq3tfher5dannc78wk3l29gzkzu8qpk7wk0qea037ljtsn276h8",
-    "md1fgl68qs9qel40veprs874anyywx0atmxggu50atmxgguhqqxpxrgyg5qmkljvvahhzr8z",
-    "md1fgl68qst3f8z5nxj7mqqfnncqvgs9gdkhy3pkf9pk5cwjvn5ujycfn6qhzc5yfl9s9ajk"
+    "md1plkalsgq9r874anyywql6hkvs3cel40veprj3l40veprjuqqcycdq3zs4ydpcr4cecyuz",
+    "md1plkalsgyw9yu2jv6tmvqpxw0qp3zq4pk6ujyxey5x6np6fjwnjgnpx0gwkqamag6xa2s4"
    ],
    "kit": "eligible",
    "reason": null,
@@ -487,8 +487,8 @@
     {
      "kind": "mr1",
      "strings": 2,
-     "begins": "mr1lg2c0",
-     "ends": "06uf"
+     "begins": "mr1patpl",
+     "ends": "sk7h"
     },
     {
      "kind": "mk1",
@@ -517,8 +517,8 @@
     {
      "kind": "md1",
      "strings": 2,
-     "begins": "md1fgl68",
-     "ends": "9ajk"
+     "begins": "md1plkal",
+     "ends": "a2s4"
     }
    ],
    "why": "the 2of3-heir card, its four mk1 plates and the (0,0) md1 card: 6 cards"
@@ -526,7 +526,7 @@
   {
    "name": "kit-single",
    "records": [
-    "mr1q2qyyter2scsqzpl40veqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmg0770kkufgjegg"
+    "mr1ppgqs30yd2rzqqg874anyqpqggqpsfs2ye5hdsqyeeuq9uy2smdwfyxey5x6fzsyv2qhsullj"
    ],
    "kit": "eligible",
    "reason": null,
@@ -535,8 +535,8 @@
     {
      "kind": "mr1",
      "strings": 1,
-     "begins": "mr1q2qyy",
-     "ends": "jegg"
+     "begins": "mr1ppgqs",
+     "ends": "ullj"
     }
    ],
    "why": "one single-string card"
@@ -544,8 +544,8 @@
   {
    "name": "kit-text",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf",
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
     "text:68656c6c6f"
    ],
    "kit": "refused",
@@ -560,8 +560,8 @@
   {
    "name": "kit-mk1-alone",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf",
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
     "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6"
    ],
    "kit": "refused",
@@ -575,8 +575,8 @@
   {
    "name": "kit-mk1-split",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf",
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
     "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
     "mk1qpk4mtpqqsqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgxn4qsa8a092r3u5",
     "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz",
@@ -595,8 +595,8 @@
   {
    "name": "kit-upper",
    "records": [
-    "MR1LG2C0QSQZSPPZ7G65XYQPS0RL40VEQPQCGQPSFS6PZ9QU2FC4YCMCSXM3AJXHUTN",
-    "MR1LG2C0QSTF0DSQYEEUQXYGZ5XMTJGSMYJSM2V8FXF6WFZVYEAQPJ52CKKNS06UF"
+    "MR1PATPLSGQY9QZZ9U34GVGQRQ78L27EJQYRPQQXPXRGYG5R3F8Z5JFE9LEUUT50YT6",
+    "MR1PATPLSGXD9AKQQN88SQC3Q2SMDWFZRVJ2RDFSAYE8FEYFSN85Q23XP4FSSUSK7H"
    ],
    "kit": "refused",
    "reason": "MR_CASE",
@@ -609,7 +609,7 @@
   {
    "name": "kit-missing",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
     "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
     "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz",
     "mk1qpk4mtpqqsqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgxn4qsa8a092r3u5",
@@ -622,7 +622,7 @@
    "kit": "refused",
    "reason": "SET_MISSING",
    "detail": {
-    "begins": "mr1lg2c0",
+    "begins": "mr1patpl",
     "index": 1,
     "count": 2
    },
@@ -632,12 +632,12 @@
   {
    "name": "kit-two-copies",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf",
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
     "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
     "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz",
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf",
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
     "mk1qpk4mtpqqsqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgxn4qsa8a092r3u5",
     "mk1qpk4mtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqt2a43l5uzaxkxagmr8mjvg"
    ],
@@ -648,8 +648,8 @@
     {
      "kind": "mr1",
      "strings": 2,
-     "begins": "mr1lg2c0",
-     "ends": "06uf"
+     "begins": "mr1patpl",
+     "ends": "sk7h"
     },
     {
      "kind": "mk1",
@@ -660,8 +660,8 @@
     {
      "kind": "mr1",
      "strings": 2,
-     "begins": "mr1lg2c0",
-     "ends": "06uf"
+     "begins": "mr1patpl",
+     "ends": "sk7h"
     },
     {
      "kind": "mk1",
@@ -675,12 +675,12 @@
   {
    "name": "kit-two-copies-mk1",
    "records": [
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf",
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
     "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
     "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz",
-    "mr1lg2c0qsqzsppz7g65xyqps0rl40veqpqcgqpsfs6pz9qu2fc4ycmcsxm3ajxhutn",
-    "mr1lg2c0qstf0dsqyeeuqxygz5xmtjgsmyjsm2v8fxf6wfzvyeaqpj52ckkns06uf",
+    "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
+    "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
     "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
     "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz"
    ],
@@ -691,8 +691,8 @@
     {
      "kind": "mr1",
      "strings": 2,
-     "begins": "mr1lg2c0",
-     "ends": "06uf"
+     "begins": "mr1patpl",
+     "ends": "sk7h"
     },
     {
      "kind": "mk1",
@@ -703,8 +703,8 @@
     {
      "kind": "mr1",
      "strings": 2,
-     "begins": "mr1lg2c0",
-     "ends": "06uf"
+     "begins": "mr1patpl",
+     "ends": "sk7h"
     },
     {
      "kind": "mk1",

@@ -477,7 +477,7 @@ func TestFooterRowIsWhereTheFooterIsCut(t *testing.T) {
 // 5120 units past the margin nominally and short of it in ink -- and would
 // change which variants validateDescriptor offers. See EngraveText.
 func TestABodyThatWouldCoverTheFooterIsRefused(t *testing.T) {
-	const chunk = "md1f9k2szspqjtvyyy4qqxppcgsc97v95zqyudm486mm4xav6hqptc0rd7sr9mfc8yrzcx7sju0ra3jh8llnx"
+	const chunk = "md1pegj3pgqyzfdsssj5qqcy8pzrqhesksgqn3hw5lt0w5m4n2uq90pudh6qvhd8qusvtqmccf9d5pctq2ym7"
 	var paras []Paragraph
 	for i := 0; i < 6; i++ {
 		paras = append(paras, Paragraph{Text: chunk})
@@ -547,7 +547,7 @@ func TestABodyThatWouldCoverTheFooterIsRefused(t *testing.T) {
 // keeps the others, as validateMdmkStrings already does by hand.
 func TestEngraveTextRefusesAQROnAMultiParagraphPlate(t *testing.T) {
 	qrc := QR(t, goldenMultisig)
-	const chunk = "md1f9k2szspqjtvyyy4qqxppcgsc97v95zqyudm486mm4xav6hqptc0rd7sr9mfc8yrzcx7sju0ra3jh8llnx"
+	const chunk = "md1pegj3pgqyzfdsssj5qqcy8pzrqhesksgqn3hw5lt0w5m4n2uq90pudh6qvhd8qusvtqmccf9d5pctq2ym7"
 
 	for _, tc := range []struct {
 		name  string

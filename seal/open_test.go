@@ -307,7 +307,7 @@ func TestTotalCapAtExactlyMaxRecordsIsNotRefusedByCount(t *testing.T) {
 	g := vectorNamed(t, "G")
 	public := append([]string(nil), g.Public...)
 	public = append(public, d.Public...)
-	public = append(public, singleMD1a, singleMD1b, "md1yqpqqxqsqgprhfjpjaz6d")
+	public = append(public, singleMD1a, singleMD1b, "md1pqqgqpsy3xkm3f7hlwgtk")
 	short := make([]string, MaxRecords-len(public))
 	for i := range short {
 		short[i] = "x"
@@ -337,7 +337,7 @@ func TestTotalRecordCapSpansBothSections(t *testing.T) {
 	// reached, and deleting the combined-cap check left the whole suite green.
 	public := append([]string(nil), g.Public...) // 12 records, 4 cards
 	public = append(public, d.Public...)         // +5 records, 2 cards (distinct csids)
-	public = append(public, singleMD1a, singleMD1b, "md1yqpqqxqsqgprhfjpjaz6d")
+	public = append(public, singleMD1a, singleMD1b, "md1pqqgqpsy3xkm3f7hlwgtk")
 	if len(public) != 20 {
 		t.Fatalf("the public half must be 20 records, got %d", len(public))
 	}
@@ -599,7 +599,7 @@ func TestOpenFromAReader(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
-	if got := FormatHash(p.Hash); got != "a26e d22b b747 dfd0 2367 06ad 14c1 9679" {
+	if got := FormatHash(p.Hash); got != "a8dd 3260 ee8e 1e1f b9cf a777 6d60 10fd" {
 		t.Errorf("displayed hash = %q", got)
 	}
 }

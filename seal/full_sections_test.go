@@ -9,7 +9,7 @@ import (
 // Host-only workload for sh-seal-open-heap-device-measure. A byte-legal,
 // decodable md1 in each position, not a header-only placeholder.
 func TestFullSectionsInspectUnlockAndWipe(t *testing.T) {
-	const card = "md1yqqqq2wy43c0uqcl29"
+	const card = "md1pqqqq2kx22k0uf9mf3"
 	rows := make([]string, 372)
 	for i := range rows {
 		rows[i] = card

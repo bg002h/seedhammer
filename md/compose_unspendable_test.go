@@ -205,12 +205,12 @@ func TestTheComposerCannotReachSpecSixRowsTwoAndFour(t *testing.T) {
 
 // TestComposeLianaTemplateEqualsTheHost pins the UNSEATED kofn-recovery Liana
 // template -- the chunk the device's stub screen is built from and the plate a
-// key-less composition cuts -- to what md-cli 0.19.0 prints for
+// key-less composition cuts -- to what md prints for
 //
 //	md compose --wrapper tr --preset kofn-recovery,2of3,older=26280 --unspendable liana
-//	  | md encode --force-chunked --group-size 0
+//	  | md encode --in - --force-chunked --group-size 0
 //
-// at descriptor-mnemonic cf35d61a (the noCorpusChunks convention: a literal the
+// at descriptor-mnemonic dca903fc (the noCorpusChunks convention: a literal the
 // primary printed, dated). Its Template-ID is f99cc42e1ff68bae546c4d1070e5963f,
 // the keyed vector's, as SPEC §3e requires (keys do not enter the template id).
 //
@@ -224,9 +224,9 @@ func TestComposeLianaTemplateEqualsTheHost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"md13ls8aqqxq6tvyyykjmpprj6tvyy495kcgfwtsqrq0zjqgsexd9dcqqqv65q3cm0m0nz2h7w9"}
+	want := []string{"md1pj5k5qqq9rfdsssj6tvyywtfdssj5kjmpp9ewqqvpu2gpzrye54hqqqpn2s635r6qalrardp"}
 	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("chunks differ from md-cli 0.19.0's:\n got %v\nwant %v", got, want)
+		t.Fatalf("chunks differ from md's:\n got %v\nwant %v", got, want)
 	}
 	id, err := c.TemplateID()
 	if err != nil {

@@ -39,13 +39,18 @@ func TestVersion8SingleStringThroughTheDispatch(t *testing.T) {
 	if got, err := encodeMD1String(d); err != nil || got != s[0] {
 		t.Fatalf("encodeMD1String = %q, %v; want %q", got, err, s[0])
 	}
-	// Its kind-0 twin still decodes as NUMS at version 4, unchanged.
-	twin, err := decodeSingleForTest(loadPhraseChunks(t, "nums_taproot"))
+	// Its kind-0 twin decodes as NUMS, at the same one version.
+	twinChunks := loadPhraseChunks(t, "nums_taproot")
+	twin, err := decodeSingleForTest(twinChunks)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b := twin.tree.body.(trBody); b.ik != InternalKeyNUMS || twin.wireVersion() != wfRedesignVersion {
-		t.Fatalf("nums_taproot: ik %d version %d, want NUMS at 4", b.ik, twin.wireVersion())
+	th, err := ParseChunkHeader(twinChunks[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := twin.tree.body.(trBody); b.ik != InternalKeyNUMS || th.Chunked {
+		t.Fatalf("nums_taproot: ik %d chunked %v, want NUMS in one string", b.ik, th.Chunked)
 	}
 }
 
@@ -54,8 +59,8 @@ func TestVersion8ChunkSetsThroughTheDispatch(t *testing.T) {
 		chunks := loadPhraseChunks(t, name)
 		for i, c := range chunks {
 			h, err := ParseChunkHeader(c)
-			if err != nil || !h.Chunked || h.Version != wfUnspendableVersion {
-				t.Fatalf("%s chunk %d: %+v, %v; want a chunked header at version 8", name, i, h, err)
+			if err != nil || !h.Chunked || h.Version != mdVersion {
+				t.Fatalf("%s chunk %d: %+v, %v; want a chunked header at version 1", name, i, h, err)
 			}
 		}
 		d, err := Reassemble(chunks)
@@ -65,8 +70,8 @@ func TestVersion8ChunkSetsThroughTheDispatch(t *testing.T) {
 		if b := d.tree.body.(trBody); b.ik != InternalKeyLianaUnspendable {
 			t.Fatalf("%s: internal key %d, want InternalKeyLianaUnspendable", name, b.ik)
 		}
-		// The chunk WRITER carries the derived version in every chunk header
-		// (chunk.rs:280), so re-splitting reproduces Rust's chunk set exactly.
+		// The chunk WRITER carries the version in every chunk header
+		// (chunk.rs), so re-splitting reproduces Rust's chunk set exactly.
 		again, err := split(d)
 		if err != nil {
 			t.Fatalf("%s: split: %v", name, err)
@@ -77,8 +82,9 @@ func TestVersion8ChunkSetsThroughTheDispatch(t *testing.T) {
 	}
 }
 
-// withVersion rewrites an md1 string's 4-bit wire version and re-checksums it,
-// producing a BCH-valid card at a version no encoder emits.
+// withVersion rewrites an md1 string's 5-bit wire version (its whole first
+// symbol) and re-checksums it, producing a BCH-valid card at a version no
+// encoder emits.
 func withVersion(t *testing.T, s string, v uint8) string {
 	t.Helper()
 	syms, err := codex32.MDDataSymbols(s)
@@ -86,16 +92,12 @@ func withVersion(t *testing.T, s string, v uint8) string {
 		t.Fatal(err)
 	}
 	syms = append([]byte(nil), syms...)
-	if syms[0]&1 == 1 { // chunked: symbol 0 is [v3 v2 v1 v0 chunked=1]
-		syms[0] = v<<1 | 1
-	} else { // single: symbol 0 is [divergent v3 v2 v1 v0]
-		syms[0] = syms[0]&0b10000 | v&0b1111
-	}
+	syms[0] = v
 	return codex32.AssembleMD1(syms)
 }
 
 // An UNSUPPORTED version is refused with an error that NAMES it (SPEC §6a),
-// single-string and chunked. 12 is the one remaining even version (§3a).
+// single-string and chunked. 12 is an unread version.
 func TestAnUnsupportedWireVersionIsRefusedByName(t *testing.T) {
 	single := withVersion(t, loadPhraseChunks(t, "liana_taproot")[0], 12)
 	chunk := withVersion(t, loadPhraseChunks(t, "keyed_tr_liana_kofn_recovery")[0], 12)
@@ -110,11 +112,9 @@ func TestAnUnsupportedWireVersionIsRefusedByName(t *testing.T) {
 			t.Errorf("%s = %v; want a *WireVersionError{Got: 12} matching ErrUnsupportedWireVersion", what, err)
 		}
 	}
-	// Both accepted versions still parse: the refusal is the set, not "!= 4".
-	for _, v := range []uint8{wfRedesignVersion, wfUnspendableVersion} {
-		if _, err := ParseChunkHeader(withVersion(t, loadPhraseChunks(t, "keyed_tr_liana_kofn_recovery")[0], v)); err != nil {
-			t.Errorf("version %d refused: %v", v, err)
-		}
+	// The accepted version still parses.
+	if _, err := ParseChunkHeader(withVersion(t, loadPhraseChunks(t, "keyed_tr_liana_kofn_recovery")[0], mdVersion)); err != nil {
+		t.Errorf("version %d refused: %v", mdVersion, err)
 	}
 }
 
@@ -161,8 +161,8 @@ func TestKind0AndKind1TwinsNeverShareAnIdentity(t *testing.T) {
 // canonical card only ever reaches cloneNode -- remapIndices is skipped on the
 // identity permutation. So this feeds it a NON-canonical kind-1 tree: the same
 // multi_a with its placeholders written out of first-occurrence order. A copy
-// site that rebuilt the kind from the is_nums bit would re-encode it as NUMS at
-// version 4; the kind must survive, so the bytes equal the canonical card's.
+// site that rebuilt the kind from the is_nums bit would re-encode it as NUMS;
+// the kind must survive, so the bytes equal the canonical card's.
 func TestCanonicalizeKeepsTheKindOnANonCanonicalTree(t *testing.T) {
 	d, err := decodeSingleForTest(loadPhraseChunks(t, "liana_taproot"))
 	if err != nil {
@@ -202,31 +202,29 @@ func TestKindBitPolarityIsPinnedOnTheWire(t *testing.T) {
 		ik       InternalKeyKind
 		keyIndex uint8
 		kiw      uint8
-		version  uint8
 		want     []byte
 		bits     int
 	}{
-		{"liana at v8", InternalKeyLianaUnspendable, 0, 0, wfUnspendableVersion, []byte{0x07, 0x00}, 9},
-		{"nums at v8", InternalKeyNUMS, 0, 0, wfUnspendableVersion, []byte{0x06, 0x00}, 9},
-		{"nums at v4 (no kind bit)", InternalKeyNUMS, 0, 0, wfRedesignVersion, []byte{0x06}, 8},
-		// R0 m1: a Slot at v8 carries NO kind bit. Tag::Tr | is_nums 0 |
+		{"liana", InternalKeyLianaUnspendable, 0, 0, []byte{0x07, 0x00}, 9},
+		{"nums", InternalKeyNUMS, 0, 0, []byte{0x06, 0x00}, 9},
+		// R0 m1: a Slot carries NO kind bit. Tag::Tr | is_nums 0 |
 		// key_index 01 (kiw 2) | has_tree 0 = 10 bits = [0x04, 0x80], the same
 		// golden as Rust's polarity test.
-		{"slot 1 at v8 (no kind bit)", InternalKeySlot, 1, 2, wfUnspendableVersion, []byte{0x04, 0x80}, 10},
+		{"slot 1 (no kind bit)", InternalKeySlot, 1, 2, []byte{0x04, 0x80}, 10},
 	} {
 		n := node{tag: tagTr, body: trBody{ik: c.ik, keyIndex: c.keyIndex}}
 		var w bitWriter
-		if err := writeNode(&w, n, c.kiw, c.version); err != nil {
+		if err := writeNode(&w, n, c.kiw); err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}
 		if w.bitLen() != c.bits || !bytes.Equal(w.intoBytes(), c.want) {
 			t.Errorf("%s: %d bits %x, want %d bits %x", c.name, w.bitLen(), w.intoBytes(), c.bits, c.want)
 		}
-		// R0 m1: pin the READ side too. A reader that always yields Liana at v8,
+		// R0 m1: pin the READ side too. A reader that always yields Liana,
 		// or that reads a kind bit for a Slot key, round-trips every minimal
 		// vector and passes every other test; only reading GOLDEN bytes back
 		// separates it (Rust twin: the same rows in wire_version_8.rs).
-		got, err := readNode(newBitReader(c.want, len(c.want)*8), c.kiw, c.version)
+		got, err := readNode(newBitReader(c.want, len(c.want)*8), c.kiw)
 		if err != nil {
 			t.Errorf("%s: readNode(golden %x): %v", c.name, c.want, err)
 			continue
@@ -235,47 +233,6 @@ func TestKindBitPolarityIsPinnedOnTheWire(t *testing.T) {
 		if got.tag != tagTr || !ok || gb.ik != c.ik || gb.keyIndex != c.keyIndex || gb.tree != nil {
 			t.Errorf("%s: golden %x read back as %+v, want ik %d keyIndex %d", c.name, c.want, got, c.ik, c.keyIndex)
 		}
-	}
-}
-
-func TestLianaHasNoRepresentationBelowVersion8(t *testing.T) {
-	var w bitWriter
-	err := writeNode(&w, node{tag: tagTr, body: trBody{ik: InternalKeyLianaUnspendable}}, 0, wfRedesignVersion)
-	if err != errLianaNeedsVersion8 {
-		t.Fatalf("writeNode(Liana, v4) = %v, want errLianaNeedsVersion8", err)
-	}
-}
-
-// ─── SPEC §3d/§3e: the version is DERIVED from the tree ──────────────────────
-
-func TestWireVersionIsDerivedFromTheTree(t *testing.T) {
-	v4, v8 := 0, 0
-	for _, name := range composeVectorNames {
-		chunks := vectorChunksFor(t, name)
-		d, err := Reassemble(chunks)
-		if err != nil {
-			d, err = decodeSingleForTest(chunks)
-			if err != nil {
-				t.Fatalf("%s: %v", name, err)
-			}
-		}
-		b, isTr := d.tree.body.(trBody)
-		if d.tree.tag != tagTr || !isTr {
-			continue
-		}
-		want := uint8(wfRedesignVersion)
-		if b.ik == InternalKeyLianaUnspendable {
-			want = wfUnspendableVersion
-			v8++
-		} else {
-			v4++
-		}
-		if got := d.wireVersion(); got != want {
-			t.Errorf("%s: wireVersion %d, want %d", name, got, want)
-		}
-	}
-	if v4 == 0 || v8 == 0 {
-		t.Fatalf("root-tr populations: %d at v4, %d at v8 -- one half proves nothing", v4, v8)
 	}
 }
 

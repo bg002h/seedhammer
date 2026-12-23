@@ -15,29 +15,46 @@ import (
 // "can't decode" outcome. ───────────────────────────────────────────────────
 
 // ErrChunkedUnsupported is returned by Decode when the string carries the
-// chunked-payload flag (bit 0 of the first 5-bit data symbol set). Reassembly
+// chunk flag (bit 4 of the second 5-bit data symbol set). Reassembly
 // of multi-part md1 descriptors is out of scope for T2c (ledger #10).
 var ErrChunkedUnsupported = errors.New("md: chunked md1 not supported")
 
 // ErrUnsupportedWireVersion matches (via errors.Is) every refusal of a
-// well-formed md1 whose 4-bit wire version is outside the set this build
-// reads. The concrete error is a *WireVersionError naming the version, so a
-// caller can say WHICH version rather than "not an md1" (SPEC §6a).
+// well-formed md1 of a version this build does not read. The concrete error
+// is a *WireVersionError naming the version, so a caller can say WHICH version
+// rather than "not an md1" (SPEC §6a).
 var ErrUnsupportedWireVersion = errors.New("md: unsupported wire version")
 
 // WireVersionError is the concrete unsupported-version refusal. Got is the
-// version the header DECLARES -- an observation, not a claim that the card is
+// version the string DECLARES -- an observation, not a claim that the card is
 // intact or that any tool ever wrote it (F-643: a BCH mis-correction beyond
 // capacity can land on any header value).
 type WireVersionError struct{ Got uint8 }
 
 func (e *WireVersionError) Error() string {
-	return fmt.Sprintf("md: wire version %d is not one this build reads (accepted: %d, %d)",
-		e.Got, wfRedesignVersion, wfUnspendableVersion)
+	return fmt.Sprintf("md1 version %d is not one this release reads (it reads %d)",
+		e.Got, mdVersion)
 }
 
 // Is makes errors.Is(err, ErrUnsupportedWireVersion) true.
 func (e *WireVersionError) Is(target error) bool { return target == ErrUnsupportedWireVersion }
+
+// VersionDisagreesError: the content joined from a chunk set says another
+// version than its strings do.
+type VersionDisagreesError struct{ Strings, Content uint8 }
+
+func (e *VersionDisagreesError) Error() string {
+	return fmt.Sprintf("md1: the strings say version %d and their content says version %d",
+		e.Strings, e.Content)
+}
+
+// UnknownFieldError: the card carries a TLV field this build does not read.
+// The device has no way to show such a card in part, so it refuses it.
+type UnknownFieldError struct{ Tag uint8 }
+
+func (e *UnknownFieldError) Error() string {
+	return fmt.Sprintf("md1 field 0x%02x is not one this release reads", e.Tag)
+}
 
 var (
 	errTagOutOfRange    = errors.New("md: tag out of range")
@@ -164,7 +181,7 @@ const (
 	// InternalKeyNUMS -- the BIP-341 NUMS H point, raw x-only. Wire kind 0.
 	InternalKeyNUMS
 	// InternalKeyLianaUnspendable -- Liana's unspendable xpub, derived from the
-	// tap tree's leaf keys (SPEC §2). Wire kind 1; exists only at wire version 8.
+	// tap tree's leaf keys (SPEC §2). Wire kind 1.
 	InternalKeyLianaUnspendable
 )
 
@@ -349,16 +366,20 @@ func readUseSitePath(r *bitReader) (useSitePath, error) {
 	return useSitePath{hasMultipath: hasMP, multipath: alts, wildcardHardened: wild}, nil
 }
 
-// ─── Header (port of header.rs:26-56). 5 bits; version ∈ {4, 8}. ─────────────
+// ─── Header (port of header.rs:26-56). Version:5, chunk flag:1, divergent:1. ─
 
 const (
-	wfRedesignVersion    = 4 // header.rs WF_REDESIGN_VERSION
-	wfUnspendableVersion = 8 // header.rs WF_UNSPENDABLE_VERSION (F-449)
+	// mdVersion is header.rs Header::VERSION, the one md1 version read and
+	// written. It is the first 5 bits of every md1 string.
+	mdVersion = 1
 )
 
-// isSupportedVersion is header.rs is_supported_version: exactly {4, 8}.
-func isSupportedVersion(v uint8) bool {
-	return v == wfRedesignVersion || v == wfUnspendableVersion
+// checkVersion refuses a version this build does not read.
+func checkVersion(v uint8) error {
+	if v != mdVersion {
+		return &WireVersionError{Got: v}
+	}
+	return nil
 }
 
 type header struct {
@@ -366,27 +387,36 @@ type header struct {
 	divergentPaths bool
 }
 
+// readHeader reads version(5), chunk flag(1), divergent paths(1).
 func readHeader(r *bitReader) (header, error) {
-	raw, err := r.read(5)
+	v, err := r.read(5)
 	if err != nil {
 		return header{}, err
 	}
-	divergent := (raw>>4)&1 != 0
-	version := uint8(raw & 0b1111)
-	if !isSupportedVersion(version) {
-		return header{}, &WireVersionError{Got: version}
+	if err := checkVersion(uint8(v)); err != nil {
+		return header{}, err
 	}
-	return header{version: version, divergentPaths: divergent}, nil
+	chunked, err := r.readBool()
+	if err != nil {
+		return header{}, err
+	}
+	if chunked {
+		return header{}, ErrChunkedUnsupported
+	}
+	divergent, err := r.readBool()
+	if err != nil {
+		return header{}, err
+	}
+	return header{version: uint8(v), divergentPaths: divergent}, nil
 }
 
 // ─── Tree (port of tree.rs:196-328). ─────────────────────────────────────────
 
 const maxDecodeDepth = 128
 
-// readNode reads one node. wireVersion is the version the header declared:
-// the Tr arm reads a kind bit only at version 8 (tree.rs read_node).
-func readNode(r *bitReader, kiw uint8, wireVersion uint8) (node, error) {
-	return readNodeDepth(r, kiw, wireVersion, 0)
+// readNode reads one node.
+func readNode(r *bitReader, kiw uint8) (node, error) {
+	return readNodeDepth(r, kiw, 0)
 }
 
 // readNodeDepth reads one node and its subtree, the root at depth. It walks
@@ -398,14 +428,14 @@ func readNode(r *bitReader, kiw uint8, wireVersion uint8) (node, error) {
 // maxDecodeDepth is refused before its tag is read, so the tree, the error and
 // the reader's position are the recursive version's (held to it by
 // TestIterativeDecodeMatchesRecursive).
-func readNodeDepth(r *bitReader, kiw uint8, wireVersion uint8, depth uint8) (node, error) {
+func readNodeDepth(r *bitReader, kiw uint8, depth uint8) (node, error) {
 	var stack []decodeFrame
 	d := depth
 	for {
 		if d >= maxDecodeDepth {
 			return node{}, errDepthExceeded
 		}
-		n, f, err := readNodeHead(r, kiw, wireVersion)
+		n, f, err := readNodeHead(r, kiw)
 		if err != nil {
 			return node{}, err
 		}
@@ -462,7 +492,7 @@ func (f *decodeFrame) node() node {
 // readNodeHead reads one node's tag and own fields. A node with children
 // comes back as a frame (need > 0) for readNodeDepth to fill; any other node
 // comes back whole.
-func readNodeHead(r *bitReader, kiw uint8, wireVersion uint8) (node, decodeFrame, error) {
+func readNodeHead(r *bitReader, kiw uint8) (node, decodeFrame, error) {
 	t, err := readTag(r)
 	if err != nil {
 		return node{}, decodeFrame{}, err
@@ -520,7 +550,7 @@ func readNodeHead(r *bitReader, kiw uint8, wireVersion uint8) (node, decodeFrame
 		}
 		return node{}, decodeFrame{tag: t, need: count, k: k}, nil
 	case tagTr:
-		// is_nums(1) | [kind(1) iff is_nums && v==8] | [key_index(kiw) iff
+		// is_nums(1) | [kind(1) iff is_nums] | [key_index(kiw) iff
 		// !is_nums] | has_tree(1) | [tree] -- tree.rs read_node's Tr arm.
 		isNums, err := r.readBool()
 		if err != nil {
@@ -529,14 +559,12 @@ func readNodeHead(r *bitReader, kiw uint8, wireVersion uint8) (node, decodeFrame
 		ik := InternalKeySlot
 		if isNums {
 			ik = InternalKeyNUMS
-			if wireVersion == wfUnspendableVersion {
-				kind, err := r.readBool()
-				if err != nil {
-					return node{}, decodeFrame{}, err
-				}
-				if kind { // SPEC §3d: kind bit 1 = Liana unspendable, 0 = NUMS.
-					ik = InternalKeyLianaUnspendable
-				}
+			kind, err := r.readBool()
+			if err != nil {
+				return node{}, decodeFrame{}, err
+			}
+			if kind { // SPEC §3d: kind bit 1 = Liana unspendable, 0 = NUMS.
+				ik = InternalKeyLianaUnspendable
 			}
 		}
 		var keyIndex uint8
@@ -705,7 +733,9 @@ func readTLVEntry(r *bitReader, kiw uint8, n uint8, section *tlvSection, haveLas
 	if bitLen > r.remaining() {
 		return false, errTLVLength
 	}
-	if bitLen == 0 {
+	// An unknown field of no bits is still an unknown field (tlv.rs): only a
+	// known one may not be empty.
+	if bitLen == 0 && t <= tlvOriginPathOverrides {
 		return false, errEmptyTLV
 	}
 	switch t {
@@ -970,7 +1000,7 @@ func decodePayload(b []byte, totalBits int) (*descriptor, error) {
 	}
 	// kiw = ⌈log₂(n)⌉ = 32 - leadingZeros(n-1).
 	kiw := uint8(32 - bits.LeadingZeros32(uint32(pd.n)-1))
-	tree, err := readNode(r, kiw, h.version)
+	tree, err := readNode(r, kiw)
 	if err != nil {
 		return nil, err
 	}
@@ -1280,6 +1310,9 @@ func decodePayloadValidated(b []byte, totalBits int) (*descriptor, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(d.tlv.unknown) > 0 {
+		return nil, &UnknownFieldError{Tag: d.tlv.unknown[0].tag}
+	}
 	if err := validatePlaceholderUsage(d.tree, d.n); err != nil {
 		return nil, err
 	}
@@ -1444,9 +1477,8 @@ func Decode(s string) (Template, error) {
 	if err != nil {
 		return Template{}, err
 	}
-	if len(syms) == 0 || syms[0]&1 == 1 { // chunked-flag (bit 0 of symbol 0)
-		return Template{}, ErrChunkedUnsupported
-	}
+	// readHeader reads the version first, then refuses a chunk
+	// (ErrChunkedUnsupported) by its flag.
 	b := symbolsToBytes(syms)
 	d, err := decodePayloadValidated(b, 5*len(syms))
 	if err != nil {

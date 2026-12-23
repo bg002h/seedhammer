@@ -8,7 +8,8 @@ import (
 	"seedhammer.com/sysw"
 )
 
-const mrSingleCard = "mr1q2qyyter2scsqzpl40veqyppqqxpxpgnxjakqqn88sqhs32rd4eysmyjsmg0770kkufgjegg"
+// The string of vector mr1-ok-single in testdata/version-rule.tsv.
+const mrSingleCard = "mr1pqtz7g65x9ql27ejqpqggqpsfs2ye5hdsqyeeuqdlnd53qja4rke"
 
 // S1 test 28 (14d "Admission"): ClassMr is admitted at Engrave Bundle and at no
 // other program, and the Sealed Payload's allow-list still refuses an mr1

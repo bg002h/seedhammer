@@ -139,7 +139,7 @@ func TestWriteNodeSortedMultiBitCost(t *testing.T) {
 	// Tag(6) + (k-1)(5) + (n-1)(5) + 3×kiw(2) = 22 bits.
 	n := node{tag: tagSortedMulti, body: multiKeysBody{k: 2, indices: []uint8{0, 1, 2}}}
 	var w bitWriter
-	if err := writeNode(&w, n, 2, wfRedesignVersion); err != nil {
+	if err := writeNode(&w, n, 2); err != nil {
 		t.Fatalf("writeNode: %v", err)
 	}
 	if w.bitLen() != 22 {
@@ -151,7 +151,7 @@ func TestWriteNodeKeyArgN1ZeroBits(t *testing.T) {
 	// tree.rs:336 — at n=1, kiw=0, key-arg emits zero bits: Tag(6)+0 = 6.
 	n := node{tag: tagPkK, body: keyArgBody{index: 0}}
 	var w bitWriter
-	if err := writeNode(&w, n, 0, wfRedesignVersion); err != nil {
+	if err := writeNode(&w, n, 0); err != nil {
 		t.Fatalf("writeNode: %v", err)
 	}
 	if w.bitLen() != 6 {
@@ -160,23 +160,24 @@ func TestWriteNodeKeyArgN1ZeroBits(t *testing.T) {
 }
 
 func TestWriteNodeTrNumsSuppressesKiw(t *testing.T) {
-	// tree.rs:693 — tr(NUMS) at any kiw: Tag(6)+is_nums(1)+has_tree(1) = 8.
+	// tree.rs:693 — tr(NUMS) at any kiw: Tag(6)+is_nums(1)+kind(1)+has_tree(1)
+	// = 9.
 	n := node{tag: tagTr, body: trBody{ik: InternalKeyNUMS}}
 	var w bitWriter
-	if err := writeNode(&w, n, 2, wfRedesignVersion); err != nil {
+	if err := writeNode(&w, n, 2); err != nil {
 		t.Fatalf("writeNode: %v", err)
 	}
-	if w.bitLen() != 8 {
-		t.Fatalf("tr-nums bitLen=%d want 8", w.bitLen())
+	if w.bitLen() != 9 {
+		t.Fatalf("tr-nums bitLen=%d want 9", w.bitLen())
 	}
 }
 
 func TestWriteHeaderCommonByte(t *testing.T) {
-	// header.rs:114 — version=4, shared → common byte 0x20.
+	// header.rs:114 — version=1, shared → 00001 0 0, common byte 0x08.
 	var w bitWriter
-	writeHeader(&w, header{version: wfRedesignVersion, divergentPaths: false})
-	if got := w.intoBytes(); len(got) != 1 || got[0] != 0x20 {
-		t.Fatalf("header bytes=%#v want [0x20]", got)
+	writeHeader(&w, header{version: mdVersion, divergentPaths: false})
+	if got := w.intoBytes(); len(got) != 1 || got[0] != 0x08 {
+		t.Fatalf("header bytes=%#v want [0x08]", got)
 	}
 }
 

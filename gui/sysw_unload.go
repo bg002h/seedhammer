@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -237,12 +238,11 @@ func kitSentence(r sysw.MrRefusal, records []string) string {
 		return fmt.Sprintf("%s begins mr1 but is %d characters long; an mr1 string is 17 to 96 characters long.", R(d.Record), len(trimmed(d.Record)))
 	case sysw.MrChecksum:
 		return R(d.Record) + " is an mr1 string whose checksum does not match: at least one character is wrong."
-	case sysw.MrReservedSymbol:
-		p := trimmed(d.Record)
-		if len(p) > 4 {
-			p = p[:4]
+	case sysw.MrVersion:
+		if d.Mismatch {
+			return fmt.Sprintf("%s: mr1: the strings say version 1 and their content says version %d", R(d.Record), d.Got)
 		}
-		return fmt.Sprintf("%s begins %s, which no mr1 card or chunk begins with.", R(d.Record), p)
+		return fmt.Sprintf("%s: mr1 version %d is not one this release reads (it reads 1)", R(d.Record), d.Got)
 	case sysw.MrChunkShort:
 		return R(d.Record) + " is an mr1 chunk too short to hold its chunk header."
 	case sysw.MrChunkPadding:
@@ -270,7 +270,18 @@ func kitSentence(r sysw.MrRefusal, records []string) string {
 			d.Kind, d.Begins, rec(d.Record))
 	case sysw.KitOtherRecord:
 		return fmt.Sprintf("%s is not an md1, mk1 or mr1 string (it is: %s), so this payload is not a kit.", R(d.Record), txClassName(d.Class))
+	case sysw.MrManySets:
+		return d.Err.Error()
 	case sysw.KitUnconfirmedMDMK:
+		// A fault of the strings together names no record.
+		var many *sysw.ManySetsError
+		var whole *sysw.ListFaultError
+		if errors.As(d.Err, &many) || errors.As(d.Err, &whole) {
+			return d.Err.Error()
+		}
+		if d.Err != nil {
+			return R(d.Record) + ": " + d.Err.Error()
+		}
 		return R(d.Record) + " is an md1 or mk1 string whose card does not decode: it is incomplete or damaged."
 	}
 	return "This payload is not a kit."

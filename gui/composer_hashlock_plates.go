@@ -164,6 +164,34 @@ func hashlockPlatesMaterial(r hashlockPlatesRecord) hashlockMaterial {
 	return m
 }
 
+// hashlockPlatesPolicy is the payload's md1 strings, in record order.
+func hashlockPlatesPolicy(s *syswSession) []string {
+	var chunks []string
+	for _, r := range s.records {
+		// TrimSpace, as sysw.Classify did to call it ClassMDMK (post-impl
+		// delta review M-3): the door and this reader see the same md1.
+		body := strings.TrimSpace(r.body)
+		if r.class == sysw.ClassMDMK && codex32.ValidMD(body) {
+			chunks = append(chunks, body)
+		}
+	}
+	return chunks
+}
+
+// hashlockPlatesUnread is the sentence for the payload's md1 when this release
+// does not read it, or "".
+func hashlockPlatesUnread(s *syswSession) string {
+	if s == nil || !s.loaded {
+		return ""
+	}
+	for _, err := range sysw.MDMKUnread(hashlockPlatesPolicy(s)) {
+		if text, ok := unreadCard(err); ok {
+			return text
+		}
+	}
+	return ""
+}
+
 // hashlockPlatesStub is §6.3's `mk1 stub` row for THIS flow, and it is the one
 // locator row that may be absent.
 //
@@ -177,15 +205,7 @@ func hashlockPlatesStub(s *syswSession) (stub string, isPolicy bool) {
 	if s == nil || !s.loaded {
 		return "", false
 	}
-	var chunks []string
-	for _, r := range s.records {
-		// TrimSpace, as sysw.Classify did to call it ClassMDMK (post-impl
-		// delta review M-3): the door and this reader see the same md1.
-		body := strings.TrimSpace(r.body)
-		if r.class == sysw.ClassMDMK && codex32.ValidMD(body) {
-			chunks = append(chunks, body)
-		}
-	}
+	chunks := hashlockPlatesPolicy(s)
 	if len(chunks) == 0 {
 		return "", false
 	}
@@ -247,6 +267,11 @@ func composerHashlockPlatesFlow(ctx *Context, th *Colors) {
 		// rows is a screen an operator cannot leave except by Back.
 		showError(ctx, th, "Hashlock plates", composerCopyHashlockPlatesEmpty())
 		return
+	}
+	// The plates' mk1 stub comes from the payload's md1 and is left out when
+	// that card is not read (R49): say why, once, before the list.
+	if text := hashlockPlatesUnread(ctx.sysw); text != "" {
+		showError(ctx, th, "Hashlock plates", text)
 	}
 	for !ctx.Done {
 		sel, ok := composerPickScreen(ctx, th, "Hashlock plates",

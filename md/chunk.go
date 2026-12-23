@@ -38,14 +38,13 @@ var (
 // chunking is required: 64 data symbols × 5 = 320 bits (chunk.rs:219).
 const singleStringPayloadBitLimit = 64 * 5
 
-// chunkHeaderBits is the fixed chunk-header width: 4+1+20+6+6 = 37 (chunk.rs).
-const chunkHeaderBits = 37
+// chunkHeaderBits is the fixed chunk-header width: 5+1+20+6+6 = 38 (chunk.rs).
+const chunkHeaderBits = 38
 
-// ChunkHeader is the 37-bit chunked-wire header: [version:4][chunked=1:1]
-// [csid:20][count-1:6][index:6] — version in the TOP 4 bits, distinct from the
-// single Header's low-nibble version (chunk.rs:32-57). When parsed from a
-// single (non-chunked) md1 string, Chunked is false and the remaining fields
-// are zero (the syms[0]&1 discriminator is consulted FIRST, I-3).
+// ChunkHeader is the 38-bit chunked-wire header: [version:5][chunked=1:1]
+// [csid:20][count-1:6][index:6]. The version and the chunk flag stand where a
+// single card's do. When parsed from a single (non-chunked) md1 string,
+// Chunked is false and the remaining fields are zero.
 type ChunkHeader struct {
 	Version     uint8
 	Chunked     bool
@@ -54,7 +53,7 @@ type ChunkHeader struct {
 	ChunkIndex  int
 }
 
-// write encodes the chunk header as 37 bits (chunk.rs:36-57). Guards
+// write encodes the chunk header as 38 bits (chunk.rs:36-57). Guards
 // count∈1..64, index<count, csid<2^20.
 func (h ChunkHeader) write(w *bitWriter) error {
 	if h.TotalChunks < 1 || h.TotalChunks > 64 {
@@ -66,7 +65,7 @@ func (h ChunkHeader) write(w *bitWriter) error {
 	if h.ChunkSetID >= (1 << 20) {
 		return errChunkSetIDRange
 	}
-	w.write(uint64(h.Version&0b1111), 4)
+	w.write(uint64(h.Version), 5)
 	w.write(1, 1) // chunked = 1
 	w.write(uint64(h.ChunkSetID), 20)
 	w.write(uint64(h.TotalChunks-1), 6) // count-1 offset
@@ -74,18 +73,17 @@ func (h ChunkHeader) write(w *bitWriter) error {
 	return nil
 }
 
-// readChunkHeader reads a 37-bit chunk header from r (chunk.rs:67-85). Returns
-// a *WireVersionError if the 4-bit version is outside {4, 8}, and
-// errChunkFlagMissing if the chunked-flag is clear. This is the post-discriminator
-// parse: callers MUST gate it behind the syms[0]&1 bit-0 probe (I-3).
+// readChunkHeader reads a 38-bit chunk header from r (chunk.rs:67-85). Returns
+// a *WireVersionError for a version this build does not read, and
+// errChunkFlagMissing if the chunk flag is clear.
 func readChunkHeader(r *bitReader) (ChunkHeader, error) {
-	v, err := r.read(4)
+	v, err := r.read(5)
 	if err != nil {
 		return ChunkHeader{}, err
 	}
 	version := uint8(v)
-	if !isSupportedVersion(version) {
-		return ChunkHeader{}, &WireVersionError{Got: version}
+	if err := checkVersion(version); err != nil {
+		return ChunkHeader{}, err
 	}
 	chunked, err := r.readBool()
 	if err != nil {
@@ -116,7 +114,7 @@ func readChunkHeader(r *bitReader) (ChunkHeader, error) {
 }
 
 // split encodes a descriptor into N codex32 md1 chunk strings, each carrying a
-// 37-bit chunk header + a byte-aligned slice of the canonical payload
+// 38-bit chunk header + a byte-aligned slice of the canonical payload
 // (chunk.rs:235-290). N = max(1, ceil(payloadBytes*8 / 320)); >64 → error.
 func split(d *descriptor) ([]string, error) {
 	payloadBytes, _, err := encodePayload(d)
@@ -155,7 +153,7 @@ func split(d *descriptor) ([]string, error) {
 
 		var w bitWriter
 		hdr := ChunkHeader{
-			Version:     d.wireVersion(), // chunk.rs:280 -- never a constant
+			Version:     mdVersion,
 			Chunked:     true,
 			ChunkSetID:  csid,
 			TotalChunks: count,
@@ -177,11 +175,11 @@ func split(d *descriptor) ([]string, error) {
 	return chunks, nil
 }
 
-// ParseChunkHeader parses the chunk header of an md1 string. It consults the
-// single/chunked discriminator (bit 0 of the first 5-bit data symbol) FIRST
-// (I-3): for a single (non-chunked) string it returns ChunkHeader{Chunked:false}
-// without attempting a 37-bit parse; for a chunked string it reads the 37-bit
-// header. Mirrors the mk.Header shape.
+// ParseChunkHeader parses the chunk header of an md1 string. The version of
+// every string, single or chunk, is checked first. Then the chunk flag (the
+// first bit of the second symbol): for a single string it returns
+// ChunkHeader{Chunked:false}; for a chunk it reads the 38-bit header. Mirrors
+// the mk.Header shape.
 func ParseChunkHeader(s string) (ChunkHeader, error) {
 	syms, err := codex32.MDDataSymbols(s)
 	if err != nil {
@@ -190,7 +188,13 @@ func ParseChunkHeader(s string) (ChunkHeader, error) {
 	if len(syms) == 0 {
 		return ChunkHeader{}, errTruncated
 	}
-	if syms[0]&1 == 0 {
+	if err := checkVersion(syms[0]); err != nil {
+		return ChunkHeader{}, err
+	}
+	if len(syms) < 2 {
+		return ChunkHeader{}, errTruncated
+	}
+	if syms[1]>>4&1 == 0 {
 		// Single (non-chunked) payload — never ParseChunkHeader-then-catch.
 		return ChunkHeader{Chunked: false}, nil
 	}
@@ -200,10 +204,11 @@ func ParseChunkHeader(s string) (ChunkHeader, error) {
 }
 
 // Reassemble decodes a descriptor from N md1 chunk strings (chunk.rs:305-389):
-// unwrap each → read 37-bit header → consistency (version/csid/count all-equal)
-// → completeness (len==count, sorted indices 0..count-1, no gaps) → concat
-// payload bytes → decodePayloadValidated → integrity gate (re-derive csid from
-// the decoded descriptor, compare to the header csid).
+// unwrap each → every string's version → read 38-bit headers → consistency
+// (version/csid/count all-equal) → completeness (len==count, sorted indices
+// 0..count-1, no gaps) → concat payload bytes → the content's version is the
+// strings' → decodePayloadValidated → integrity gate (re-derive csid from the
+// decoded descriptor, compare to the header csid).
 func Reassemble(strs []string) (*descriptor, error) {
 	if len(strs) == 0 {
 		return nil, errChunkSetEmpty
@@ -213,22 +218,39 @@ func Reassemble(strs []string) (*descriptor, error) {
 		header  ChunkHeader
 		payload []byte
 	}
-	parsed := make([]parsedChunk, 0, len(strs))
+	// Every checksum first, then every string's version, before any chunk
+	// flag or field (R16).
+	type unwrapped struct {
+		b       []byte
+		symBits int
+	}
+	raw := make([]unwrapped, 0, len(strs))
 	for _, s := range strs {
 		b, symBits, err := unwrapString(s)
 		if err != nil {
 			return nil, err
 		}
-		r := newBitReader(b, symBits)
-		// The chunked-flag is bit 0 of symbol 0 (I-3): the header's first 4 bits
-		// are the version, then the chunked bit. readChunkHeader enforces both.
+		raw = append(raw, unwrapped{b, symBits})
+	}
+	for _, u := range raw {
+		if u.symBits > 0 {
+			if err := checkVersion(u.b[0] >> 3); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	parsed := make([]parsedChunk, 0, len(strs))
+	for _, u := range raw {
+		symBits := u.symBits
+		r := newBitReader(u.b, symBits)
 		h, err := readChunkHeader(r)
 		if err != nil {
 			return nil, err
 		}
 		// M-5: recover the exact payload byte count from the symbol-aligned bit
-		// count, NOT len(b)*8. The chunk wire is exactly 37+8N bits, and symBits
-		// = ceil((37+8N)/5)*5 ∈ [37+8N, 37+8N+4], so (symBits-37)/8 (floor) = N.
+		// count, NOT len(b)*8. The chunk wire is exactly 38+8N bits, and symBits
+		// = ceil((38+8N)/5)*5 ∈ [38+8N, 38+8N+4], so (symBits-38)/8 (floor) = N.
 		payloadByteCount := (symBits - chunkHeaderBits) / 8
 		cp := make([]byte, 0, payloadByteCount)
 		for i := 0; i < payloadByteCount; i++ {
@@ -273,6 +295,14 @@ func Reassemble(strs []string) (*descriptor, error) {
 	var full []byte
 	for _, p := range parsed {
 		full = append(full, p.payload...)
+	}
+
+	// The content repeats the version the strings say (R17), checked before
+	// the set id is recomputed from it.
+	if len(full) > 0 {
+		if inner := full[0] >> 3; inner != expVersion {
+			return nil, &VersionDisagreesError{Strings: expVersion, Content: inner}
+		}
 	}
 
 	// Decode (TLV-rollback tolerates ≤7 trailing zero bits, md.go:549-554).

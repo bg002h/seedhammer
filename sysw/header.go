@@ -7,14 +7,27 @@ import (
 )
 
 var (
-	ErrTooShort       = errors.New("sysw: shorter than a header")
-	ErrBadMagic       = errors.New("sysw: not a systemwide container")
+	ErrTooShort = errors.New("sysw: shorter than a header")
+	ErrBadMagic = errors.New("sysw: not a systemwide container")
+	// ErrVersion and ErrReserved are SPEC_versioning_v0_1 R51's two refusals.
+	// errors.Is matches ErrVersion for every other version; the text is
+	// versionError's.
 	ErrVersion        = errors.New("sysw: unknown version")
+	ErrReserved       = errors.New("payload: reserved bits are not 0")
 	ErrKDF            = errors.New("sysw: unknown kdf")
 	ErrAEAD           = errors.New("sysw: unknown aead")
 	ErrSectionTooLong = errors.New("sysw: section too long")
 	ErrIterations     = errors.New("sysw: iteration count out of range")
 )
+
+// versionError refuses a container of another version.
+type versionError byte
+
+func (v versionError) Error() string {
+	return fmt.Sprintf("payload version %d is not one this release reads (it reads %d)", byte(v), Version)
+}
+
+func (versionError) Is(target error) bool { return target == ErrVersion }
 
 // ParseHeader bound-checks before anything else uses these numbers.
 //
@@ -30,7 +43,10 @@ func ParseHeader(buf []byte) (Header, error) {
 		return Header{}, ErrBadMagic
 	}
 	if buf[8] != Version {
-		return Header{}, fmt.Errorf("%w: %d", ErrVersion, buf[8])
+		return Header{}, versionError(buf[8])
+	}
+	if buf[11] != 0 {
+		return Header{}, ErrReserved
 	}
 	var h Header
 	h.Iterations = binary.BigEndian.Uint32(buf[12:16])

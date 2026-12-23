@@ -6,9 +6,9 @@
   ],
   "repo": "descriptor-mnemonic",
   "remote": "git@github.com:bg002h/descriptor-mnemonic.git",
-  "commit": "8b988d4f8a4115c072dc8afc6312a51906010220",
+  "commit": "dca903fc4ff0954ff81fddf5d7e34582e72d9cf8",
   "read_from": "git show <commit>:<path>",
   "path": "crates/md-codec/tests/fixtures/policy_shape/cases.json",
-  "sha256": "541e5fe57662804cfc4ee8b64f9fcbe84eb55f2411c9806af5b4652eec94ad8d",
-  "recorded_at": "2026-12-15"
+  "sha256": "31cda88170200ade43013c20cc49fb07774c3bca83bdd473b56bf47ca42e55ca",
+  "recorded_at": "2026-12-22"
 }

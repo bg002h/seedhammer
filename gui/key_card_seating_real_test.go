@@ -13,15 +13,13 @@ import (
 // cards below are minted by the `mk` CLI from the conformance vector's own
 // xpubs, stubbed on the template's id.
 //
-// THEY CARRY AN EXPLICIT STUB because `mk encode --from-md1` CANNOT read a
-// current md1: it refuses with "wire-format version mismatch: got 9, expected
-// 4" -- `mk` vendors an older md-codec. That is F-127's class, still live, and
-// it means the one command that derives a stub from a card cannot be used with
-// cards this constellation produces today.
+// THEY CARRY AN EXPLICIT STUB because `mk encode --from-md1` could not read the
+// md1 of the day they were minted: `mk` vendored an older md-codec (F-127's
+// class).
 
 func TestSeatingFromRealMk1Strings(t *testing.T) {
 	template := []string{
-		"md1fd2ztqq9q2tvyyy5jmpprj5qqczf2q9wxasas9633yg",
+		"md1pk2q7sqq9pfdsssjjtvyyw2sqrqf9gpxleexutu36v6",
 	}
 	keyCardStrings := [][]string{
 		{"mk1qps997pqqsqu3l58e4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp58hnsjj45r23mkyz", "mk1qps997pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xq5hej2njucewfzexjue"},
@@ -68,7 +66,7 @@ func TestSeatingFromRealMk1Strings(t *testing.T) {
 // wallet unprovable.
 func TestOneCardFillsTwoSlotsAtDifferentUseSites(t *testing.T) {
 	template := []string{
-		"md1fl6djqqpq2tvyyy4qqxppsg2qknq2zcqvk7fyv32kdh4x",
+		"md1p7s9pqqqypfdsssj5qqcyxppgz6vpgtqz9ye76r5zuu9d",
 	}
 	cardStrings := []string{
 		"mk1qpsrpvpqqsq7k3qrv3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5u7459ydp5mne0my",
