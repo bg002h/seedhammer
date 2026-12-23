@@ -35,9 +35,10 @@ const (
 	// because the fork has no md1 payload writer and Rust is primary anyway.
 	tSmuggled = "md14w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w4sltupm5etwtesk"
 
-	// The same thing with 0x01 instead of 0xAB, which leaves the chunked-flag
-	// bit CLEAR -- so both implementations take the NON-CHUNKED path and this
-	// record actually reaches the grouping.
+	// Bytes that are no card, at the version this release reads and with the
+	// chunked-flag bit CLEAR -- so both implementations take the NON-CHUNKED
+	// path and this record actually reaches the grouping, where only the decode
+	// refuses it.
 	//
 	// It exists because the first version of this file used tSmuggled for the
 	// two-cards test below and the collapse-the-uniq mutant SURVIVED: tSmuggled
@@ -45,7 +46,7 @@ const (
 	// errors and the record is reported from the fail-closed arm without ever
 	// being grouped. The test read as coverage of a line it never executed.
 	// The primary's mirror of this test was corrected the same way.
-	tSmuggledNonChunked = "md1qyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqszqgpqyqs27czt2jar0dnj"
+	tSmuggledNonChunked = "md1pyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyysjzgfpyyst8yln60l77yyx"
 )
 
 func eq(t *testing.T, got, want []int, ctx string) {

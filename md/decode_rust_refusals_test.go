@@ -26,6 +26,7 @@ func TestDecodeRefusesWhatRustRefuses(t *testing.T) {
 			"redundant use-site override for @1; equals the baseline use-site path"},
 		{"empty-origin-override", "md1pqpm6jzzqqvqr8qq2tcqgv5dyfqkw", errEmptyOriginOverride,
 			"origin-path override for @0 is present but empty (zero components)"},
+		{"dirty-pad-in-last-symbol", "md1pqqgqpsph23630c38ztf5", errMalformedPayloadPadding, "malformed payload padding: 2 trailing pad bit(s) were not all zero"},
 		{"dirty-pad", "md1pqpm6jzzqqvqg8rhznmzfjg0pm", errMalformedPayloadPadding,
 			"malformed payload padding: 5 trailing pad bit(s) were not all zero"},
 	} {

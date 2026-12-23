@@ -16,7 +16,7 @@ import (
 // testdata/vectors.json, and every chunk-set id asserted here was MEASURED
 // against the fork's own md/mk packages, not copied from a doc comment.
 
-const smuggledMD1 = "md1qqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0sdmjzeptm5fdk0"
+const smuggledMD1 = "md1pqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0svyzpu3qdpkus0"
 
 // Two distinct NON-chunked md1 cards, from md/md_test.go's decode parity table
 // (wsh_multi_2of2 and wsh_multi_2of3). Measured: ParseChunkHeader returns
