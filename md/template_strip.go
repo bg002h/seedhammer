@@ -1,5 +1,7 @@
 package md
 
+import "slices"
+
 // ─── StripToTemplate (port of synthesize_template_descriptor, synthesize.rs:
 // 1180-1212) ─────────────────────────────────────────────────────────────────
 //
@@ -7,21 +9,27 @@ package md
 // keyless template md1 by applying the toolkit's mutations IN PLACE on the
 // freshly-decoded descriptor (M1: Reassemble returns a NEW descriptor per call,
 // so the mutation is local — the caller passed wire strings, not a descriptor)
-// and re-emitting via split(). It is golden-locked byte-for-byte to
-// `toolkit bundle --md1-form=template`.
+// and re-emitting via split().
+//
+// ITS OUTPUT AND THE TOOLKIT'S. `toolkit bundle --md1-form=template` is meant to
+// write the same bytes. The released toolkit still leaves the paths off whatever
+// they say; branch fix/restore-bip49-template of mnemonic-toolkit takes the rule
+// below. testdata/template/origin_rule.tsv holds the cases both must agree on.
 //
 // Mutations (synthesize.rs:1182-1198):
 //  1. tlv.pubkeys     = None  → pubkeys = nil, pubPresent = false
 //  2. tlv.fingerprints = None → fingerprints = nil, fpPresent = false (C1: BOTH
 //     the slice and the present-flag must clear, else writeTLVSection trips
 //     errEmptyTLVEncode on a present-but-empty section, encode.go:271-273)
-//  3. CONDITIONAL origin elision: only when canonicalOrigin(tree) is present do
-//     we elide the path-decl to a shared-empty path (the canonical wrapper
-//     re-derives it on decode); otherwise KEEP the source origins verbatim — a
-//     non-canonical wrapper (general policy) needs them on the wire or decode
+//  3. CONDITIONAL origin elision: the path-decl becomes a shared-empty path only
+//     when canonicalOrigin(tree) is present AND every slot's declared path
+//     equals it (a reader puts that path back). Otherwise KEEP every source
+//     origin verbatim: a slot at another account, another network or another
+//     purpose (BIP-87) would be read at the table's path, which is not its key's.
+//     A non-canonical wrapper (general policy) needs them on the wire or decode
 //     rejects with errMissingExplicitOrigin (the C1 regression). The header
 //     divergent bit is recomputed on re-emit from the path-decl shape.
-//     sh(wpkh) keeps its origins too, although its path is canonical (below).
+//     sh(wpkh) keeps its origins always, although its path is canonical (below).
 //
 // The supply path engraves a supplied template VERBATIM and does NOT call this
 // — StripToTemplate is the DEVICE-BUILT leg only.
@@ -39,22 +47,44 @@ func StripToTemplate(md1Chunks []string) ([]string, error) {
 	d.tlv.fingerprints = nil
 	d.tlv.fpPresent = false
 
-	// Mutation 3 — C1-conditional origin elision. The verdict is a whole-tree
-	// property (the wrapper shape), so it governs every @N at once.
+	// Mutation 3 — conditional origin elision: all slots or none.
 	//
 	// sh(wpkh) is the exception: its path is canonical and the device reads a
 	// card without it, but keeps it on the card it writes. A path on steel can
 	// be read by someone who does not have the table.
-	if _, ok := canonicalOrigin(d.tree); ok && !isShWpkh(d.tree) {
+	standard, err := everyOriginIsCanonical(d)
+	if err != nil {
+		return nil, err
+	}
+	if standard && !isShWpkh(d.tree) {
 		empty := originPath{}
 		d.pathDecl.shared = &empty
 		d.pathDecl.divergent = nil // header divergent bit recomputes on re-emit
 	}
-	// else: keep d.pathDecl as the source origins (non-canonical wrapper).
+	// else: keep d.pathDecl as the source origins.
 
 	// Re-emit the keyless template via the shape-general split() (encodePayload-
 	// backed) — the same chunker the encoders use.
 	return split(d)
+}
+
+// everyOriginIsCanonical reports whether the wrapper has a canonical origin and
+// every slot declares exactly that path.
+func everyOriginIsCanonical(d *descriptor) (bool, error) {
+	canon, ok := canonicalOrigin(d.tree)
+	if !ok {
+		return false, nil
+	}
+	for idx := uint8(0); idx < d.n; idx++ {
+		declared, err := resolveOriginRaw(d, idx)
+		if err != nil {
+			return false, err
+		}
+		if !slices.Equal(declared.components, canon.components) {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // TapTreeDepthChunks reports the taproot script-tree branch DEPTH of a (chunked)

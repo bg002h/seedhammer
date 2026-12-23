@@ -14,6 +14,12 @@ import (
 //   *.tmpl.md1.txt     = the toolkit's keyless template md1 (expected OUTPUT)
 // Both are emitted via md_codec::chunk::split (--group-size 0), the SAME wire
 // dialect the fork's split() produces — so the comparison is byte-exact.
+//
+// ONE FILE IS NO LONGER THAT TOOLKIT'S OUTPUT. wsh_sortedmulti.tmpl.md1.txt is
+// for a BIP-87 wallet (both keys at m/87'/0'/0'). v0.60.0 left those paths off,
+// and a card without paths reads as m/48'/0'/0'/2', so md 0.25.0 refused the
+// card with its own key cards. The string is now md-cli 0.25.0's keyless card
+// with both paths on it. origin_rule.tsv holds more cases of the same rule.
 
 func loadTemplateMD1(t *testing.T, name string) []string {
 	t.Helper()
@@ -25,14 +31,14 @@ func loadTemplateMD1(t *testing.T, name string) []string {
 }
 
 // stripGoldens pairs a strip-input policy md1 with its expected template md1 and
-// whether canonical_origin elides the origin (true) or it is kept (false).
+// whether the paths are left off the template (true) or kept on it (false).
 var stripGoldens = []struct {
 	name         string
 	policy, tmpl string
 	originElided bool
 }{
 	{"wpkh single-sig (canonical → elided)", "wpkh.policy.md1.txt", "wpkh.tmpl.md1.txt", true},
-	{"wsh-sortedmulti 2of2 (canonical → elided)", "wsh_sortedmulti.policy.md1.txt", "wsh_sortedmulti.tmpl.md1.txt", true},
+	{"wsh-sortedmulti 2of2 (BIP-87 → keep origins)", "wsh_sortedmulti.policy.md1.txt", "wsh_sortedmulti.tmpl.md1.txt", false},
 	{"degrade2 11-key general (non-canonical → keep origins)", "degrade2_11key.policy.md1.txt", "degrade2_11key.tmpl.md1.txt", false},
 }
 
@@ -71,9 +77,9 @@ func TestStripToTemplateGolden(t *testing.T) {
 				t.Error("strip output must be a keyless template, not a wallet-policy")
 			}
 
-			_, ok := canonicalOrigin(d.tree)
-			if ok != g.originElided {
-				t.Errorf("canonicalOrigin(tree) ok=%v, want %v", ok, g.originElided)
+			elided := d.pathDecl.shared != nil && len(d.pathDecl.shared.components) == 0
+			if elided != g.originElided {
+				t.Errorf("paths left off=%v, want %v", elided, g.originElided)
 			}
 			// C1: a non-canonical wrapper MUST keep explicit origins, else the
 			// re-decode would have failed errMissingExplicitOrigin via the
