@@ -65,6 +65,26 @@ func TestVersioningOkRowsNotRefused(t *testing.T) {
 		t.Fatal("no ok md1 or mk1 row")
 	}
 	t.Logf("%d ok md1 and mk1 rows", n)
+	// ms1 and mt1: the only new question that reads them is the payload doors'.
+	for _, format := range []string{"ms1", "mt1"} {
+		rows, err := versionrule.Load("../testdata/version-rule.tsv", format)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ok := 0
+		for _, row := range rows {
+			if row.Result != "ok" {
+				continue
+			}
+			ok++
+			if text := unreadRecord(sessionWith(row.Strings...)); text != "" {
+				t.Errorf("%s: payload doors name %q", row.ID, text)
+			}
+		}
+		if ok == 0 {
+			t.Errorf("no ok %s row", format)
+		}
+	}
 	// mr1: no ok set is refused for its version.
 	rows, err := versionrule.Load("../testdata/version-rule.tsv", "mr1")
 	if err != nil {
