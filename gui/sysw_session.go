@@ -420,7 +420,8 @@ func syswPrimeCard(ctx *Context, g chunkSink) (unread string) {
 		return
 	}
 	for _, r := range pool {
-		if g.offer(r) == gatherUnsupportedVersion {
+		// The first unread string names the refusal (R16).
+		if g.offer(r) == gatherUnsupportedVersion && unread == "" {
 			unread = g.unreadText()
 		}
 	}

@@ -419,11 +419,22 @@ func EvaluateKit(records []string) Kit {
 	sets := mrSets(trimmed, isMr)
 	for _, set := range sets {
 		if ref, bad := setProblem(set, trimmed); bad {
+			// A repeated string breaks the set above and would hide the
+			// version of its content (R49).
+			if version, ok := mrContentVersion(trimmed, isMr, set.csid); ok {
+				ref = version
+			}
 			k.Refusal = ref
 			return k
 		}
 	}
-	// 4. an md1/mk1 record unconfirmed under [mdmk-decode].
+	// 4. an md1 or mk1 record that is not read, named at the first such record;
+	// then one unconfirmed under [mdmk-decode].
+	for i, err := range MDMKUnread(records) {
+		if err != nil {
+			return refuse(KitUnconfirmedMDMK, MrDetail{Record: i, Err: err})
+		}
+	}
 	groups := mdmkGroups(records)
 	for i := range records {
 		if classes[i] != ClassMDMK {
@@ -431,11 +442,6 @@ func EvaluateKit(records []string) Kit {
 		}
 		for _, g := range groups {
 			if !g.confirmed && containsInt(g.idxs, i) {
-				// An unread version or field is named, at the group's
-				// first record; any other fault at this record.
-				if unreadByName(g.err) {
-					return refuse(KitUnconfirmedMDMK, MrDetail{Record: g.idxs[0], Err: g.err})
-				}
 				return refuse(KitUnconfirmedMDMK, MrDetail{Record: i})
 			}
 		}

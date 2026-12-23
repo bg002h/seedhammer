@@ -194,6 +194,9 @@ prefix:
 					// Refuse BEFORE the gather. Walking the operator into a gather that
 					// cannot succeed and dead-ending them there is the defect this stage
 					// removes; the message names the only route this hardware has.
+					if text := unreadRecord(ctx.sysw); text != "" {
+						showError(ctx, th, "Build Policy", text)
+					}
 					showError(ctx, th, "Build Policy",
 						buildSupplyRefusal(state, len(supply), open, incomplete))
 					return

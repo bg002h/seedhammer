@@ -9,6 +9,16 @@ import (
 	"seedhammer.com/sysw"
 )
 
+// syswHeaderRefusal is the header's own sentence for a container of another
+// version or with a reserved byte set (SPEC_versioning_v0_1 R51), else other.
+// Read refuses both too: it parses the header to size the region.
+func syswHeaderRefusal(err error, other string) string {
+	if errors.Is(err, sysw.ErrVersion) || errors.Is(err, sysw.ErrReserved) {
+		return err.Error()
+	}
+	return other
+}
+
 // syswLoadFlow reads the SYSTEMWIDE region, opens what it finds, shows the
 // operator the number they must compare, and fills the session.
 //
@@ -23,16 +33,6 @@ import (
 // place at the end of the carousel, which its lastNav bound depends on.
 //
 // Returns true when a payload was loaded into the session.
-// syswHeaderRefusal is the header's own sentence for a container of another
-// version or with a reserved byte set (SPEC_versioning_v0_1 R51), else other.
-// Read refuses both too: it parses the header to size the region.
-func syswHeaderRefusal(err error, other string) string {
-	if errors.Is(err, sysw.ErrVersion) || errors.Is(err, sysw.ErrReserved) {
-		return err.Error()
-	}
-	return other
-}
-
 func syswLoadFlow(ctx *Context, th *Colors, r sysw.Reader, atBoot bool) bool {
 	// nil is a supported Platform value, not a stub: a build with no systemwide
 	// region says so by returning nil. At boot that must be silent — a machine

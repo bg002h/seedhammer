@@ -324,6 +324,9 @@ func engraveTransactionFlowSeeded(ctx *Context, th *Colors, seed string) {
 		// "holds no transaction" names a payload that does not exist; telling
 		// the other one to load a payload sends them to re-do a step they did.
 		// Both name the fix; only the second may speak about contents.
+		if text := unreadRecord(ctx.sysw); text != "" {
+			showError(ctx, th, "Engrave Transaction", text)
+		}
 		showError(ctx, th, "Engrave Transaction", txNothingToEngrave(ctx.sysw, incomplete))
 		// THE MESSAGE IS SHOWN WHETHER OR NOT THERE IS A READER. The SH2 has
 		// one soldered to every board, so gating it on !hasReader would show

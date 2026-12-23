@@ -92,6 +92,9 @@ func composerDoorLines(s *syswSession, payloadInFlash bool) []string {
 	if preimages > 0 {
 		lines = append(lines, composerCopyPreimagesLoaded(preimages))
 	}
+	if text := unreadRecord(s); text != "" {
+		lines = append(lines, text)
+	}
 	if inert > 0 {
 		lines = append(lines, composerCopyNotUnderstood(inert))
 	}

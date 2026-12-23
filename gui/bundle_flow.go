@@ -229,13 +229,15 @@ func bundleGatherFlowResume(ctx *Context, th *Colors, title string, prev []bundl
 			scr.g.offer(mdmkText(str))
 		}
 	}
+	named := false
 	for _, seed := range ctx.syswBundleSeeds {
 		if seed == "" {
 			continue
 		}
-		// A payload string this release does not read is named, not dropped.
-		if st := scr.g.offer(mdmkText(seed)); st == bundleUnread || st == bundleUnsupportedMD1Version {
-			scr.msg = scr.feedback(st)
+		// A payload string this release does not read is named, not dropped;
+		// the first one names the refusal (R16).
+		if st := scr.g.offer(mdmkText(seed)); !named && (st == bundleUnread || st == bundleUnsupportedMD1Version) {
+			scr.msg, named = scr.feedback(st), true
 		}
 	}
 	ctx.syswBundleSeeds = nil

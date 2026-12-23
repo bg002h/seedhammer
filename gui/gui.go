@@ -2817,6 +2817,10 @@ func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, t
 // engraving. md1 behaviour is unchanged until T2c.
 func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 	str := string(s)
+	if text, unread := unreadString(str); unread {
+		showError(ctx, th, "Engrave", text)
+		return
+	}
 	labels, engravings, err := validateMdmk(ctx.Platform, str, "", "")
 	if err != nil {
 		// Only reached if no engraving variant fits a plate (rare for an md1/mk1

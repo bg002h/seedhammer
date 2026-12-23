@@ -54,8 +54,8 @@ type mdmkGroup struct {
 	err error
 }
 
-// unreadByName reports whether err is a codec refusal that names a version or
-// a field this release does not read.
+// unreadByName reports whether err is a codec refusal that names a version,
+// a field, a type or reserved bits this release does not read (T1 to T5).
 func unreadByName(err error) bool {
 	var (
 		wire     *md.WireVersionError
@@ -63,9 +63,11 @@ func unreadByName(err error) bool {
 		field    *md.UnknownFieldError
 		mkWire   *mk.VersionError
 		mkDiffer *mk.VersionDisagreesError
+		mkType   *mk.TypeError
 	)
 	return errors.As(err, &wire) || errors.As(err, &mdDiffer) || errors.As(err, &field) ||
-		errors.As(err, &mkWire) || errors.As(err, &mkDiffer)
+		errors.As(err, &mkWire) || errors.As(err, &mkDiffer) ||
+		errors.As(err, &mkType) || errors.Is(err, mk.ErrReservedBits)
 }
 
 // cardError is the header's refusal of one md1 or mk1 record, or nil.

@@ -2,11 +2,13 @@ package gui
 
 import (
 	"errors"
+	"strings"
 
 	"seedhammer.com/codex32"
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
 	"seedhammer.com/mt"
+	"seedhammer.com/sysw"
 )
 
 // unreadCard reports whether err refuses a card or secret this release does not read
@@ -56,4 +58,34 @@ func unreadCardOr(err error, other string) string {
 		return text
 	}
 	return other
+}
+
+// unreadString is unreadCard for one md1 or mk1 string on its own. A chunk of a
+// larger set shows only the faults of its header; the gather names those of its
+// content.
+func unreadString(s string) (string, bool) {
+	return unreadCard(sysw.MDMKUnread([]string{s})[0])
+}
+
+// unreadRecord is the sentence for the first card of the compared payload that
+// this release does not read, or "".
+func unreadRecord(s *syswSession) string {
+	if s == nil || !s.loaded || !s.compared {
+		return ""
+	}
+	bodies := make([]string, len(s.records))
+	for i, r := range s.records {
+		bodies[i] = strings.TrimSpace(r.body)
+	}
+	unread := sysw.MDMKUnread(bodies)
+	for i, body := range bodies {
+		err := unread[i]
+		if codex32.ValidMT(body) {
+			_, err = mt.ParseHeader(body)
+		}
+		if text, ok := unreadCard(err); ok {
+			return text
+		}
+	}
+	return ""
 }

@@ -191,11 +191,7 @@ func TestVersioningScreens(t *testing.T) {
 			ctx := NewContext(p)
 			ctx.sysw = nil
 			frame, quit := runUI(ctx, func() { single(tc.str)(ctx) })
-			content, ok := vrPump(frame, "Inspect")
-			if ok {
-				click(&ctx.Router, Button3)
-				content, ok = vrPump(frame, tc.want)
-			}
+			content, ok := vrPump(frame, tc.want)
 			if !ok {
 				t.Errorf("%s: no %q; got %q", tc.name, tc.want, content)
 			}
