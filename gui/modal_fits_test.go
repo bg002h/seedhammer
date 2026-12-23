@@ -529,6 +529,13 @@ func TestTemplateConsentTextClearsTheButtons(t *testing.T) {
 	if n != 4 {
 		t.Errorf("%d of the four sentences found", n)
 	}
+	// The older lines too: the added ones move them down beside the buttons.
+	for _, line := range templateConsentLines(md.Template{}, [4]byte{}, 0, md.PolicyShape{}) {
+		_, sz := widget.Labelw(&ctx.B, ctx.Styles.body, 4*sh2DisplaySize.X, descriptorTheme.Text, line)
+		if sz.X > limit {
+			t.Errorf("%q is %d px wide, the buttons leave %d", line, sz.X, limit)
+		}
+	}
 }
 
 // The multisig consent: all four sentences, each drawn whole on a page.

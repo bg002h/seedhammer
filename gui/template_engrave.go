@@ -277,7 +277,7 @@ func templateWarningLines(more ...string) []string {
 		"Omits keys: ~1 plate (vs ~2-3).",
 		"The md1 ALONE cannot rebuild your wallet:",
 		"you ALSO need the cosigner key cards (mk1),",
-		"and recovery may need an off-device key search.",
+		"and recovery may need an off-device\nkey search.",
 		"Recovery search (off-device, toolkit):",
 		"  sortedmulti (usual): NONE (order-invariant)",
 		"  ordered multi / N!:  N=5 ~0.8ms",
