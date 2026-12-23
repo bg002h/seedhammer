@@ -208,10 +208,10 @@ func probe(c caseIn) (res caseOut) {
 			res.Stage = stageExpand
 			// For a card that IS one string, the chunk-set error is never the
 			// right one to report: it describes a header this card was never
-			// supposed to have. sh_wpkh is the case in the corpus -- the device
-			// refuses it as "md: missing explicit origin", which is a documented
-			// refusal (md/testdata_test.go:35), and reporting it as a wire
-			// version mismatch would send a reader looking for a codec bug.
+			// supposed to have. A pathless card of a shape with no canonical origin
+			// is such a case -- the device refuses it as "md: missing explicit
+			// origin", and reporting it as a wire version mismatch would send a
+			// reader looking for a codec bug.
 			if errors.Is(serr, errNotOneString) {
 				res.Error = err.Error()
 			} else {

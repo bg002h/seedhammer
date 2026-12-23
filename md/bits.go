@@ -31,7 +31,8 @@
 // every vendored case; md/policy_shape_props_test.go enumerates the thresh
 // allowlist.
 //
-// Known lags, each with a follow-up: pathless shared origins (F-166);
+// Known lags, each with a follow-up: a pathless card of a shape with no
+// canonical origin, which md partial-decodes and this package refuses (F-166);
 // md-codec's compose `--unspendable` selection and SPEC §6's kind-1 mint
 // refusals (F-654); policy_shape's 0.48.0 "duplicate-index multi reports no
 // k-of-n" in its bare spelling (plainMulti still reports one). NOT AUDITED

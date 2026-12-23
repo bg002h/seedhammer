@@ -21,6 +21,7 @@ package md
 //     non-canonical wrapper (general policy) needs them on the wire or decode
 //     rejects with errMissingExplicitOrigin (the C1 regression). The header
 //     divergent bit is recomputed on re-emit from the path-decl shape.
+//     sh(wpkh) keeps its origins too, although its path is canonical (below).
 //
 // The supply path engraves a supplied template VERBATIM and does NOT call this
 // — StripToTemplate is the DEVICE-BUILT leg only.
@@ -40,7 +41,11 @@ func StripToTemplate(md1Chunks []string) ([]string, error) {
 
 	// Mutation 3 — C1-conditional origin elision. The verdict is a whole-tree
 	// property (the wrapper shape), so it governs every @N at once.
-	if _, ok := canonicalOrigin(d.tree); ok {
+	//
+	// sh(wpkh) is the exception: its path is canonical and the device reads a
+	// card without it, but keeps it on the card it writes. A path on steel can
+	// be read by someone who does not have the table.
+	if _, ok := canonicalOrigin(d.tree); ok && !isShWpkh(d.tree) {
 		empty := originPath{}
 		d.pathDecl.shared = &empty
 		d.pathDecl.divergent = nil // header divergent bit recomputes on re-emit
