@@ -83,11 +83,12 @@ python3 - "$OUT/all-out.txt" "$TOTAL" "$fail" <<'PY'
 import re, sys
 lines = open(sys.argv[1]).read().split("\n")
 total, shard_fail = int(sys.argv[2]), int(sys.argv[3])
-# The three tests that skip in EVERY build unless the environment opts in
-# (md on PATH; TX_JOURNEY_OUT; SH2_REALCLOCK). They skip in the default
-# suite too, so they are not the profile's; they are named here so a fourth
-# skip of any other kind still fails the run.
+# The four tests that skip in EVERY build unless the environment opts in
+# (md on PATH; TX_JOURNEY_OUT; SH2_REALCLOCK; VERSIONING_REGION). They skip in
+# the default suite too, so they are not the profile's; they are named here so a
+# fifth skip of any other kind still fails the run.
 ENV_SKIPS = {
+    "TestVersioningJourneyRegion",
     "TestFableTwoKeylessPathsAgreeWithTheHostOracle",
     "TestCaptureTransactionJourney",
     "TestIdleTimerUnderSH2ShapedEventLoop",
