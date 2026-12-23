@@ -3,9 +3,11 @@ package gui
 import (
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/op"
+	"seedhammer.com/gui/widget"
 	"seedhammer.com/hashlock"
 	"seedhammer.com/md"
 )
@@ -460,4 +462,144 @@ func TestConfirmScreensThisBlockTouchesAreDrawnInFull(t *testing.T) {
 			assertModalBodyFits(t, tc.what, confirmWarningBody, tc.body)
 		})
 	}
+}
+
+// ─── The template consent: a paged screen, so "fits" is per page ─────────────
+
+// The consent text shown before a "Template-only md1" is engraved.
+const (
+	consentPlateAlone  = "This plate alone cannot restore the wallet."
+	consentKeepCards   = "Keep every key card with it."
+	consentNoteAddress = "Note one receive address from your wallet app: it proves a restore is right."
+	consentMayNotRead  = "This machine may not be able to read the set back."
+	// The fourth as templateConsentLines passes it, with its line break.
+	consentMayNotReadDrawn = "This machine may not be able to\nread the set back."
+)
+
+// reviewPages returns the drawn text of every page of the review screen that is
+// showing, starting from the page in first.
+func reviewPages(t *testing.T, ctx *Context, frame func() (string, bool), first string) []string {
+	t.Helper()
+	pages := []string{first}
+	for range 12 {
+		click(&ctx.Router, Button2)
+		c, ok := frame()
+		if !ok {
+			t.Fatal("the review screen stopped drawing")
+		}
+		if c == first {
+			return pages
+		}
+		pages = append(pages, c)
+	}
+	t.Fatalf("the pager did not come back to the first page: %q", pages)
+	return nil
+}
+
+// drawnOnOnePage reports whether one page carries the whole sentence.
+func drawnOnOnePage(pages []string, sentence string) bool {
+	for _, p := range pages {
+		if strings.Contains(normalizeDrawn(p), normalizeDrawn(sentence)) {
+			return true
+		}
+	}
+	return false
+}
+
+// No line of the four sentences reaches the navigation buttons: a centred line
+// wider than the panel less two button widths runs under them, and the text
+// assertions below would still pass.
+func TestTemplateConsentTextClearsTheButtons(t *testing.T) {
+	ctx := NewContext(newPlatform())
+	limit := sh2DisplaySize.X - 2*assets.NavBtnPrimary.Bounds().Dx()
+	n := 0
+	for _, line := range templateWarningLines(consentMayNotReadDrawn) {
+		sentence := strings.ReplaceAll(line, "\n", " ")
+		if sentence != consentPlateAlone && sentence != consentKeepCards &&
+			sentence != consentNoteAddress && sentence != consentMayNotRead {
+			continue
+		}
+		n++
+		// MaxWidth is far past the panel, so only the line's own breaks count.
+		_, sz := widget.Labelw(&ctx.B, ctx.Styles.body, 4*sh2DisplaySize.X, descriptorTheme.Text, line)
+		if sz.X > limit {
+			t.Errorf("%q is %d px wide, the buttons leave %d", line, sz.X, limit)
+		}
+	}
+	if n != 4 {
+		t.Errorf("%d of the four sentences found", n)
+	}
+}
+
+// The multisig consent: all four sentences, each drawn whole on a page.
+func TestMultisigTemplateConsentText(t *testing.T) {
+	for _, c := range []struct{ name, file string }{
+		{"wsh sortedmulti", "../md/testdata/template/wsh_sortedmulti.tmpl.md1.txt"},
+		{"taproot depth 2", "../md/testdata/template/tr4_depth2.tmpl.md1.txt"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			tmpl := mustTemplateMD1(t, c.file)
+			synctest.Test(t, func(t *testing.T) {
+				p := newPlatform()
+				p.display = sh2DisplaySize
+				ctx := NewContext(p)
+				frame, quit := runUI(ctx, func() {
+					templateConsentFlow(ctx, &descriptorTheme, tmpl)
+				})
+				defer quit()
+				first, ok := frame()
+				if !ok {
+					t.Fatal("no consent screen")
+				}
+				pages := reviewPages(t, ctx, frame, first)
+				for _, s := range []string{consentPlateAlone, consentKeepCards, consentNoteAddress, consentMayNotRead} {
+					if !drawnOnOnePage(pages, s) {
+						t.Errorf("no page draws %q; pages: %q", s, pages)
+					}
+				}
+			})
+		})
+	}
+}
+
+// The single-sig consent, as the program shows it: the first three sentences.
+// The fourth is false there (TestSingleSigTemplateSetReadsBack).
+func TestSingleSigTemplateConsentText(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		p := newPlatform()
+		p.display = sh2DisplaySize
+		ctx := NewContext(p)
+		frame, quit := runUI(ctx, func() {
+			engraveSingleSigFlow(ctx, &descriptorTheme)
+		})
+		defer quit()
+		frame()
+		click(&ctx.Router, Button3) // 12 WORDS
+		frame()
+		driveWords(&ctx.Router, abandonAboutPhrase())
+		for _, step := range []string{"Wallet Type", "passphrase", "Engrave Mode", "Engrave wallet policy"} {
+			if c, ok := pumpUntil(frame, step, 160); !ok {
+				t.Fatalf("did not reach %q; got %q", step, c)
+			}
+			if step != "Engrave wallet policy" {
+				click(&ctx.Router, Button3)
+			}
+		}
+		click(&ctx.Router, Down) // Template-only md1
+		frame()
+		click(&ctx.Router, Button3)
+		first, ok := pumpUntil(frame, "TEMPLATE-ONLY md1", 64)
+		if !ok {
+			t.Fatalf("template consent not shown; got %q", first)
+		}
+		pages := reviewPages(t, ctx, frame, first)
+		for _, s := range []string{consentPlateAlone, consentKeepCards, consentNoteAddress} {
+			if !drawnOnOnePage(pages, s) {
+				t.Errorf("no page draws %q; pages: %q", s, pages)
+			}
+		}
+		if all := normalizeDrawn(strings.Join(pages, "")); strings.Contains(all, "maynotbeabletoread") {
+			t.Errorf("the single-sig consent says the set may not read back: %q", pages)
+		}
+	})
 }

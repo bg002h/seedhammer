@@ -102,8 +102,9 @@ func templateConsentLines(tmpl md.Template, templateID [4]byte, tapDepth int, sh
 			"toolkit BEFORE funding.",
 		)
 	}
-	// The shared loud warning + estimate.
-	lines = append(lines, templateWarningLines()...)
+	// The shared loud warning + estimate. A multisig set may not read back
+	// here: two keys on one path, or cosigner cards made for the full policy.
+	lines = append(lines, templateWarningLines("This machine may not be able to\nread the set back.")...)
 	// The depth-≥2 taproot gate (S5). REWORDED 2026-08-20: the blocker it named
 	// is FIXED, and a warning that names a fixed blocker is worse than none --
 	// it teaches the operator to discount the next one.
@@ -260,10 +261,19 @@ func complexScriptFamily(tmpl md.Template, tapDepth int) string {
 
 // templateWarningLines are the loud opt-in warning + recovery-time estimate
 // shown before a template engrave (S4 mockup + the S6 estimate). They are
-// load-bearing consent strings (asserted by the flow tests).
-func templateWarningLines() []string {
-	return []string{
+// load-bearing consent strings (asserted by the flow tests). `more` follows the
+// three sentences every template needs, for what is true of one program only.
+func templateWarningLines(more ...string) []string {
+	lines := []string{
 		"TEMPLATE-ONLY md1 (advanced)",
+		"This plate alone cannot restore the wallet.",
+		"Keep every key card with it.",
+		// Broken by hand: a centred line wider than 374 px runs under the
+		// navigation buttons.
+		"Note one receive address from your\nwallet app: it proves a restore is right.",
+	}
+	lines = append(lines, more...)
+	return append(lines,
 		"Omits keys: ~1 plate (vs ~2-3).",
 		"The md1 ALONE cannot rebuild your wallet:",
 		"you ALSO need the cosigner key cards (mk1),",
@@ -273,5 +283,5 @@ func templateWarningLines() []string {
 		"  ordered multi / N!:  N=5 ~0.8ms",
 		"  N=9 ~2.5s   N=12 ~55min  (1 thread)",
 		"github.com/bg002h/mnemonic-toolkit",
-	}
+	)
 }
