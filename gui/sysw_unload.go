@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -269,7 +270,15 @@ func kitSentence(r sysw.MrRefusal, records []string) string {
 			d.Kind, d.Begins, rec(d.Record))
 	case sysw.KitOtherRecord:
 		return fmt.Sprintf("%s is not an md1, mk1 or mr1 string (it is: %s), so this payload is not a kit.", R(d.Record), txClassName(d.Class))
+	case sysw.MrManySets:
+		return d.Err.Error()
 	case sysw.KitUnconfirmedMDMK:
+		// A fault of the strings together names no record.
+		var many *sysw.ManySetsError
+		var whole *sysw.ListFaultError
+		if errors.As(d.Err, &many) || errors.As(d.Err, &whole) {
+			return d.Err.Error()
+		}
 		if d.Err != nil {
 			return R(d.Record) + ": " + d.Err.Error()
 		}

@@ -26,8 +26,11 @@ func unreadCard(err error) (string, bool) {
 		mtWire   *mt.VersionError
 		msWire   *codex32.MSVersionError
 		msKind   *codex32.MSKindError
+		many     *sysw.ManySetsError
 	)
 	switch {
+	case errors.As(err, &many):
+		return many.Error(), true
 	case errors.As(err, &wire):
 		return wire.Error(), true
 	case errors.As(err, &mdDiffer):

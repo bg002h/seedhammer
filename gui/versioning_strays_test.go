@@ -62,3 +62,49 @@ var vrManyMK11 = []string{
 	"mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg8n3rqq6efu97s9w23p66kg",
 	"mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg8ndmjrtjmfrrm4lxf0xcfu",
 }
+
+// another good card with the set id of mk1-ok-set
+var vrSecondMK = []string{
+	"mk1qpswajpqqsq3qg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kw5z3c8nrgspxxzq",
+	"mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83ljw3w2z403taa2ykjh4y",
+}
+
+// chunk 0 of mr1-ok-two-chunks, content versions 2 to 17
+var vrJunkMR0 = []string{
+	"mr1pjvf9sgqgpggyq74anyqq5qwav94ufrs9t",
+	"mr1pjvf9sgqvpggyq74anyqqjz9adrxtm60sw",
+	"mr1pjvf9sgqspggyq74anyqqqvaa23y478qq4",
+	"mr1pjvf9sgq5pggyq74anyqqxwkathhzv7l4s",
+	"mr1pjvf9sgqcpggyq74anyqqvgtagatjnuhrl",
+	"mr1pjvf9sgqupggyq74anyqq22qafmc9p9gk6",
+	"mr1pjvf9sgpqpggyq74anyqqd64mmjq2vru4e",
+	"mr1pjvf9sgpypggyq74anyqqtc7m65na76rqu",
+	"mr1pjvf9sgpgpggyq74anyqqp7rme70dpctkn",
+	"mr1pjvf9sgpvpggyq74anyqq8ugmccu6np5rk",
+	"mr1pjvf9sgpspggyq74anyqq4jsml27ykumnd",
+	"mr1pjvf9sgp5pggyq74anyqqnsmm7vdny9yxg",
+	"mr1pjvf9sgpcpggyq74anyqqekxmax3rm8vs8",
+	"mr1pjvf9sgpupggyq74anyqql5dmuqz5f7n9z",
+	"mr1pjvf9sgzqpggyq74anyqqm3z3dk8s58cfc",
+	"mr1pjvf9sgzypggyq74anyqqanf3vs58x78ua",
+}
+
+// its chunk 1 with one symbol changed, 16 ways
+var vrJunkMR1 = []string{
+	"mr1pjvf9sgxpqsqzqsuygvgsmlqvek4hjxj",
+	"mr1pjvf9sgxpqsqpqsuygvx9hsqmf2q3ptl",
+	"mr1pjvf9sgxpqsqqqsuygvm3n4qk7e5nhhr",
+	"mr1pjvf9sgxpqsq8qsuygv6x0wquqmraw39",
+	"mr1pjvf9sgxpqsqxqsuygv8jttq3hghlcde",
+	"mr1pjvf9sgxpqsq9qsuygvf88yqx85zetq5",
+	"mr1pjvf9sgxpqsqyqsuygv5nrpqts8kmaug",
+	"mr1pjvf9sgxpqsqtqsuygvtqkmqjjs99svc",
+	"mr1pjvf9sgxpqsq2qsuygvk5j7ql9r38xsy",
+	"mr1pjvf9sgxpqsqfqsuygvcp73qg4lyp4af",
+	"mr1pjvf9sgxpqsqgqsuygv9465q9zvsrrp4",
+	"mr1pjvf9sgxpqsq0qsuygvyzx0q0uw8d68n",
+	"mr1pjvf9sgxpqsqwqsuygvekz2qztan0vm0",
+	"mr1pjvf9sgxpqsqdqsuygvhrw9q4mpxflkz",
+	"mr1pjvf9sgxpqsqvqsuygv2h2qqcvjjtf27",
+	"mr1pjvf9sgxpqsqnqsuygvqvdcqwlxfu9lt",
+}

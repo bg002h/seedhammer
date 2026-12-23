@@ -40,6 +40,9 @@ const (
 	SetSlices    = "SET_SLICES"
 	SetID        = "SET_ID"
 	CardSplit    = "CARD_SPLIT"
+	// MrManySets: the strings of one set id make too many sets to read
+	// (Detail.Err, a [ManySetsError]).
+	MrManySets = "MR_MANY_SETS"
 
 	KitOtherRecord     = "KIT_OTHER_RECORD"
 	KitUnconfirmedMDMK = "KIT_UNCONFIRMED_MDMK"
@@ -415,7 +418,12 @@ func EvaluateKit(records []string) Kit {
 			return refuse(KitOtherRecord, MrDetail{Record: i, Class: classes[i]})
 		}
 	}
-	// 3. the section 14c reasons.
+	// 3. the section 14c reasons. A set id with too many sets is not read
+	// (R49).
+	if ref, many := mrManySets(trimmed, isMr); many {
+		k.Refusal = ref
+		return k
+	}
 	sets := mrSets(trimmed, isMr)
 	for _, set := range sets {
 		if ref, bad := setProblem(set, trimmed); bad {

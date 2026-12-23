@@ -301,7 +301,8 @@ func (g *bundleGatherer) checkSet(cls scanClass, csid uint32, str string) (bundl
 	unread, whole := sysw.MDMKRead(all)
 	for i, err := range unread {
 		s := all[i]
-		if err == nil || held(s) {
+		// The gather has no list to refuse: a string of a good card is read.
+		if err == nil || held(s) || whole[i] {
 			read = append(read, s)
 			if whole[i] {
 				ofWhole = append(ofWhole, s)

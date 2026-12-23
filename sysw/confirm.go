@@ -64,8 +64,9 @@ func unreadByName(err error) bool {
 		mkWire   *mk.VersionError
 		mkDiffer *mk.VersionDisagreesError
 		mkType   *mk.TypeError
+		many     *ManySetsError
 	)
-	return errors.As(err, &wire) || errors.As(err, &mdDiffer) || errors.As(err, &field) ||
+	return errors.As(err, &many) || errors.As(err, &wire) || errors.As(err, &mdDiffer) || errors.As(err, &field) ||
 		errors.As(err, &mkWire) || errors.As(err, &mkDiffer) ||
 		errors.As(err, &mkType) || errors.Is(err, mk.ErrReservedBits)
 }

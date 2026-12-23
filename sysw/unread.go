@@ -1,6 +1,7 @@
 package sysw
 
 import (
+	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -17,11 +18,27 @@ import (
 // string at each index. This is the device's side of me-cli's card_fault.rs.
 //
 // A string of a choice that reads as a whole card is never blamed for another
-// choice; only the strings that are in no good card carry a fault.
+// choice; only the strings that are in no good card carry a fault. A fault that
+// can be laid on no string refuses the whole list ([ListFaultError]).
 
-// maxChoices is the most sets read whole for one chunk-set id (me-cli's
-// MAX_CHOICES). Above it, see [choices].
+// maxChoices is the most sets read for one chunk-set id (me-cli's
+// MAX_CHOICES). Above it none is read ([ManySetsError]).
 const maxChoices = 256
+
+// ManySetsError refuses every string of a set id whose strings make more than
+// [maxChoices] sets: they are not read.
+type ManySetsError struct{ SetID uint32 }
+
+func (e *ManySetsError) Error() string {
+	return fmt.Sprintf("too many different strings have the set id %05x to check them: give the strings of one card at a time", e.SetID)
+}
+
+// ListFaultError is the fault of a set that can be laid on no string, as each
+// of its strings is in a good card. It refuses the whole list.
+type ListFaultError struct{ Err error }
+
+func (e *ListFaultError) Error() string { return e.Err.Error() }
+func (e *ListFaultError) Unwrap() error { return e.Err }
 
 // MDMKUnread returns, for each record, the refusal that names why its md1 or
 // mk1 string is not read, or nil.
@@ -95,24 +112,31 @@ func MDMKRead(records []string) (unread []error, whole []bool) {
 		}
 		return x.count < y.count
 	})
-	// The good cards first: those the strings make in the order given, however
-	// many choices there are (see [choices]), then those among the choices.
-	good := map[string]bool{}
-	for _, g := range mdmkGroups(records) {
-		if g.confirmed {
-			for _, i := range g.idxs {
-				good[readable(records[i])] = true
-			}
+	// The sets that the strings of each set id make, over all its counts.
+	made := map[card]int{}
+	for _, k := range keys {
+		if at, ok := byIndex(sets[k], k.count); ok {
+			made[k.card] += setCount(at)
 		}
 	}
+	good := map[string]bool{}
 	type fault struct {
 		set []string
 		err error
 	}
 	var faults []fault
 	for _, k := range keys {
-		at, whole := byIndex(sets[k], k.count)
-		if !whole {
+		if made[k.card] > maxChoices {
+			err := &ManySetsError{SetID: k.csid}
+			for index := range k.count {
+				for _, s := range sets[k][index] {
+					mark(s, err)
+				}
+			}
+			continue
+		}
+		at, ok := byIndex(sets[k], k.count)
+		if !ok {
 			continue
 		}
 		choices(at, func(set []string) {
@@ -126,11 +150,22 @@ func MDMKRead(records []string) (unread []error, whole []bool) {
 			}
 		})
 	}
+	var unlaid error
 	for _, f := range faults {
+		laid := false
 		for _, s := range f.set {
 			if !good[s] {
 				mark(s, f.err)
+				laid = true
 			}
+		}
+		if !laid && unlaid == nil {
+			unlaid = &ListFaultError{f.err}
+		}
+	}
+	if unlaid != nil {
+		for _, s := range order {
+			mark(s, unlaid)
 		}
 	}
 	whole = make([]bool, len(records))
@@ -150,8 +185,9 @@ func readable(record string) string {
 	return t
 }
 
-// decodeSet is what the card's decoder says of one whole set.
-func decodeSet(c card, set []string) error {
+// decodeSet is what the card's decoder says of one whole set. A variable so
+// that a test can make a fault that no string can carry.
+var decodeSet = func(c card, set []string) error {
 	var err error
 	switch {
 	case c.hrp == 'k':
@@ -177,57 +213,37 @@ func byIndex(m map[int][]string, count int) ([][]string, bool) {
 	return at, len(at) > 0
 }
 
-// choices calls read with every set that the strings at each index make, one
-// string per index, up to maxChoices. Above that the number grows too fast to
-// read them all, and only these are read: the k-th string at every index, and
-// the first set with one string changed. A good card that is not among them is
-// still found when its strings are given in order ([mdmkGroups]); one whose
-// strings lie apart, among more than maxChoices choices, can have a string
-// refused by a mixed choice, with that choice's sentence.
-func choices(at [][]string, read func([]string)) {
-	n, deepest := 1, 0
+// setCount is the number of sets that the strings at each index make, or
+// maxChoices+1 for any larger number.
+func setCount(at [][]string) int {
+	n := 1
 	for _, v := range at {
-		deepest = max(deepest, len(v))
-		if n <= maxChoices {
-			n *= len(v)
+		if n *= len(v); n > maxChoices {
+			return maxChoices + 1
 		}
 	}
+	return n
+}
+
+// choices calls read with every set that the strings at each index make, one
+// string per index. The caller keeps their number to maxChoices.
+func choices(at [][]string, read func([]string)) {
 	set := make([]string, len(at))
-	if n <= maxChoices {
-		for k := range n {
-			rest := k
-			for i, v := range at {
-				set[i] = v[rest%len(v)]
-				rest /= len(v)
-			}
-			read(set)
-		}
-		return
-	}
-	for k := range deepest {
+	for k := range setCount(at) {
+		rest := k
 		for i, v := range at {
-			set[i] = v[min(k, len(v)-1)]
+			set[i] = v[rest%len(v)]
+			rest /= len(v)
 		}
 		read(set)
 	}
-	for index, v := range at {
-		for _, s := range v[1:] {
-			for i := range at {
-				set[i] = at[i][0]
-			}
-			set[index] = s
-			read(set)
-		}
-	}
 }
 
-// mrContentVersion reads every set of the chunk-set id csid and returns the
-// refusal of the first whose content has another version than its strings,
-// named at a string that is in no good card.
-func mrContentVersion(trimmed []string, isMr []bool, csid uint32) (refusal MrRefusal, found bool) {
-	sets := map[int]map[int][]string{} // count -> index -> different strings
-	first := map[string]int{}
-	var counts []int
+// mrStrings is the different mr1 chunks of the chunk-set id csid: by count and
+// index, the counts in order, and the record each string is first seen at.
+func mrStrings(trimmed []string, isMr []bool, csid uint32) (sets map[int]map[int][]string, counts []int, first map[string]int) {
+	sets = map[int]map[int][]string{}
+	first = map[string]int{}
 	for i, r := range trimmed {
 		if !isMr[i] || !isMrChunk(r) {
 			continue
@@ -244,22 +260,53 @@ func mrContentVersion(trimmed []string, isMr []bool, csid uint32) (refusal MrRef
 		sets[c.count][c.index] = append(sets[c.count][c.index], r)
 	}
 	slices.Sort(counts)
-	good := map[string]bool{}
-	for _, s := range mrSets(trimmed, isMr) {
-		if _, bad := setProblem(s, trimmed); !bad {
-			for _, c := range s.chunks {
-				good[trimmed[c.record]] = true
+	return sets, counts, first
+}
+
+// mrManySets refuses the first set id of the list whose mr1 strings make more
+// than maxChoices sets.
+func mrManySets(trimmed []string, isMr []bool) (MrRefusal, bool) {
+	seen := map[uint32]bool{}
+	for i, r := range trimmed {
+		if !isMr[i] || !isMrChunk(r) {
+			continue
+		}
+		csid := parseMrChunk(i, r).csid
+		if seen[csid] {
+			continue
+		}
+		seen[csid] = true
+		sets, counts, _ := mrStrings(trimmed, isMr, csid)
+		n := 0
+		for _, count := range counts {
+			if at, ok := byIndex(sets[count], count); ok {
+				n += setCount(at)
 			}
 		}
+		if n > maxChoices {
+			return MrRefusal{MrManySets, MrDetail{
+				Begins: prefix(r, 8), Record: i, Err: &ManySetsError{SetID: csid},
+			}}, true
+		}
 	}
+	return MrRefusal{}, false
+}
+
+// mrContentVersion reads every set of the chunk-set id csid and returns the
+// refusal of the first whose content has another version than its strings,
+// named at a string that is in no good card. The caller has refused more than
+// maxChoices sets ([mrManySets]).
+func mrContentVersion(trimmed []string, isMr []bool, csid uint32) (refusal MrRefusal, found bool) {
+	sets, counts, first := mrStrings(trimmed, isMr, csid)
+	good := map[string]bool{}
 	type fault struct {
 		set []string
 		ref MrRefusal
 	}
 	var faults []fault
 	for _, count := range counts {
-		at, whole := byIndex(sets[count], count)
-		if !whole {
+		at, ok := byIndex(sets[count], count)
+		if !ok {
 			continue
 		}
 		choices(at, func(set []string) {

@@ -197,23 +197,134 @@ func TestVersioningStrayMR(t *testing.T) {
 	}
 }
 
-// More choices than are read: a good card given in order is still found.
-func TestVersioningStrayAboveCap(t *testing.T) {
-	ok := vrRow(t, "mk1", "mk1-ok-set").Strings
-	records := slices.Concat(vrManyMK10, vrManyMK11[:2], ok, vrManyMK11[2:])
-	at := len(vrManyMK10) + 2
+const (
+	vrManyMK = "too many different strings have the set id 83bb2 to check them: give the strings of one card at a time"
+	vrBadMK  = "mk1: reserved bits are not 0"
+)
+
+// vrManyRecords is the mk1-ok-set card and n faulty cards with its set id:
+// (n+1) strings at each of two indices.
+func vrManyRecords(t *testing.T, n int) (records, good []string) {
+	good = vrRow(t, "mk1", "mk1-ok-set").Strings
+	return slices.Concat(good, vrManyMK10[:n], vrManyMK11[:n]), good
+}
+
+// Exactly 256 sets are read: the good card is read and every stray refused.
+func TestVersioningManySetsAtCap(t *testing.T) {
+	records, _ := vrManyRecords(t, 15)
 	unread, whole := sysw.MDMKRead(records)
 	for i, err := range unread {
-		good := i == at || i == at+1
-		if whole[i] != good {
-			t.Errorf("record %d: whole %v, want %v", i, whole[i], good)
+		want := vrBadMK
+		if i < 2 {
+			want = ""
 		}
-		if good && err != nil {
-			t.Errorf("record %d of the good card is refused: %v", i, err)
+		got := ""
+		if err != nil {
+			got = err.Error()
+		}
+		if got != want || whole[i] != (i < 2) {
+			t.Errorf("record %d: %q whole %v, want %q", i, got, whole[i], want)
 		}
 	}
-	// The first faulty card is among the choices read.
-	if unread[0] == nil {
-		t.Error("the first stray is read")
+}
+
+// Above 256 sets the strings of the set id are not read: each is refused, on
+// every road; another card of the list is read.
+func TestVersioningManySetsAboveCap(t *testing.T) {
+	records, _ := vrManyRecords(t, 16)
+	other := vrRow(t, "md1", "md1-ok-pkh").Strings
+	all := slices.Concat(other, records)
+	if got := unreadRecord(sessionWith(all...)); got != vrManyMK {
+		t.Errorf("payload doors say %q", got)
+	}
+	var plates []unlockPlate
+	for j, s := range all {
+		plates = append(plates, unlockPlate{rec: seal.AdmittedRecord{Class: seal.ClassMDMK, Record: []byte(s)}, idx: j})
+	}
+	for j := range all {
+		got, want := "", vrManyMK
+		if j == 0 {
+			want = ""
+		}
+		if err := unlockUnread(plates, j); err != nil {
+			got = err.Error()
+		}
+		if got != want {
+			t.Errorf("sealed plate %d says %q, want %q", j, got, want)
+		}
+	}
+	kit := append(vrRow(t, "mr1", "mr1-ok-single").Strings, all...)
+	k := sysw.EvaluateKit(kit)
+	if got := kitSentence(k.Refusal, kit); k.Eligible || got != vrManyMK {
+		t.Errorf("kit says %q", got)
+	}
+}
+
+// The gather keeps a card made before the sets passed 256, and makes none after.
+func TestVersioningManySetsGather(t *testing.T) {
+	strays := slices.Concat(vrManyMK10[:16], vrManyMK11[:16])
+	_, good := vrManyRecords(t, 0)
+	for name, records := range map[string][]string{
+		"card first": slices.Concat(good, strays),
+		"junk first": slices.Concat(strays, good),
+	} {
+		var g bundleGatherer
+		scr := &bundleGatherScreen{g: &g}
+		var last string
+		for _, s := range records {
+			last = scr.feedback(g.offer(mdmkText(s)))
+		}
+		if last != vrManyMK {
+			t.Errorf("%s: the gather says %q last", name, last)
+		}
+		if name == "junk first" {
+			if len(g.cards) != 0 {
+				t.Errorf("%s: %d cards, want none", name, len(g.cards))
+			}
+		} else if len(g.cards) != 1 || !slices.Equal(g.cards[0].strings, good) {
+			t.Errorf("%s: the good card did not stay: %d cards", name, len(g.cards))
+		}
+	}
+}
+
+// The mr1 strings of a kit: 256 sets are read, more are not.
+func TestVersioningManySetsMR(t *testing.T) {
+	good := vrRow(t, "mr1", "mr1-ok-two-chunks").Strings
+	at := slices.Concat(good, vrJunkMR0[:15], vrJunkMR1[:15])
+	if r := sysw.EvaluateKit(at).Refusal; r.Reason != sysw.MrVersion || r.Detail.Record != 2 {
+		t.Errorf("256 sets: kit refuses %q %+v, want the first stray's version", r.Reason, r.Detail)
+	}
+	above := slices.Concat(good, vrJunkMR0, vrJunkMR1)
+	const want = "too many different strings have the set id 2624b to check them: give the strings of one card at a time"
+	r := sysw.EvaluateKit(above).Refusal
+	if got := kitSentence(r, above); got != want {
+		t.Errorf("above 256 sets: kit says %q", got)
+	}
+}
+
+// Two good cards with one set id: nothing is refused.
+func TestVersioningTwoCardsOneSetID(t *testing.T) {
+	a, b := vrRow(t, "mk1", "mk1-ok-set").Strings, vrSecondMK
+	records := []string{a[0], b[0], a[1], b[1]}
+	if got := unreadRecord(sessionWith(records...)); got != "" {
+		t.Errorf("payload doors say %q", got)
+	}
+	for i, err := range sysw.MDMKUnread(records) {
+		if err != nil {
+			t.Errorf("record %d is refused: %v", i, err)
+		}
+	}
+	kit := slices.Concat(vrRow(t, "mr1", "mr1-ok-single").Strings, a, b)
+	if k := sysw.EvaluateKit(kit); !k.Eligible {
+		t.Errorf("kit refuses: %q", kitSentence(k.Refusal, kit))
+	}
+	var g bundleGatherer
+	for _, s := range slices.Concat(a, b) {
+		if st := g.offer(mdmkText(s)); st == bundleUnread {
+			t.Errorf("the gather refuses a string: %q", g.unread)
+		}
+	}
+	if len(g.cards) == 0 || !slices.Equal(g.cards[0].strings, a) {
+		t.Errorf("the first card did not stay: %d cards", len(g.cards))
 	}
 }
