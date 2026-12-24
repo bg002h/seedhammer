@@ -12,8 +12,8 @@ import (
 // carries its own error correction and restore function (the codex32
 // checksum), so a QR of it would only repeat that. An ms1 SEED card gets a
 // Standard SeedQR of its seed's BIP-39 words instead (ruling of 2026-12-23),
-// with no passphrase in it; a card with no plain English seed in it is cut as
-// text only. The producers are the codex32 engrave flow, the sealed-unlock
+// with no passphrase in it; a share, or a card whose seed is not a plain 12 or
+// 24 word English seed, is cut as text only. The producers are the codex32 engrave flow, the sealed-unlock
 // codex32 plate and a bundle or composer ms1 card. Engrave Text is not one of
 // them: it offers its QR for any text, as the default build does.
 
@@ -78,10 +78,13 @@ const (
 )
 
 // ms1SeedQRReason says why the plate of s gets no SeedQR, or "" when it does:
-// an unshared `entr` string (the id compare ignores case) whose payload is an
-// English seed of 16 or 32 bytes (12 or 24 words), plainly encoded. A string
-// carries its wordlist language itself; the device takes typed words from the
-// English list only, so no seed it holds came from another one.
+// a whole secret whose payload is an English seed of 16 or 32 bytes (12 or 24
+// words), plainly encoded. A whole secret is an unshared `entr` string (the id
+// compare ignores case), or one recovered from a k-of-n set (share index S,
+// threshold 2 to 9), whose id is the set's and says nothing about the payload.
+// A share has no seed words. A string carries its wordlist language itself; the
+// device takes typed words from the English list only, so no seed it holds came
+// from another one.
 //
 // The decode here allocates its own entropy copy; it is zeroed before this
 // returns.
@@ -90,10 +93,10 @@ func ms1SeedQRReason(s codex32.String) string {
 	if err != nil {
 		return ms1NoQRNotSeed
 	}
-	if !f.ThresholdKnown || f.Threshold != 0 || !f.Unshared {
+	if !f.ThresholdKnown || !f.Unshared {
 		return ms1NoQRShare
 	}
-	if !f.IdentifierKnown || !strings.EqualFold(f.Identifier, "entr") {
+	if f.Threshold == 0 && (!f.IdentifierKnown || !strings.EqualFold(f.Identifier, "entr")) {
 		return ms1NoQRNotSeed
 	}
 	_, language, entropy, err := codex32.DecodeMS1(s)

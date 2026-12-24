@@ -245,8 +245,8 @@ var seedQREntropyHook func([]byte)
 // Secret copies. Wiped before return: the entropy buffer from m.Entropy(), the
 // []byte digit stream seedqr.QR returns (its final buffer only: seedqr.QR's
 // bytes.Buffer drops a smaller array when it grows, for 24 words after word
-// 16, and that array holding the first indices is not wiped), and, inside the callees, EncodeMS1's
-// payload buffer, the 64-byte BIP-39 seed and the BIP-32 master private key of
+// 16, and that array holding the first indices is not wiped), and, inside the callees,
+// MS1EncodesEnglishSeed's payload buffers, the 64-byte BIP-39 seed and the BIP-32 master private key of
 // the fingerprint check (bip32.MnemonicFingerprint). Live and NOT wipeable,
 // left to the garbage collector: the SeedQR digit string (the Go string
 // qr.Encode takes), the qr.Code bitmap the engraving holds, the recomputed ms1
@@ -308,24 +308,37 @@ func EngraveSeedStringSeedQR(params engrave.Params, plate SeedString, m bip39.Mn
 
 // MS1EncodesEnglishSeed reports whether seed is the plain ms1 encoding of
 // entropy as an English BIP-39 seed, all lowercase or all uppercase, byte for
-// byte: the `entr` form (codex32.EncodeMS1), or the `mnem` form with the
-// English language byte.
+// byte: the `entr` form (as codex32.EncodeMS1 writes it), or the `mnem` form
+// with the English language byte. A secret recovered from a k-of-n set (share
+// index S, threshold 2 to 9) keeps the set's threshold and id, so it is held
+// against the same two forms under those.
 func MS1EncodesEnglishSeed(seed string, entropy []byte) bool {
+	switch len(entropy) {
+	case 16, 20, 24, 28, 32:
+	default:
+		return false
+	}
+	threshold, id := 0, "entr"
+	f, err := codex32.ParsePrefix(seed)
+	if err == nil && f.Unshared && f.Threshold >= 2 && f.IdentifierKnown {
+		// The id is bech32, so lowering it is exact.
+		threshold, id = f.Threshold, strings.ToLower(f.Identifier)
+	}
 	// Byte for byte against both cases, never strings.ToLower(seed): Unicode
 	// case folding maps U+212A KELVIN SIGN to ASCII 'k', so a folded
 	// comparison would admit a string the engraver cannot cut.
-	same := func(ms1 string) bool { return seed == ms1 || seed == strings.ToUpper(ms1) }
-	entr, err := codex32.EncodeMS1(entropy)
-	if err != nil {
-		return false
+	same := func(head ...byte) bool {
+		payload := make([]byte, 0, len(head)+len(entropy))
+		payload = append(append(payload, head...), entropy...)
+		defer clear(payload)
+		s, err := codex32.NewSeed("ms", threshold, id, 's', payload)
+		if err != nil {
+			return false
+		}
+		ms1 := s.String()
+		return seed == ms1 || seed == strings.ToUpper(ms1)
 	}
-	if same(entr) {
-		return true
-	}
-	payload := append([]byte{0x02, 0x00}, entropy...) // mnem, English
-	defer clear(payload)
-	mnem, err := codex32.NewSeed("ms", 0, "entr", 's', payload)
-	return err == nil && same(mnem.String())
+	return same(0x00) || same(0x02, 0x00) // entr; mnem, English
 }
 
 // seedQRGivesBack reads the SeedQR digits back and reports whether their words
