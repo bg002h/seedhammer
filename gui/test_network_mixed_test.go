@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -97,50 +98,93 @@ func TestPlateListOfTwoNetworksWithOneSetID(t *testing.T) {
 	}
 }
 
-// Every plate of a bundle or a kit that holds a test card is marked, a mainnet
-// card's too: the exception is for a payload's plate list alone (network rule
-// spec 4.4).
-func TestEveryPlateOfATwoNetworkRunIsMarked(t *testing.T) {
-	card := func(words, coin, network string) bundleCard {
-		strs, err := mk.Encode(netCard(t, words, "m/48'/"+coin+"'/0'/2'", network))
+// A bundle or a kit with cards of both networks marks each plate by its own card
+// (network rule spec, amendment 2, B1), also when a kit is taken up again at a
+// later card. A run whose md1 and mk1 cards are all test cards marks every plate.
+func TestPlatesOfATwoNetworkRunAreMarkedByCard(t *testing.T) {
+	const these = "These plates are for a TEST NETWORK: its coins have no value."
+	const some = "Some of these plates are for a TEST NETWORK: its coins have no value."
+	key := func(words, path, network string) bundleCard {
+		strs, err := mk.Encode(netCard(t, words, path, network))
 		if err != nil {
 			t.Fatal(err)
 		}
 		return bundleCard{kind: cardMK1, label: "mk1", strings: strs}
 	}
-	cards := []bundleCard{card(originsLegal, "0", "mainnet"), card(originsUser, "1", "testnet")}
+	mainKey, testKey := key(originsLegal, "m/48'/0'/0'/2'", "mainnet"), key(originsUser, "m/48'/1'/0'/2'", "testnet")
+	main45, test45 := key(originsLegal, "m/45'/0'", "mainnet"), key(originsUser, "m/45'", "testnet")
+	_, tmpl := netWallet(t, netCard(t, originsUser, "m/45'", "testnet"), netCard(t, originsLegal, "m/45'/0'", "testnet"))
+	noCoin := bundleCard{kind: cardMD1, label: "md1", strings: tmpl}
+	mr1 := kitCards(sessionWith(kitVectorRecords(t, "kit-single")...)).cards[0]
 	for _, r := range []struct {
-		name string
-		want [][2]string
-		run  func(*Context)
+		name  string
+		cards []bundleCard
+		test  []bool
+		body  string
 	}{
-		{"bundle", [][2]string{{"TEST NETWORK", ""}, {"TEST NETWORK", ""}}, func(ctx *Context) {
-			bundleEngrave(ctx, &descriptorTheme, "Engrave Bundle", cards, "", "")
-		}},
-		{"kit", [][2]string{{"CARD 1/2 TESTNET", "PLATE 1/1"}, {"CARD 2/2 TESTNET", "PLATE 1/1"}}, func(ctx *Context) {
-			kitRun(ctx, &descriptorTheme, kitVerdict{cards: cards}, kitPlatePlan(ctx.Platform.EngraverParams(), cards), 0)
-		}},
+		{"mainnet card first", []bundleCard{mainKey, testKey}, []bool{false, true}, some},
+		{"test card first", []bundleCard{testKey, mainKey}, []bool{true, false}, some},
+		{"no coin type, all key cards test", []bundleCard{noCoin, test45}, []bool{true, true}, these},
+		{"no coin type, one key card mainnet", []bundleCard{noCoin, test45, main45}, []bool{false, true, false}, some},
+		{"mr1 card, all others test", []bundleCard{mr1, testKey}, []bool{true, true}, these},
+		{"mr1 card, both networks", []bundleCard{mr1, testKey, mainKey}, []bool{false, true, false}, some},
 	} {
-		t.Run(r.name, func(t *testing.T) {
-			synctest.Test(t, func(t *testing.T) {
-				marks := plateMarks(t)
-				p, e := kitRunPlatform()
-				ctx := NewContext(p)
-				frame, quit := runUI(ctx, func() { r.run(ctx) })
-				defer quit()
-				kitPastWarning(t, ctx, frame)
-				if s, ok := pumpUntil(frame, "Card 1 of 2", 32); !ok {
-					t.Fatalf("no first plate: %q", s)
-				}
-				composerEngraveOnePlate(t, ctx, frame, e)
-				if s, ok := pumpUntil(frame, "Card 2 of 2", 64); !ok {
-					t.Fatalf("no second plate: %q", s)
-				}
-				if !slices.Equal(*marks, r.want) {
-					t.Errorf("marked %q, want %q", *marks, r.want)
-				}
+		// -1 is the bundle run, else the kit run from that card on.
+		for start := -1; start < len(r.cards); start++ {
+			if r.cards[0].kind == cardMR1 && start < 0 {
+				continue // no bundle holds an mr1 card
+			}
+			t.Run(fmt.Sprintf("%s/from %d", r.name, start), func(t *testing.T) {
+				synctest.Test(t, func(t *testing.T) {
+					marks := plateMarks(t)
+					p, e := kitRunPlatform()
+					ctx := NewContext(p)
+					var want [][2]string
+					for _, pl := range bundlePlatePlan(p.EngraverParams(), r.cards) {
+						test := r.test[pl.cardIdx-1]
+						switch {
+						case start < 0 && test:
+							want = append(want, [2]string{"TEST NETWORK", ""})
+						case start < 0:
+							want = append(want, [2]string{"", ""})
+						case pl.cardIdx > start:
+							title := fmt.Sprintf("CARD %d/%d", pl.cardIdx, pl.cardTotal)
+							if test {
+								title += " TESTNET"
+							}
+							want = append(want, [2]string{title, fmt.Sprintf("PLATE %d/%d", pl.plateIdx, pl.plateTotal)})
+						}
+					}
+					frame, quit := runUI(ctx, func() {
+						if start < 0 {
+							bundleEngrave(ctx, &descriptorTheme, "Engrave Bundle", r.cards, "", "")
+							return
+						}
+						kitRun(ctx, &descriptorTheme, kitVerdict{cards: r.cards}, kitPlatePlan(p.EngraverParams(), r.cards), start)
+					})
+					defer quit()
+					s, ok := pumpUntil(frame, "are for a TEST NETWORK", 64)
+					if !ok {
+						t.Fatalf("no warning: %q", s)
+					}
+					if !uiContains(s, r.body) {
+						t.Errorf("the warning is %q, want %q", s, r.body)
+					}
+					fableHold(ctx, frame)
+					for i := range want {
+						if s, ok := pumpUntil(frame, "Choose engraving", 64); !ok {
+							t.Fatalf("no plate %d: %q", i+1, s)
+						}
+						if i < len(want)-1 {
+							composerEngraveOnePlate(t, ctx, frame, e)
+						}
+					}
+					if !slices.Equal(*marks, want) {
+						t.Errorf("marked %q, want %q", *marks, want)
+					}
+				})
 			})
-		})
+		}
 	}
 }
 

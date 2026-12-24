@@ -136,12 +136,14 @@ func md1Keys(strs []string) ([]md.ExpandedKey, error) {
 // testNetworkCards reports, card by card, which of an engrave run's cards are for
 // a test network: a key card with a test version, an md1 whose slots are on one,
 // and an md1 with no coin type when the run has key cards and all are test cards.
+// A card of another kind does not say its network: it is for one when the run has
+// md1 or mk1 cards and all of them are.
 // It is the one answer for the warning and for the mark on the plates. A card
 // that cannot be read is an error, never mainnet; no run holds one, since every
 // card is decoded before it joins a run or was encoded by this device.
 func testNetworkCards(cards []bundleCard) ([]bool, error) {
 	test := make([]bool, len(cards))
-	var noCoinType []int
+	var noCoinType, others []int
 	keyCards, testKeyCards := 0, 0
 	for i, c := range cards {
 		switch c.kind {
@@ -164,10 +166,21 @@ func testNetworkCards(cards []bundleCard) ([]bool, error) {
 			} else {
 				test[i] = !isMainnet(n)
 			}
+		default:
+			others = append(others, i)
 		}
 	}
 	for _, i := range noCoinType {
 		test[i] = keyCards > 0 && testKeyCards == keyCards
+	}
+	testCards := 0
+	for _, t := range test {
+		if t {
+			testCards++
+		}
+	}
+	for _, i := range others {
+		test[i] = testCards > 0 && testCards == len(cards)-len(others)
 	}
 	return test, nil
 }
@@ -198,25 +211,29 @@ func descriptorOnTestNetwork(desc *bip380.Descriptor) bool {
 }
 
 // testNetworkGate stands before the first plate of an engrave run over cards. It
-// reports whether the run is for a test network, and whether to go on.
-func testNetworkGate(ctx *Context, th *Colors, title string, cards []bundleCard) (test, goOn bool) {
-	cardTest, err := testNetworkCards(cards)
-	if err != nil {
-		showError(ctx, th, title, err.Error())
-		return false, false
-	}
-	test = slices.Contains(cardTest, true)
-	return test, !test || testNetworkWarning(ctx, th, testNetworkWarningBody)
-}
-
-// testNetworkListGate is testNetworkGate for a list whose cards may be of several
-// wallets, so of both networks. marked holds the strings of the test cards only,
-// each as sysw.MDMKString gives it.
-func testNetworkListGate(ctx *Context, th *Colors, title string, strs []string) (marked map[string]bool, goOn bool) {
-	cards := completeCards(strs...)
+// reports which cards' plates have the test-network mark, and whether to go on.
+func testNetworkGate(ctx *Context, th *Colors, title string, cards []bundleCard) (test []bool, goOn bool) {
 	test, err := testNetworkCards(cards)
 	if err != nil {
 		showError(ctx, th, title, err.Error())
+		return nil, false
+	}
+	if !slices.Contains(test, true) {
+		return test, true
+	}
+	body := testNetworkWarningBody
+	if slices.Contains(test, false) {
+		body = testNetworkSomeWarningBody
+	}
+	return test, testNetworkWarning(ctx, th, body)
+}
+
+// testNetworkListGate is testNetworkGate for a list of strings. marked holds the
+// strings of the test cards only, each as sysw.MDMKString gives it.
+func testNetworkListGate(ctx *Context, th *Colors, title string, strs []string) (marked map[string]bool, goOn bool) {
+	cards := completeCards(strs...)
+	test, goOn := testNetworkGate(ctx, th, title, cards)
+	if !goOn {
 		return nil, false
 	}
 	marked = map[string]bool{}
@@ -227,19 +244,12 @@ func testNetworkListGate(ctx *Context, th *Colors, title string, strs []string) 
 			}
 		}
 	}
-	if len(marked) == 0 {
-		return nil, true
-	}
-	body := testNetworkWarningBody
-	if slices.Contains(test, false) {
-		body = testNetworkSomeWarningBody
-	}
-	return marked, testNetworkWarning(ctx, th, body)
+	return marked, true
 }
 
 const (
 	testNetworkWarningBody = "These plates" + testNetworkWarningRest
-	// testNetworkSomeWarningBody is for a list that has a mainnet card too.
+	// testNetworkSomeWarningBody is for a run that has a mainnet card too.
 	testNetworkSomeWarningBody = "Some of these plates" + testNetworkWarningRest
 
 	testNetworkWarningRest = " are for a TEST NETWORK: its coins have no value. " +
@@ -252,7 +262,7 @@ func testNetworkWarning(ctx *Context, th *Colors, body string) bool {
 	return composerConfirmScreen(ctx, th, "Test Network", body)
 }
 
-// testNetworkTitle is the title row of a test run's plates.
+// testNetworkTitle is the title row of a test card's plates.
 const testNetworkTitle = "TEST NETWORK"
 
 // testNetworkMark adds testNetworkTitle to a plate's marking. A title the plate

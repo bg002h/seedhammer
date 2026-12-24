@@ -642,12 +642,13 @@ func bundleEngrave(ctx *Context, th *Colors, title string, cards []bundleCard, m
 	if !goOn {
 		return bundleEngraveAborted // nothing is cut yet, so no abort warning
 	}
-	if test {
-		markTitle, markFooter = testNetworkMark(markTitle, markFooter)
-	}
 	plan := bundlePlatePlan(ctx.Platform.EngraverParams(), cards)
 	for _, p := range plan {
-		plateTitle, plateFooter := bundlePlateMark(p.kind, markTitle, markFooter)
+		plateTitle, plateFooter := markTitle, markFooter
+		if test[p.cardIdx-1] {
+			plateTitle, plateFooter = testNetworkMark(plateTitle, plateFooter)
+		}
+		plateTitle, plateFooter = bundlePlateMark(p.kind, plateTitle, plateFooter)
 		labels, plates, err := validateMdmkStrings(ctx.Platform, p.strs, plateTitle, plateFooter)
 		if err != nil || len(plates) == 0 {
 			// A verified card whose string can't fit a plate is unexpected; abort
@@ -1079,14 +1080,14 @@ func kitRun(ctx *Context, th *Colors, v kitVerdict, plan []bundlePlate, start in
 	if !goOn {
 		return start, false
 	}
-	testnet := ""
-	if test {
-		testnet = " TESTNET" // 18 characters at "CARD 99/99 TESTNET", backup.MaxTitleLen
-	}
 	for _, p := range plan {
 		k := p.cardIdx - 1
 		if k < start {
 			continue
+		}
+		testnet := ""
+		if test[k] {
+			testnet = " TESTNET" // 18 characters at "CARD 99/99 TESTNET", backup.MaxTitleLen
 		}
 		// Marks (STOP-3, RULED (a)): title "CARD k/N", footer "PLATE p/q", through
 		// bundlePlateMark's slots. The packer already trial-fits every plate

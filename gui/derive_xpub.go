@@ -584,7 +584,7 @@ func multiPlateEngrave(ctx *Context, th *Colors, strs []string) {
 		return // nothing is cut yet, so no abort warning
 	}
 	mark := ""
-	if test {
+	if test[0] {
 		mark = testNetworkTitle
 	}
 	total := len(strs)
