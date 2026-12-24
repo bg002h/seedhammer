@@ -1061,6 +1061,13 @@ func ftTextEntryFlow(ctx *Context, th *Colors, params engrave.Params, prior stri
 				showError(ctx, th, "Text", "The Text field is required.")
 				continue
 			}
+			// F-706: a payload or tag record can carry a character the face
+			// lacks, which the keyboard cannot type and engrave.String panics
+			// on. Refused here, where the text can still be changed.
+			if err := ftMissingRune(*plan, kbd.Fragment); err != nil {
+				showError(ctx, th, "Text", err.Error())
+				continue
+			}
 			// H6 §9, AT THIS SCREEN and not at the confirm summary: it is the
 			// last moment the operator is still asking whether they are in the
 			// right program. NEVER A REFUSAL -- declining stays here so the
@@ -1439,6 +1446,27 @@ var freetextPlateHook func(f backup.Fitted)
 // green until this hook existed.
 var freetextEngraveHook func(p Plate)
 
+// ftMissingRune returns an error naming the first character of text that the
+// face of its block has no glyph for, counting characters from 1 with each
+// newline as one. It returns nil when every character can be engraved.
+func ftMissingRune(plan *ftPlan, text string) error {
+	pos := 0
+	// The blocks joined by '\n' are the text (see ftPlan.Blocks).
+	for _, b := range plan.Blocks(text) {
+		for _, r := range b.Text {
+			pos++
+			if r == '\n' {
+				continue
+			}
+			if _, _, ok := b.Face.Decode(r); !ok {
+				return fmt.Errorf("Character %d (%U) is not in the plate font. Delete back to it, or change the record.", pos, r)
+			}
+		}
+		pos++ // the '\n' between this block and the next
+	}
+	return nil
+}
+
 // ftBuildPlate turns the fitted composition into an engravable plate.
 //
 // ONE call to FitBlocks yields the size, the lines, the FACE OF EVERY LINE and
@@ -1448,6 +1476,9 @@ var freetextEngraveHook func(p Plate)
 // so the fit path and the build path cannot disagree about what a scanner will
 // return or about which face any row is cut in.
 func ftBuildPlate(params engrave.Params, plan *ftPlan, text, title, footer string, useQR bool, size float32, passes int) (Plate, error) {
+	if err := ftMissingRune(plan, text); err != nil {
+		return Plate{}, err
+	}
 	fitted, err := ftFitAt(params, plan.Blocks(text), title, footer, useQR, size)
 	if err != nil {
 		return Plate{}, err
