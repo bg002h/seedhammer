@@ -22,9 +22,9 @@ import (
 // mk1.Path is the matched slot origin (so compactFromXpub's depth/child gate
 // passes — the xpub was derived AT this origin). mk1.Stubs is the policy_id_stub
 // of the SUPPLIED md1 (I-4 — binds the key card to the supplied policy).
-// net is the network of a mainnet wallet's card. In a wallet whose slots are on
-// a test network (keysNetwork) the card gets the test version instead, so that
-// no plate names a mainnet key in a wallet without mainnet coins.
+// The card's version is that of the network the wallet's slots name
+// (slotsNetwork); net decides only for a wallet none of whose slots has a coin
+// type.
 // Network is a LABEL only; it is not serialized; mk.Encode refuses it if it
 // disagrees with the xpub (T36).
 //
@@ -45,9 +45,12 @@ func deriveMultisigLeg(m bip39.Mnemonic, passphrase string, net *chaincfg.Params
 	if err != nil {
 		return bundle.Bundle{}, err
 	}
+	if n := slotsNetwork(keyPaths(keys)); n != nil {
+		net = n
+	}
 	network := "mainnet"
-	if n := keysNetwork(keys); n != &chaincfg.MainNetParams {
-		net, network = n, "testnet"
+	if !isMainnet(net) {
+		network = "testnet"
 	}
 
 	xpub, masterFP, err := deriveAccountXpub(m, passphrase, net, origin)

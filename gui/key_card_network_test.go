@@ -14,8 +14,7 @@ import (
 	"seedhammer.com/mk"
 )
 
-// A key card with a test-network version is accepted only when no slot of the
-// wallet has a path with coin type 0'.
+// A key card is accepted only in a wallet of its own network.
 
 const testNetworkRefusal = " is for a test network, and this wallet uses mainnet."
 
@@ -248,11 +247,11 @@ func TestKeyCardNetworkAtBuild(t *testing.T) {
 
 func assertBuildNetworkRefusal(t *testing.T, err error, p buildPolicyParams, origins []cosignerOrigin, want string) {
 	t.Helper()
-	var n errBuildTestNetworkCard
+	var n errBuildCardNetwork
 	if !errors.As(err, &n) {
-		t.Fatalf("err = %v, want the test-network refusal", err)
+		t.Fatalf("err = %v, want the network refusal", err)
 	}
-	if got := buildTestNetworkCardMessage(n, p, origins); got != want {
+	if got := buildCardNetworkMessage(n, p, origins); got != want {
 		t.Errorf("message = %q, want %q", got, want)
 	}
 }

@@ -1,6 +1,8 @@
 package gui
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 
 	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
@@ -12,22 +14,14 @@ import (
 )
 
 // keyCardNetworkRefused reports whether card must not join a wallet whose slots
-// declare slotPaths: a card with a test-network key version is accepted only
-// when no slot has coin type 0'. A slot of a pathless md1 arrives here with its
-// table path (md.ExpandWalletPolicyChunks fills it in). A mainnet version is
-// never refused here: plates this device cut before walletNetwork existed have
-// it at any coin type.
-func keyCardNetworkRefused(slotPaths []bip32.Path, card mk.Card) bool {
-	if composerCardIsMainnet(card) {
-		return false
-	}
-	for _, p := range slotPaths {
-		if hasMainnetCoinType(p) {
-			return true
-		}
-	}
-	return false
+// declare slotPaths and whose key cards are walletCards: a card's key version
+// must be of the wallet's network. A slot of a pathless md1 arrives here with
+// its table path (md.ExpandWalletPolicyChunks fills it in).
+func keyCardNetworkRefused(slotPaths []bip32.Path, card mk.Card, walletCards ...mk.Card) bool {
+	return composerCardIsMainnet(card) != isMainnet(walletNetwork(slotPaths, walletCards...))
 }
+
+func isMainnet(n *chaincfg.Params) bool { return n == &chaincfg.MainNetParams }
 
 // hasMainnetCoinType reports whether p is a path with a coin type and that coin
 // type is 0'.
@@ -36,11 +30,12 @@ func hasMainnetCoinType(p bip32.Path) bool {
 	return ok && coin == 0
 }
 
-// pathCoinType is the hardened second step of a path that has a coin type there
-// (the BIP-44, 48, 49, 84, 86 and 87 forms, and a Refugium's 270028').
+// pathCoinType is the coin type of a path: its second step, when that is 0' or
+// 1' and the first is one that has a coin type after it (the BIP-44, 48, 49, 84,
+// 86 and 87 forms, and a Refugium's 270028').
 func pathCoinType(p bip32.Path) (uint32, bool) {
 	const h = hdkeychain.HardenedKeyStart
-	if len(p) < 2 || p[1] < h {
+	if len(p) < 2 || p[1] != h && p[1] != h+1 {
 		return 0, false
 	}
 	switch p[0] {
@@ -50,61 +45,143 @@ func pathCoinType(p bip32.Path) (uint32, bool) {
 	return 0, false
 }
 
-// walletNetwork is the network of a wallet by its slots' paths: a test network
-// when at least one slot has coin type 1' and none has 0', else mainnet. An md1
-// card does not record its network, so the paths are all there is to go by.
-func walletNetwork(slotPaths []bip32.Path) *chaincfg.Params {
-	test := false
+// slotsNetwork is the network a wallet's slots name: mainnet when one has coin
+// type 0', else a test network when one has 1', else nil.
+func slotsNetwork(slotPaths []bip32.Path) *chaincfg.Params {
+	var net *chaincfg.Params
 	for _, p := range slotPaths {
-		switch coin, ok := pathCoinType(p); {
-		case !ok:
-		case coin == 0:
+		switch _, ok := pathCoinType(p); {
+		case hasMainnetCoinType(p):
 			return &chaincfg.MainNetParams
-		case coin == 1:
-			test = true
+		case ok:
+			net = &chaincfg.TestNet3Params
 		}
 	}
-	if test {
-		return &chaincfg.TestNet3Params
+	return net
+}
+
+// walletNetwork is the network of a wallet: the one its slots name, and with no
+// coin type in any slot a test network when one of its key cards is a test card.
+// Mainnet is everything else. An md1 card does not record its network.
+func walletNetwork(slotPaths []bip32.Path, cards ...mk.Card) *chaincfg.Params {
+	if n := slotsNetwork(slotPaths); n != nil {
+		return n
+	}
+	for _, c := range cards {
+		if !composerCardIsMainnet(c) {
+			return &chaincfg.TestNet3Params
+		}
 	}
 	return &chaincfg.MainNetParams
 }
 
-// keysNetwork is walletNetwork of an expanded policy's slots.
-func keysNetwork(keys []md.ExpandedKey) *chaincfg.Params {
+func keyPaths(keys []md.ExpandedKey) []bip32.Path {
 	paths := make([]bip32.Path, len(keys))
 	for i, k := range keys {
 		paths[i] = k.OriginPath
 	}
-	return walletNetwork(paths)
+	return paths
+}
+
+// keysNetwork is walletNetwork of an expanded policy whose key cards, when it has
+// any, were given to markTestKeys.
+func keysNetwork(keys []md.ExpandedKey) *chaincfg.Params {
+	if n := slotsNetwork(keyPaths(keys)); n != nil {
+		return n
+	}
+	for _, k := range keys {
+		if k.TestKey {
+			return &chaincfg.TestNet3Params
+		}
+	}
+	return &chaincfg.MainNetParams
+}
+
+// markTestKeys sets TestKey on each key that a test card among cards carries.
+func markTestKeys(keys []md.ExpandedKey, cards []mk.Card) {
+	for _, c := range cards {
+		if composerCardIsMainnet(c) {
+			continue
+		}
+		cc, pk, _, err := decodeXpubBytes(c.Xpub)
+		if err != nil {
+			continue // not the key of any slot
+		}
+		for i := range keys {
+			if keys[i].XpubPresent && bytes.Equal(cc[:], keys[i].Xpub[:32]) && bytes.Equal(pk[:], keys[i].Xpub[32:]) {
+				keys[i].TestKey = true
+			}
+		}
+	}
+}
+
+// md1Keys expands an md1 card in either form a card can have: a chunk set, or
+// one standalone string.
+func md1Keys(strs []string) ([]md.ExpandedKey, error) {
+	if len(strs) == 1 {
+		if h, err := md.ParseChunkHeader(strs[0]); err == nil && !h.Chunked {
+			_, keys, err := md.ExpandWalletPolicyString(strs[0])
+			return keys, err
+		}
+	}
+	_, keys, err := md.ExpandWalletPolicyChunks(strs)
+	return keys, err
 }
 
 // cardsOnTestNetwork reports whether an engrave run over cards cuts plates for a
 // test network: a key card with a test version, or an md1 whose slots are on one.
-func cardsOnTestNetwork(cards []bundleCard) bool {
+// It is the one answer for the warning and for the mark on the plates. A card
+// that cannot be read is an error, never mainnet; no run holds one, since every
+// card is decoded before it joins a run or was encoded by this device.
+func cardsOnTestNetwork(cards []bundleCard) (bool, error) {
+	test := false
 	for _, c := range cards {
 		switch c.kind {
 		case cardMK1:
-			if card, err := mk.Decode(c.strings); err == nil && !composerCardIsMainnet(card) {
-				return true
+			card, err := mk.Decode(c.strings)
+			if err != nil {
+				return false, errors.New("Couldn't read one of the key cards.")
 			}
+			test = test || !composerCardIsMainnet(card)
 		case cardMD1:
-			if _, keys, err := md.ExpandWalletPolicyChunks(c.strings); err == nil && keysNetwork(keys) != &chaincfg.MainNetParams {
-				return true
+			keys, err := md1Keys(c.strings)
+			if err != nil {
+				return false, errors.New("Couldn't decode the supplied wallet policy.")
 			}
+			test = test || !isMainnet(keysNetwork(keys))
 		}
 	}
-	return false
+	return test, nil
+}
+
+// completeCards are the md1 and mk1 cards that strs hold whole.
+func completeCards(strs ...string) []bundleCard {
+	g := &bundleGatherer{}
+	for _, s := range strs {
+		g.offer(mdmkText(s))
+	}
+	return g.cards
 }
 
 // descriptorOnTestNetwork is cardsOnTestNetwork for a descriptor plate.
 func descriptorOnTestNetwork(desc *bip380.Descriptor) bool {
 	for _, k := range desc.Keys {
-		if k.Network != &chaincfg.MainNetParams {
+		if !isMainnet(k.Network) {
 			return true
 		}
 	}
 	return false
+}
+
+// testNetworkGate stands before the first plate of an engrave run over cards. It
+// reports whether the run is for a test network, and whether to go on.
+func testNetworkGate(ctx *Context, th *Colors, title string, cards []bundleCard) (test, goOn bool) {
+	test, err := cardsOnTestNetwork(cards)
+	if err != nil {
+		showError(ctx, th, title, err.Error())
+		return false, false
+	}
+	return test, !test || testNetworkWarning(ctx, th)
 }
 
 const testNetworkWarningBody = "These plates are for a TEST NETWORK: its coins have no value. " +
@@ -116,20 +193,42 @@ func testNetworkWarning(ctx *Context, th *Colors) bool {
 	return composerConfirmScreen(ctx, th, "Test Network", testNetworkWarningBody)
 }
 
-// testNetworkCardRefusal is the refusal's one sentence. who names the card.
-func testNetworkCardRefusal(who string) string {
+// testNetworkTitle is the title row of a test run's plates.
+const testNetworkTitle = "TEST NETWORK"
+
+// testNetworkMark adds testNetworkTitle to a plate's marking. A title the plate
+// already has moves to the footer row, and stays when that row is taken too.
+func testNetworkMark(title, footer string) (string, string) {
+	switch {
+	case title == "":
+		return testNetworkTitle, footer
+	case footer == "":
+		return testNetworkTitle, title
+	}
+	return title, footer
+}
+
+// cardNetworkRefusal is the refusal's one sentence. who names the card, and
+// mainnet is the card's network.
+func cardNetworkRefusal(who string, mainnet bool) string {
+	if mainnet {
+		return who + " is for mainnet, and this wallet uses a test network."
+	}
 	return who + " is for a test network, and this wallet uses mainnet."
 }
 
-// errBuildTestNetworkCard is the build flow's refusal of a supplied key card.
-type errBuildTestNetworkCard struct{ Slot int }
-
-func (e errBuildTestNetworkCard) Error() string {
-	return fmt.Sprintf("multisig build: slot @%d's card is for a test network", e.Slot)
+// errBuildCardNetwork is the build flow's refusal of a supplied key card.
+type errBuildCardNetwork struct {
+	Slot    int
+	Mainnet bool // the card's network
 }
 
-// buildTestNetworkCardMessage is the operator-facing form, naming the slot the
-// way the build flow's other refusals do.
-func buildTestNetworkCardMessage(e errBuildTestNetworkCard, p buildPolicyParams, origins []cosignerOrigin) string {
-	return testNetworkCardRefusal("The key card for " + buildSlotProvenance(e.Slot, p, origins))
+func (e errBuildCardNetwork) Error() string {
+	return "multisig build: " + cardNetworkRefusal(fmt.Sprintf("slot @%d's card", e.Slot), e.Mainnet)
+}
+
+// buildCardNetworkMessage is the operator-facing form, naming the slot the way
+// the build flow's other refusals do.
+func buildCardNetworkMessage(e errBuildCardNetwork, p buildPolicyParams, origins []cosignerOrigin) string {
+	return cardNetworkRefusal("The key card for "+buildSlotProvenance(e.Slot, p, origins), e.Mainnet)
 }

@@ -61,6 +61,9 @@ type ExpandedKey struct {
 	FingerprintPresent bool
 	Xpub               [65]byte // 32B chain code ‖ 33B compressed pubkey
 	XpubPresent        bool
+	// TestKey is never set here, since an md1 does not record its keys' network:
+	// a caller sets it for a key it knows from a test-network key card.
+	TestKey bool
 }
 
 // ExpandWalletPolicy expands a decoded descriptor into one ExpandedKey per @N in
@@ -101,6 +104,20 @@ func ExpandWalletPolicy(d *descriptor) ([]ExpandedKey, error) {
 // twice) alongside the per-@N expansion.
 func ExpandWalletPolicyChunks(strs []string) (Template, []ExpandedKey, error) {
 	d, err := Reassemble(strs)
+	if err != nil {
+		return Template{}, nil, err
+	}
+	keys, err := ExpandWalletPolicy(d)
+	if err != nil {
+		return Template{}, nil, err
+	}
+	return summarize(d), keys, nil
+}
+
+// ExpandWalletPolicyString is ExpandWalletPolicyChunks for a standalone md1, the
+// single-string form Decode reads.
+func ExpandWalletPolicyString(s string) (Template, []ExpandedKey, error) {
+	d, err := decodeString(s)
 	if err != nil {
 		return Template{}, nil, err
 	}

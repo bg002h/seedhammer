@@ -211,6 +211,7 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error
 		}
 		keys = seated
 	}
+	markTestKeys(keys, keyCards)
 
 	// THE ID, NAMED. The kind comes from the codec rather than from a guess
 	// here, so this cannot label a template id as a policy id: they are both 16
@@ -461,9 +462,9 @@ func walletPolicyKeyCards(cards []bundleCard) ([]mk.Card, error) {
 // indistinguishable from a broken device. Each of these names what the device
 // saw and what the operator can do about it.
 func seatRefusalMessage(err error) error {
-	var network errSeatTestNetworkCard
+	var network errSeatCardNetwork
 	if errors.As(err, &network) {
-		return errors.New(testNetworkCardRefusal(network.who))
+		return errors.New(cardNetworkRefusal(network.who, network.mainnet))
 	}
 	switch {
 	case errors.Is(err, errSeatNotThisPolicy):

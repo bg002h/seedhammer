@@ -1107,7 +1107,11 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 		}
 
 		for _, s := range fresh {
-			b, derr := deriveMultisigLeg(reMnemonic, passphrase, &chaincfg.MainNetParams,
+			cardNet := rec.cardNet
+			if cardNet == nil {
+				cardNet = &chaincfg.MainNetParams
+			}
+			b, derr := deriveMultisigLeg(reMnemonic, passphrase, cardNet,
 				keys[s].OriginPath, readbackMd1, full)
 			if derr != nil {
 				showError(ctx, th, "Verify Bundle", "Couldn't re-derive the bundle from the seed.")

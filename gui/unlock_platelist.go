@@ -94,6 +94,9 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 	contentTop := leadingSize + 8
 	contentBottom := dims.Y - leadingSize
 	start, sel := 0, 0
+	// The list is one engrave run: a test-network warning comes once, before the
+	// first plate chosen, and mark is then the title of every plate cut from it.
+	asked, mark := false, ""
 	for !ctx.Done {
 		if backBtn.Clicked(ctx) {
 			return
@@ -108,7 +111,17 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 				showError(ctx, th, unlockTitle, err.Error())
 				continue
 			}
-			if unlockEngraveFlow(ctx, th, plates[sel].rec, labelFor(sel)) {
+			if !asked {
+				test, goOn := testNetworkGate(ctx, th, unlockTitle, completeCards(unlockCardStrings(plates)...))
+				if !goOn {
+					continue
+				}
+				asked = true
+				if test {
+					mark = testNetworkTitle
+				}
+			}
+			if unlockEngraveFlow(ctx, th, plates[sel].rec, labelFor(sel), mark) {
 				// Marked on COMPLETION only. Marking a cancelled plate would
 				// tell the operator a plate is in the tin when it is not.
 				plates[sel].cut = true
@@ -193,6 +206,12 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 // unlockUnread says why the card holding plate i is not read, or nil. The whole
 // list is asked: a fault of the content shows only in the complete set.
 func unlockUnread(plates []unlockPlate, i int) error {
+	return sysw.MDMKUnread(unlockCardStrings(plates))[i]
+}
+
+// unlockCardStrings are the list's md1 and mk1 strings, each at its plate's
+// index; any other record is "".
+func unlockCardStrings(plates []unlockPlate) []string {
 	records := make([]string, len(plates))
 	for j := range plates {
 		// Only cards are copied into strings: a secret record stays in the
@@ -201,7 +220,7 @@ func unlockUnread(plates []unlockPlate, i int) error {
 			records[j] = string(plates[j].rec.Record)
 		}
 	}
-	return sysw.MDMKUnread(records)[i]
+	return records
 }
 
 // unlockEngraveFlow engraves one public record: validateMdmk -> a variant
@@ -239,7 +258,9 @@ func unlockUnread(plates []unlockPlate, i int) error {
 //
 // It reports whether a plate was engraved to COMPLETION, which is what the
 // list's "(cut)" mark is keyed on.
-func unlockEngraveFlow(ctx *Context, th *Colors, rec seal.AdmittedRecord, label string) bool {
+//
+// mark is the plate's title: "" but for a test-network run.
+func unlockEngraveFlow(ctx *Context, th *Colors, rec seal.AdmittedRecord, label, mark string) bool {
 	// AdmittedRecord.Record is []byte deliberately, so that B2 can zero it.
 	//
 	// The conversion below is ADMISSIBLE for an md1/mk1 record from EITHER
@@ -257,7 +278,7 @@ func unlockEngraveFlow(ctx *Context, th *Colors, rec seal.AdmittedRecord, label 
 	if unlockEngraveHook != nil {
 		unlockEngraveHook(label, rec.Record)
 	}
-	variants, plates, err := validateMdmk(ctx.Platform, str, "", "")
+	variants, plates, err := validateMdmk(ctx.Platform, str, mark, "")
 	if err != nil || len(plates) == 0 {
 		showError(ctx, th, unlockTitle, "This record does not fit any plate size.")
 		return false

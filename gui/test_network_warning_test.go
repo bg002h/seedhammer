@@ -16,6 +16,18 @@ import (
 
 const testNetworkWarningSentence = "These plates are for a TEST NETWORK: its coins have no value."
 
+// gatheredStandaloneMD1 is a single-string md1 card as Engrave Bundle gathers it:
+// `md encode "wpkh(@0/<0;1>/*)" --path m/84h/<coin>h/0h`, a template with no keys.
+func gatheredStandaloneMD1(t *testing.T, coin string) bundleCard {
+	t.Helper()
+	g := &bundleGatherer{}
+	s := map[string]string{"0": "md1pqpm6jzzqqvqlqvrt6fr6t3wd", "1": "md1pqpm6j8pqqxqqn59f2l6ztspjm"}[coin]
+	if st := g.offer(mdmkText(s)); st != bundleAddedSingleMD1 {
+		t.Fatalf("set-up: the gather says %v", st)
+	}
+	return g.cards[0]
+}
+
 type engraveRun struct {
 	name string
 	// opens is a text of the run's first screen when that is a screen before the
@@ -58,6 +70,7 @@ func networkRuns(t *testing.T, coin, network string) []engraveRun {
 		{"bundle, key card and policy", "", bundleOf(keyCard, policy)},
 		{"bundle, key card alone", "", bundleOf(keyCard)},
 		{"bundle, template alone", "", bundleOf(template)},
+		{"bundle, standalone md1", "", bundleOf(gatheredStandaloneMD1(t, coin))},
 		{"kit", "", func(ctx *Context) {
 			v := kitVerdict{cards: []bundleCard{keyCard, policy}}
 			kitRun(ctx, &descriptorTheme, v, kitPlatePlan(ctx.Platform.EngraverParams(), v.cards), 0)
@@ -220,8 +233,47 @@ func TestTestNetworkWarningNotOnAMixedWallet(t *testing.T) {
 	full, _ := netWallet(t,
 		netCard(t, originsUser, "m/48'/0'/0'/2'", "mainnet"),
 		netCard(t, originsLegal, "m/48'/1'/0'/2'", "mainnet"))
-	if cardsOnTestNetwork([]bundleCard{{kind: cardMD1, strings: full}}) {
-		t.Error("a wallet with a mainnet slot counts as a test wallet")
+	if test, err := cardsOnTestNetwork([]bundleCard{{kind: cardMD1, strings: full}}); test || err != nil {
+		t.Errorf("a wallet with a mainnet slot: test = %v, %v", test, err)
+	}
+}
+
+// The gather admits no card it cannot read. Should one reach the engrave step all
+// the same, the run ends with the reason, and is not taken for a mainnet run.
+func TestUnreadableCardIsNotTakenForMainnet(t *testing.T) {
+	md1 := gatheredStandaloneMD1(t, "1").strings[0]
+	mk1, err := mk.Encode(netCard(t, originsUser, "m/48'/1'/0'/2'", "testnet"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken := md1[:len(md1)-1] + "q"
+	if got := completeCards(broken, mk1[0]); len(got) != 0 {
+		t.Errorf("the gather admits %v", got)
+	}
+	for _, c := range []struct {
+		card bundleCard
+		want string
+	}{
+		{bundleCard{kind: cardMD1, strings: []string{broken}}, "Couldn't decode the supplied wallet policy."},
+		{bundleCard{kind: cardMK1, strings: mk1[:1]}, "Couldn't read one of the key cards."},
+	} {
+		p, _ := kitRunPlatform()
+		ctx := NewContext(p)
+		res := bundleEngraveDone
+		frame, quit := runUI(ctx, func() { res = bundleEngrave(ctx, &descriptorTheme, "Engrave Bundle", []bundleCard{c.card}, "", "") })
+		if s, ok := pumpUntil(frame, c.want, 8); !ok {
+			t.Errorf("no reason on the screen: %q", s)
+		}
+		click(&ctx.Router, Button3)
+		for range 8 {
+			if s, ok := frame(); ok && uiContains(s, "Choose engraving") {
+				t.Fatal("the run went on")
+			}
+		}
+		quit()
+		if res != bundleEngraveAborted {
+			t.Error("the run counts as done")
+		}
 	}
 }
 

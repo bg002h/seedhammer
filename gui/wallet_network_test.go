@@ -45,6 +45,55 @@ func TestWalletNetwork(t *testing.T) {
 			t.Errorf("%s: test network = %v, want %v", c.name, got, c.test)
 		}
 	}
+	// The key cards decide only when no slot has a coin type.
+	test, main := mk.Card{Network: "testnet"}, mk.Card{Network: "mainnet"}
+	path := func(s string) []bip32.Path {
+		p, err := bip32.ParsePath(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return []bip32.Path{p}
+	}
+	for _, c := range []struct {
+		path  string
+		cards []mk.Card
+		test  bool
+	}{
+		{"m/45'", []mk.Card{test, test}, true},
+		{"m/45'", []mk.Card{main, test}, true},
+		{"m/48'/2'/0'/2'", []mk.Card{test}, true},
+		{"m/45'", []mk.Card{main, main}, false},
+		{"m/48'/0'/0'/2'", []mk.Card{test}, false},
+		{"m/48'/1'/0'/2'", []mk.Card{main}, true},
+	} {
+		if got := walletNetwork(path(c.path), c.cards...) == &chaincfg.TestNet3Params; got != c.test {
+			t.Errorf("%s with %d cards: test network = %v, want %v", c.path, len(c.cards), got, c.test)
+		}
+	}
+}
+
+// The build flow's verify and restore document take the network from the run's
+// key cards too: an assembled md1 with no coin type does not say it.
+func TestBuildFlowHandsOnTheCardNetwork(t *testing.T) {
+	body := funcBody(t, "multisig_build.go", "func buildMultisigPolicyFlow(")
+	for _, want := range []string{"rec.cardNet = walletNetwork(nil, cosigners...)", "markTestKeys(keys, cosigners)"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("buildMultisigPolicyFlow lacks %q", want)
+		}
+	}
+	full, _ := netWallet(t, netCard(t, originsUser, "m/45'", "testnet"), netCard(t, originsLegal, "m/45'/0'", "testnet"))
+	tpl, keys, err := md.ExpandWalletPolicyChunks(full)
+	if err != nil {
+		t.Fatal(err)
+	}
+	markTestKeys(keys, []mk.Card{netCard(t, originsUser, "m/45'", "testnet")})
+	lines, _, err := multisigRestoreLines(full, tpl, keys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if doc := strings.Join(lines, ""); addressKind(doc) != "tb1" || !strings.Contains(doc, "tpub") {
+		t.Errorf("restore document:\n%s", doc)
+	}
 }
 
 // ownPlate is the key card the device cuts for words at path in the wallet md1.

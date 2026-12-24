@@ -638,8 +638,12 @@ func bundlePlateMark(kind bundleCardKind, title, footer string) (string, string)
 // PROHIBITED (spec 1.3): it would leave order and arity unchecked on the value
 // deciding whether a plate says PASSWORD REQUIRED.
 func bundleEngrave(ctx *Context, th *Colors, title string, cards []bundleCard, markTitle, markFooter string) bundleEngraveResult {
-	if cardsOnTestNetwork(cards) && !testNetworkWarning(ctx, th) {
+	test, goOn := testNetworkGate(ctx, th, title, cards)
+	if !goOn {
 		return bundleEngraveAborted // nothing is cut yet, so no abort warning
+	}
+	if test {
+		markTitle, markFooter = testNetworkMark(markTitle, markFooter)
 	}
 	plan := bundlePlatePlan(ctx.Platform.EngraverParams(), cards)
 	for _, p := range plan {
@@ -1071,8 +1075,13 @@ func kitPickCard(ctx *Context, th *Colors, v kitVerdict, plan []bundlePlate, sel
 // kitRun cuts the cards from start to the last, in list order. It returns the
 // card it stopped in (0-based) and whether the run reached the end of the kit.
 func kitRun(ctx *Context, th *Colors, v kitVerdict, plan []bundlePlate, start int) (stopped int, finished bool) {
-	if cardsOnTestNetwork(v.cards) && !testNetworkWarning(ctx, th) {
+	test, goOn := testNetworkGate(ctx, th, "Engrave Kit", v.cards)
+	if !goOn {
 		return start, false
+	}
+	testnet := ""
+	if test {
+		testnet = " TESTNET" // 18 characters at "CARD 99/99 TESTNET", backup.MaxTitleLen
 	}
 	for _, p := range plan {
 		k := p.cardIdx - 1
@@ -1084,7 +1093,7 @@ func kitRun(ctx *Context, th *Colors, v kitVerdict, plan []bundlePlate, start in
 		// against the widest 18 characters in both rows, so the marks change no
 		// plate count.
 		title, footer := bundlePlateMark(p.kind,
-			fmt.Sprintf("CARD %d/%d", p.cardIdx, p.cardTotal), fmt.Sprintf("PLATE %d/%d", p.plateIdx, p.plateTotal))
+			fmt.Sprintf("CARD %d/%d%s", p.cardIdx, p.cardTotal, testnet), fmt.Sprintf("PLATE %d/%d", p.plateIdx, p.plateTotal))
 		labels, plates, err := kitPlateLayout(ctx.Platform, p.strs, title, footer)
 		if err != nil || len(plates) == 0 {
 			showError(ctx, th, "Engrave Kit", fmt.Sprintf(
