@@ -257,7 +257,7 @@ func WithPaths(desc *bip380.Descriptor) (*bip380.Descriptor, bool) {
 	return &full, true
 }
 
-// resolveChild mirrors derivePubKey's switch EXACTLY:the id it would derive at
+// resolveChild mirrors derivePubKey's switch EXACTLY: the id it would derive at
 // this element for this chain, and whether the element is the trailing wildcard
 // (whose id is the address index and so is equal for equal indices).
 //
