@@ -32,7 +32,7 @@ var ppOverLimitRecords = []struct {
 func ppRecordRefused(t *testing.T, h *ppHarness, says string, secret *[]byte, built *int, done *bool) {
 	t.Helper()
 	h.mustReach(says)
-	if want := "At most 100 characters fit on one plate. Shorten the record."; !uiContains(h.content, want) {
+	if want := "At most 100 characters fit on one plate. A shortened passphrase opens a different wallet, so keep an existing one another way."; !uiContains(h.content, want) {
 		t.Fatalf("the refusal does not name the limit; got %q", h.content)
 	}
 	ppLeftWithNothing(t, h, secret, built, done)
@@ -40,7 +40,7 @@ func ppRecordRefused(t *testing.T, h *ppHarness, says string, secret *[]byte, bu
 
 // ppUndrawableRecordSays is the text a holder reads; it is written out here so
 // that the row fails if the device says something else.
-const ppUndrawableRecordSays = "The record has a character that is not printable ASCII, so it was not used. Change the record."
+const ppUndrawableRecordSays = "The record has a character that is not printable ASCII, so it was not used. A changed passphrase opens a different wallet, so keep an existing one another way."
 
 // ppLeftWithNothing dismisses a refusal and checks that the program left, built
 // no plate and wiped its buffer.
@@ -222,8 +222,8 @@ func TestPassphraseRecordAtLimitReachesThePlate(t *testing.T) {
 // The refusal is read without scrolling, at the largest count a tag can carry.
 func TestPassphraseRecordTooLongFitsTheModal(t *testing.T) {
 	for _, body := range []string{
-		"Too long: 4090 characters. At most 100 characters fit on one plate. Shorten the record.",
-		"Too long: 4090 bytes. At most 100 characters fit on one plate. Shorten the record.",
+		"Too long: 4090 characters. At most 100 characters fit on one plate. A shortened passphrase opens a different wallet, so keep an existing one another way.",
+		"Too long: 4090 bytes. At most 100 characters fit on one plate. A shortened passphrase opens a different wallet, so keep an existing one another way.",
 	} {
 		assertModalBodyFits(t, body, errorScreenBody, body)
 	}

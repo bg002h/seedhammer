@@ -69,9 +69,9 @@ func ppRefuseRecord(ctx *Context, th *Colors, record []byte) bool {
 			n, unit = len(record), "bytes"
 		}
 		msg = "Too long: " + strconv.Itoa(n) + " " + unit + ". At most " +
-			strconv.Itoa(passphrase.MaxLen) + " characters fit on one plate. Shorten the record."
+			strconv.Itoa(passphrase.MaxLen) + " characters fit on one plate. A shortened passphrase opens a different wallet, so keep an existing one another way."
 	} else if bytes.ContainsFunc(record, func(r rune) bool { return r < 0x20 || r > 0x7E }) {
-		msg = "The record has a character that is not printable ASCII, so it was not used. Change the record."
+		msg = "The record has a character that is not printable ASCII, so it was not used. A changed passphrase opens a different wallet, so keep an existing one another way."
 	}
 	if msg == "" {
 		return false
