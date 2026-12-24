@@ -287,7 +287,7 @@ func startPPEntry(t *testing.T) (*ppHarness, *ppEntryRun) {
 	r := &ppEntryRun{dst: make([]byte, passphrase.MaxLen)}
 	load := ppPassProofLoader(r.dst, &r.n, &r.seedFP, &r.combinedFP)
 	h.start(func() {
-		r.n, r.ok = passphraseEntryFlow(h.ctx, &descriptorTheme, r.dst, 0, load)
+		r.n, r.ok = passphraseEntryFlow(h.ctx, &descriptorTheme, r.dst, 0, false, load)
 		r.done = true
 	})
 	return h, r
@@ -1337,7 +1337,7 @@ func TestPassphraseEntryFitsPanel(t *testing.T) {
 		dst := make([]byte, passphrase.MaxLen+8)
 		// nil loader: ppPassProofOffer is inert without one, so the pass-proof
 		// trigger cannot interfere with a pure layout measurement.
-		h.start(func() { passphraseEntryFlow(h.ctx, &descriptorTheme, dst, 0, nil) })
+		h.start(func() { passphraseEntryFlow(h.ctx, &descriptorTheme, dst, 0, false, nil) })
 
 		kbd, ok := h.widget("kbd").(*PassphraseKeyboard)
 		if !ok {

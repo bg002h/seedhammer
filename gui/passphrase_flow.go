@@ -106,7 +106,10 @@ func ppRefuseRecord(ctx *Context, th *Colors, record []byte) bool {
 // The keyboard is where a passphrase is made, so a space at either end is
 // refused (ppEdgeSpaceRefusal). The value dst arrived with is taken as it
 // stands: a `pass:` record is used as recorded, until it is edited.
-func passphraseEntryFlow(ctx *Context, th *Colors, dst []byte, n int, loadProof func()) (int, bool) {
+//
+// fixed is for a caller that refuses every edit itself, with its own reason: an
+// edge space in one is then not judged here.
+func passphraseEntryFlow(ctx *Context, th *Colors, dst []byte, n int, fixed bool, loadProof func()) (int, bool) {
 	kbd := NewPassphraseKeyboard(ctx)
 	if n > 0 {
 		kbd.Fragment = string(dst[:n])
@@ -144,7 +147,7 @@ func passphraseEntryFlow(ctx *Context, th *Colors, dst []byte, n int, loadProof 
 				continue
 			}
 			// The pass-proof pattern begins with a space on purpose.
-			if kbd.Fragment != loaded && kbd.Fragment != ppPassProofPassphrase {
+			if !fixed && kbd.Fragment != loaded && kbd.Fragment != ppPassProofPassphrase {
 				if msg := ppEdgeSpaceRefusal(kbd.Fragment, true); msg != "" {
 					showError(ctx, th, "Passphrase", msg)
 					continue
@@ -777,7 +780,7 @@ func engravePassphraseFlowFrom(ctx *Context, th *Colors, body []byte, src syswSo
 	for !ctx.Done {
 		switch step {
 		case ppStepEntry:
-			m, ok := passphraseEntryFlow(ctx, th, secret, n, loadProof)
+			m, ok := passphraseEntryFlow(ctx, th, secret, n, false, loadProof)
 			if !ok {
 				return // Back out of the first step leaves the program.
 			}
@@ -932,7 +935,7 @@ func engravePassphraseFlowPreloaded(ctx *Context, th *Colors, body []byte, seedF
 			// replace REAL, derived fingerprints with the fixed test
 			// pattern while still claiming Derived=true, on the one path
 			// where the footer's truthfulness is normative (R-D).
-			m, ok := passphraseEntryFlow(ctx, th, secret, n, nil)
+			m, ok := passphraseEntryFlow(ctx, th, secret, n, true, nil)
 			if !ok {
 				// S6b P9 F1: `attempted` is true only if this is a return trip --
 				// the operator reached the Engrave step at least once and backed
