@@ -9,6 +9,7 @@ import (
 // sh-bundle-capture-no-chunk-progress (F-583): a scanned chunk of a card that
 // is not yet complete changes the gather screen, with the count.
 func TestFixShBundleCaptureChunkProgress(t *testing.T) {
+	skipUnderRefugium(t, refugiumSkipNFC)
 	for _, tc := range []struct {
 		name  string
 		chunk []string

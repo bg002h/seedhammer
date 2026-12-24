@@ -286,6 +286,8 @@ func bundleGatherFlowResume(ctx *Context, th *Colors, title string, prev []bundl
 				// pre-gather refusal does not fire and this message is what the
 				// operator reads. It said "scan all its chunks".
 				scr.g.dropPending()
+				// The message may be the dropped card's chunk count (F-583).
+				scr.msg = ""
 				showError(ctx, th, title, bundlePendingMessage(scr.hasReader, scr.hasPayload))
 				if len(scr.g.cards) > 0 {
 					return scr.g.cards, true
