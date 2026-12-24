@@ -492,6 +492,20 @@ func composerCopyNothingChecked() string {
 		"receive address."
 }
 
+// composerCopyNothingCheckedKeyless is §8l for a key-less template (F-522).
+//
+// The body above asks for a first receive address, and the review one screen
+// earlier says a key-less template has none. What another program CAN check on
+// these plates is the id: `md inspect` prints it as
+// wallet-descriptor-template-id. The address check moves to the restored
+// wallet, which is where the keys are.
+func composerCopyNothingCheckedKeyless() string {
+	return "Nothing outside this device has checked this template. It has no keys, " +
+		"so it has no addresses. On your computer, run md inspect on its md1 " +
+		"strings and compare the Template-ID. Before you fund the wallet, restore " +
+		"it with its key cards and compare a receive address."
+}
+
 // ─── §8m: the six structural refusals (§4e) ──────────────────────────────────
 
 // composerCopyRefuseTwoKeylessPaths is §8m's sixth line (fable review r0 C-1).

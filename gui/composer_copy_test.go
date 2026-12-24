@@ -116,6 +116,8 @@ func composerCopyTable() []composerCopyRow {
 			"One person in two paths needs two keys: a second account from the same seed, or a second card."},
 		{"composerCopyNothingChecked", "8l", composerCopyNothingChecked(),
 			"Nothing outside this device has checked this policy. Before you fund it, restore these plates in your coordinator and compare your own first receive address."},
+		{"composerCopyNothingCheckedKeyless", "8l", composerCopyNothingCheckedKeyless(),
+			"Nothing outside this device has checked this template. It has no keys, so it has no addresses. On your computer, run md inspect on its md1 strings and compare the Template-ID. Before you fund the wallet, restore it with its key cards and compare a receive address."},
 		{"composerCopyRefuseNoKeyedPath", "8m", composerCopyRefuseNoKeyedPath(),
 			"Every wallet needs at least one path with a key."},
 		{"composerCopyRefuseLockOnly", "8m", composerCopyRefuseLockOnly(),
@@ -483,8 +485,9 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// the Liana row: both Liana claims were false for a wallet seated with one
 	// seed twice in a path, which the mapping review already warned about.
 	// 95 SINCE F-523 gave the digit pad a line for a full field.
-	if declared != 95 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 95 -- "+
+	// 96 SINCE F-522 gave the key-less template its own final gate.
+	if declared != 96 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 96 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }

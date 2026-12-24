@@ -281,6 +281,16 @@ func composerConsentFlow(ctx *Context, th *Colors, st *composerState, chunks []s
 	if !composerReadScreen(ctx, th, "Review", lines) {
 		return false
 	}
-	return composerConfirmScreen(ctx, th, "Before you fund it",
-		composerConfirmBody(composerCopyNothingChecked()))
+	// The check the last gate asks for is one these plates can answer (F-522):
+	// asked of the decoded chunks, like every other line of this surface.
+	_, kind, err := md.FormAwareIdChunks(checked)
+	if err != nil {
+		showError(ctx, th, "Review", composerCopySelfCheckFailed())
+		return false
+	}
+	gate := composerCopyNothingChecked()
+	if kind == md.WalletIdTemplate {
+		gate = composerCopyNothingCheckedKeyless()
+	}
+	return composerConfirmScreen(ctx, th, "Before you fund it", composerConfirmBody(gate))
 }
