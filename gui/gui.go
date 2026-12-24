@@ -2862,27 +2862,40 @@ func backupWalletFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic) {
 		}
 		// Optional passphrase. Fresh ChoiceScreen each iteration (choice defaults to 0=Skip).
 		ppChoice := &ChoiceScreen{Title: "Passphrase", Lead: "Add a BIP-39 passphrase?", Choices: []string{"Skip", "Add passphrase"}}
-		if sel, ok := ppChoice.Choose(ctx, th); ok && sel == 1 {
-			if pass, ok := passphraseFlow(ctx, th); ok && pass != "" {
-				passFp, err := masterFingerprintFor(mnemonic, &chaincfg.MainNetParams, pass)
-				if err != nil {
-					showSeedError(ctx, th, ss, mnemonic, err)
-					continue
-				}
-				fpChoice := &ChoiceScreen{
-					Title: "Engrave fingerprint",
-					Choices: []string{
-						"No passphrase " + fmt.Sprintf("%.8X", mfp), // index 0 = safer default
-						"Passphrase " + fmt.Sprintf("%.8X", passFp),
-					},
-				}
-				sel, ok := fpChoice.Choose(ctx, th)
-				if !ok {
-					continue // Back from fp choice -> re-Confirm
-				}
-				if sel == 1 {
-					mfp = passFp
-				}
+		pass, answered := "", false
+		for !answered {
+			sel, ok := ppChoice.Choose(ctx, th)
+			if !ok {
+				break
+			}
+			if sel == 0 {
+				answered = true
+				break
+			}
+			pass, answered = passphraseFlow(ctx, th) // Back on the keyboard: ask again
+		}
+		if !answered {
+			continue // Back on the question -> re-Confirm
+		}
+		if pass != "" {
+			passFp, err := masterFingerprintFor(mnemonic, &chaincfg.MainNetParams, pass)
+			if err != nil {
+				showSeedError(ctx, th, ss, mnemonic, err)
+				continue
+			}
+			fpChoice := &ChoiceScreen{
+				Title: "Engrave fingerprint",
+				Choices: []string{
+					"No passphrase " + fmt.Sprintf("%.8X", mfp), // index 0 = safer default
+					"Passphrase " + fmt.Sprintf("%.8X", passFp),
+				},
+			}
+			sel, ok := fpChoice.Choose(ctx, th)
+			if !ok {
+				continue // Back from fp choice -> re-Confirm
+			}
+			if sel == 1 {
+				mfp = passFp
 			}
 		}
 		plate, err := engraveSeed(ctx.Platform.EngraverParams(), mnemonic, mfp)

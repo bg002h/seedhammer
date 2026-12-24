@@ -424,13 +424,22 @@ func deriveXpubFlow(ctx *Context, th *Colors) {
 	// Optional passphrase.
 	passphrase := ""
 	ppChoice := &ChoiceScreen{Title: "Passphrase", Lead: "Add a BIP-39 passphrase?", Choices: []string{"Skip", "Add passphrase"}}
-	if sel, ok := ppChoice.Choose(ctx, th); ok && sel == 1 {
-		// §3.3.2 admits ClassPassphrase to this program, so the payload is
-		// offered before the keyboard (plan stage 13b). NOT passphraseFlow: see
-		// syswPassphraseFlow for the two normative rules a shared edit inside
-		// passphraseFlow would have broken.
+	for {
+		sel, ok := ppChoice.Choose(ctx, th)
+		if !ok {
+			return
+		}
+		if sel == 0 {
+			break
+		}
+		// NOT passphraseFlow: see syswPassphraseFlow.
 		if pass, ok := syswPassphraseFlow(ctx, th); ok {
 			passphrase = pass
+			break
+		}
+		// Back on the keyboard: ask the question again.
+		if ctx.Done {
+			return
 		}
 	}
 
