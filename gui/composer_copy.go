@@ -1373,6 +1373,13 @@ func composerCopyHashlockPlatesNoStub() string {
 	return "No mk1 stub on this plate: the payload's md1 is not one wallet policy that holds this hash. Write down which wallet it opens."
 }
 
+// composerCopyHashlockPlatesNotInPolicy is for a payload whose md1 holds no
+// digest of the preimage under any kind: kind is then not the wallet's.
+func composerCopyHashlockPlatesNotInPolicy(kind md.HashKind) string {
+	return "This device read no wallet policy in the payload that holds a hash of this preimage (sha256, hash256, ripemd160 or hash160). " +
+		"The plate will say " + kind.Token() + " and have no mk1 stub. Check that this is the right preimage before you cut."
+}
+
 // composerCopyHashlockPlatesNotCut is this flow's abort, and it is NOT either
 // §8.4 arm. Those say the phrase "dies with this composition" and speak about a
 // run that also cuts policy plates; here the material stays in the payload, in

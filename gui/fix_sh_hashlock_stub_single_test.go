@@ -66,7 +66,11 @@ func TestFixShHashlockPlateStubOneString(t *testing.T) {
 				click(&ctx.Router, Button3)
 				// A payload that holds md1 and gives the plate no stub says so.
 				if tc.want == "" {
-					if c, ok := pumpUntil(frame, "No mk1 stub on this plate", 24); !ok {
+					says := "holds a hash of this preimage" // no md1 here holds it
+					if slices.Contains(tc.md1, locked) {
+						says = "No mk1 stub on this plate"
+					}
+					if c, ok := pumpUntil(frame, says, 24); !ok {
 						t.Fatalf("the missing stub is not said: %q", c)
 					}
 					click(&ctx.Router, Button3)
