@@ -579,6 +579,9 @@ func stubZeroWarning(ctx *Context, th *Colors) bool {
 // discard and start over" warning rather than silently exiting as if done. No
 // completed-backup state is recorded for a partial set.
 func multiPlateEngrave(ctx *Context, th *Colors, strs []string) {
+	if cardsOnTestNetwork([]bundleCard{{kind: cardMK1, strings: strs}}) && !testNetworkWarning(ctx, th) {
+		return // nothing is cut yet, so no abort warning
+	}
 	total := len(strs)
 	for i, s := range strs {
 		labels, plates, err := validateMdmk(ctx.Platform, s, "", "")

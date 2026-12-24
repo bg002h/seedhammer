@@ -638,6 +638,9 @@ func bundlePlateMark(kind bundleCardKind, title, footer string) (string, string)
 // PROHIBITED (spec 1.3): it would leave order and arity unchecked on the value
 // deciding whether a plate says PASSWORD REQUIRED.
 func bundleEngrave(ctx *Context, th *Colors, title string, cards []bundleCard, markTitle, markFooter string) bundleEngraveResult {
+	if cardsOnTestNetwork(cards) && !testNetworkWarning(ctx, th) {
+		return bundleEngraveAborted // nothing is cut yet, so no abort warning
+	}
 	plan := bundlePlatePlan(ctx.Platform.EngraverParams(), cards)
 	for _, p := range plan {
 		plateTitle, plateFooter := bundlePlateMark(p.kind, markTitle, markFooter)
@@ -1068,6 +1071,9 @@ func kitPickCard(ctx *Context, th *Colors, v kitVerdict, plan []bundlePlate, sel
 // kitRun cuts the cards from start to the last, in list order. It returns the
 // card it stopped in (0-based) and whether the run reached the end of the kit.
 func kitRun(ctx *Context, th *Colors, v kitVerdict, plan []bundlePlate, start int) (stopped int, finished bool) {
+	if cardsOnTestNetwork(v.cards) && !testNetworkWarning(ctx, th) {
+		return start, false
+	}
 	for _, p := range plan {
 		k := p.cardIdx - 1
 		if k < start {

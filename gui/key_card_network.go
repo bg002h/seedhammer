@@ -6,6 +6,7 @@ import (
 	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
 	"github.com/btcsuite/btcd/chaincfg/v2"
 	"seedhammer.com/bip32"
+	"seedhammer.com/bip380"
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
 )
@@ -76,6 +77,43 @@ func keysNetwork(keys []md.ExpandedKey) *chaincfg.Params {
 		paths[i] = k.OriginPath
 	}
 	return walletNetwork(paths)
+}
+
+// cardsOnTestNetwork reports whether an engrave run over cards cuts plates for a
+// test network: a key card with a test version, or an md1 whose slots are on one.
+func cardsOnTestNetwork(cards []bundleCard) bool {
+	for _, c := range cards {
+		switch c.kind {
+		case cardMK1:
+			if card, err := mk.Decode(c.strings); err == nil && !composerCardIsMainnet(card) {
+				return true
+			}
+		case cardMD1:
+			if _, keys, err := md.ExpandWalletPolicyChunks(c.strings); err == nil && keysNetwork(keys) != &chaincfg.MainNetParams {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// descriptorOnTestNetwork is cardsOnTestNetwork for a descriptor plate.
+func descriptorOnTestNetwork(desc *bip380.Descriptor) bool {
+	for _, k := range desc.Keys {
+		if k.Network != &chaincfg.MainNetParams {
+			return true
+		}
+	}
+	return false
+}
+
+const testNetworkWarningBody = "These plates are for a TEST NETWORK: its coins have no value. " +
+	"Do not use them for real bitcoin.\n\nBack cancels. Hold button to engrave."
+
+// testNetworkWarning is shown before the first plate of a test-network run. It
+// reports whether to go on: Back cancels, and only a held button goes on.
+func testNetworkWarning(ctx *Context, th *Colors) bool {
+	return composerConfirmScreen(ctx, th, "Test Network", testNetworkWarningBody)
 }
 
 // testNetworkCardRefusal is the refusal's one sentence. who names the card.

@@ -3306,6 +3306,8 @@ func (s *SeedScreen) Draw(ctx *Context, th *Colors, dims image.Point, mnemonic b
 
 type DescriptorScreen struct {
 	Descriptor *bip380.Descriptor
+	// testNetworkAccepted: the operator went on past the test-network warning.
+	testNetworkAccepted bool
 }
 
 func (s *DescriptorScreen) Confirm(ctx *Context, th *Colors) (Plate, bool) {
@@ -3363,6 +3365,12 @@ func (s *DescriptorScreen) Confirm(ctx *Context, th *Colors) (Plate, bool) {
 			if err != nil {
 				showErr(NewErrorScreen(err))
 				continue
+			}
+			if !s.testNetworkAccepted && descriptorOnTestNetwork(s.Descriptor) {
+				if !testNetworkWarning(ctx, th) {
+					continue
+				}
+				s.testNetworkAccepted = true
 			}
 			cs := &ChoiceScreen{
 				Title:   "Engrave",
