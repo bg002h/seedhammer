@@ -850,6 +850,18 @@ type Plate struct {
 var plateTextSeq uint64
 
 func engraveSeed(params engrave.Params, m bip39.Mnemonic, mfp uint32) (Plate, error) {
+	return engraveSeedTitled(params, m, mfp, "")
+}
+
+// seedPlateHook is a test-only seam on each words plate laid out. nil in
+// production.
+var seedPlateHook func(title string, mfp uint32)
+
+// engraveSeedTitled is engraveSeed with a line under the words.
+func engraveSeedTitled(params engrave.Params, m bip39.Mnemonic, mfp uint32, title string) (Plate, error) {
+	if seedPlateHook != nil {
+		seedPlateHook(title, mfp)
+	}
 	qrc, err := qr.Encode(string(seedqr.QR(m)), qr.M)
 	if err != nil {
 		return Plate{}, err
@@ -859,6 +871,7 @@ func engraveSeed(params engrave.Params, m bip39.Mnemonic, mfp uint32) (Plate, er
 		words[i] = bip39.LabelFor(w)
 	}
 	seedDesc := backup.Seed{
+		Title:             title,
 		Mnemonic:          words,
 		ShortestWord:      bip39.ShortestWord,
 		LongestWord:       bip39.LongestWord,
@@ -2904,28 +2917,37 @@ func backupWalletFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic) {
 		if !answered {
 			continue // Back on the question -> re-Confirm
 		}
+		note := ""
 		if pass != "" {
 			passFp, err := masterFingerprintFor(mnemonic, &chaincfg.MainNetParams, pass)
 			if err != nil {
 				showSeedError(ctx, th, ss, mnemonic, err)
 				continue
 			}
-			fpChoice := &ChoiceScreen{
-				Title: "Engrave fingerprint",
-				Choices: []string{
-					"No passphrase " + fmt.Sprintf("%.8X", mfp), // index 0 = safer default
-					"Passphrase " + fmt.Sprintf("%.8X", passFp),
-				},
+			chosen := false
+			for !chosen {
+				fpChoice := &ChoiceScreen{
+					Title: "Engrave fingerprint",
+					Choices: []string{
+						"No passphrase " + fmt.Sprintf("%.8X", mfp), // index 0 = safer default
+						"Passphrase " + fmt.Sprintf("%.8X", passFp),
+					},
+				}
+				sel, ok := fpChoice.Choose(ctx, th)
+				if !ok {
+					break
+				}
+				if sel == 0 {
+					chosen = true
+				} else if note, chosen = passphraseNoteChoice(ctx, th); chosen {
+					mfp = passFp // Back on the note question: the fingerprints again
+				}
 			}
-			sel, ok := fpChoice.Choose(ctx, th)
-			if !ok {
+			if !chosen {
 				continue // Back from fp choice -> re-Confirm
 			}
-			if sel == 1 {
-				mfp = passFp
-			}
 		}
-		plate, err := engraveSeed(ctx.Platform.EngraverParams(), mnemonic, mfp)
+		plate, err := engraveSeedTitled(ctx.Platform.EngraverParams(), mnemonic, mfp, note)
 		if err != nil {
 			showSeedError(ctx, th, ss, mnemonic, err)
 			continue
