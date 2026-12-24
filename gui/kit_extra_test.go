@@ -34,6 +34,7 @@ func TestKitMr1CardPlateMarkedAndListShowsCut(t *testing.T) {
 		ctx, frame, _, e, quit := kitListAt(t)
 		defer quit()
 		click(&ctx.Router, Button3) // OK on card 1
+		kitPastWarning(t, ctx, frame)
 		c, ok := pumpUntil(frame, "Card 1 of 6 | Plate 1 of 1", 64)
 		if !ok {
 			t.Fatalf("no choice screen for card 1; got %q", c)
@@ -42,8 +43,8 @@ func TestKitMr1CardPlateMarkedAndListShowsCut(t *testing.T) {
 		if uiContains(c, "QR") {
 			t.Errorf("the mr1 plate offers a QR choice: %q", c)
 		}
-		if len(*calls) == 0 || (*calls)[0].title != "CARD 1/6" || (*calls)[0].footer != "PLATE 1/1" {
-			t.Errorf("card 1 plate marked %+v, want CARD 1/6 / PLATE 1/1", *calls)
+		if len(*calls) == 0 || (*calls)[0].title != "CARD 1/6 TESTNET" || (*calls)[0].footer != "PLATE 1/1" {
+			t.Errorf("card 1 plate marked %+v, want CARD 1/6 TESTNET / PLATE 1/1", *calls)
 		}
 		kitCut(t, ctx, frame, e)
 		if c, ok = pumpUntil(frame, "Card 2 of 6 | Plate 1 of 1", 64); !ok {
@@ -79,6 +80,7 @@ func TestKitRunFromTheLastCardAndHighlightAfterTheEnd(t *testing.T) {
 		tap(&ctx.Router, drawer(), pts[len(pts)-1])
 		frame()
 		click(&ctx.Router, Button3)
+		kitPastWarning(t, ctx, frame)
 		if c, ok := pumpUntil(frame, "Card 6 of 6 | Plate 1 of 1", 64); !ok {
 			t.Fatalf("not at card 6; got %q", c)
 		}
@@ -92,6 +94,7 @@ func TestKitRunFromTheLastCardAndHighlightAfterTheEnd(t *testing.T) {
 			t.Fatalf("no list; got %q", c)
 		}
 		click(&ctx.Router, Button3) // OK: the highlight is on card 1 after a run's end
+		kitPastWarning(t, ctx, frame)
 		if c, ok = pumpUntil(frame, "Card 1 of 6 | Plate 1 of 1", 64); !ok {
 			t.Fatalf("the highlight is not on card 1 after the run ended; got %q", c)
 		}
@@ -130,6 +133,7 @@ func TestKitEngraveBackShowsTheChoiceAgain(t *testing.T) {
 		ctx, frame, _, _, quit := kitListAt(t)
 		defer quit()
 		click(&ctx.Router, Button3)
+		kitPastWarning(t, ctx, frame)
 		if c, ok := pumpUntil(frame, "Card 1 of 6 | Plate 1 of 1", 64); !ok {
 			t.Fatalf("no choice screen; got %q", c)
 		}
@@ -245,6 +249,7 @@ func TestKitCardIsCutOnlyWhenAllItsPlatesAre(t *testing.T) {
 		defer quit()
 		kitSelectCard(t, ctx, frame, drawer, 2)
 		click(&ctx.Router, Button3)
+		kitPastWarning(t, ctx, frame)
 		if c, ok := pumpUntil(frame, "Card 2 of 6 | Plate 1 of 2", 64); !ok {
 			t.Fatalf("no plate 1; got %q", c)
 		}

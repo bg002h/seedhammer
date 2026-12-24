@@ -764,10 +764,18 @@ func validateDescriptor(params engrave.Params, desc *bip380.Descriptor) ([]strin
 	var validEngravings []Plate
 
 	var lastErr error
+	title := ""
+	if descriptorOnTestNetwork(desc) {
+		title = testNetworkTitle
+	}
 	for _, e := range engravings {
 		descPlate := backup.Text{
 			Paragraphs: []backup.Paragraph{e.Paragraph},
 			Font:       sh.Font,
+			Title:      title,
+		}
+		if plateMarkHook != nil {
+			plateMarkHook(descPlate.Title, descPlate.Footer)
 		}
 		plan, err := backup.EngraveText(params, descPlate)
 		if err != nil {
@@ -2681,9 +2689,16 @@ func kitTextOnlyLayout(pl Platform, strs []string, title, footer string) ([]stri
 	return validateMdmkStringsMode(pl, strs, title, footer, true)
 }
 
+// plateMarkHook is a test-only seam on the marking of each md1, mk1, ms1, mr1 and
+// descriptor plate laid out. nil in production.
+var plateMarkHook func(title, footer string)
+
 // validateMdmkStringsMode is validateMdmkStrings with the kit door's one
 // switch: textOnly drops the QR variants of a one-string plate.
 func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, textOnly bool) ([]string, []Plate, error) {
+	if plateMarkHook != nil {
+		plateMarkHook(title, footer)
+	}
 	params := pl.EngraverParams()
 	const qrScale = 3
 	type textEngraving struct {
@@ -2794,7 +2809,17 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 		showError(ctx, th, "Engrave", text)
 		return
 	}
-	labels, engravings, err := validateMdmk(ctx.Platform, str, "", "")
+	// Only a string that is a complete card names its network.
+	cardTest, err := testNetworkCards(completeCards(str))
+	if err != nil {
+		showError(ctx, th, "Engrave", err.Error())
+		return
+	}
+	test, mark := slices.Contains(cardTest, true), ""
+	if test {
+		mark = testNetworkTitle
+	}
+	labels, engravings, err := validateMdmk(ctx.Platform, str, mark, "")
 	if err != nil {
 		// Only reached if no engraving variant fits a plate (rare for an md1/mk1
 		// string). Return silently — like backupSeedStringFlow, NOT like
@@ -2842,6 +2867,12 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 		idx := choice
 		if inspect {
 			idx-- // skip the prepended Inspect entry
+		}
+		if test {
+			if !testNetworkWarning(ctx, th, testNetworkWarningBody) {
+				continue
+			}
+			test = false // once
 		}
 		if NewEngraveScreen(ctx, engravings[idx]).Engrave(ctx, &engraveTheme) {
 			return
@@ -3306,6 +3337,8 @@ func (s *SeedScreen) Draw(ctx *Context, th *Colors, dims image.Point, mnemonic b
 
 type DescriptorScreen struct {
 	Descriptor *bip380.Descriptor
+	// testNetworkAccepted: the operator went on past the test-network warning.
+	testNetworkAccepted bool
 }
 
 func (s *DescriptorScreen) Confirm(ctx *Context, th *Colors) (Plate, bool) {
@@ -3363,6 +3396,12 @@ func (s *DescriptorScreen) Confirm(ctx *Context, th *Colors) (Plate, bool) {
 			if err != nil {
 				showErr(NewErrorScreen(err))
 				continue
+			}
+			if !s.testNetworkAccepted && descriptorOnTestNetwork(s.Descriptor) {
+				if !testNetworkWarning(ctx, th, testNetworkWarningBody) {
+					continue
+				}
+				s.testNetworkAccepted = true
 			}
 			cs := &ChoiceScreen{
 				Title:   "Engrave",

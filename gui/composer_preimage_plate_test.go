@@ -729,7 +729,7 @@ func TestComposerPreimagePlateFitsTheRealPlate(t *testing.T) {
 	for _, c := range []hashlockPlateChoice{hashlockPlateString, hashlockPlatePhrase, hashlockPlatePhraseQR} {
 		p := plates[0]
 		p.choice = c
-		pl, err := composerHashlockPlateFor(newPlatform(), p, loc)
+		pl, err := composerHashlockPlateFor(newPlatform(), p, loc, false)
 		if err != nil {
 			t.Errorf("the worst-case %v plate does not fit: %v", c, err)
 			continue

@@ -83,6 +83,9 @@ func buildEngraveTail(sources []slotSource, script md.MultisigScript, reg *seedR
 	// so one word-set engraved twice is a duplicate secret on steel with no
 	// recovery benefit.
 	engraved := map[string]bool{}
+	if n := walletNetwork(nil, cards...); !isMainnet(n) {
+		net = n
+	}
 	for slot, s := range sources {
 		var origin bip32.Path
 		switch s.Kind {

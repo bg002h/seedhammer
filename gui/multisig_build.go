@@ -392,9 +392,9 @@ prefix:
 		}
 		// SPEC M-1's refusal is NAMED for the same reason: a depth-0 cosigner card
 		// is the operator's input and the generic text sends them nowhere.
-		var tn errBuildTestNetworkCard
-		if errors.As(err, &tn) {
-			showError(ctx, th, "Build Policy", buildTestNetworkCardMessage(tn, p, origins))
+		var cn errBuildCardNetwork
+		if errors.As(err, &cn) {
+			showError(ctx, th, "Build Policy", buildCardNetworkMessage(cn, p, origins))
 			return
 		}
 		var eo errBuildEmptyOrigin
@@ -558,6 +558,7 @@ prefix:
 	// the supply path's reason -- an earlier attempt that found a bad plate is not
 	// erased by a later one that passed.
 	var rec verifyRecord
+	rec.cardNet = walletNetwork(nil, cosigners...)
 	if !template && len(legs) > 0 {
 		lead, choices := "Verify the engraved plates?", []string{"Verify now", "Skip"}
 		for {
@@ -584,6 +585,7 @@ prefix:
 			showError(ctx, th, "Build Policy", "Couldn't decode the assembled policy.")
 			return
 		}
+		markTestKeys(keys, cosigners)
 		// (11a) AND WHAT THE SET IS, afterwards. The restore doc is read years
 		// later, alone, often by someone who was not the operator, and a plate
 		// count is the one fact that tells them whether they are holding all of it.
@@ -1535,8 +1537,8 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 		gi++
 	}
 	for i, slot := range cardSlots {
-		if keyCardNetworkRefused(slotPaths, cosigners[i]) {
-			return nil, [4]byte{}, nil, errBuildTestNetworkCard{Slot: slot}
+		if c := cosigners[i]; keyCardNetworkRefused(slotPaths, c, cosigners...) {
+			return nil, [4]byte{}, nil, errBuildCardNetwork{Slot: slot, Mainnet: composerCardIsMainnet(c)}
 		}
 	}
 

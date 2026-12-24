@@ -401,6 +401,16 @@ func composerSeatingStep(ctx *Context, th *Colors, st *composerState) bool {
 		if !composerSeatFlow(ctx, th, st) {
 			return false
 		}
+		slot, refusal, err := composerCardOfOtherNetwork(st)
+		if err != nil {
+			composerShowRefusal(ctx, th, "Seat keys", err)
+			return false
+		}
+		if refusal != "" {
+			showError(ctx, th, "Seat keys", refusal)
+			composerReleaseSeat(st, slot) // asked again, with the card back on the list
+			continue
+		}
 		if !composerSeatingComplete(st) && !composerShortfall(ctx, th, st) {
 			return false
 		}
@@ -514,7 +524,7 @@ func composerEngraveStep(ctx *Context, th *Colors, st *composerState, template, 
 	cut := 0
 	for _, p := range accepted {
 		plate, err := composerHashlockPlateFor(ctx.Platform, p,
-			composerHashlockLocator(p, template, keyed))
+			composerHashlockLocator(p, template, keyed), composerTestNetwork(template))
 		if err != nil {
 			showError(ctx, th, "Preimage plate", composerCopyPreimagePlateRefusal())
 			if cut > 0 {

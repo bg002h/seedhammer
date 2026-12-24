@@ -3,6 +3,8 @@ package gui
 import (
 	"fmt"
 	"strings"
+
+	"github.com/btcsuite/btcd/chaincfg/v2"
 )
 
 // ─── S6a: what the restore document says about the verification ──────────────
@@ -90,6 +92,10 @@ type verifyRecord struct {
 	// bad-plate world, and nothing clears it: a clean retry after a failed check
 	// therefore reports statusVerifiedOnRetry rather than a bare pass.
 	adverse bool
+	// cardNet is given by the caller: the network of the run's key cards when no
+	// slot of the wallet has a coin type. nil is mainnet. It comes from the run,
+	// not from the plates read back, which are what is being checked.
+	cardNet *chaincfg.Params
 }
 
 // verifyStatusFor is the cell, not a search.

@@ -292,7 +292,7 @@ func composerHashlockPlatesFlow(ctx *Context, th *Colors) {
 		}
 		plate, err := composerHashlockPlateFor(ctx.Platform,
 			hashlockPlate{lock: r.digest, material: m, choice: choice},
-			hashlockPlatesLocator(ctx.sysw, r))
+			hashlockPlatesLocator(ctx.sysw, r), false)
 		if err != nil {
 			showError(ctx, th, "Hashlock plates", composerCopyPreimagePlateRefusal())
 			continue

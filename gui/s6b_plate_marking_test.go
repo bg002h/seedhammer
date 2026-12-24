@@ -105,9 +105,10 @@ func TestBundlePlateMarkSuppressesMS1(t *testing.T) {
 // unit test here.
 func TestOnlySingleSigMarksPlates(t *testing.T) {
 	for file, want := range map[string]string{
-		"gui.go":              `validateMdmk(ctx.Platform, str, "", "")`,                      // mdmkFlow -- not decidable from a scanned string
-		"unlock_platelist.go": `validateMdmk(ctx.Platform, str, "", "")`,                      // scanned record
-		"derive_xpub.go":      `validateMdmk(ctx.Platform, s, "", "")`,                        // F-205's flow, R-B
+		// mark is "" or, on a test network, testNetworkTitle (TestTestNetworkPlateMark).
+		"gui.go":              `validateMdmk(ctx.Platform, str, mark, "")`,                    // mdmkFlow -- not decidable from a scanned string
+		"unlock_platelist.go": `validateMdmk(ctx.Platform, str, mark, "")`,                    // scanned record
+		"derive_xpub.go":      `validateMdmk(ctx.Platform, s, mark, "")`,                      // F-205's flow, R-B
 		"multisig.go":         `bundleEngrave(ctx, th, "Engrave Multisig", cardsOut, "", "")`, // R-B
 		"multisig_build.go":   `bundleEngrave(ctx, th, "Build Policy", cardsOut, "", "")`,     // R-B
 		"bundle_flow.go":      `bundleEngrave(ctx, th, "Engrave Bundle", cards, "", "")`,      // scanned, no derivation

@@ -1540,18 +1540,22 @@ type Template struct {
 // chunked md1 (ErrChunkedUnsupported) and returns an error for any malformed or
 // out-of-spec wire payload.
 func Decode(s string) (Template, error) {
-	syms, err := codex32.MDDataSymbols(s)
-	if err != nil {
-		return Template{}, err
-	}
-	// readHeader reads the version first, then refuses a chunk
-	// (ErrChunkedUnsupported) by its flag.
-	b := symbolsToBytes(syms)
-	d, err := decodePayloadValidated(b, 5*len(syms))
+	d, err := decodeString(s)
 	if err != nil {
 		return Template{}, err
 	}
 	return summarize(d), nil
+}
+
+func decodeString(s string) (*descriptor, error) {
+	syms, err := codex32.MDDataSymbols(s)
+	if err != nil {
+		return nil, err
+	}
+	// readHeader reads the version first, then refuses a chunk
+	// (ErrChunkedUnsupported) by its flag.
+	b := symbolsToBytes(syms)
+	return decodePayloadValidated(b, 5*len(syms))
 }
 
 // ─── summarize (spec §4.2 renderable-shape classifier) ───────────────────────

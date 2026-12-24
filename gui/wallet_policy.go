@@ -210,6 +210,17 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error
 			return nil, seatRefusalMessage(err)
 		}
 		keys = seated
+		markTestKeys(keys, keyCards)
+	} else {
+		stub, err := md.FormAwareStubChunks(md1)
+		if err != nil {
+			return nil, errors.New("Couldn't decode the supplied wallet policy.")
+		}
+		own := ownKeyCards(stub, keys, keyCards)
+		if err := keyCardsNetworkError(keys, keyCards, own); err != nil {
+			return nil, seatRefusalMessage(err)
+		}
+		markTestKeys(keys, own)
 	}
 
 	// THE ID, NAMED. The kind comes from the codec rather than from a guess
@@ -461,9 +472,9 @@ func walletPolicyKeyCards(cards []bundleCard) ([]mk.Card, error) {
 // indistinguishable from a broken device. Each of these names what the device
 // saw and what the operator can do about it.
 func seatRefusalMessage(err error) error {
-	var network errSeatTestNetworkCard
+	var network errSeatCardNetwork
 	if errors.As(err, &network) {
-		return errors.New(testNetworkCardRefusal(network.who))
+		return errors.New(cardNetworkRefusal(network.who, network.mainnet))
 	}
 	switch {
 	case errors.Is(err, errSeatNotThisPolicy):
