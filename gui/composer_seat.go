@@ -152,6 +152,11 @@ func composerSeatFlow(ctx *Context, th *Colors, st *composerState) bool {
 					src: j, origin: src.origin, fingerprint: src.fingerprint,
 					fpPresent: src.fpPresent, xpub: src.xpub,
 				}
+				// Said here, while Back still gives the key back, and again on
+				// Key mapping (F-521). A seed derives the expected path itself.
+				if body := composerOriginWarning(st, i); body != "" {
+					showNotice(ctx, th, "Seat keys", body)
+				}
 			}
 			i++
 		case sel == len(srcIdx):

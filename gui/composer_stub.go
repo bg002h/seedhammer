@@ -197,6 +197,9 @@ func composerStubLines(templateChunks, keyedChunks []string, change composerStub
 		fmt.Sprintf("%s: %x", tkind, tid),
 		fmt.Sprintf("mk1 stub (template): %x", tstub),
 	)
+	// The command below carries every stub this page says to stamp (F-525): one
+	// for a key-less template, both once there is a policy.
+	stubs := fmt.Sprintf("--policy-id-stub %x", tstub)
 	if len(keyedChunks) > 0 {
 		kid, kkind, err := md.FormAwareIdChunks(keyedChunks)
 		if err != nil {
@@ -206,17 +209,18 @@ func composerStubLines(templateChunks, keyedChunks []string, change composerStub
 		if err != nil {
 			return nil, err
 		}
+		stubs += fmt.Sprintf(" --policy-id-stub %x", kstub)
 		lines = append(lines,
 			fmt.Sprintf("%s: %x", kkind, kid),
 			fmt.Sprintf("mk1 stub (policy): %x", kstub),
 			"Stamp BOTH stubs on each key card:",
-			fmt.Sprintf("--policy-id-stub %x --policy-id-stub %x", tstub, kstub),
+			stubs,
 		)
 	}
 	lines = append(lines,
 		"",
 		"mk encode --xpub <xpub> --origin-fingerprint <fp>",
-		fmt.Sprintf("  --origin-path <path> --policy-id-stub %x", tstub),
+		"  --origin-path <path> "+stubs,
 		"",
 		composerCopyOwnWallet(),
 		"",

@@ -112,10 +112,16 @@ func composerCopyTable() []composerCopyRow {
 			"This wallet's hashes are sha256, hash256, ripemd160 and hash160. Each must be of a 32-byte value. A passphrase must be hashed to 32 bytes first, then hashed again. A hash of the passphrase itself can never be spent."},
 		{"composerCopyEditClearsKeys", "8j", composerCopyEditClearsKeys(),
 			"EDITING THE SHAPE CLEARS THE KEYS Slot numbers change with the shape. Every key you seated will be cleared. Continue?"},
+		{"composerCopyLeave", "F-519", composerCopyLeave(),
+			"YOUR POLICY WILL BE LOST Leaving clears the paths, the seated keys, and every seed and hashlock phrase you typed here. This device cannot bring them back. Press Back to stay."},
+		{"composerCopyReplacePaths", "F-524", composerCopyReplacePaths(),
+			"YOUR PATHS WILL BE REPLACED This choice removes every path you have now, with its waits, dates and hashes. Seated keys go too if the shape changes. Press Back, then Keep my paths, to keep them."},
 		{"composerCopyPersonInTwoPaths", "8k", composerCopyPersonInTwoPaths(),
 			"One person in two paths needs two keys: a second account from the same seed, or a second card."},
 		{"composerCopyNothingChecked", "8l", composerCopyNothingChecked(),
 			"Nothing outside this device has checked this policy. Before you fund it, restore these plates in your coordinator and compare your own first receive address."},
+		{"composerCopyNothingCheckedKeyless", "8l", composerCopyNothingCheckedKeyless(),
+			"Nothing outside this device has checked this template. It has no keys, so it has no addresses. On your computer, run md inspect on its md1 strings and compare the Template-ID. Before you fund the wallet, restore it with its key cards and compare a receive address."},
 		{"composerCopyRefuseNoKeyedPath", "8m", composerCopyRefuseNoKeyedPath(),
 			"Every wallet needs at least one path with a key."},
 		{"composerCopyRefuseLockOnly", "8m", composerCopyRefuseLockOnly(),
@@ -170,12 +176,16 @@ func composerCopyTable() []composerCopyRow {
 			"Slot @2, Path 1 key 2 of 3: choose a key"},
 		{"composerCopySeatKeyPathPrompt", "8s", composerCopySeatKeyPathPrompt(0),
 			"Slot @0, key path (spends alone): choose a key"},
+		{"composerCopyNotExpectedPath", "F-521", composerCopyNotExpectedPath(0, "m/48'/0'/0'/2'", "m/48'/0'/0'/3'"),
+			"NOT THE EXPECTED PATH Slot @0 expects a key at m/48'/0'/0'/3'. This key says m/48'/0'/0'/2'. It works here, but a wallet app may not find it by itself. Keep a note of its path."},
 		{"composerCopyDateFloor", "8t", composerCopyDateFloor(),
 			"This build will not write a date before 2009 as a time lock."},
 		{"composerCopyDateCeiling", "8t", composerCopyDateCeiling(),
 			"This build writes dates up to 2038-01-19. For a later time, use a block height instead."},
 		{"composerCopyRelativeCeiling", "8u", composerCopyRelativeCeiling(),
 			"Relative locks reach at most 455 days in blocks or 388 days in time. Use an absolute date."},
+		{"composerCopyTooManyDigits", "F-523", composerCopyTooManyDigits(),
+			"Too many digits. Delete some."},
 		// §7d's same-key refusal. NOT a §8 blockquote -- §7d states the rule and
 		// §11 admits "a quoted string in its table", which is what this is
 		// (review r0 M-4).
@@ -480,8 +490,12 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 94 SINCE F-671 added §8y's same-seed variants of the key-path line and
 	// the Liana row: both Liana claims were false for a wallet seated with one
 	// seed twice in a path, which the mapping review already warned about.
-	if declared != 94 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 94 -- "+
+	// 95 SINCE F-523 gave the digit pad a line for a full field.
+	// 96 SINCE F-522 gave the key-less template its own final gate.
+	// 97 SINCE F-521 added the warning for a key of another script's path.
+	// 98 SINCE F-519 made the last Back ask before it drops a composition.
+	if declared != 99 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 98 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }

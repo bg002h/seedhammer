@@ -133,29 +133,42 @@ func composerPresets(w md.ComposeWrapper) []composerPreset {
 // selection commits to nothing. Back here now means back, to the wrapper
 // choice, and the caller does that.
 //
-// `replace` IS WHAT THE ROW MEANS, NOT WHAT THE LIST HOLDS, and the
-// distinction is W-6's: this screen is reached a second time, by Back out of
-// the path list, and there the blank row means "I am building my own paths,
-// leave them alone". Returning a blank list for it would make the DEFAULT row
-// of a screen the operator reached by pressing BACK the one that silently
-// discards their composition. On the first pass the current list is empty, so
-// "keep" and "blank" are the same thing and the row reads the same way.
-const composerPresetBlankRow = "Build my own paths"
+// THE BLANK ROW STARTS EMPTY, EVERY TIME (F-524). This screen is reached a
+// second time, by Back out of the path list, and there the blank row used to
+// mean "leave my paths alone" -- so after a template it opened that template's
+// paths under the name "Build my own paths". The two meanings are two rows
+// now. `have` says there are paths to keep; the keep row is then offered and
+// is the one the screen opens on, so an operator who came here by pressing
+// Back and goes forward again still loses nothing (W-6).
+//
+// `replace` is false for the keep row alone.
+const (
+	composerPresetBlankRow = "Build my own paths"
+	composerPresetKeepRow  = "Keep my paths"
+)
 
-func composerPresetPick(ctx *Context, th *Colors, w md.ComposeWrapper) (list md.PathList, replace, ok bool) {
+func composerPresetPick(ctx *Context, th *Colors, w md.ComposeWrapper, have bool) (list md.PathList, replace, ok bool) {
 	presets := composerPresets(w)
-	choices := make([]string, 0, len(presets)+1)
+	choices := make([]string, 0, len(presets)+2)
 	choices = append(choices, composerPresetBlankRow)
+	initial := 0
+	if have {
+		initial = len(choices)
+		choices = append(choices, composerPresetKeepRow)
+	}
+	first := len(choices)
 	for _, p := range presets {
 		choices = append(choices, p.name)
 	}
-	cs := &ChoiceScreen{Title: "New policy", Lead: "Start from?", Choices: choices}
+	cs := &ChoiceScreen{Title: "New policy", Lead: "Start from?", Choices: choices, Initial: initial}
 	sel, ok := cs.Choose(ctx, th)
-	if !ok {
+	switch {
+	case !ok:
 		return md.PathList{Wrapper: w}, false, false
+	case sel >= first:
+		return presets[sel-first].list, true, true
+	default:
+		// The blank list, which the keep row's caller does not read.
+		return md.PathList{Wrapper: w}, choices[sel] == composerPresetBlankRow, true
 	}
-	if sel == 0 {
-		return md.PathList{Wrapper: w}, false, true
-	}
-	return presets[sel-1].list, true, true
 }

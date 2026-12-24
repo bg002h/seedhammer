@@ -473,6 +473,23 @@ func composerCopyEditClearsKeys() string {
 		"cleared. Continue?"
 }
 
+// composerCopyLeave is F-519's question at the last Back. It names the
+// hashlock phrase because a phrase nobody wrote down is gone with it, while the
+// paths can be entered again.
+func composerCopyLeave() string {
+	return "YOUR POLICY WILL BE LOST\n" +
+		"Leaving clears the paths, the seated keys, and every seed and hashlock " +
+		"phrase you typed here. This device cannot bring them back. Press Back to stay."
+}
+
+// composerCopyReplacePaths is asked when a row of "Start from?" would replace
+// paths the holder already has.
+func composerCopyReplacePaths() string {
+	return "YOUR PATHS WILL BE REPLACED\n" +
+		"This choice removes every path you have now, with its waits, dates and " +
+		"hashes. Seated keys go too if the shape changes. Press Back, then Keep my paths, to keep them."
+}
+
 func composerCopyPersonInTwoPaths() string {
 	return "One person in two paths needs two keys: a second account from the " +
 		"same seed, or a second card."
@@ -490,6 +507,20 @@ func composerCopyNothingChecked() string {
 	return "Nothing outside this device has checked this policy. Before you fund " +
 		"it, restore these plates in your coordinator and compare your own first " +
 		"receive address."
+}
+
+// composerCopyNothingCheckedKeyless is §8l for a key-less template (F-522).
+//
+// The body above asks for a first receive address, and the review one screen
+// earlier says a key-less template has none. What another program CAN check on
+// these plates is the id: `md inspect` prints it as
+// wallet-descriptor-template-id. The address check moves to the restored
+// wallet, which is where the keys are.
+func composerCopyNothingCheckedKeyless() string {
+	return "Nothing outside this device has checked this template. It has no keys, " +
+		"so it has no addresses. On your computer, run md inspect on its md1 " +
+		"strings and compare the Template-ID. Before you fund the wallet, restore " +
+		"it with its key cards and compare a receive address."
 }
 
 // ─── §8m: the six structural refusals (§4e) ──────────────────────────────────
@@ -767,6 +798,18 @@ func composerCopySeatKeyPathPrompt(slot uint8) string {
 	return fmt.Sprintf("Slot @%d, key path (spends alone): choose a key", slot)
 }
 
+// composerCopyNotExpectedPath is F-521's warning: a key declared at another
+// path than the one this script's slots ask for, usually a key made for
+// another script. It is a warning and no refusal: a payload whose only keys
+// are P2WSH ones could not seat a taproot policy at all otherwise, and the
+// wallet it builds is a real one. What the holder has to know is that a
+// program which goes by the standard path will not find the key by itself.
+func composerCopyNotExpectedPath(slot uint8, declared, expected string) string {
+	return fmt.Sprintf("NOT THE EXPECTED PATH\nSlot @%d expects a key at %s. This key says "+
+		"%s. It works here, but a wallet app may not find it by itself. Keep a note of "+
+		"its path.", slot, expected, declared)
+}
+
 // ─── §8t, §8u, §8v ───────────────────────────────────────────────────────────
 
 func composerCopyDateFloor() string {
@@ -784,6 +827,12 @@ func composerCopyDateFloor() string {
 func composerCopyDateCeiling() string {
 	return "This build writes dates up to 2038-01-19. For a later time, use a " +
 		"block height instead."
+}
+
+// composerCopyTooManyDigits is the digit pad's line when its field is full
+// (F-523). One line, because it shares the band above the keyboard.
+func composerCopyTooManyDigits() string {
+	return "Too many digits. Delete some."
 }
 
 func composerCopyRelativeCeiling() string {

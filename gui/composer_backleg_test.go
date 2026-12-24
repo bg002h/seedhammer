@@ -123,13 +123,13 @@ func TestComposerBackFromThePathListReturnsToTheStartFromScreen(t *testing.T) {
 			t.Fatalf("re-picking a script skipped \"Start from?\" (W-6).\nLast frame: %q", got)
 		}
 
-		// (4) AND THE BLANK ROW KEEPS THE COMPOSITION. It is the default row
-		// and the safest-looking one; blanking the list there would make the
-		// screen a trap rather than a way back.
-		click(&ctx.Router, Button3) // row 0 = Build my own paths
+		// (4) AND THE HIGHLIGHTED ROW KEEPS THE COMPOSITION. A default that
+		// blanked the list there would make the screen a trap rather than a
+		// way back.
+		click(&ctx.Router, Button3) // opens on Keep my paths
 		if got, ok = pumpUntil(frame, "Path 1: 2-of-3", 24); !ok {
-			t.Fatalf("\"%s\" discarded the composition on the way back; §7b's rule is "+
-				"that going back loses nothing.\nLast frame: %q", composerPresetBlankRow, got)
+			t.Fatalf("the row the screen opens on discarded the composition on the way "+
+				"back; §7b's rule is that going back loses nothing.\nLast frame: %q", got)
 		}
 	})
 }
@@ -236,7 +236,7 @@ func TestComposerBackLegWrapperChangeAsksBeforeDiscardingSeats(t *testing.T) {
 		click(&ctx.Router, Up)      // Segwit (row 1) -> Taproot (row 0)
 		click(&ctx.Router, Button3) // Taproot (tr), chosen on purpose
 		pumpUntil(frame, "Start from?", 12)
-		click(&ctx.Router, Button3) // Build my own paths: keep the shape
+		click(&ctx.Router, Button3) // Keep my paths
 
 		// (1) §8j IS ASKED, BEFORE THE EDIT IS ACCEPTED.
 		got, ok := pumpUntil(frame, "CLEARS THE KEYS", 24)
@@ -408,10 +408,16 @@ func TestComposerBackLegPresetAsksBeforeDiscardingSeats(t *testing.T) {
 		}
 		composerPageToEnd(t, ctx, frame)
 
-		pumpUntil(frame, "Slot @0", 24)
-		click(&ctx.Router, Button3)
-		pumpUntil(frame, "Slot @1", 24)
-		click(&ctx.Router, Button3)
+		// Both records are P2WSH keys, so under tr each seat is warned about
+		// (F-521) before the next slot is asked for.
+		for _, slot := range []string{"Slot @0", "Slot @1"} {
+			pumpUntil(frame, slot, 24)
+			click(&ctx.Router, Button3)
+			if got, ok := pumpUntil(frame, "NOT THE EXPECTED PATH", 24); !ok {
+				t.Fatalf("no path warning at %s.\nLast frame: %q", slot, got)
+			}
+			click(&ctx.Router, Button3)
+		}
 		// The remaining slots have no source left: rows are [Type a seed,
 		// Leave unseated]. This shape has four slots and the payload two keys.
 		for range 2 {
@@ -437,7 +443,7 @@ func TestComposerBackLegPresetAsksBeforeDiscardingSeats(t *testing.T) {
 		click(&ctx.Router, Down, Down, Down, Down, Down, Down) // -> decaying-multisig
 		click(&ctx.Router, Button3)
 
-		got, ok := pumpUntil(frame, "CLEARS THE KEYS", 24)
+		got, ok := pumpUntil(frame, "WILL BE REPLACED", 24)
 		if !ok {
 			t.Fatalf("a preset replaced a seated shape with no §8j. Under tr the preset "+
 				"numbers the slots onto different paths than the hand-built shape did, "+

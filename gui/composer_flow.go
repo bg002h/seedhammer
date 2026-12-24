@@ -200,7 +200,7 @@ func composerFlow(ctx *Context, th *Colors) {
 // THE CONFIRM IS ASKED AFTER THE CHOICE AND BEFORE IT IS ACCEPTED, which is
 // §7d's wording, rather than on entry as the path list's row asks it: an
 // operator on this leg is usually NAVIGATING, and re-picking the same script
-// with the blank row moves no slot at all. A warning that fires when nothing
+// with the keep row moves no slot at all. A warning that fires when nothing
 // is at stake is one the operator learns to tap through.
 func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bool) bool {
 	w := st.list.Wrapper
@@ -208,11 +208,14 @@ func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bo
 		if !fromPaths {
 			var ok bool
 			if w, ok = composerWrapperPick(ctx, th, w); !ok {
-				return false
+				if composerLeaveGuard(ctx, th, st) {
+					return false
+				}
+				continue
 			}
 		}
 		fromPaths = false
-		list, replace, ok := composerPresetPick(ctx, th, w)
+		list, replace, ok := composerPresetPick(ctx, th, w, len(st.list.Paths) > 0)
 		if !ok {
 			// Back on the preset screen returns to the wrapper choice (W-1),
 			// and Back THERE leaves the composer -- the opening-screen rule.
@@ -222,8 +225,22 @@ func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bo
 		next.Wrapper = w
 		if replace {
 			next = list
+		} else if err := composerWrapperRefusal(st.list, w); err != nil {
+			// Asked when the paths are KEPT, not when the script is picked: a
+			// template of that script is still a legal choice (F-518). Back to
+			// this screen, where Back again reaches the script.
+			composerShowRefusal(ctx, th, "Spend paths", err)
+			fromPaths = true
+			continue
 		}
-		if composerShapeSignature(next) != composerShapeSignature(st.list) &&
+		if replace && len(st.list.Paths) > 0 {
+			// Asked for every replacement, seated or not: a wait, a date or a
+			// hash is lost with its path. Back returns to this screen.
+			if !composerConfirmScreen(ctx, th, "Start from?", composerConfirmBody(composerCopyReplacePaths())) {
+				fromPaths = true
+				continue
+			}
+		} else if composerShapeSignature(next) != composerShapeSignature(st.list) &&
 			!composerShapeGuard(ctx, th, st) {
 			// Declined: nothing is edited and the operator goes back to the
 			// composition they kept, not around the loop to a screen whose
@@ -234,6 +251,30 @@ func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bo
 		return true
 	}
 	return false
+}
+
+// composerHoldsSomething reports whether leaving would lose anything the
+// operator entered: a path, a hashlock phrase or preimage this composition
+// holds, or a typed seed. A payload's keys stay in the payload, and a seating
+// needs a path.
+func composerHoldsSomething(st *composerState) bool {
+	if len(st.list.Paths) > 0 || len(st.hashlockHeld) > 0 {
+		return true
+	}
+	for _, s := range st.sources {
+		if s.kind == composerSourceSeed {
+			return true
+		}
+	}
+	return false
+}
+
+// composerLeaveGuard asks before the last Back drops a composition (F-519).
+// Every Back before it keeps everything, so this is the one place to ask; with
+// nothing entered nothing is asked.
+func composerLeaveGuard(ctx *Context, th *Colors, st *composerState) bool {
+	return !composerHoldsSomething(st) ||
+		composerConfirmScreen(ctx, th, "Leave", composerConfirmBody(composerCopyLeave()))
 }
 
 // composerSizeAssignments sizes st.assigned to the shape's slot count AT FLOW
