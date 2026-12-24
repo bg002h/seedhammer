@@ -36,6 +36,8 @@ feature branches are kept intact):
   passphrase backed up on steel instead of trusted to memory alone. Wherever a
   typed passphrase goes into a plate or card, here or in another program, a
   space at its start or end is refused; a `pass:` record is used as recorded.
+  A record over 100 characters, or with a character that is not printable ASCII,
+  is refused.
   Fork-side only; no upstream PR.
 
 The rest are fork-side only, with no upstream PR. Their design documents live

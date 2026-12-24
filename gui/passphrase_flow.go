@@ -51,6 +51,36 @@ func ppEntryError(err error) string {
 	}
 }
 
+// ppRefuseRecord refuses a pass: record that the passphrase screen cannot hold
+// whole, and wipes it. It reports whether it refused. Two kinds:
+//
+//   - longer than the passphrase.MaxLen BYTES of the buffer, where a copy
+//     would cut it. A record of no more than MaxLen characters can still be
+//     longer in bytes; it is then counted in bytes.
+//   - holding a byte outside printable ASCII. The screen draws nothing for it,
+//     so a backspace would remove what the operator cannot see.
+//
+// The record is read as bytes, never made into a string.
+func ppRefuseRecord(ctx *Context, th *Colors, record []byte) bool {
+	msg := ""
+	if len(record) > passphrase.MaxLen {
+		n, unit := utf8.RuneCount(record), "characters"
+		if n <= passphrase.MaxLen {
+			n, unit = len(record), "bytes"
+		}
+		msg = "Too long: " + strconv.Itoa(n) + " " + unit + ". At most " +
+			strconv.Itoa(passphrase.MaxLen) + " characters fit on one plate. Shorten the record."
+	} else if bytes.ContainsFunc(record, func(r rune) bool { return r < 0x20 || r > 0x7E }) {
+		msg = "The record has a character that is not printable ASCII, so it was not used. Change the record."
+	}
+	if msg == "" {
+		return false
+	}
+	wipeBytes(record)
+	showError(ctx, th, "Passphrase", msg)
+	return true
+}
+
 // passphraseEntryFlow is step 1 of spec 5: the REQUIRED passphrase, typed on
 // the masked PassphraseKeyboard with a reveal toggle and a live n/100 counter.
 //
@@ -690,20 +720,19 @@ func engravePassphraseFlowFrom(ctx *Context, th *Colors, body []byte, src syswSo
 	if passphraseSecretHook != nil {
 		passphraseSecretHook(secret)
 	}
-	// Bounded by the buffer, so an over-long record truncates rather than
-	// overruns -- the same bound the payload path below relies on.
 	n := copy(secret, body)
+	held := body // the whole record, to tell when the copy cut it short
 	// The payload PRE-FILLS the passphrase; the operator still walks the
 	// fingerprint fields and the confirm screen.
 	//
 	// Copied into `secret`, the caller-owned buffer that wipeBytes above
 	// scrubs — never held as a Go string. §6.2.2's no-regrow rule is why the
-	// buffer is written into rather than replaced, and the copy is bounded by
-	// the buffer so an over-long record truncates rather than overruns.
+	// buffer is written into rather than replaced.
 	if src == srcTyped {
 		if body, ok := syswOffer(ctx, th, sysw.ClassPassphrase, "Password from where?"); ok {
 			if raw, err := sysw.DecodeBody(body); err == nil {
 				n = copy(secret, raw)
+				held = raw
 				src = srcPayload
 			}
 		} else {
@@ -715,6 +744,11 @@ func engravePassphraseFlowFrom(ctx *Context, th *Colors, body []byte, src syswSo
 			// with one the offer above did draw and there is nothing to say.
 			syswNoticeHashlockPhrase(ctx, th)
 		}
+	}
+	// A record the screen cannot hold whole is refused here, before anything
+	// can be edited or engraved.
+	if ppRefuseRecord(ctx, th, held) {
+		return
 	}
 	// F3, and F4: this class IS secret, so a record off a tag says plainly that
 	// nothing stands behind it (§3.3.3). Typed entry draws nothing.

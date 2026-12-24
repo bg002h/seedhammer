@@ -59,18 +59,14 @@ func TestPayloadTextRuneTheFontLacksIsRefused(t *testing.T) {
 	}
 }
 
-// The other payload text that reaches a plate is a `pass:` record. The keyboard
-// step stops it before any plate is built.
+// The other payload text that reaches a plate is a `pass:` record. It is refused
+// as it enters BIP-39 Password, before the keyboard that could not draw it.
 func TestPayloadPassRuneTheFontLacksIsRefused(t *testing.T) {
 	h := newPPHarness(t)
 	h.start(func() {
 		engravePassphraseFlowFrom(h.ctx, &descriptorTheme, []byte("h\u00e9llo"), srcNFC)
 	})
-	h.mustReach("Source")
-	h.tapNav(Button3)
-	h.mustReach("/100")
-	h.tapWidget("ok")
-	h.mustReach("only engrave printable ASCII")
+	h.mustReach(ppUndrawableRecordSays)
 }
 
 // The plate builder itself returns an error rather than panicking, whatever
