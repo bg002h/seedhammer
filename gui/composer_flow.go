@@ -483,7 +483,7 @@ func composerEngraveStep(ctx *Context, th *Colors, st *composerState, template, 
 	cut := 0
 	for _, p := range accepted {
 		plate, err := composerHashlockPlateFor(ctx.Platform, p,
-			composerHashlockLocator(p, template, keyed))
+			composerHashlockLocator(p, template, keyed), composerTestNetwork(template))
 		if err != nil {
 			showError(ctx, th, "Preimage plate", composerCopyPreimagePlateRefusal())
 			if cut > 0 {

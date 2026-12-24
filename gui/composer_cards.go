@@ -102,3 +102,8 @@ func composerMintCards(st *composerState, templateChunks, keyedChunks []string) 
 	}
 	return out, nil
 }
+
+func composerTestNetwork(templateChunks []string) bool {
+	_, keys, err := md.ExpandWalletPolicyChunks(templateChunks)
+	return err == nil && !isMainnet(walletNetwork(keyPaths(keys)))
+}

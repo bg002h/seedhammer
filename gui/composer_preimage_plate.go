@@ -333,11 +333,12 @@ func composerNoteHashlockPlateBuilt(desc backup.Hashlock) {
 }
 
 // composerHashlockPlateFor builds the engraver-ready Plate.
-func composerHashlockPlateFor(pl Platform, p hashlockPlate, locator []string) (Plate, error) {
+func composerHashlockPlateFor(pl Platform, p hashlockPlate, locator []string, testNetwork bool) (Plate, error) {
 	desc, err := composerBuildHashlockPlate(p, locator)
 	if err != nil {
 		return Plate{}, err
 	}
+	desc.TestNetwork = testNetwork
 	composerNoteHashlockPlateBuilt(desc)
 	params := pl.EngraverParams()
 	side, err := backup.EngraveHashlock(params, desc)
