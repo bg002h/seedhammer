@@ -33,8 +33,10 @@ feature branches are kept intact):
   BIP-39 passphrase on its own plate, with two optional master-fingerprint fields (bare
   seed vs. passphrase-derived) and an opt-in QR carrying the passphrase and
   nothing else. For anyone running a passphrase-protected wallet who wants that
-  passphrase backed up on steel instead of trusted to memory alone. Fork-side
-  only; no upstream PR.
+  passphrase backed up on steel instead of trusted to memory alone. Wherever a
+  typed passphrase goes into a plate or card, here or in another program, a
+  space at its start or end is refused; a `pass:` record is used as recorded.
+  Fork-side only; no upstream PR.
 
 The rest are fork-side only, with no upstream PR. Their design documents live
 in [mnemonic-engrave](https://github.com/bg002h/mnemonic-engrave), whose `me`

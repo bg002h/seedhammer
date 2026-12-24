@@ -6,6 +6,7 @@ import (
 	"image"
 	"seedhammer.com/sysw"
 	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"seedhammer.com/backup"
@@ -71,11 +72,16 @@ func ppEntryError(err error) string {
 //
 // loadProof populates all three of the program's fields with the fixed
 // pass-proof test pattern; see ppPassProofOffer.
+//
+// The keyboard is where a passphrase is made, so a space at either end is
+// refused (ppEdgeSpaceRefusal). The value dst arrived with is taken as it
+// stands: a `pass:` record is used as recorded, until it is edited.
 func passphraseEntryFlow(ctx *Context, th *Colors, dst []byte, n int, loadProof func()) (int, bool) {
 	kbd := NewPassphraseKeyboard(ctx)
 	if n > 0 {
 		kbd.Fragment = string(dst[:n])
 	}
+	loaded := kbd.Fragment
 	backBtn := &Clickable{Button: Button1}
 	okBtn := &Clickable{Button: Button3}
 	hookPPWidget("kbd", kbd)
@@ -106,6 +112,13 @@ func passphraseEntryFlow(ctx *Context, th *Colors, dst []byte, n int, loadProof 
 			if err := passphrase.ValidatePassphrase(kbd.Fragment); err != nil {
 				showError(ctx, th, "Passphrase", ppEntryError(err))
 				continue
+			}
+			// The pass-proof pattern begins with a space on purpose.
+			if kbd.Fragment != loaded && kbd.Fragment != ppPassProofPassphrase {
+				if msg := ppEdgeSpaceRefusal(kbd.Fragment); msg != "" {
+					showError(ctx, th, "Passphrase", msg)
+					continue
+				}
 			}
 			// H6 §9, the SAME body the free-text program draws. NEVER A
 			// REFUSAL: this program cuts the passphrase as typed, and the
@@ -155,6 +168,25 @@ func passphraseEntryFlow(ctx *Context, th *Colors, dst []byte, n int, loadProof 
 		ctx.Frame(op.Layer(kbdOp, cntOp, nav, title, op.Color(&ctx.B, th.Background)))
 	}
 	return 0, false
+}
+
+// Uniformity spec §6j J4: a passphrase that is first made or engraved may not
+// begin or end with a space, and the device has no override. The keyboard types
+// printable ASCII only, so the space is the one character the rule names here.
+const (
+	ppEdgeSpaceText  = "The passphrase begins or ends with a space, so it was not used. Remove it."
+	ppOnlySpacesText = "The passphrase is only spaces, so it was not used. Remove them."
+)
+
+// ppEdgeSpaceRefusal returns the refusal for s, or "" if s is taken.
+func ppEdgeSpaceRefusal(s string) string {
+	switch {
+	case s != "" && strings.Trim(s, " ") == "":
+		return ppOnlySpacesText
+	case strings.Trim(s, " ") != s:
+		return ppEdgeSpaceText
+	}
+	return ""
 }
 
 // ppFingerprintStep names which of the two optional fingerprint fields is
