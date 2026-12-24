@@ -83,7 +83,12 @@ func TestFixHuntShForeignKeyCardIsAsked(t *testing.T) {
 				p := newPlatform()
 				p.display = sh2DisplaySize
 				ctx := NewContext(p)
-				ctx.syswBundleSeeds = append(append([]string(nil), good.MD1...), tc.mk1...)
+				cards := slices.Concat(good.MD1, tc.mk1)
+				if door == "bundle" {
+					ctx.syswBundleSeeds = cards
+				} else {
+					ctx.sysw = composerSessionWith(cards, nil)
+				}
 				frame, quit := runUI(ctx, func() {
 					if door == "bundle" {
 						bundleFlow(ctx, &descriptorTheme)
@@ -101,8 +106,17 @@ func TestFixHuntShForeignKeyCardIsAsked(t *testing.T) {
 					return c
 				}
 				if door == "policy" {
-					until("Build a new policy")
+					// The refugium build scans no cards, so it has neither the
+					// first row nor the second question.
+					scans := uiContains(until("From payload"), "Scan cards")
+					if scans {
+						click(&ctx.Router, Down)
+					}
 					click(&ctx.Router, Button3)
+					if scans {
+						until("Cards from where?")
+						click(&ctx.Router, Button3)
+					}
 				}
 				until("mk1 keys:")
 				click(&ctx.Router, Button3)
