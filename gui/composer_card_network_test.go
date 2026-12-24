@@ -53,7 +53,7 @@ func TestComposerRefusesAMainnetCardInATestWallet(t *testing.T) {
 				}
 				reach(refusal)
 				click(&ctx.Router, Button3)
-				reach("Slot @1") // asked again
+				reach("Leave unseated") // the slot's pick screen: asked again
 			})
 		})
 	}

@@ -27,6 +27,18 @@ func TestHashlockTestNetworkRowStaysInTheTopBand(t *testing.T) {
 			}
 			return b.Max.Y, b.Max.Y - b.Min.Y
 		}
+		// h6BandInk drops all ink past innerMargin, so measure the rows the
+		// layout declares.
+		for _, test := range []bool{false, true} {
+			pl.TestNetwork = test
+			l, ok := hashlockFit(P, pl, 0)
+			if !ok {
+				t.Fatalf("form %v, test network %v: no rung fits", pl.Form, test)
+			}
+			if end := l.topY + len(l.topLines)*l.smallEm; end > P.I(innerMargin) {
+				t.Errorf("form %v, test network %v: %d top rows end at %d, past the band's %d", pl.Form, test, len(l.topLines), end, P.I(innerMargin))
+			}
+		}
 		_, plain := bands(false)
 		_, marked := bands(true)
 		if marked <= plain {
