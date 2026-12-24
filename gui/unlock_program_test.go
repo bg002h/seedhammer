@@ -196,7 +196,7 @@ func TestUnlockPayloadInvisibleWithoutAPayload(t *testing.T) {
 	// A full lap of the UNCONDITIONAL programs: with no payload the last tap
 	// must wrap back to the first program rather than step onto the conditional
 	// Sealed Payload entry.
-	titles := shownTitles(unlockProgramTitles[:len(unlockProgramTitles)-1])
+	titles := unlockProgramTitles[:len(unlockProgramTitles)-1]
 	lap := len(titles)
 	for i := 1; i <= lap; i++ {
 		want := titles[i%lap]
@@ -237,7 +237,7 @@ func TestUnlockPayloadVisibleWithAPayload(t *testing.T) {
 	}
 	_, right := arrowPoints(ctx)
 	// The unconditional programs + the conditional Sealed Payload.
-	titles := shownTitles(unlockProgramTitles)
+	titles := unlockProgramTitles
 	lap := len(titles)
 	seenUnlock := false
 	for i := 1; i <= lap; i++ {

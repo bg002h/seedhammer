@@ -423,9 +423,9 @@ func TestSeedStringPlatesGoThroughTheMS1Gate(t *testing.T) {
 
 // TestEveryBIP39PassphrasePromptIsAsked pins §4.3's call sites at the source:
 // every ChoiceScreen whose Lead is "Add a BIP-39 passphrase?" is put to the
-// operator through askBIP39Passphrase -- which is the notice under the profile
-// -- and never through its own Choose. The count is the eight sites §4.3 lists,
-// so a ninth prompt fails here until it is routed the same way.
+// operator with its own Choose, in every build -- none is routed past the
+// question. The count is the eight sites §4.3 lists, so a ninth prompt fails
+// here until it is listed.
 func TestEveryBIP39PassphrasePromptIsAsked(t *testing.T) {
 	const lead = "Add a BIP-39 passphrase?"
 	_, files := productionFiles(t)
@@ -479,12 +479,6 @@ func TestEveryBIP39PassphrasePromptIsAsked(t *testing.T) {
 				}
 				if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Choose" {
 					if x, ok := sel.X.(*ast.Ident); ok && vars[x.Name] {
-						t.Errorf("%s:%s puts the passphrase prompt %s with Choose, bypassing askBIP39Passphrase",
-							name, fn.Name.Name, x.Name)
-					}
-				}
-				if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "askBIP39Passphrase" && len(call.Args) == 3 {
-					if x, ok := call.Args[2].(*ast.Ident); ok && vars[x.Name] {
 						asked = append(asked, name+":"+fn.Name.Name)
 					}
 				}
@@ -496,7 +490,7 @@ func TestEveryBIP39PassphrasePromptIsAsked(t *testing.T) {
 		t.Errorf("found %d BIP-39 passphrase prompts, want the 8 §4.3 lists: %v", len(prompts), prompts)
 	}
 	if len(asked) != len(prompts) {
-		t.Errorf("%d prompts but %d askBIP39Passphrase calls on them:\nprompts %v\nasked   %v",
+		t.Errorf("%d prompts but %d Choose calls on them:\nprompts %v\nasked   %v",
 			len(prompts), len(asked), prompts, asked)
 	}
 }

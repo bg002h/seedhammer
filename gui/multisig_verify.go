@@ -950,7 +950,7 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 				typed = append(typed, reMnemonic)
 				legState = legStepPassphrase
 			case legStepPassphrase:
-				sel, ok := askBIP39Passphrase(ctx, th, ppChoice)
+				sel, ok := ppChoice.Choose(ctx, th)
 				if !ok {
 					legState = legStepSeed
 					continue
@@ -960,9 +960,11 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 				// against the empty one they just chose.
 				passphrase = ""
 				if sel == 1 {
-					if pass, ok := passphraseFlow(ctx, th); ok {
-						passphrase = pass
+					pass, ok := passphraseFlow(ctx, th)
+					if !ok {
+						continue // Back on the keyboard: ask the question again
 					}
+					passphrase = pass
 				}
 
 				slots := allUserSlots(reMnemonic, passphrase, &chaincfg.MainNetParams, keys)

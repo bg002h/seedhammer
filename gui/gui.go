@@ -913,17 +913,7 @@ func passphraseFlow(ctx *Context, th *Colors) (string, bool) {
 // belongs to. A passphrase entered against the wrong seed mints a key no row of
 // SPEC 4.3 can catch, because there is no card to cross-check a new-seed slot
 // against.
-//
-// Under the Refugium profile it returns ("", false) without drawing anything
-// (F7 §4.3), so a prompt that was missed still cannot take a passphrase. At
-// every call site false reads as "no passphrase given"; the two that read it
-// otherwise (slip39_polish.go: abort the recovery; multisig_build_slots.go's
-// seedPassphraseStep: ask again) are unreachable under the profile, because
-// the question before them is a notice or a refusal there.
 func passphraseFlowTitled(ctx *Context, th *Colors, title string) (string, bool) {
-	if refugiumProfile {
-		return "", false
-	}
 	kbd := NewPassphraseKeyboard(ctx)
 	backBtn := &Clickable{Button: Button1}
 	okBtn := &Clickable{Button: Button3}
@@ -2192,11 +2182,7 @@ func uiFlow(ctx *Context, version string) {
 				unlockPayloadFlow(ctx, th, payloadReader)
 				continue
 			case engravePassphrase:
-				// Unreachable under the profile, which hides the program;
-				// gated anyway (F7 §4.3).
-				if !programHidden(engravePassphrase) {
-					engravePassphraseFlow(ctx, th)
-				}
+				engravePassphraseFlow(ctx, th)
 				continue
 			case engraveText:
 				engraveTextFlow(ctx, th)
@@ -2296,26 +2282,15 @@ func (m *StartScreen) Flow(ctx *Context, th *Colors) (startScreenAction, bool) {
 		default:
 		}
 		for prevBtn.Clicked(ctx) {
-			// A hidden program is stepped over in both directions (F7 §4.3).
-			for {
-				m.prog--
-				if m.prog < 0 {
-					m.prog = m.lastNav()
-				}
-				if !programHidden(m.prog) {
-					break
-				}
+			m.prog--
+			if m.prog < 0 {
+				m.prog = m.lastNav()
 			}
 		}
 		for nextBtn.Clicked(ctx) {
-			for {
-				m.prog++
-				if m.prog > m.lastNav() {
-					m.prog = 0
-				}
-				if !programHidden(m.prog) {
-					break
-				}
+			m.prog++
+			if m.prog > m.lastNav() {
+				m.prog = 0
 			}
 		}
 		dims := ctx.Platform.DisplaySize()
@@ -2590,31 +2565,17 @@ func layoutMainPlates(buf *op.Buffer, page program) (op.Op, image.Point) {
 // lastNav is a PARAMETER rather than a package constant because the last
 // navigable program is now a runtime value (§10.1): layoutMainPager is a free
 // function and cannot see StartScreen.lastNav().
-//
-// A HIDDEN program (programHidden; the Refugium build's passphrase program)
-// gets no dot, and the dots after it close up, so the filled dot is the
-// page's position among the programs actually shown. With nothing hidden this
-// is exactly one dot per index, as it always was.
 func layoutMainPager(buf *op.Buffer, th *Colors, page, lastNav program) (op.Op, image.Point) {
-	npages := 0
-	for p := program(0); p <= lastNav; p++ {
-		if !programHidden(p) {
-			npages++
-		}
-	}
+	npages := int(lastNav) + 1
 	const space = 4
 	if npages <= 1 {
 		return op.Op{}, image.Point{}
 	}
 	sz := assets.CircleFilled.Bounds().Size()
 	var content op.Op
-	i := 0
-	for p := program(0); p <= lastNav; p++ {
-		if programHidden(p) {
-			continue
-		}
+	for i := range npages {
 		mask := assets.Circle
-		if p == page {
+		if i == int(page) {
 			mask = assets.CircleFilled
 		}
 		content = op.Layer(content,
@@ -2623,16 +2584,8 @@ func layoutMainPager(buf *op.Buffer, th *Colors, page, lastNav program) (op.Op, 
 				op.Mask(buf, mask),
 			).Offset(image.Pt((sz.X+space)*i, 0)),
 		)
-		i++
 	}
 	return content, image.Pt((sz.X+space)*npages-space, sz.Y)
-}
-
-// programHidden reports whether a program is left out of the carousel. Only
-// the Refugium build hides one: the BIP-39 passphrase program, because that
-// build takes no passphrase (Refugium plan F7 §4.3, D4).
-func programHidden(p program) bool {
-	return refugiumProfile && p == engravePassphrase
 }
 
 func engraveObjectFlow(ctx *Context, th *Colors, obj any) bool {
@@ -2738,12 +2691,24 @@ func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, t
 		Paragraphs []backup.Paragraph
 	}
 	var engravings []textEngraving
+	var seedQR engrave.Engraving
 	if len(strs) == 1 && (textOnly || noMS1QR(strs[0])) {
-		// The Refugium build offers an ms1 card as text only (F7 §4.4). The
-		// QR exists only in the single-string branch below, so this is where
-		// the gate sits.
+		// No QR of an ms1 string in the Refugium build. An ms1 seed card's
+		// TEXT + QR is the SeedQR plate instead, cut ahead of TEXT ONLY.
 		engravings = []textEngraving{
 			{"TEXT ONLY", []backup.Paragraph{{Text: strs[0]}}},
+		}
+		if !textOnly {
+			c, err := codex32.New(strs[0])
+			if err == nil && ms1SeedQRReason(c) == "" {
+				seedQR, err = unlockCodex32SeedQRPlan(params, c, title)
+				if err != nil {
+					return nil, nil, err
+				}
+				if seedStringPlanHook != nil {
+					seedStringPlanHook(seedQR)
+				}
+			}
 		}
 	} else if len(strs) == 1 {
 		qrc, err := qr.Encode(strs[0], qr.L)
@@ -2763,6 +2728,14 @@ func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, t
 	var validLabels []string
 	var validEngravings []Plate
 	var lastErr error
+	if seedQR != nil {
+		if p, err := toPlate(seedQR, params); err != nil {
+			lastErr = err
+		} else {
+			validLabels = append(validLabels, "TEXT + QR")
+			validEngravings = append(validEngravings, p)
+		}
+	}
 	for _, e := range engravings {
 		plate := backup.Text{
 			Paragraphs: e.Paragraphs,
@@ -2889,27 +2862,40 @@ func backupWalletFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic) {
 		}
 		// Optional passphrase. Fresh ChoiceScreen each iteration (choice defaults to 0=Skip).
 		ppChoice := &ChoiceScreen{Title: "Passphrase", Lead: "Add a BIP-39 passphrase?", Choices: []string{"Skip", "Add passphrase"}}
-		if sel, ok := askBIP39Passphrase(ctx, th, ppChoice); ok && sel == 1 {
-			if pass, ok := passphraseFlow(ctx, th); ok && pass != "" {
-				passFp, err := masterFingerprintFor(mnemonic, &chaincfg.MainNetParams, pass)
-				if err != nil {
-					showSeedError(ctx, th, ss, mnemonic, err)
-					continue
-				}
-				fpChoice := &ChoiceScreen{
-					Title: "Engrave fingerprint",
-					Choices: []string{
-						"No passphrase " + fmt.Sprintf("%.8X", mfp), // index 0 = safer default
-						"Passphrase " + fmt.Sprintf("%.8X", passFp),
-					},
-				}
-				sel, ok := fpChoice.Choose(ctx, th)
-				if !ok {
-					continue // Back from fp choice -> re-Confirm
-				}
-				if sel == 1 {
-					mfp = passFp
-				}
+		pass, answered := "", false
+		for !answered {
+			sel, ok := ppChoice.Choose(ctx, th)
+			if !ok {
+				break
+			}
+			if sel == 0 {
+				answered = true
+				break
+			}
+			pass, answered = passphraseFlow(ctx, th) // Back on the keyboard: ask again
+		}
+		if !answered {
+			continue // Back on the question -> re-Confirm
+		}
+		if pass != "" {
+			passFp, err := masterFingerprintFor(mnemonic, &chaincfg.MainNetParams, pass)
+			if err != nil {
+				showSeedError(ctx, th, ss, mnemonic, err)
+				continue
+			}
+			fpChoice := &ChoiceScreen{
+				Title: "Engrave fingerprint",
+				Choices: []string{
+					"No passphrase " + fmt.Sprintf("%.8X", mfp), // index 0 = safer default
+					"Passphrase " + fmt.Sprintf("%.8X", passFp),
+				},
+			}
+			sel, ok := fpChoice.Choose(ctx, th)
+			if !ok {
+				continue // Back from fp choice -> re-Confirm
+			}
+			if sel == 1 {
+				mfp = passFp
 			}
 		}
 		plate, err := engraveSeed(ctx.Platform.EngraverParams(), mnemonic, mfp)
@@ -2929,22 +2915,50 @@ func backupWalletFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic) {
 	}
 }
 
-func backupSeedStringFlow(ctx *Context, th *Colors, s backup.SeedString) {
+// backupSeedStringFlow returns false only when the Refugium build's ms1 plate
+// question was answered with Back.
+func backupSeedStringFlow(ctx *Context, th *Colors, s backup.SeedString) bool {
 	params := ctx.Platform.EngraverParams()
-	p, err := engraveSeedStringPlate(params, s)
+	var p engrave.Engraving
+	var err error
+	if noMS1QR(s.Seed) {
+		c, perr := codex32.New(s.Seed)
+		if perr != nil {
+			return true
+		}
+		withQR, ok := ms1PlateChoice(ctx, th, c)
+		if !ok {
+			return ctx.Done
+		}
+		if withQR {
+			p, err = unlockCodex32SeedQRPlan(params, c, s.Title)
+		} else {
+			p, err = engraveSeedStringPlate(params, s)
+		}
+	} else {
+		p, err = engraveSeedStringPlate(params, s)
+	}
+	if errors.Is(err, backup.ErrSeedQRMismatch) {
+		showError(ctx, th, "Secret", seedQRMismatchText)
+		return true
+	}
 	if err != nil {
-		return
+		return true
+	}
+	if seedStringPlanHook != nil {
+		seedStringPlanHook(p)
 	}
 	plate, err := toPlate(p, params)
 	if err != nil {
-		return
+		return true
 	}
-	for {
+	for !ctx.Done {
 		completed := NewEngraveScreen(ctx, plate).Engrave(ctx, &engraveTheme)
 		if completed {
-			return
+			break
 		}
 	}
+	return true
 }
 
 func descriptorFlow(ctx *Context, th *Colors, desc *bip380.Descriptor) {

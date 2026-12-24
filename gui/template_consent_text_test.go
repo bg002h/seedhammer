@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/btcsuite/btcd/chaincfg/v2"
@@ -41,5 +42,42 @@ func TestSingleSigTemplateSetReadsBack(t *testing.T) {
 			}
 			t.Log(firstReceiveLine(t, lines))
 		})
+	}
+}
+
+// The single-sig consent is about one key: no cosigner card, no search over
+// the order of keys.
+func TestSingleSigTemplateConsentNamesNoCosigner(t *testing.T) {
+	text := strings.Join(templateWarningLines(), " ")
+	for _, bad := range []string{"cosigner", "key search", "Recovery search", "sortedmulti", "N!", "mnemonic-toolkit"} {
+		if strings.Contains(text, bad) {
+			t.Errorf("the single-sig consent says %q: %s", bad, text)
+		}
+	}
+}
+
+// The multisig consent still says them.
+func TestMultisigTemplateConsentNamesTheCosignerCards(t *testing.T) {
+	text := strings.Join(templateConsentLines(md.Template{}, [4]byte{}, 0, md.PolicyShape{}), " ")
+	for _, want := range []string{"cosigner key cards (mk1)", "key search", "Recovery search", "sortedmulti", "N!"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the multisig consent lost %q: %s", want, text)
+		}
+	}
+}
+
+// No plate count: a full 2-of-2 is one plate, so "~2-3" was not true of it.
+func TestTemplateConsentGivesNoPlateCount(t *testing.T) {
+	for name, lines := range map[string][]string{
+		"single-sig": templateWarningLines(),
+		"multisig":   templateConsentLines(md.Template{}, [4]byte{}, 0, md.PolicyShape{}),
+	} {
+		text := strings.Join(lines, " ")
+		if strings.Contains(text, "~1 plate") || strings.Contains(text, "~2-3") {
+			t.Errorf("%s counts plates: %s", name, text)
+		}
+		if !strings.Contains(text, "Omits keys.") {
+			t.Errorf("%s does not say the md1 omits the keys: %s", name, text)
+		}
 	}
 }

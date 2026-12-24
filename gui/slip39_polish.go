@@ -292,12 +292,6 @@ func recoverSLIP39Flow(ctx *Context, th *Colors, first slip39words.Share) (bip39
 		return nil, false
 	}
 	if psel == 1 {
-		// The Refugium build takes no passphrase (F7 §4.3), and skipping this
-		// one would recover a DIFFERENT valid seed, so "yes" ends here.
-		if refugiumProfile {
-			showError(ctx, th, "SLIP-39 Passphrase", slip39PassphraseRefusal)
-			return nil, false
-		}
 		p, ok := passphraseFlow(ctx, th)
 		if !ok {
 			return nil, false

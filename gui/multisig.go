@@ -142,20 +142,23 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 	// Optional passphrase.
 	passphrase := ""
 	ppChoice := &ChoiceScreen{Title: "Passphrase", Lead: "Add a BIP-39 passphrase?", Choices: []string{"Skip", "Add passphrase"}}
-	sel, ok := askBIP39Passphrase(ctx, th, ppChoice)
-	if !ok {
-		return
-	}
-	if sel == 1 {
+	for {
+		sel, ok := ppChoice.Choose(ctx, th)
+		if !ok {
+			return
+		}
+		if sel == 0 {
+			break
+		}
 		// §3.3.2 admits ClassPassphrase to this program, so the payload is
 		// offered before the keyboard (plan stage 13b). NOT passphraseFlow: see
 		// syswPassphraseFlow for the two normative rules a shared edit inside
 		// passphraseFlow would have broken.
-		pass, ok := syswPassphraseFlow(ctx, th)
-		if !ok {
-			return
+		if pass, ok := syswPassphraseFlow(ctx, th); ok {
+			passphrase = pass
+			break
 		}
-		passphrase = pass
+		// Back on the keyboard: ask the question again.
 	}
 
 	// (4) CROSS-MATCH the seed to EVERY slot it accounts for (I-1). Refuse on

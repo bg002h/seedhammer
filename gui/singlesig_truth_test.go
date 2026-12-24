@@ -998,7 +998,6 @@ func s6aSingleSigWalk(t *testing.T, opts s6aSingleSigOpts) s6aSingleSigRun {
 // learn that a third spending factor was ever in play, and no plate in the set
 // can be made to yield it.
 func TestSingleSigPassphraseRunTellsTheOperatorWhatIsMissing(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipPassphrase)
 	run := s6aSingleSigWalk(t, s6aSingleSigOpts{passphrase: true})
 	t.Logf("the passphrased single-sig run cut %d plate(s)", run.plates)
 	t.Logf("engrave-mode screen: %q", run.mode)

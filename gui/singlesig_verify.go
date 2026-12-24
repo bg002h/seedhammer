@@ -123,10 +123,19 @@ func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithP
 	}
 	passphrase := ""
 	ppChoice := &ChoiceScreen{Title: "Passphrase", Lead: "Add a BIP-39 passphrase?", Choices: []string{"Skip", "Add passphrase"}}
-	if sel, ok := askBIP39Passphrase(ctx, th, ppChoice); ok && sel == 1 {
+	for {
+		sel, ok := ppChoice.Choose(ctx, th)
+		if !ok {
+			return false
+		}
+		if sel == 0 {
+			break
+		}
 		if pass, ok := passphraseFlow(ctx, th); ok {
 			passphrase = pass
+			break
 		}
+		// Back on the keyboard: ask the question again.
 	}
 	reDerived, _, _, _, err := deriveSingleSigBundle(reMnemonic, passphrase, &chaincfg.MainNetParams, singleSigPath(purpose), script)
 	if err != nil {

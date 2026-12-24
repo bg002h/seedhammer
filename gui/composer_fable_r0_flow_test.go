@@ -199,7 +199,6 @@ func TestFableSpecKeyOrderSurvivesBackFromTheStubScreen(t *testing.T) {
 // passphrase question. Measured: what the flow does instead, and the
 // fingerprint that then reaches the mapping review.
 func TestFableSpecBackOnThePassphraseKeyboardIsADecline(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipPassphrase)
 	synctest.Test(t, func(t *testing.T) {
 		p := newPlatform()
 		p.display = sh2DisplaySize

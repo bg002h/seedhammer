@@ -11,10 +11,14 @@ package gui
 //   - The lock-boot OTP writer and the FOREVERLAURA! QA command are not in the
 //     build (debugcmd_refugium.go; cmd/controller's lockboot_refugium.go), and
 //     neither are the typed QA proof triggers (prooftriggers_refugium.go).
-//   - No BIP-39 passphrase is taken (D4): every prompt is a notice, a payload
-//     holding a pass: record is refused at load, and the passphrase program is
-//     hidden.
-//   - No QR of an ms1 string is engraved (§4.4).
+//   - A BIP-39 passphrase is taken only as typed on the device, where the
+//     default build asks for one; a payload holding a pass: record is refused
+//     at load.
+//   - No QR of an ms1 string is engraved: the string carries its own error
+//     correction. An ms1 seed card gets a SeedQR of the seed's words instead
+//     (ms1_qr_gate.go), and so does a secret recovered from a share set. A
+//     share, or a card whose seed is not a plain 12 or 24 word English seed,
+//     is cut as text only. Engrave Text offers its QR as the default build does.
 //
 // gui/refugium_build_test.go polices every *_refugium.go file: each has a
 // `X && !refugium` twin and carries none of the forbidden literals.

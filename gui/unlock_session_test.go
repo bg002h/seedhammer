@@ -199,6 +199,16 @@ func (h *sessionHarness) choose(n int) {
 	}
 }
 
+// answerMS1Plate answers the Refugium build's question before an ms1 plate with
+// its first row, TEXT + QR or TEXT ONLY alone. Other records, and the default
+// build, ask nothing.
+func (h *sessionHarness) answerMS1Plate() {
+	h.t.Helper()
+	if refugiumProfile && h.pump(8, "ms1 plate") {
+		h.choose(0)
+	}
+}
+
 // ---------------------------------------------------------------------------
 // the offer order
 // ---------------------------------------------------------------------------
@@ -381,6 +391,7 @@ func TestSecretRecordIsZeroWHILETheEngraveScreenIsUp(t *testing.T) {
 		t.Fatal("premise broken: the record is zero before Cut")
 	}
 	h.choose(0) // Cut this plate
+	h.answerMS1Plate()
 	// engraveIdle's body. Reaching it means NewEngraveScreen was constructed
 	// and Engrave was entered -- the plate exists and holds the geometry.
 	h.mustReach("Insert a blank plate")
@@ -413,6 +424,7 @@ func TestSecretSessionCancelledEngraveLeavesNothing(t *testing.T) {
 	h.mustReach("SECRET seed material")
 	first := firstSecretIdx(t, p)
 	h.choose(0) // Cut
+	h.answerMS1Plate()
 	h.mustReach("Insert a blank plate")
 	h.tapNav(Button1) // Back out of the engrave screen -- the job is idle, so this returns
 	h.mustReach("SECRET seed material")
@@ -1032,6 +1044,7 @@ func TestSecretPlateChoicesAreBoundToTheirLabels(t *testing.T) {
 
 	// CUT builds one.
 	h.chooseLabelled("Cut this plate")
+	h.answerMS1Plate()
 	h.mustReach("Insert a blank plate")
 }
 

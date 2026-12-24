@@ -4,15 +4,18 @@ import (
 	"strings"
 
 	"seedhammer.com/backup"
+	"seedhammer.com/codex32"
 	"seedhammer.com/engrave"
 )
 
-// THE REFUGIUM BUILD ENGRAVES NO QR OF AN ms1 STRING (Refugium plan F7 §4.4,
-// R0 I-8a; UI spec §4.4: ms1 plates carry a Standard SeedQR of the words,
-// "never a QR of the ms1 string"). The producers -- the codex32 engrave flow,
-// the sealed-unlock codex32 plate, a bundle ms1 card's TEXT + QR and QR ONLY
-// variants -- each offer text only there; Engrave Text goes further and
-// offers no QR at all (noFreeTextQR). The default build is unchanged.
+// THE REFUGIUM BUILD ENGRAVES NO QR OF AN ms1 STRING. The string already
+// carries its own error correction and restore function (the codex32
+// checksum), so a QR of it would only repeat that. An ms1 SEED card gets a
+// Standard SeedQR of its seed's BIP-39 words instead (ruling of 2026-12-23),
+// with no passphrase in it; a share, or a card whose seed is not a plain 12 or
+// 24 word English seed, is cut as text only. The producers are the codex32 engrave flow, the sealed-unlock
+// codex32 plate and a bundle or composer ms1 card. Engrave Text is not one of
+// them: it offers its QR for any text, as the default build does.
 
 // isMS1String is the ONE predicate every ms1 producer's gate uses: after the
 // display separators (whitespace, '-', ',') are stripped, the string begins
@@ -37,25 +40,16 @@ func isMS1String(s string) bool {
 	return strings.EqualFold(b.String(), "ms1")
 }
 
-// noFreeTextQR reports whether Engrave Text may cut no QR in this build: under
-// the Refugium profile it never does, for any text (F7 §4.4; closing fold
-// recheck m-1). Neither the UI spec nor the plan gives this build a use for a
-// free-text QR, and a predicate that tries to recognise an ms1 string inside
-// free text can always be dodged by formatting -- a label per line, words
-// between the groups -- so the profile removes the QR rather than guessing.
-// Used by Engrave Text's QR step, its forced-off notice and ftBuildPlate.
-func noFreeTextQR() bool {
-	return refugiumProfile
-}
-
-// noMS1QR reports whether s must not be engraved as a QR in this build.
+// noMS1QR reports whether the string s must not be engraved as a QR in this
+// build.
 func noMS1QR(s string) bool {
 	return refugiumProfile && isMS1String(s)
 }
 
 // engraveSeedStringPlate is the seed-string plate the codex32 producers cut:
 // TEXT + QR in the default build, text only for an ms1 string under the
-// profile (backup.EngraveSeedStringTextOnly, with its own goldens).
+// profile (backup.EngraveSeedStringTextOnly, with its own goldens). The
+// profile's SeedQR plate is unlockCodex32SeedQRPlan's.
 func engraveSeedStringPlate(params engrave.Params, s backup.SeedString) (engrave.Engraving, error) {
 	if noMS1QR(s.Seed) {
 		return backup.EngraveSeedStringTextOnly(params, s)
@@ -63,10 +57,88 @@ func engraveSeedStringPlate(params engrave.Params, s backup.SeedString) (engrave
 	return backup.EngraveSeedString(params, s)
 }
 
-// ftNoQRNotice is what Engrave Text says if it ever has to drop a QR the
-// operator asked for. Under the profile the QR step offers only "No QR", so
-// this is the defensive arm of the same rule.
-const ftNoQRNotice = "This build engraves text without a QR, so the plate carries no QR."
+// Test seams, nil/real in production. seedStringPlanHook sees each ms1 seed
+// plate's engraving before it is planned onto a plate; seedQRPlate is the
+// SeedQR layout, so a test can make it refuse.
+var (
+	seedStringPlanHook func(engrave.Engraving)
+	seedQRPlate        = backup.EngraveSeedStringSeedQR
+)
 
-// ftQRLeadNoQR is the QR step's lead under the profile: one answer, the state.
-const ftQRLeadNoQR = "This build engraves text without a QR."
+const seedQRMismatchText = "The QR would not give back this seed, so nothing was engraved."
+
+// Why an ms1 card has no SeedQR, as its choice screen says it.
+const (
+	ms1NoQRShare     = "Text only: a codex32 share has no seed words."
+	ms1NoQRNotSeed   = "Text only: this is not a BIP-39 seed."
+	ms1NoQRLanguage  = "Text only: the seed's words are not English."
+	ms1NoQRWordCount = "Text only: a SeedQR holds 12 or 24 words."
+	ms1NoQRNotPlain  = "Text only: this string is not the plain encoding of its words."
+	ms1QRHolds       = "The QR holds the seed's words, no passphrase."
+	ms1QRHoldsSet    = "The QR holds the words, no passphrase. If this is a raw BIP-32 seed, take TEXT ONLY."
+)
+
+// ms1QRLead says what the SeedQR of s holds. The id of a card is `entr`, which
+// names its payload. The id of a recovered secret is its set's, so nothing in
+// the string tells the m-format payload from a raw BIP-32 seed of 17 or 33
+// bytes beginning 0x00 (18 or 34 beginning 0x02 0x00), a length BIP-93 allowed
+// before its revision of 2026-08. The holder is told.
+func ms1QRLead(s codex32.String) string {
+	if f, err := codex32.ParsePrefix(s.String()); err == nil && f.Threshold == 0 {
+		return ms1QRHolds
+	}
+	return ms1QRHoldsSet
+}
+
+// ms1SeedQRReason says why the plate of s gets no SeedQR, or "" when it does:
+// a whole secret whose payload is an English seed of 16 or 32 bytes (12 or 24
+// words), plainly encoded. A whole secret is an unshared `entr` string (the id
+// compare ignores case), or one recovered from a k-of-n set (share index S,
+// threshold 2 to 9), whose id is the set's and says nothing about the payload.
+// A share has no seed words. A string carries its wordlist language itself; the
+// device takes typed words from the English list only, so no seed it holds came
+// from another one.
+//
+// The decode here allocates its own entropy copy; it is zeroed before this
+// returns.
+func ms1SeedQRReason(s codex32.String) string {
+	f, err := codex32.ParsePrefix(s.String())
+	if err != nil {
+		return ms1NoQRNotSeed
+	}
+	if !f.ThresholdKnown || !f.Unshared {
+		return ms1NoQRShare
+	}
+	if f.Threshold == 0 && (!f.IdentifierKnown || !strings.EqualFold(f.Identifier, "entr")) {
+		return ms1NoQRNotSeed
+	}
+	_, language, entropy, err := codex32.DecodeMS1(s)
+	defer clear(entropy)
+	if unlockEligibleEntropyHook != nil {
+		unlockEligibleEntropyHook(entropy)
+	}
+	switch {
+	case err != nil:
+		return ms1NoQRNotSeed
+	case language != 0:
+		return ms1NoQRLanguage
+	case len(entropy) != 16 && len(entropy) != 32:
+		return ms1NoQRWordCount
+	case !backup.MS1EncodesEnglishSeed(s.String(), entropy):
+		return ms1NoQRNotPlain
+	}
+	return ""
+}
+
+// ms1PlateChoice is the Refugium build's question before an ms1 string plate:
+// TEXT + QR (the default) or TEXT ONLY, or TEXT ONLY alone with the reason.
+// ok is false on Back.
+func ms1PlateChoice(ctx *Context, th *Colors, s codex32.String) (withQR, ok bool) {
+	cs := &ChoiceScreen{Title: "ms1 plate", Lead: ms1QRLead(s), Choices: []string{"TEXT + QR", "TEXT ONLY"}}
+	why := ms1SeedQRReason(s)
+	if why != "" {
+		cs.Lead, cs.Choices = why, []string{"TEXT ONLY"}
+	}
+	idx, ok := cs.Choose(ctx, th)
+	return ok && why == "" && idx == 0, ok
+}

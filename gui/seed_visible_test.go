@@ -145,7 +145,6 @@ func TestSeedVisiblePinPassphraseEntryMaskedWithShowKey(t *testing.T) {
 // (passphraseFlowTitled, gui.go:927; also sysw_source.go:118's fallback) stays
 // masked by default with its show key.
 func TestSeedVisiblePinPassphraseFlowMaskedWithShowKey(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipPassphrase)
 	ctx := NewContext(newPlatform())
 	frame, quit := runUI(ctx, func() { passphraseFlowTitled(ctx, &descriptorTheme, "Enter Passphrase") })
 	defer quit()

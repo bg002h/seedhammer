@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"seedhammer.com/backup"
+	"seedhammer.com/codex32"
 	"seedhammer.com/engrave"
 	"seedhammer.com/font/sh"
 	"seedhammer.com/gui/assets"
@@ -651,6 +652,16 @@ func bundleEngrave(ctx *Context, th *Colors, title string, cards []bundleCard, m
 			Title:   fmt.Sprintf("Card %d of %d | Plate %d of %d", p.cardIdx, p.cardTotal, p.plateIdx, p.plateTotal), // F-78: "·" is a zero-pixel glyph in this font
 			Lead:    "Choose engraving",
 			Choices: labels,
+		}
+		if p.kind == cardMS1 && len(p.strs) == 1 && noMS1QR(p.strs[0]) {
+			// Say what the card's QR holds, or why it has none.
+			if c, err := codex32.New(p.strs[0]); err == nil {
+				why := ms1SeedQRReason(c)
+				if why == "" {
+					why = ms1QRHolds
+				}
+				cs.Lead = "Choose engraving. " + why
+			}
 		}
 		engraved := false
 		for !engraved {

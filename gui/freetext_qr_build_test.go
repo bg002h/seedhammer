@@ -1,5 +1,3 @@
-//go:build !refugium
-
 package gui
 
 import (
@@ -8,11 +6,11 @@ import (
 	"seedhammer.com/backup"
 )
 
-// TestFreeTextQRStaysOnInTheDefaultBuild is the default build's control for
-// the Refugium profile's "Engrave Text cuts no QR" (F7 §4.4): here a QR the
-// operator asks for is cut, an ms1 string included -- the profile, not the
-// text, is what removes it.
-func TestFreeTextQRStaysOnInTheDefaultBuild(t *testing.T) {
+// TestFreeTextQRStaysOn: in both builds a QR the operator asks Engrave Text
+// for is cut, an ms1 string included (the Refugium ruling of 2026-12-23: the
+// only reason to keep an m-format string off a QR is that the QR repeats the
+// string's own error correction, which is the operator's choice here).
+func TestFreeTextQRStaysOn(t *testing.T) {
 	for _, text := range []string{
 		"HELLO WORLD",
 		"ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
@@ -27,7 +25,7 @@ func TestFreeTextQRStaysOnInTheDefaultBuild(t *testing.T) {
 			t.Fatalf("ftBuildPlate(%q): %v", text, err)
 		}
 		if !seen || got.QR == nil {
-			t.Errorf("%q: the default build dropped a QR the operator asked for", text)
+			t.Errorf("%q: the build dropped a QR the operator asked for", text)
 		}
 	}
 	ctx := NewContext(newPlatform())
@@ -36,6 +34,6 @@ func TestFreeTextQRStaysOnInTheDefaultBuild(t *testing.T) {
 	})
 	defer quit()
 	if c, ok := frame(); !ok || !uiContains(c, "Add QR") {
-		t.Errorf("the default QR step does not offer a QR: %q", c)
+		t.Errorf("the QR step does not offer a QR: %q", c)
 	}
 }

@@ -56,7 +56,6 @@ export const SEED_WORDS =
 
 // Lowercased and squashed, like everything compared against the screen.
 const PASSPHRASE_PROMPT = "Add a BIP-39 passphrase?";
-const PASSPHRASE_NOTICE = "This build takes no BIP-39 passphrase.";
 
 async function waitFor(needle, timeoutMs = 20000) {
   const want = squash(needle);
@@ -214,13 +213,10 @@ export async function run(opts = {}) {
   present("wallet type");
   await tap(CONFIRM, 400);             // the default, row 0
 
-  const pp = await raceFor([PASSPHRASE_PROMPT, PASSPHRASE_NOTICE]);
+  await waitFor(PASSPHRASE_PROMPT);    // asked in every build
   note("passphrase");
   present("passphrase");
-  if (refugium !== (pp === PASSPHRASE_NOTICE)) {
-    throw new Error(`${build}: passphrase step drew ${JSON.stringify(pp)}`);
-  }
-  await tap(CONFIRM, 500);             // Skip (row 0) / acknowledge
+  await tap(CONFIRM, 500);             // Skip (row 0)
 
   await waitFor("What to engrave?");
   note("engrave mode");

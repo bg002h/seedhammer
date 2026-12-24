@@ -84,7 +84,7 @@ ABSENT_SYMBOLS = [
 # from the Refugium build.
 PROFILE = [
     b"NFC could not be turned off",            # gui/nfc_fault.go
-    b"This build takes no BIP-39 passphrase",  # gui/passphrase_off.go
+    b"This build takes a BIP-39 passphrase only as typed on the device",  # gui/sysw_load.go
     b"This build reads no cards over NFC",     # gui/nfc_scan.go
 ]
 SHF_ALLOC = 0x2
