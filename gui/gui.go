@@ -3044,8 +3044,12 @@ func backupSeedStringFlow(ctx *Context, th *Colors, s backup.SeedString) bool {
 }
 
 func descriptorFlow(ctx *Context, th *Colors, desc *bip380.Descriptor) {
+	// The plate says the path that the addresses use: a program that restores
+	// from a text without one reads another wallet (hunt-w-me F2).
+	desc, added := address.WithPaths(desc)
 	ds := &DescriptorScreen{
 		Descriptor: desc,
+		pathAdded:  added,
 	}
 	for {
 		plate, ok := ds.Confirm(ctx, th)
@@ -3390,7 +3394,11 @@ type DescriptorScreen struct {
 	Descriptor *bip380.Descriptor
 	// testNetworkAccepted: the operator went on past the test-network warning.
 	testNetworkAccepted bool
+	// pathAdded: a key named no path, and Descriptor says the one added.
+	pathAdded bool
 }
+
+const descriptorPathAdded = "Path added: a key had none, so the plate says /<0;1>/* there."
 
 func (s *DescriptorScreen) Confirm(ctx *Context, th *Colors) (Plate, bool) {
 	showErr := func(errScreen *ErrorScreen) {
@@ -3519,6 +3527,11 @@ func (s *DescriptorScreen) Draw(ctx *Context, th *Colors, dims image.Point) op.O
 	if reused {
 		bodytxt.Add(&ctx.B, bodyst, body.Dx(), th.Text, composerCopyDescriptorRepeatsAKey())
 		bodytxt.Add(&ctx.B, bodyst, body.Dx(), th.Text, composerCopyNoAddressesDuplicateKeys())
+		bodytxt.Y += infoSpacing
+	}
+	// Above the scanned Title, for the same reason.
+	if s.pathAdded {
+		bodytxt.Add(&ctx.B, bodyst, body.Dx(), th.Text, descriptorPathAdded)
 		bodytxt.Y += infoSpacing
 	}
 
