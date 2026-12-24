@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"seedhammer.com/backup"
+	"seedhammer.com/bundle"
 	"seedhammer.com/codex32"
 	"seedhammer.com/engrave"
 	"seedhammer.com/font/constant"
@@ -273,7 +274,7 @@ func TestRefugiumVerifyFlowsRefuseTheReadback(t *testing.T) {
 		rec := &verifyRecord{}
 		var got = true
 		frame, quit := runUI(ctx, func() {
-			got = singleSigVerifyFlow(ctx, &descriptorTheme, true, false, false, rec)
+			got = singleSigVerifyFlow(ctx, &descriptorTheme, true, false, false, bundle.Bundle{}, rec)
 		})
 		defer quit()
 		content, ok := pumpUntil(frame, "Verify on another build", 8)

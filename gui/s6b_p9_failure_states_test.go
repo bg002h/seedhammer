@@ -184,7 +184,7 @@ func TestPassphraseAbortWarningTextIsHedged(t *testing.T) {
 // the fold report for why a third full click-through walk was not added.
 func TestSingleSigEngraveReOffersTheVerify(t *testing.T) {
 	body := funcBody(t, "singlesig.go", "func engraveSingleSigFlow(")
-	call := `singleSigVerifyFn(ctx, th, full, template, passphrase != "", &rec)`
+	call := `singleSigVerifyFn(ctx, th, full, template, passphrase != "", b, &rec)`
 	if !strings.Contains(body, call) {
 		t.Fatalf("engraveSingleSigFlow does not hand the engrave-time passphrase fact to "+
 			"the verify through the test seam; got body:\n%s", body)
@@ -226,8 +226,8 @@ func TestSingleSigVerifyRetryProducesAnHonestStatusVerifiedOnRetryLine(t *testin
 	ctx := NewContext(p)
 	ctx.syswBundleSeeds = append(append([]string(nil), b.MK1...), b.MD1...)
 	frame, quit := runUI(ctx, func() {
-		ret1 = singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only */, false, false, &rec)
-		ret2 = singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only */, false, false, &rec)
+		ret1 = singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only */, false, false, b, &rec)
+		ret2 = singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only */, false, false, b, &rec)
 		done = true
 	})
 	defer quit()

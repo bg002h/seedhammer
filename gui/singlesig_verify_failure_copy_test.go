@@ -36,7 +36,7 @@ func TestSingleSigVerifyFailedCopyConditionsOnPassphrase(t *testing.T) {
 		ctx := NewContext(p)
 		ctx.syswBundleSeeds = append(append([]string(nil), b.MK1...), b.MD1...)
 		frame, quit := runUI(ctx, func() {
-			singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only */, false, false /* engraved without a passphrase */, &rec)
+			singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only */, false, false /* engraved without a passphrase */, b, &rec)
 		})
 		defer quit()
 
@@ -95,7 +95,7 @@ func TestSingleSigVerifyFailedCopyConditionsOnPassphrase(t *testing.T) {
 		ctx := NewContext(p)
 		ctx.syswBundleSeeds = append(append([]string(nil), b.MK1...), b.MD1...)
 		frame, quit := runUI(ctx, func() {
-			singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only */, false, false /* engraved without a passphrase */, &rec)
+			singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only */, false, false /* engraved without a passphrase */, b, &rec)
 		})
 		defer quit()
 
@@ -164,7 +164,7 @@ func TestSingleSigVerifyFailedCopyConditionsOnPassphrase(t *testing.T) {
 		ctx.syswBundleSeeds = append(append([]string(nil), wb.MK1...), wb.MD1...)
 		frame, quit := runUI(ctx, func() {
 			// engravedWithPassphrase = true: the caller's own fact, F3's fix.
-			singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only */, false, true, &rec)
+			singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only */, false, true, wb, &rec)
 		})
 		defer quit()
 
@@ -201,6 +201,9 @@ func TestSingleSigVerifyFailedCopyConditionsOnPassphrase(t *testing.T) {
 		if uiContains(body, "Check the passphrase before you doubt") {
 			t.Errorf("no passphrase was TYPED at verify, so the F-204 arm (which reads "+
 				"only the typed passphrase) must not fire here; got %q", body)
+		}
+		if !uiContains(body, "You chose Skip at \"Add a BIP-39 passphrase?\"") {
+			t.Errorf("the screen does not say which question was skipped; got %q", body)
 		}
 		if !uiContains(body, "engraved WITH a passphrase") {
 			t.Errorf("the screen does not say the set was engraved with a passphrase that "+

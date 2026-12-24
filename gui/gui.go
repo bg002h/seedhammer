@@ -1300,11 +1300,21 @@ func inputWordsFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic, selected 
 }
 
 func inputCodex32Flow(ctx *Context, th *Colors, title string) (any, bool) {
+	obj, _, ok := inputCodex32FlowCorrected(ctx, th, title)
+	return obj, ok
+}
+
+// inputCodex32FlowCorrected is inputCodex32Flow for a caller that checks a plate:
+// it also reports how many letters of the accepted string are the device's
+// correction and not what the holder typed.
+func inputCodex32FlowCorrected(ctx *Context, th *Colors, title string) (any, int, bool) {
 	kbd := newCodex32Keyboard(ctx)
 	backBtn := &Clickable{Button: Button1}
 	okBtn := &Clickable{Button: Button3} // OK when valid; "Fix?" when invalid-in-window
+	var corrected []int                  // positions; one that is typed again drops out
 	for !ctx.Done {
 		for kbd.Update(ctx) {
+			corrected = slices.DeleteFunc(corrected, func(p int) bool { return p >= len(kbd.Fragment) })
 		}
 		frag := kbd.Fragment
 		parsed, perr := codex32.ParsePrefix(frag)
@@ -1318,7 +1328,7 @@ func inputCodex32Flow(ctx *Context, th *Colors, title string) (any, bool) {
 		// act on it as OK when valid, or as "Fix?" when invalid-in-window.
 		clicked3 := okBtn.Clicked(ctx)
 		if valid && clicked3 {
-			return obj, true
+			return obj, len(corrected), true
 		}
 		if !valid && inWin && clicked3 {
 			res, ok := codex32.Correct(frag)
@@ -1326,6 +1336,11 @@ func inputCodex32Flow(ctx *Context, th *Colors, title string) (any, bool) {
 				showError(ctx, th, "No correction", "No fix within 4 changes - check your typing")
 			} else if confirmCorrectionFlow(ctx, th, res, strings.ToLower(parsed.HRP)) {
 				kbd.Fragment = res.Corrected // accept; next frame re-validates → OK
+				for _, e := range res.Edits {
+					if !slices.Contains(corrected, e.Pos) {
+						corrected = append(corrected, e.Pos)
+					}
+				}
 			}
 			continue
 		}
@@ -1391,7 +1406,7 @@ func inputCodex32Flow(ctx *Context, th *Colors, title string) (any, bool) {
 		frameOps = append(frameOps, nav, titleOp, op.Color(&ctx.B, th.Background))
 		ctx.Frame(op.Layer(frameOps...))
 	}
-	return nil, false
+	return nil, 0, false
 }
 
 func inputSLIP39Flow(ctx *Context, th *Colors, mnemonic slip39words.Mnemonic, selected int, title string) bool {

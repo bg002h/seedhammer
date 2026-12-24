@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/btcsuite/btcd/chaincfg/v2"
+	"seedhammer.com/bundle"
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
 )
@@ -630,7 +631,7 @@ func TestSingleSigVerifyCSIDNoteOnFailureLive(t *testing.T) {
 	ctx := NewContext(p)
 	ctx.syswBundleSeeds = append(append([]string(nil), row.Strings...), unrelated.MD1...)
 	frame, quit := runUI(ctx, func() {
-		singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only: no ms1 step needed */, false, false, &rec)
+		singleSigVerifyFlow(ctx, &descriptorTheme, false /* watch-only: no ms1 step needed */, false, false, bundle.Bundle{MK1: row.Strings, MD1: unrelated.MD1}, &rec)
 	})
 	defer quit()
 
@@ -695,7 +696,7 @@ func TestSingleSigVerifyCSIDNoteSilentOnCleanTwinLive(t *testing.T) {
 	ctx := NewContext(p)
 	ctx.syswBundleSeeds = append(append([]string(nil), row.Strings...), unrelated.MD1...)
 	frame, quit := runUI(ctx, func() {
-		singleSigVerifyFlow(ctx, &descriptorTheme, false, false, false, &rec)
+		singleSigVerifyFlow(ctx, &descriptorTheme, false, false, false, bundle.Bundle{MK1: row.Strings, MD1: unrelated.MD1}, &rec)
 	})
 	defer quit()
 

@@ -5,6 +5,7 @@ import (
 	"testing/synctest"
 
 	"github.com/btcsuite/btcd/chaincfg/v2"
+	"seedhammer.com/bundle"
 )
 
 // A Back never goes on without the passphrase unsaid. At every BIP-39
@@ -162,7 +163,7 @@ func TestPassphraseBackSingleSigVerify(t *testing.T) {
 		ctx := NewContext(typedPPPlatform())
 		done := false
 		frame, quit := runUI(ctx, func() {
-			singleSigVerifyFlow(ctx, &descriptorTheme, false, false, true, &verifyRecord{})
+			singleSigVerifyFlow(ctx, &descriptorTheme, false, false, true, bundle.Bundle{MK1: []string{"mk1"}, MD1: []string{"md1"}}, &verifyRecord{})
 			done = true
 		})
 		defer quit()
