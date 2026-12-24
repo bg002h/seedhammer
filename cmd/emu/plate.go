@@ -161,6 +161,13 @@ func (p *platePlan) Snapshot() (string, int) {
 	return p.svg, p.seq
 }
 
+// clear forgets the plate, so the page draws none.
+func (p *platePlan) clear() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.svg, p.seq = "", 0
+}
+
 // beginPlate installs the plan for a job and prepares the recording for it.
 //
 // The RECORDING restarts for a new plate; the recorder does not. platform.go
