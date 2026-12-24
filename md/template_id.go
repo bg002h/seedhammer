@@ -127,6 +127,16 @@ func FormAwareStubChunks(strs []string) ([4]byte, error) {
 	return FormAwareStub(d)
 }
 
+// FormAwareStubString is FormAwareStubChunks for a standalone md1, the
+// single-string form Decode reads.
+func FormAwareStubString(s string) ([4]byte, error) {
+	d, err := decodeString(s)
+	if err != nil {
+		return [4]byte{}, err
+	}
+	return FormAwareStub(d)
+}
+
 // WalletIdKind names WHICH wallet id a form-aware lookup returned.
 //
 // This exists because the two ids are indistinguishable once rendered: both are

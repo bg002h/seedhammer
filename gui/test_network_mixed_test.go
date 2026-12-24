@@ -112,8 +112,13 @@ func TestPlatesOfATwoNetworkRunAreMarkedByCard(t *testing.T) {
 		return bundleCard{kind: cardMK1, label: "mk1", strings: strs}
 	}
 	mainKey, testKey := key(originsLegal, "m/48'/0'/0'/2'", "mainnet"), key(originsUser, "m/48'/1'/0'/2'", "testnet")
-	main45, test45 := key(originsLegal, "m/45'/0'", "mainnet"), key(originsUser, "m/45'", "testnet")
 	_, tmpl := netWallet(t, netCard(t, originsUser, "m/45'", "testnet"), netCard(t, originsLegal, "m/45'/0'", "testnet"))
+	main45 := key(originsLegal, "m/45'/0'", "mainnet")
+	bound, err := mk.Encode(stubbed(t, tmpl, netCard(t, originsUser, "m/45'", "testnet"))[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	test45 := bundleCard{kind: cardMK1, label: "mk1", strings: bound}
 	noCoin := bundleCard{kind: cardMD1, label: "md1", strings: tmpl}
 	mr1 := kitCards(sessionWith(kitVectorRecords(t, "kit-single")...)).cards[0]
 	for _, r := range []struct {

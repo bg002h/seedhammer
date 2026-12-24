@@ -210,10 +210,18 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error
 			return nil, seatRefusalMessage(err)
 		}
 		keys = seated
-	} else if err := keyCardsNetworkError(keys, keyCards); err != nil {
-		return nil, seatRefusalMessage(err)
+		markTestKeys(keys, keyCards)
+	} else {
+		stub, err := md.FormAwareStubChunks(md1)
+		if err != nil {
+			return nil, errors.New("Couldn't decode the supplied wallet policy.")
+		}
+		own := ownKeyCards(stub, keys, keyCards)
+		if err := keyCardsNetworkError(keys, keyCards, own); err != nil {
+			return nil, seatRefusalMessage(err)
+		}
+		markTestKeys(keys, own)
 	}
-	markTestKeys(keys, keyCards)
 
 	// THE ID, NAMED. The kind comes from the codec rather than from a guess
 	// here, so this cannot label a template id as a policy id: they are both 16

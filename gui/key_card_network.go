@@ -110,14 +110,42 @@ func markTestKeys(keys []md.ExpandedKey, cards []mk.Card) {
 // keyCardsNetworkError refuses the first of a policy's key cards that is not of
 // the wallet's network, or is nil. A policy with its keys seats no card, but the
 // cards gathered with it are cut in the same run.
-func keyCardsNetworkError(keys []md.ExpandedKey, cards []mk.Card) error {
+// own are those of the cards that are the wallet's (ownKeyCards).
+func keyCardsNetworkError(keys []md.ExpandedKey, cards, own []mk.Card) error {
 	paths := keyPaths(keys)
 	for _, c := range cards {
-		if keyCardNetworkRefused(paths, c, cards...) {
+		if keyCardNetworkRefused(paths, c, own...) {
 			return seatNetworkError(keys, c)
 		}
 	}
 	return nil
+}
+
+// ownKeyCards are the key cards of an md1's own wallet: bound to it by its stub,
+// or holding one of its keys. A card of another wallet says nothing about the
+// network of this one.
+func ownKeyCards(stub [4]byte, keys []md.ExpandedKey, cards []mk.Card) []mk.Card {
+	var own []mk.Card
+	for _, c := range cards {
+		cc, pk, _, err := decodeXpubBytes(c.Xpub)
+		holds := err == nil && slices.ContainsFunc(keys, func(k md.ExpandedKey) bool {
+			return k.XpubPresent && [32]byte(k.Xpub[:32]) == cc && [33]byte(k.Xpub[32:]) == pk
+		})
+		if holds || hasStub(c.Stubs, stub) {
+			own = append(own, c)
+		}
+	}
+	return own
+}
+
+// md1Stub is md.FormAwareStubChunks for either form of an md1 card.
+func md1Stub(strs []string) ([4]byte, error) {
+	if len(strs) == 1 {
+		if h, err := md.ParseChunkHeader(strs[0]); err == nil && !h.Chunked {
+			return md.FormAwareStubString(strs[0])
+		}
+	}
+	return md.FormAwareStubChunks(strs)
 }
 
 // md1Keys expands an md1 card in either form a card can have: a chunk set, or
@@ -144,7 +172,8 @@ func md1Keys(strs []string) ([]md.ExpandedKey, error) {
 func testNetworkCards(cards []bundleCard) ([]bool, error) {
 	test := make([]bool, len(cards))
 	var noCoinType, others []int
-	keyCards, testKeyCards := 0, 0
+	var keyCards []mk.Card
+	testKeyCards := 0
 	for i, c := range cards {
 		switch c.kind {
 		case cardMK1:
@@ -152,7 +181,7 @@ func testNetworkCards(cards []bundleCard) ([]bool, error) {
 			if err != nil {
 				return nil, errors.New("Couldn't read one of the key cards.")
 			}
-			keyCards++
+			keyCards = append(keyCards, card)
 			if test[i] = !composerCardIsMainnet(card); test[i] {
 				testKeyCards++
 			}
@@ -171,7 +200,15 @@ func testNetworkCards(cards []bundleCard) ([]bool, error) {
 		}
 	}
 	for _, i := range noCoinType {
-		test[i] = keyCards > 0 && testKeyCards == keyCards
+		keys, err := md1Keys(cards[i].strings)
+		if err != nil {
+			return nil, errors.New("Couldn't decode the supplied wallet policy.")
+		}
+		stub, err := md1Stub(cards[i].strings)
+		if err != nil {
+			return nil, errors.New("Couldn't decode the supplied wallet policy.")
+		}
+		test[i] = testKeyCards == len(keyCards) && len(ownKeyCards(stub, keys, keyCards)) > 0
 	}
 	testCards := 0
 	for _, t := range test {

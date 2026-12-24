@@ -73,7 +73,7 @@ func seatKeyCards(templateMd1 []string, cards []mk.Card) ([]md.ExpandedKey, erro
 
 	// NETWORK. Before layer 2, so a card of the other network that matches no
 	// slot is refused for its network and not for its path.
-	if err := keyCardsNetworkError(keys, cards); err != nil {
+	if err := keyCardsNetworkError(keys, cards, cards); err != nil {
 		return nil, err
 	}
 
