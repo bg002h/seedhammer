@@ -213,9 +213,14 @@ func composerStubLines(templateChunks, keyedChunks []string, change composerStub
 			fmt.Sprintf("--policy-id-stub %x --policy-id-stub %x", tstub, kstub),
 		)
 	}
+	// This device refuses the card of an xpub in a test wallet.
+	key := "<xpub>"
+	if !isMainnet(walletNetwork(keyPaths(keys))) {
+		key = "<tpub>"
+	}
 	lines = append(lines,
 		"",
-		"mk encode --xpub <xpub> --origin-fingerprint <fp>",
+		"mk encode --xpub "+key+" --origin-fingerprint <fp>",
 		fmt.Sprintf("  --origin-path <path> --policy-id-stub %x", tstub),
 		"",
 		composerCopyOwnWallet(),
