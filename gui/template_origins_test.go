@@ -129,8 +129,9 @@ func TestTemplateNamesTheRealOrigins(t *testing.T) {
 	}{
 		{"wsh_2of3_account1", md.MultisigWsh, []int{0, 1}, []originsCosigner{{originsLegal, std, "mainnet"}},
 			"md1pkzhtqqqyzpqqxppcgscqugqed5xu27qj2", contested},
-		{"wsh_2of2_testnet_cosigner", md.MultisigWsh, []int{0}, []originsCosigner{{originsLegal, "m/48'/1'/0'/2'", "testnet"}},
-			"md1pk73dsqqyppqqxppcg2wvsdx779tpnzy", ""},
+		// The table's wsh_2of2_testnet_cosigner row is not built here: the
+		// build refuses it (TestKeyCardNetworkAtBuild). md's tests keep its
+		// strings.
 		{"wsh_2of2_cosigner_account7", md.MultisigWsh, []int{0}, []originsCosigner{{originsLegal, "m/48'/0'/7'/2'", "mainnet"}},
 			"md1pk73dsqqyppqqxppcg2wvsdx779tpnzy", ""},
 		{"wsh_2of2_standard", md.MultisigWsh, []int{0}, []originsCosigner{{originsLegal, std, "mainnet"}},
