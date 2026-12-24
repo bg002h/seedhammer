@@ -128,6 +128,7 @@ func TestPlateListOfATestWallet(t *testing.T) {
 		return strs
 	}
 	full, _ := netWallet(t, netCard(t, originsUser, "m/48'/1'/0'/2'", "testnet"), netCard(t, originsLegal, "m/48'/1'/1'/2'", "testnet"))
+	noCoin, _ := netWallet(t, netCard(t, originsUser, "m/45'", "testnet"), netCard(t, originsLegal, "m/45'/0'", "testnet"))
 	for _, c := range []struct {
 		name string
 		strs []string
@@ -135,7 +136,8 @@ func TestPlateListOfATestWallet(t *testing.T) {
 	}{
 		{"test key card", card("testnet", "1"), true},
 		{"test policy", full, true},
-		{"standalone md1 beside a mainnet card", append(card("mainnet", "0"), gatheredStandaloneMD1(t, "1").strings...), true},
+		{"standalone md1", append(gatheredStandaloneMD1(t, "1").strings, full...), true},
+		{"plain md1 with no coin type and no key card", noCoin, false},
 		{"mainnet key card", card("mainnet", "0"), false},
 		{"one string of a test key card", card("testnet", "1")[:1], false},
 	} {
@@ -184,6 +186,76 @@ func TestPlateListOfATestWallet(t *testing.T) {
 					t.Fatalf("the warning came again: %q", s)
 				}
 			})
+		})
+	}
+}
+
+// A locked payload may hold cards of two wallets on two networks: the warning
+// comes before the first plate chosen, whichever that is, and the mark goes on
+// the plates of the test cards only.
+func TestPlateListOfTwoNetworks(t *testing.T) {
+	const some = "Some of these plates are for a TEST NETWORK: its coins have no value."
+	encode := func(words, path, network string) []string {
+		strs, err := mk.Encode(netCard(t, words, path, network))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strs
+	}
+	noCoin, _ := netWallet(t, netCard(t, originsUser, "m/45'", "testnet"), netCard(t, originsLegal, "m/45'/0'", "testnet"))
+	test45, main45 := encode(originsUser, "m/45'", "testnet"), encode(originsLegal, "m/45'/0'", "mainnet")
+	testKey, mainKey := encode(originsUser, "m/48'/1'/0'/2'", "testnet"), encode(originsLegal, "m/48'/0'/0'/2'", "mainnet")
+	upper := make([]string, len(testKey))
+	for i, s := range testKey {
+		upper[i] = strings.ToUpper(s)
+	}
+	type card struct {
+		strs []string
+		mark string
+	}
+	for _, c := range []struct {
+		name  string
+		cards []card
+		some  bool
+	}{
+		{"test card first", []card{{testKey, "TEST NETWORK"}, {mainKey, ""}}, true},
+		{"mainnet card first", []card{{mainKey, ""}, {testKey, "TEST NETWORK"}}, true},
+		{"a test card in capitals", []card{{upper, "TEST NETWORK"}, {mainKey, ""}}, true},
+		{"no coin type, all key cards test", []card{{noCoin, "TEST NETWORK"}, {test45, "TEST NETWORK"}}, false},
+		{"no coin type, one key card mainnet", []card{{noCoin, ""}, {test45, "TEST NETWORK"}, {main45, ""}}, true},
+		{"no coin type, no key card", []card{{noCoin, ""}, {gatheredStandaloneMD1(t, "1").strings, "TEST NETWORK"}}, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var strs, want []string
+			for _, k := range c.cards {
+				for _, s := range k.strs {
+					strs, want = append(strs, s), append(want, k.mark)
+				}
+			}
+			for i := range strs { // each string once as the first plate chosen
+				synctest.Test(t, func(t *testing.T) {
+					marks := plateMarks(t)
+					frame, _, _, ctx, quit := runPlateList(t, newPlatform(), listed(append(slices.Clone(strs[i:]), strs[:i]...)...))
+					defer quit()
+					frame()
+					click(&ctx.Router, Button3)
+					s, ok := pumpUntil(frame, "Do not use them for real bitcoin.", 16)
+					if !ok {
+						t.Fatalf("string %d: no warning: %q", i, s)
+					}
+					// The other sentence is the end of this one, so its absence shows nothing.
+					if uiContains(s, some) != c.some {
+						t.Errorf("string %d: want the sentence with Some = %v: %q", i, c.some, s)
+					}
+					fableHold(ctx, frame)
+					if s, ok := pumpUntil(frame, "Choose engraving", 16); !ok {
+						t.Fatalf("string %d: the hold did not go on: %q", i, s)
+					}
+					if got := (*marks)[len(*marks)-1]; got != [2]string{want[i], ""} {
+						t.Errorf("string %d: marked %q, want %q", i, got, want[i])
+					}
+				})
+			}
 		})
 	}
 }

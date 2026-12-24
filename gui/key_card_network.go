@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
 	"github.com/btcsuite/btcd/chaincfg/v2"
@@ -128,28 +130,41 @@ func md1Keys(strs []string) ([]md.ExpandedKey, error) {
 	return keys, err
 }
 
-// cardsOnTestNetwork reports whether an engrave run over cards cuts plates for a
-// test network: a key card with a test version, or an md1 whose slots are on one.
+// testNetworkCards reports, card by card, which of an engrave run's cards are for
+// a test network: a key card with a test version, an md1 whose slots are on one,
+// and an md1 with no coin type when the run has key cards and all are test cards.
 // It is the one answer for the warning and for the mark on the plates. A card
 // that cannot be read is an error, never mainnet; no run holds one, since every
 // card is decoded before it joins a run or was encoded by this device.
-func cardsOnTestNetwork(cards []bundleCard) (bool, error) {
-	test := false
-	for _, c := range cards {
+func testNetworkCards(cards []bundleCard) ([]bool, error) {
+	test := make([]bool, len(cards))
+	var noCoinType []int
+	keyCards, testKeyCards := 0, 0
+	for i, c := range cards {
 		switch c.kind {
 		case cardMK1:
 			card, err := mk.Decode(c.strings)
 			if err != nil {
-				return false, errors.New("Couldn't read one of the key cards.")
+				return nil, errors.New("Couldn't read one of the key cards.")
 			}
-			test = test || !composerCardIsMainnet(card)
+			keyCards++
+			if test[i] = !composerCardIsMainnet(card); test[i] {
+				testKeyCards++
+			}
 		case cardMD1:
 			keys, err := md1Keys(c.strings)
 			if err != nil {
-				return false, errors.New("Couldn't decode the supplied wallet policy.")
+				return nil, errors.New("Couldn't decode the supplied wallet policy.")
 			}
-			test = test || !isMainnet(keysNetwork(keys))
+			if n := slotsNetwork(keyPaths(keys)); n == nil {
+				noCoinType = append(noCoinType, i)
+			} else {
+				test[i] = !isMainnet(n)
+			}
 		}
+	}
+	for _, i := range noCoinType {
+		test[i] = keyCards > 0 && testKeyCards == keyCards
 	}
 	return test, nil
 }
@@ -163,7 +178,7 @@ func completeCards(strs ...string) []bundleCard {
 	return g.cards
 }
 
-// descriptorOnTestNetwork is cardsOnTestNetwork for a descriptor plate.
+// descriptorOnTestNetwork is testNetworkCards for a descriptor plate.
 func descriptorOnTestNetwork(desc *bip380.Descriptor) bool {
 	for _, k := range desc.Keys {
 		if !isMainnet(k.Network) {
@@ -176,21 +191,56 @@ func descriptorOnTestNetwork(desc *bip380.Descriptor) bool {
 // testNetworkGate stands before the first plate of an engrave run over cards. It
 // reports whether the run is for a test network, and whether to go on.
 func testNetworkGate(ctx *Context, th *Colors, title string, cards []bundleCard) (test, goOn bool) {
-	test, err := cardsOnTestNetwork(cards)
+	cardTest, err := testNetworkCards(cards)
 	if err != nil {
 		showError(ctx, th, title, err.Error())
 		return false, false
 	}
-	return test, !test || testNetworkWarning(ctx, th)
+	test = slices.Contains(cardTest, true)
+	return test, !test || testNetworkWarning(ctx, th, testNetworkWarningBody)
 }
 
-const testNetworkWarningBody = "These plates are for a TEST NETWORK: its coins have no value. " +
-	"Do not use them for real bitcoin.\n\nBack cancels. Hold button to engrave."
+// testNetworkListGate is testNetworkGate for a list whose cards may be of several
+// wallets, so of both networks. marked holds the strings of the test cards only,
+// in lower case; strs may be in either.
+func testNetworkListGate(ctx *Context, th *Colors, title string, strs []string) (marked map[string]bool, goOn bool) {
+	cards := completeCards(strs...)
+	test, err := testNetworkCards(cards)
+	if err != nil {
+		showError(ctx, th, title, err.Error())
+		return nil, false
+	}
+	marked = map[string]bool{}
+	for i, c := range cards {
+		for _, s := range c.strings {
+			if test[i] {
+				marked[strings.ToLower(s)] = true
+			}
+		}
+	}
+	if len(marked) == 0 {
+		return nil, true
+	}
+	body := testNetworkWarningBody
+	if slices.Contains(test, false) {
+		body = testNetworkSomeWarningBody
+	}
+	return marked, testNetworkWarning(ctx, th, body)
+}
+
+const (
+	testNetworkWarningBody = "These plates" + testNetworkWarningRest
+	// testNetworkSomeWarningBody is for a list that has a mainnet card too.
+	testNetworkSomeWarningBody = "Some of these plates" + testNetworkWarningRest
+
+	testNetworkWarningRest = " are for a TEST NETWORK: its coins have no value. " +
+		"Do not use them for real bitcoin.\n\nBack cancels. Hold button to engrave."
+)
 
 // testNetworkWarning is shown before the first plate of a test-network run. It
 // reports whether to go on: Back cancels, and only a held button goes on.
-func testNetworkWarning(ctx *Context, th *Colors) bool {
-	return composerConfirmScreen(ctx, th, "Test Network", testNetworkWarningBody)
+func testNetworkWarning(ctx *Context, th *Colors, body string) bool {
+	return composerConfirmScreen(ctx, th, "Test Network", body)
 }
 
 // testNetworkTitle is the title row of a test run's plates.

@@ -3,6 +3,7 @@ package gui
 import (
 	"fmt"
 	"image"
+	"strings"
 
 	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/op"
@@ -95,8 +96,10 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 	contentBottom := dims.Y - leadingSize
 	start, sel := 0, 0
 	// The list is one engrave run: a test-network warning comes once, before the
-	// first plate chosen, and mark is then the title of every plate cut from it.
-	asked, mark := false, ""
+	// first plate chosen. The cards may be of several wallets, so only the plates
+	// of the test cards are marked.
+	asked := false
+	var marked map[string]bool
 	for !ctx.Done {
 		if backBtn.Clicked(ctx) {
 			return
@@ -112,14 +115,15 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 				continue
 			}
 			if !asked {
-				test, goOn := testNetworkGate(ctx, th, unlockTitle, completeCards(unlockCardStrings(plates)...))
-				if !goOn {
+				var goOn bool
+				if marked, goOn = testNetworkListGate(ctx, th, unlockTitle, unlockCardStrings(plates)); !goOn {
 					continue
 				}
 				asked = true
-				if test {
-					mark = testNetworkTitle
-				}
+			}
+			mark := ""
+			if marked[strings.ToLower(unlockCardStrings(plates)[sel])] {
+				mark = testNetworkTitle
 			}
 			if unlockEngraveFlow(ctx, th, plates[sel].rec, labelFor(sel), mark) {
 				// Marked on COMPLETION only. Marking a cancelled plate would
@@ -259,7 +263,7 @@ func unlockCardStrings(plates []unlockPlate) []string {
 // It reports whether a plate was engraved to COMPLETION, which is what the
 // list's "(cut)" mark is keyed on.
 //
-// mark is the plate's title: "" but for a test-network run.
+// mark is the plate's title: "" but for a test-network card.
 func unlockEngraveFlow(ctx *Context, th *Colors, rec seal.AdmittedRecord, label, mark string) bool {
 	// AdmittedRecord.Record is []byte deliberately, so that B2 can zero it.
 	//

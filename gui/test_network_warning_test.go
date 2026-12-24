@@ -233,7 +233,7 @@ func TestTestNetworkWarningNotOnAMixedWallet(t *testing.T) {
 	full, _ := netWallet(t,
 		netCard(t, originsUser, "m/48'/0'/0'/2'", "mainnet"),
 		netCard(t, originsLegal, "m/48'/1'/0'/2'", "mainnet"))
-	if test, err := cardsOnTestNetwork([]bundleCard{{kind: cardMD1, strings: full}}); test || err != nil {
+	if test, err := testNetworkCards([]bundleCard{{kind: cardMD1, strings: full}}); err != nil || test[0] {
 		t.Errorf("a wallet with a mainnet slot: test = %v, %v", test, err)
 	}
 }
@@ -279,4 +279,5 @@ func TestUnreadableCardIsNotTakenForMainnet(t *testing.T) {
 
 func TestTestNetworkWarningIsDrawnInFull(t *testing.T) {
 	assertModalBodyFits(t, "the test-network warning", confirmWarningBody, testNetworkWarningBody)
+	assertModalBodyFits(t, "the test-network warning, two networks", confirmWarningBody, testNetworkSomeWarningBody)
 }

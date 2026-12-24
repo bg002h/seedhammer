@@ -2810,12 +2810,12 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 		return
 	}
 	// Only a string that is a complete card names its network.
-	test, err := cardsOnTestNetwork(completeCards(str))
+	cardTest, err := testNetworkCards(completeCards(str))
 	if err != nil {
 		showError(ctx, th, "Engrave", err.Error())
 		return
 	}
-	mark := ""
+	test, mark := slices.Contains(cardTest, true), ""
 	if test {
 		mark = testNetworkTitle
 	}
@@ -2869,7 +2869,7 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 			idx-- // skip the prepended Inspect entry
 		}
 		if test {
-			if !testNetworkWarning(ctx, th) {
+			if !testNetworkWarning(ctx, th, testNetworkWarningBody) {
 				continue
 			}
 			test = false // once
@@ -3398,7 +3398,7 @@ func (s *DescriptorScreen) Confirm(ctx *Context, th *Colors) (Plate, bool) {
 				continue
 			}
 			if !s.testNetworkAccepted && descriptorOnTestNetwork(s.Descriptor) {
-				if !testNetworkWarning(ctx, th) {
+				if !testNetworkWarning(ctx, th, testNetworkWarningBody) {
 					continue
 				}
 				s.testNetworkAccepted = true
