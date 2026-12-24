@@ -1061,13 +1061,6 @@ func ftTextEntryFlow(ctx *Context, th *Colors, params engrave.Params, prior stri
 				showError(ctx, th, "Text", "The Text field is required.")
 				continue
 			}
-			// F-706: a payload or tag record can carry a character the face
-			// lacks, which the keyboard cannot type and engrave.String panics
-			// on. Refused here, where the text can still be changed.
-			if err := ftMissingRune(*plan, kbd.Fragment); err != nil {
-				showError(ctx, th, "Text", err.Error())
-				continue
-			}
 			// H6 §9, AT THIS SCREEN and not at the confirm summary: it is the
 			// last moment the operator is still asking whether they are in the
 			// right program. NEVER A REFUSAL -- declining stays here so the
@@ -1459,12 +1452,30 @@ func ftMissingRune(plan *ftPlan, text string) error {
 				continue
 			}
 			if _, _, ok := b.Face.Decode(r); !ok {
-				return fmt.Errorf("Character %d (%U) is not in the plate font. Delete back to it, or change the record.", pos, r)
+				return fmt.Errorf("character %d (%U) is not in the plate font", pos, r)
 			}
 		}
 		pos++ // the '\n' between this block and the next
 	}
 	return nil
+}
+
+// ftRefuseRecord refuses a text: record with a character the text screen cannot
+// draw: anything but printable ASCII and a newline. Shown there, "café" reads
+// "caf", and a backspace would remove what the operator cannot see (F-706). It
+// reports whether it refused, and names the first such character, counted from
+// 1 with a newline as one.
+func ftRefuseRecord(ctx *Context, th *Colors, text string) bool {
+	pos := 0
+	for _, r := range text {
+		pos++
+		if r != '\n' && (r < 0x20 || r > 0x7E) {
+			showError(ctx, th, "Text", fmt.Sprintf(
+				"Character %d (%U) of the record cannot be engraved, so the record was not used. Change the record.", pos, r))
+			return true
+		}
+	}
+	return false
 }
 
 // ftBuildPlate turns the fitted composition into an engravable plate.
@@ -1540,6 +1551,10 @@ func engraveTextFlowFrom(ctx *Context, th *Colors, body string, src syswSource) 
 				src = srcPayload
 			}
 		}
+	}
+	// Refused here, before anything can be edited or engraved.
+	if ftRefuseRecord(ctx, th, text) {
+		return
 	}
 	// F3, at the screen where the record ENTERS the program (§3.2). Typed entry
 	// gets nothing -- syswSourceAccept returns true without drawing.

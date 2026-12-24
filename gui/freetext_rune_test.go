@@ -1,8 +1,11 @@
 package gui
 
 import (
+	"encoding/hex"
 	"fmt"
 	"testing"
+
+	"seedhammer.com/sysw"
 )
 
 // F-706: a `text:` record arrives from a payload or a tag, so it can carry a
@@ -20,42 +23,63 @@ func TestPayloadTextRuneTheFontLacksIsRefused(t *testing.T) {
 		// A newline counts as one character.
 		{"second line", "ab\ncd\u00e9", "Character 6 (U+00E9)"},
 		{"not UTF-8", "a\xffb", "Character 2 (U+FFFD)"},
+		{"tab", "ab\tcd", "Character 3 (U+0009)"},
+		// The constant face has this one; the screen does not.
+		{"space mark", "a\x1fb", "Character 2 (U+001F)"},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			built := 0
-			freetextEngraveHook = func(Plate) { built++ }
-			t.Cleanup(func() { freetextEngraveHook = nil })
+		for _, road := range []string{"tag", "payload"} {
+			t.Run(tc.name+" from "+road, func(t *testing.T) {
+				built := 0
+				freetextEngraveHook = func(Plate) { built++ }
+				t.Cleanup(func() { freetextEngraveHook = nil })
 
-			h := newPPHarness(t)
-			h.start(func() {
-				engraveTextFlowFrom(h.ctx, &descriptorTheme, tc.text, srcNFC)
+				h := newPPHarness(t)
+				done := false
+				if road == "tag" {
+					h.start(func() {
+						engraveObjectFlow(h.ctx, &descriptorTheme, freeTextScan(tc.text))
+						done = true
+					})
+				} else {
+					h.ctx.sysw = sessionHolding(sysw.TextPrefix + hex.EncodeToString([]byte(tc.text)))
+					h.start(func() {
+						engraveTextFlow(h.ctx, &descriptorTheme)
+						done = true
+					})
+					h.mustReach("Text from where?")
+					h.tapNav(Button3) // FROM PAYLOAD
+				}
+				h.mustReach(tc.want + " of the record cannot be engraved, so the record was not used. Change the record.")
+				// Dismissing it leaves the program.
+				h.tapNav(Button3)
+				for i := 0; i < 8 && !done; i++ {
+					h.frame()
+				}
+				if !done {
+					t.Errorf("the program did not leave; last frame %q", h.content)
+				}
+				if built != 0 {
+					t.Errorf("%d plates were handed to the engraver", built)
+				}
 			})
-			h.mustReach("Source")
-			h.tapNav(Button3)
-			ftPastQR(h, false)
-			ftOK(h)
-			// Today the flow goes on to the title, footer and confirm screens
-			// and panics at the engrave step.
-			if !h.pump(8, tc.want) {
-				ftOK(h) // title
-				ftOK(h) // footer
-				h.mustReach("Confirm")
-				ftOK(h) // engrave
-				t.Fatalf("never showed %q; last frame %q", tc.want, h.content)
-			}
-			if !uiContains(h.content, "not in the plate font") {
-				t.Errorf("the refusal does not say why: %q", h.content)
-			}
-			// Dismissing it stays on the text step, record intact.
-			h.tapNav(Button3)
-			h.mustReach("lines")
-			if got := ftKbd(h).Fragment; got != tc.text {
-				t.Errorf("the field holds %q, want the record %q", got, tc.text)
-			}
-			if built != 0 {
-				t.Errorf("%d plates were handed to the engraver", built)
-			}
-		})
+		}
+	}
+	body := "Character 4090 (U+10FFFF) of the record cannot be engraved, so the record was not used. Change the record."
+	assertModalBodyFits(t, body, errorScreenBody, body)
+}
+
+// Printable ASCII and newlines still reach the text screen whole.
+func TestPayloadTextPrintableIsTaken(t *testing.T) {
+	const text = " ~a\n\nb "
+	h := newPPHarness(t)
+	h.start(func() {
+		engraveObjectFlow(h.ctx, &descriptorTheme, freeTextScan(text))
+	})
+	h.mustReach("Source")
+	h.tapNav(Button3)
+	ftPastQR(h, false)
+	if got := ftKbd(h).Fragment; got != text {
+		t.Errorf("the field holds %q, want the record %q", got, text)
 	}
 }
 
