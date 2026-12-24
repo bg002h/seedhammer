@@ -109,7 +109,9 @@ func syswPassphraseFlowTitled(ctx *Context, th *Colors, title string) (string, b
 		// through to the keyboard rather than returning the raw record is the
 		// arm that keeps that true if it ever stops being.
 	}
-	return passphraseFlowTitled(ctx, th, kbdTitle)
+	// Every caller of this function engraves with the answer. The record above
+	// is taken as recorded; what is typed here is refused at an edge space.
+	return passphraseNewFlowTitled(ctx, th, kbdTitle, true)
 }
 
 func syswSourceAccept(ctx *Context, th *Colors, title string, c sysw.Class, src syswSource) bool {

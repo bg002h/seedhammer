@@ -935,6 +935,18 @@ func passphraseFlow(ctx *Context, th *Colors) (string, bool) {
 // SPEC 4.3 can catch, because there is no card to cross-check a new-seed slot
 // against.
 func passphraseFlowTitled(ctx *Context, th *Colors, title string) (string, bool) {
+	return passphraseKeypad(ctx, th, title, false, false)
+}
+
+// passphraseNewFlowTitled is the keypad where the passphrase goes into a plate
+// or card: it refuses a space at either end (ppEdgeSpaceRefusal). The steps
+// that only read an existing passphrase use passphraseFlow. record says that
+// the program also takes a pass: record, which the refusal then names.
+func passphraseNewFlowTitled(ctx *Context, th *Colors, title string, record bool) (string, bool) {
+	return passphraseKeypad(ctx, th, title, true, record)
+}
+
+func passphraseKeypad(ctx *Context, th *Colors, title string, making, record bool) (string, bool) {
 	kbd := NewPassphraseKeyboard(ctx)
 	backBtn := &Clickable{Button: Button1}
 	okBtn := &Clickable{Button: Button3}
@@ -945,6 +957,12 @@ func passphraseFlowTitled(ctx *Context, th *Colors, title string) (string, bool)
 			return "", false
 		}
 		if okBtn.Clicked(ctx) {
+			if making {
+				if msg := ppEdgeSpaceRefusal(kbd.Fragment, record); msg != "" {
+					showError(ctx, th, "Passphrase", msg)
+					continue
+				}
+			}
 			return kbd.Fragment, true
 		}
 		dims := ctx.Platform.DisplaySize()
@@ -2912,7 +2930,7 @@ func backupWalletFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic) {
 				answered = true
 				break
 			}
-			pass, answered = passphraseFlow(ctx, th) // Back on the keyboard: ask again
+			pass, answered = passphraseNewFlowTitled(ctx, th, "Enter Passphrase", false) // Back on the keyboard: ask again
 		}
 		if !answered {
 			continue // Back on the question -> re-Confirm
