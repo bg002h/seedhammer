@@ -360,6 +360,16 @@ func composerSeatingStep(ctx *Context, th *Colors, st *composerState) bool {
 		if !composerSeatFlow(ctx, th, st) {
 			return false
 		}
+		slot, refusal, err := composerCardOfOtherNetwork(st)
+		if err != nil {
+			composerShowRefusal(ctx, th, "Seat keys", err)
+			return false
+		}
+		if refusal != "" {
+			showError(ctx, th, "Seat keys", refusal)
+			composerReleaseSeat(st, slot) // asked again, with the card back on the list
+			continue
+		}
 		if !composerSeatingComplete(st) && !composerShortfall(ctx, th, st) {
 			return false
 		}

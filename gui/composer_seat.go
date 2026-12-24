@@ -1,6 +1,8 @@
 package gui
 
 import (
+	"fmt"
+
 	"seedhammer.com/md"
 )
 
@@ -173,6 +175,30 @@ func composerSeatFlow(ctx *Context, th *Colors, st *composerState) bool {
 // composerSeatingComplete reports whether every slot holds a key.
 func composerSeatingComplete(st *composerState) bool {
 	return len(composerUnfilledSlots(st)) == 0
+}
+
+// composerCardOfOtherNetwork finds the first slot that holds a payload mk1 card
+// of another network than the seated wallet's, and that card's refusal. It is
+// asked of the whole seating: a slot without a key is a mainnet slot, so no
+// single seat can tell the network before the last one is filled.
+func composerCardOfOtherNetwork(st *composerState) (slot int, refusal string, err error) {
+	template, err := composerTemplateChunksFor(st)
+	if err != nil {
+		return 0, "", err
+	}
+	_, keys, err := md.ExpandWalletPolicyChunks(template)
+	if err != nil {
+		return 0, "", err
+	}
+	for i, a := range st.assigned {
+		if a.src < 0 || st.sources[a.src].kind != composerSourceCard {
+			continue
+		}
+		if card := st.sources[a.src].card; keyCardNetworkRefused(keyPaths(keys), card) {
+			return i, cardNetworkRefusal(fmt.Sprintf("The key card for slot @%d", i), composerCardIsMainnet(card)), nil
+		}
+	}
+	return 0, "", nil
 }
 
 // composerShortfall is §7d's all-or-nothing transition: fewer assignable
