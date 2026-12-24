@@ -62,7 +62,7 @@ type ExpandedKey struct {
 	Xpub               [65]byte // 32B chain code ‖ 33B compressed pubkey
 	XpubPresent        bool
 	// TestKey is never set here, since an md1 does not record its keys' network:
-	// a caller sets it for a key it knows from a test-network key card.
+	// a caller sets it when the wallet's key cards are for a test network.
 	TestKey bool
 }
 

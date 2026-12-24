@@ -247,8 +247,11 @@ func TestUnreadableCardIsNotTakenForMainnet(t *testing.T) {
 		t.Fatal(err)
 	}
 	broken := md1[:len(md1)-1] + "q"
-	if got := completeCards(broken, mk1[0]); len(got) != 0 {
-		t.Errorf("the gather admits %v", got)
+	g := &bundleGatherer{}
+	g.offer(mdmkText(broken))
+	g.offer(mdmkText(mk1[0]))
+	if len(g.cards) != 0 || len(completeCards(broken, mk1[0])) != 0 {
+		t.Errorf("the gather admits %v", g.cards)
 	}
 	for _, c := range []struct {
 		card bundleCard

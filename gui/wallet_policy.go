@@ -210,6 +210,8 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error
 			return nil, seatRefusalMessage(err)
 		}
 		keys = seated
+	} else if err := keyCardsNetworkError(keys, keyCards); err != nil {
+		return nil, seatRefusalMessage(err)
 	}
 	markTestKeys(keys, keyCards)
 

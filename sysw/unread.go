@@ -50,6 +50,22 @@ func MDMKUnread(records []string) []error {
 // MDMKRead is [MDMKUnread] and, for each record, whether it is a string of a
 // choice that reads as a whole card.
 func MDMKRead(records []string) (unread []error, whole []bool) {
+	unread, whole, _ = mdmkRead(records)
+	return unread, whole
+}
+
+// MDMKCards returns every card that the records hold whole, as [MDMKRead] reads
+// them: two cards of one set id are two cards. The strings are trimmed and in
+// lower case ([MDMKString]).
+func MDMKCards(records []string) [][]string {
+	_, _, cards := mdmkRead(records)
+	return cards
+}
+
+// MDMKString is the record in the form that [MDMKCards] gives its strings.
+func MDMKString(record string) string { return readable(record) }
+
+func mdmkRead(records []string) (unread []error, whole []bool, cards [][]string) {
 	out := make([]error, len(records))
 	copies := map[string][]int{}
 	var order []string
@@ -91,7 +107,11 @@ func MDMKRead(records []string) (unread []error, whole []bool) {
 			continue
 		}
 		if !c.chunked {
-			mark(s, decodeSet(c, []string{s}))
+			err := decodeSet(c, []string{s})
+			if err == nil {
+				cards = append(cards, []string{s})
+			}
+			mark(s, err)
 			continue
 		}
 		k := key{c, count}
@@ -142,6 +162,7 @@ func MDMKRead(records []string) (unread []error, whole []bool) {
 		choices(at, func(set []string) {
 			switch err := decodeSet(k.card, set); {
 			case err == nil:
+				cards = append(cards, slices.Clone(set))
 				for _, s := range set {
 					good[s] = true
 				}
@@ -172,7 +193,7 @@ func MDMKRead(records []string) (unread []error, whole []bool) {
 	for i, r := range records {
 		whole[i] = good[readable(r)]
 	}
-	return out, whole
+	return out, whole, cards
 }
 
 // readable is the record as it is read: trimmed, in lowercase. A record in

@@ -3,7 +3,6 @@ package gui
 import (
 	"fmt"
 	"image"
-	"strings"
 
 	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/op"
@@ -122,7 +121,7 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 				asked = true
 			}
 			mark := ""
-			if marked[strings.ToLower(unlockCardStrings(plates)[sel])] {
+			if marked[sysw.MDMKString(unlockCardStrings(plates)[sel])] {
 				mark = testNetworkTitle
 			}
 			if unlockEngraveFlow(ctx, th, plates[sel].rec, labelFor(sel), mark) {

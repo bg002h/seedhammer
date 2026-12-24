@@ -1,11 +1,9 @@
 package gui
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
 	"github.com/btcsuite/btcd/chaincfg/v2"
@@ -13,6 +11,7 @@ import (
 	"seedhammer.com/bip380"
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
+	"seedhammer.com/sysw"
 )
 
 // keyCardNetworkRefused reports whether card must not join a wallet whose slots
@@ -99,22 +98,26 @@ func keysNetwork(keys []md.ExpandedKey) *chaincfg.Params {
 	return &chaincfg.MainNetParams
 }
 
-// markTestKeys sets TestKey on each key that a test card among cards carries.
+// markTestKeys sets TestKey on the keys of a wallet that has a test card among
+// its key cards. One is enough (walletNetwork): it need not be the key of a slot.
 func markTestKeys(keys []md.ExpandedKey, cards []mk.Card) {
+	test := !isMainnet(walletNetwork(nil, cards...))
+	for i := range keys {
+		keys[i].TestKey = test
+	}
+}
+
+// keyCardsNetworkError refuses the first of a policy's key cards that is not of
+// the wallet's network, or is nil. A policy with its keys seats no card, but the
+// cards gathered with it are cut in the same run.
+func keyCardsNetworkError(keys []md.ExpandedKey, cards []mk.Card) error {
+	paths := keyPaths(keys)
 	for _, c := range cards {
-		if composerCardIsMainnet(c) {
-			continue
-		}
-		cc, pk, _, err := decodeXpubBytes(c.Xpub)
-		if err != nil {
-			continue // not the key of any slot
-		}
-		for i := range keys {
-			if keys[i].XpubPresent && bytes.Equal(cc[:], keys[i].Xpub[:32]) && bytes.Equal(pk[:], keys[i].Xpub[32:]) {
-				keys[i].TestKey = true
-			}
+		if keyCardNetworkRefused(paths, c, cards...) {
+			return seatNetworkError(keys, c)
 		}
 	}
+	return nil
 }
 
 // md1Keys expands an md1 card in either form a card can have: a chunk set, or
@@ -169,13 +172,19 @@ func testNetworkCards(cards []bundleCard) ([]bool, error) {
 	return test, nil
 }
 
-// completeCards are the md1 and mk1 cards that strs hold whole.
+// completeCards are the md1 and mk1 cards that strs hold whole. They are read as
+// the plate list reads them (sysw.MDMKRead), not gathered: a gather makes one
+// card of a set id and leaves the strings of a second one out.
 func completeCards(strs ...string) []bundleCard {
-	g := &bundleGatherer{}
-	for _, s := range strs {
-		g.offer(mdmkText(s))
+	var cards []bundleCard
+	for _, set := range sysw.MDMKCards(strs) {
+		kind := cardMD1
+		if hasMKPrefix(set[0]) {
+			kind = cardMK1
+		}
+		cards = append(cards, bundleCard{kind: kind, strings: set})
 	}
-	return g.cards
+	return cards
 }
 
 // descriptorOnTestNetwork is testNetworkCards for a descriptor plate.
@@ -202,7 +211,7 @@ func testNetworkGate(ctx *Context, th *Colors, title string, cards []bundleCard)
 
 // testNetworkListGate is testNetworkGate for a list whose cards may be of several
 // wallets, so of both networks. marked holds the strings of the test cards only,
-// in lower case; strs may be in either.
+// each as sysw.MDMKString gives it.
 func testNetworkListGate(ctx *Context, th *Colors, title string, strs []string) (marked map[string]bool, goOn bool) {
 	cards := completeCards(strs...)
 	test, err := testNetworkCards(cards)
@@ -214,7 +223,7 @@ func testNetworkListGate(ctx *Context, th *Colors, title string, strs []string) 
 	for i, c := range cards {
 		for _, s := range c.strings {
 			if test[i] {
-				marked[strings.ToLower(s)] = true
+				marked[s] = true
 			}
 		}
 	}
