@@ -12,6 +12,7 @@ import (
 
 	"seedhammer.com/backup"
 	"seedhammer.com/hashlock"
+	"seedhammer.com/md"
 	"seedhammer.com/sysw"
 )
 
@@ -252,7 +253,7 @@ func TestHashlockPlatesLocatorAlwaysCarriesTheHashRow(t *testing.T) {
 	})
 
 	t.Run("an md1 record supplies the stub", func(t *testing.T) {
-		st := composerH6PlateState(t, "anchor a")
+		st := composerH6PlateState(t, hashlockAnchorPhrase)
 		chunks, err := composerTemplateChunksFor(st)
 		if err != nil {
 			t.Fatal(err)
@@ -526,13 +527,14 @@ func TestHashlockPlatesListsAPaddedPreimageRecordLikeTheDoorDoes(t *testing.T) {
 // fails.
 func TestHashlockPlatesStubReadsAPaddedMD1LikeTheDoorDoes(t *testing.T) {
 	x := hashlock.PreimageSHA256([]byte(hashlockAnchorPhrase))
-	st := composerH6PlateState(t, "anchor a")
+	st := composerH6PlateState(t, hashlockAnchorPhrase)
 	chunks, err := composerTemplateChunksFor(st)
 	if err != nil {
 		t.Fatal(err)
 	}
 	bare := composerSessionWith(chunks, []string{composerTestPreimageRecord(t, x)})
-	wantStub, wantPolicy := hashlockPlatesStub(bare)
+	lock := hashlockLockOf(md.KindSha256, &x)
+	wantStub, wantPolicy := hashlockPlatesStub(bare, lock)
 	if wantStub == "" {
 		t.Fatalf("the bare fixture yields no stub -- the fixture is wrong")
 	}
@@ -550,7 +552,7 @@ func TestHashlockPlatesStubReadsAPaddedMD1LikeTheDoorDoes(t *testing.T) {
 		if inert != 0 {
 			t.Fatalf("%s: the door counts %d inert records -- the padded md1 no longer classifies", tc.name, inert)
 		}
-		stub, isPolicy := hashlockPlatesStub(s)
+		stub, isPolicy := hashlockPlatesStub(s, lock)
 		if stub != wantStub || isPolicy != wantPolicy {
 			t.Errorf("%s: stub (%q, %v), want (%q, %v) -- the plate would lose its mk1 stub row on a payload the door counts as holding a policy",
 				tc.name, stub, isPolicy, wantStub, wantPolicy)

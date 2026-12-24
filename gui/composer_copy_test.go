@@ -290,6 +290,8 @@ func composerCopyTable() []composerCopyRow {
 			"2 records can be cut as preimage plates. Whoever holds one can spend its path."},
 		{"composerCopyHashlockPlatesEmpty", "H6-5.2", composerCopyHashlockPlatesEmpty(),
 			"This payload holds no preimage or phrase record to cut."},
+		{"composerCopyHashlockPlatesNoStub", "H6-5.2", composerCopyHashlockPlatesNoStub(),
+			"No mk1 stub on this plate: the payload's md1 is not one wallet policy that holds this hash. Write down which wallet it opens."},
 		{"composerCopyHashlockPlatesNotCut", "H6-5.2", composerCopyHashlockPlatesNotCut(),
 			"That plate was not cut. The record is still in this payload, so you can cut it again from this list."},
 		{"composerCopyPreimagesLoaded", "H6-5.2", composerCopyPreimagesLoaded(2),
@@ -494,8 +496,9 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 96 SINCE F-522 gave the key-less template its own final gate.
 	// 97 SINCE F-521 added the warning for a key of another script's path.
 	// 98 SINCE F-519 made the last Back ask before it drops a composition.
-	if declared != 99 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 98 -- "+
+	// 100 SINCE the Hashlock plates flow says why a plate has no mk1 stub.
+	if declared != 100 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 100 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }

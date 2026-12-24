@@ -31,9 +31,12 @@ func TestFixShHashlockPlateStubOneString(t *testing.T) {
 		want string // the plate's stub row; empty for no row
 	}{
 		{"one-string, hashlock in it", []string{locked}, "mk1 stub (template): f3cd311a"},
-		{"one-string, single-sig", []string{single}, "mk1 stub (template): 45775d4d"},
-		{"one-string, multisig", []string{multi}, "mk1 stub (template): b02b4403"},
-		{"keyed, chunked", keyed, "mk1 stub (policy): 1c919802"},
+		// A policy that does not hold the plate's digest gives no stub: the
+		// steel would name a wallet this preimage does not open
+		// (sh-hashlock-plate-stub-unrelated-policy).
+		{"one-string, single-sig", []string{single}, ""},
+		{"one-string, multisig", []string{multi}, ""},
+		{"keyed, chunked, no hashlock", keyed, ""},
 		{"two one-string policies", []string{locked, single}, ""},
 		{"the same one-string twice", []string{single, single}, ""},
 		{"one-string and a keyed set", append([]string{single}, keyed...), ""},
@@ -61,6 +64,13 @@ func TestFixShHashlockPlateStubOneString(t *testing.T) {
 				tap(&ctx.Router, drawer(), pts[0])
 				frame()
 				click(&ctx.Router, Button3)
+				// A payload that holds md1 and gives the plate no stub says so.
+				if tc.want == "" {
+					if c, ok := pumpUntil(frame, "No mk1 stub on this plate", 24); !ok {
+						t.Fatalf("the missing stub is not said: %q", c)
+					}
+					click(&ctx.Router, Button3)
+				}
 				if c, ok := pumpUntil(frame, "do not cut this preimage", 24); !ok {
 					t.Fatalf("no form pick: %q", c)
 				}

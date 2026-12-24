@@ -1367,6 +1367,12 @@ func composerCopyHashlockPlatesEmpty() string {
 	return "This payload holds no preimage or phrase record to cut."
 }
 
+// composerCopyHashlockPlatesNoStub says why a plate carries no mk1 stub although
+// the payload holds md1 (sh-hashlock-plate-stub-unrelated-policy).
+func composerCopyHashlockPlatesNoStub() string {
+	return "No mk1 stub on this plate: the payload's md1 is not one wallet policy that holds this hash. Write down which wallet it opens."
+}
+
 // composerCopyHashlockPlatesNotCut is this flow's abort, and it is NOT either
 // §8.4 arm. Those say the phrase "dies with this composition" and speak about a
 // run that also cuts policy plates; here the material stays in the payload, in
