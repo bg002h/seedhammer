@@ -387,14 +387,9 @@ func TestFTTitleAndFooterCap(t *testing.T) {
 // forgets everything.
 func TestFTBackPreservesEveryValue(t *testing.T) {
 	h, _ := startFT(t)
-	// The QR opt-in is one of the values, where the build offers one: under
-	// the Refugium profile the QR step's one answer is "No QR" (F7 §4.4),
-	// and that is the value Back must keep.
+	// The QR opt-in is one of the values Back must keep.
 	qr := 1
-	if refugiumProfile {
-		qr = 0
-	}
-	ftPastQR(h, qr == 1)
+	ftPastQR(h, true)
 	h.typeString("note")
 	ftOK(h)
 	h.mustReach("Title")
@@ -681,8 +676,6 @@ func TestFTBuiltPlateIsTheFittedComposition(t *testing.T) {
 	P := newPlatform().EngraverParams()
 	for _, useQR := range []bool{false, true} {
 		t.Run(fmt.Sprintf("qr=%v", useQR), func(t *testing.T) {
-			if useQR {
-			}
 			got, err := ftBuildPlate(P, &ftPlanSH, text, "TO MY HEIR", "2026 COPY 1", useQR, 0, 0)
 			if err != nil {
 				t.Fatal(err)
@@ -773,8 +766,6 @@ func TestFTConfirmCarriesTheSafetyCopy(t *testing.T) {
 			name = "with a QR"
 		}
 		t.Run(name, func(t *testing.T) {
-			if useQR {
-			}
 			h, _ := startFT(t)
 			ftPastQR(h, useQR)
 			h.typeString("hi")

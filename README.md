@@ -63,8 +63,10 @@ CLI builds the payloads they read:
   passphrase is taken as typed on the device, and a payload with a `pass:`
   record is refused. An `ms1` seed card's QR holds the seed's words (SeedQR,
   no passphrase), never the `ms1` string, which already carries its own error
-  correction; a share or a card with no plain English seed is cut as text only.
-  Engrave Text offers its QR as usual. The default build is unchanged.
+  correction. A secret recovered from a share set is treated as a card. A share,
+  or a card whose seed is not a plain 12 or 24 word English seed, is cut as
+  text only. Engrave Text offers its QR as usual. The default build keeps its
+  QR plates.
 
 These formats back up arbitrary wallet descriptors across multiple plates. The
 `ms1` *secret* string is never accepted over NFC — it is hand-typed on the

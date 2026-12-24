@@ -112,8 +112,7 @@ func TestBuildFlowScrubsEverySeedOnEveryExit(t *testing.T) {
 	// a seed is live. It is also the exit the shipped `defer` did NOT cover,
 	// because that defer was installed after the passphrase step.
 	t.Run("Back at the passphrase prompt", func(t *testing.T) {
-		// Drives the keyboard behind "Add passphrase", which the profile does
-		// not build; the other exit classes below run under the tag.
+		// Drives the keyboard behind "Add passphrase".
 		synctest.Test(t, func(t *testing.T) {
 			var seen []bip39.Mnemonic
 			buildMultisigSeedHook = func(m bip39.Mnemonic) { seen = append(seen, m) }
@@ -164,11 +163,9 @@ func TestBuildFlowScrubsEverySeedOnEveryExit(t *testing.T) {
 		})
 	})
 
-	// EXIT 1b (recheck n-2): Back ON the passphrase step itself -- the
-	// question in the default build, the notice under the Refugium profile.
-	// Either way askBIP39Passphrase reports !ok, seedPassphraseStep discards
-	// the seed it just registered, and the flow is then backed out entirely:
-	// the seed must be scrubbed. Runs in both builds.
+	// EXIT 1b (recheck n-2): Back ON the passphrase question itself.
+	// seedPassphraseStep discards the seed it just registered, and the flow is
+	// then backed out entirely: the seed must be scrubbed. Runs in both builds.
 	t.Run("Back on the passphrase step", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			var seen []bip39.Mnemonic
@@ -183,7 +180,7 @@ func TestBuildFlowScrubsEverySeedOnEveryExit(t *testing.T) {
 			})
 			defer quit()
 			buildDriveToSeed(t, ctx, frame)
-			click(&ctx.Router, Button1) // Back, on the question or the notice
+			click(&ctx.Router, Button1) // Back, on the question
 			frame()
 			if c, ok := pumpUntil(frame, ppQuestion, 4); ok {
 				t.Fatalf("Back did not leave the passphrase step; got %q", c)
