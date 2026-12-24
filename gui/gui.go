@@ -2972,7 +2972,7 @@ func backupWalletFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic) {
 				}
 				if sel == 0 {
 					chosen = true
-				} else if note, chosen = passphraseNoteChoice(ctx, th); chosen {
+				} else if note, chosen = passphraseNoteChoice(ctx, th, passphraseNoteWordsLead); chosen {
 					mfp = passFp // Back on the note question: the fingerprints again
 				}
 			}

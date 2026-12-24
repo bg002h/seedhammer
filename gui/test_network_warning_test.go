@@ -75,7 +75,7 @@ func networkRuns(t *testing.T, coin, network string) []engraveRun {
 			v := kitVerdict{cards: []bundleCard{keyCard, policy}}
 			kitRun(ctx, &descriptorTheme, v, kitPlatePlan(ctx.Platform.EngraverParams(), v.cards), 0)
 		}},
-		{"account xpub", "", func(ctx *Context) { multiPlateEngrave(ctx, &descriptorTheme, mk1) }},
+		{"account xpub", "", func(ctx *Context) { multiPlateEngrave(ctx, &descriptorTheme, mk1, "") }},
 		{"descriptor of an md1", "Script", func(ctx *Context) { descriptorFlow(ctx, &descriptorTheme, desc) }},
 		{"scanned descriptor", "Script", func(ctx *Context) { descriptorFlow(ctx, &descriptorTheme, scanned) }},
 	}
