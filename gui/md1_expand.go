@@ -1,7 +1,6 @@
 package gui
 
 import (
-	"github.com/btcsuite/btcd/chaincfg/v2"
 	"seedhammer.com/bip380"
 	"seedhammer.com/md"
 )
@@ -25,7 +24,7 @@ const (
 
 // expandedToDescriptor projects a decoded md1 Template + its per-@N expansion
 // onto a *bip380.Descriptor, applying the faithful-or-refuse policy (D2) and
-// the locked decisions D1 (mainnet-only), D3 (no-pubkeys → template-only),
+// the locked decisions D1 (the network is walletNetwork's), D3 (no-pubkeys → template-only),
 // D5/R0-I2 (hardened/exotic use-site → unsupported), R0-C2 (sh nesting
 // discriminant). On expandTemplateOnly / expandUnsupported it returns a nil
 // descriptor — the caller must NOT verify an address.
@@ -128,13 +127,14 @@ func repeatsASeat(tpl md.Template, keys []md.ExpandedKey) bool {
 // that is wrong.
 func expandedKeysToBip380(keys []md.ExpandedKey) ([]bip380.Key, bool) {
 	bkeys := make([]bip380.Key, 0, len(keys))
+	network := keysNetwork(keys)
 	for _, k := range keys {
 		children, cok := useSiteToChildren(k.UseSite)
 		if !cok {
 			return nil, false
 		}
 		bkeys = append(bkeys, bip380.Key{
-			Network:           &chaincfg.MainNetParams, // D1: mainnet-only.
+			Network:           network,
 			MasterFingerprint: fpFromBytes(k.Fingerprint),
 			DerivationPath:    k.OriginPath, // bip32.Path, in-band hardening (R0-I2).
 			Children:          children,

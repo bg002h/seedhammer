@@ -257,8 +257,9 @@ func assertBuildNetworkRefusal(t *testing.T, err error, p buildPolicyParams, ori
 	}
 }
 
-// An all-test-network 2-of-2 builds and reads back as it did on 5336e095: the
-// device's own plate has the mainnet version at coin 1, which is accepted.
+// An all-test-network 2-of-2 builds and reads back: the device's own plate has
+// the test version, the addresses are test addresses, and the template id is
+// the one it had on 5336e095.
 func TestKeyCardNetworkAllTestWalletStillReadsBack(t *testing.T) {
 	cards := []mk.Card{
 		netCard(t, originsUser, "m/48'/1'/0'/2'", "testnet"),
@@ -286,7 +287,7 @@ func TestKeyCardNetworkAllTestWalletStillReadsBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if own.Network != "mainnet" || own.Path != "m/48h/1h/0h/2h" {
+	if own.Network != "testnet" || own.Path != "m/48h/1h/0h/2h" {
 		t.Errorf("own plate: network %s path %s", own.Network, own.Path)
 	}
 	other := stubbed(t, tmpl, cards[1])[0]
@@ -297,7 +298,7 @@ func TestKeyCardNetworkAllTestWalletStillReadsBack(t *testing.T) {
 	all := strings.Join(lines, "\n")
 	for _, want := range []string{
 		"aad0e0e0718cbe91da67cc2bd72c68c9",
-		"bc1qmj0klayexvffsp5ku9ftfadteqn63y70ty6rzk3d3zdw80yqrmhsxfqh4t",
+		"tb1qmj0klayexvffsp5ku9ftfadteqn63y70ty6rzk3d3zdw80yqrmhs3pkc0y",
 	} {
 		if !strings.Contains(all, want) {
 			t.Errorf("read back lacks %s:\n%s", want, all)

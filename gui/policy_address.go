@@ -113,7 +113,7 @@ func complexAddressDeriver(collected []string, keys []md.ExpandedKey) (func(uint
 	for i, k := range keys {
 		byIndex[k.Index] = bkeys[i]
 	}
-	network := &chaincfg.MainNetParams // D1: mainnet-only.
+	network := keysNetwork(keys)
 
 	var src func(uint32, bool) (string, error)
 	// PROBE WITH THE FUNCTION THAT DOES THE WORK. EmitTapLeavesChunks returns
