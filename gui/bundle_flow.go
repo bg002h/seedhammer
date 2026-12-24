@@ -57,6 +57,11 @@ func bundleFlow(ctx *Context, th *Colors) {
 		if !ok {
 			return // Back / empty bundle.
 		}
+		// The gather cannot drop one card, so a refused wallet ends the program.
+		if text := cardsWalletRefusal(cards); text != "" {
+			showError(ctx, th, "Engrave Bundle", text)
+			return
+		}
 		// device-csid-warning Contract 3: notice modal at gather set completion.
 		showBundleCSIDMismatchNotices(ctx, th, "Engrave Bundle", cards)
 		chosen, ok := bundleChooseCards(ctx, th, "Engrave Bundle", cards)
@@ -1004,6 +1009,10 @@ func kitListFlow(ctx *Context, th *Colors) {
 	for !ctx.Done {
 		v := kitCards(ctx.sysw)
 		if !v.eligible {
+			return
+		}
+		if text := cardsWalletRefusal(v.cards); text != "" {
+			showError(ctx, th, "Engrave Kit", text)
 			return
 		}
 		plan := kitPlatePlan(ctx.Platform.EngraverParams(), v.cards)

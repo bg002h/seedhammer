@@ -155,14 +155,18 @@ func md1Stub(strs []string) ([4]byte, error) {
 // md1Keys expands an md1 card in either form a card can have: a chunk set, or
 // one standalone string.
 func md1Keys(strs []string) ([]md.ExpandedKey, error) {
+	_, keys, err := md1Expand(strs)
+	return keys, err
+}
+
+// md1Expand expands a whole md1 card, chunked or not.
+func md1Expand(strs []string) (md.Template, []md.ExpandedKey, error) {
 	if len(strs) == 1 {
 		if h, err := md.ParseChunkHeader(strs[0]); err == nil && !h.Chunked {
-			_, keys, err := md.ExpandWalletPolicyString(strs[0])
-			return keys, err
+			return md.ExpandWalletPolicyString(strs[0])
 		}
 	}
-	_, keys, err := md.ExpandWalletPolicyChunks(strs)
-	return keys, err
+	return md.ExpandWalletPolicyChunks(strs)
 }
 
 // testNetworkCards reports, card by card, which of an engrave run's cards are for

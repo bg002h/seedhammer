@@ -263,10 +263,8 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error
 	//
 	// Refused rather than warned about, matching the build flow and the host.
 	// A warning on a consent screen is a thing to tap past.
-	if a, b, dup := md.DuplicateKeySlots(keys); dup {
-		return nil, fmt.Errorf(
-			"Slots @%d and @%d hold the same key. This policy names %d cosigners "+
-				"but one of them holds two seats.", a, b, tpl.N)
+	if text := duplicateSeatText(tpl, keys); text != "" {
+		return nil, errors.New(text)
 	}
 
 	// SPEC §7a.3's ENGRAVE HALF: a keyed taproot policy whose key-path kind

@@ -141,6 +141,11 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 		showError(ctx, th, "Engrave Multisig", msg)
 		return
 	}
+	// Before the seed: the restore document at the end is too late to say it.
+	if text := suppliedWalletRefusal(tpl, keys); text != "" {
+		showError(ctx, th, "Engrave Multisig", text)
+		return
+	}
 	// tpl/keys are threaded into the restore doc below (t6b-M2) so the policy is
 	// decoded exactly once.
 

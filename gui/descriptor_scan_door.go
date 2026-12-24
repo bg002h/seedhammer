@@ -50,6 +50,45 @@ func md1WalletRefusal(tpl md.Template, keys []md.ExpandedKey) string {
 	return descriptorRefusedOther
 }
 
+// duplicateSeatText is the refusal of a wallet that seats one key twice (F-218),
+// or "".
+func duplicateSeatText(tpl md.Template, keys []md.ExpandedKey) string {
+	a, b, dup := md.DuplicateKeySlots(keys)
+	if !dup {
+		return ""
+	}
+	return fmt.Sprintf("Slots @%d and @%d hold the same key. This policy names %d cosigners "+
+		"but one of them holds two seats.", a, b, tpl.N)
+}
+
+// suppliedWalletRefusal is the sentence for a wallet card, made elsewhere, that
+// this device does not engrave, or "". Every road from such a card to a plate
+// asks it before a seed is typed or a plate is cut.
+func suppliedWalletRefusal(tpl md.Template, keys []md.ExpandedKey) string {
+	if text := duplicateSeatText(tpl, keys); text != "" {
+		return text
+	}
+	return md1WalletRefusal(tpl, keys)
+}
+
+// cardsWalletRefusal is suppliedWalletRefusal for the first md1 of cards that
+// has one, or "". An md1 that does not expand is not judged here.
+func cardsWalletRefusal(cards []bundleCard) string {
+	for _, c := range cards {
+		if c.kind != cardMD1 {
+			continue
+		}
+		tpl, keys, err := md1Expand(c.strings)
+		if err != nil {
+			continue
+		}
+		if text := suppliedWalletRefusal(tpl, keys); text != "" {
+			return text
+		}
+	}
+	return ""
+}
+
 // descriptorRefusalText is the sentence for a refusal, or "" for the ones that
 // read as "Unknown format". The threshold conjunct has none: the parsers refuse
 // a threshold out of range before any door sees it.

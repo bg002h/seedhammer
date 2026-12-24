@@ -3,6 +3,7 @@ package gui
 import (
 	"fmt"
 	"image"
+	"slices"
 
 	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/op"
@@ -113,6 +114,10 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 				showError(ctx, th, unlockTitle, err.Error())
 				continue
 			}
+			if text := unlockWalletRefusal(plates, sel); text != "" {
+				showError(ctx, th, unlockTitle, text)
+				continue
+			}
 			if !asked {
 				var goOn bool
 				if marked, goOn = testNetworkListGate(ctx, th, unlockTitle, unlockCardStrings(plates)); !goOn {
@@ -210,6 +215,17 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 // list is asked: a fault of the content shows only in the complete set.
 func unlockUnread(plates []unlockPlate, i int) error {
 	return sysw.MDMKUnread(unlockCardStrings(plates))[i]
+}
+
+// unlockWalletRefusal is cardsWalletRefusal for the card that plate i is of.
+func unlockWalletRefusal(plates []unlockPlate, i int) string {
+	strs := unlockCardStrings(plates)
+	for _, c := range completeCards(strs...) {
+		if slices.Contains(c.strings, sysw.MDMKString(strs[i])) {
+			return cardsWalletRefusal([]bundleCard{c})
+		}
+	}
+	return ""
 }
 
 // unlockCardStrings are the list's md1 and mk1 strings, each at its plate's
