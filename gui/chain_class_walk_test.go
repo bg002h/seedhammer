@@ -414,6 +414,7 @@ func TestChainFreeTextFromAMePackedPayloadToATextPlate(t *testing.T) {
 // instead of secret[:n] would put a stale tail on the plate, and no unit test
 // of ppBuildPlate can see that).
 func TestChainPassphraseFromAMePackedPayloadToAPasswordPlate(t *testing.T) {
+	skipUnderRefugium(t, refugiumSkipPassRecord)
 	var gotSecret []byte
 	var gotSeedFP, gotCombinedFP string
 	var gotQR, captured bool

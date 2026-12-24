@@ -23,6 +23,8 @@ const (
 	// §4.2: no tag is read, and the scan rows/offers are gone, so a test that
 	// presents a tag or selects a row by its index is driving another build.
 	refugiumSkipNFC = "no tag is read and no scan is offered (F7 §4.2)"
+	// The passphrase is typed on the device only.
+	refugiumSkipPassRecord = "a payload holding a pass: record is refused at load (F7 §4.3)"
 	// §4.2: both verify flows refuse the readback before the seed is retyped.
 	refugiumSkipVerify = "verify refuses the readback: this build reads no card (F7 §4.2)"
 	// FIX sec-sh-sysw-plaintext-refuse: an unsealed payload holding a secret
