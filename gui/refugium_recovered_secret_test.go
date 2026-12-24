@@ -78,7 +78,7 @@ func TestRefugiumRecoveredSecretQRHoldsTheShownWords(t *testing.T) {
 				t.Fatalf("Back from Show secret: %q", c)
 			}
 			click(&ctx.Router, Button3) // Engrave
-			if c, ok := pumpUntil(frame, seedQRHolds, 8); !ok {
+			if c, ok := pumpUntil(frame, recoveredQRHolds, 8); !ok {
 				t.Fatalf("no SeedQR offered: %q", c)
 			}
 			click(&ctx.Router, Button3) // TEXT + QR
@@ -90,6 +90,33 @@ func TestRefugiumRecoveredSecretQRHoldsTheShownWords(t *testing.T) {
 				t.Fatalf("plate QR = %q, want %q", got, want)
 			}
 		})
+	}
+}
+
+const recoveredQRHolds = "If this is a raw BIP-32 seed, take TEXT ONLY."
+
+// A 17-byte raw BIP-32 seed that begins 0x00 (here 0x00 and the seed of BIP-32
+// test vector 1), split 2-of-n, reads like an ms1 payload. No test tells them
+// apart, so the question says for whom the QR is wrong, and TEXT ONLY cuts the
+// string alone.
+func TestRefugiumRecoveredRawSeedIsTold(t *testing.T) {
+	plans := captureSeedPlan(t)
+	ctx, frame, quit := recoverOnDevice(t,
+		"ms12testaqqqsyqcyq5rqwzqfpg9scrgwpadq6zkscnqfwpc99",
+		"ms12testcqqqpdqy6q653fjd7p69pdr57pyk32l7y9292uqetj")
+	defer quit()
+	click(&ctx.Router, Button3) // Engrave
+	if c, ok := pumpUntil(frame, recoveredQRHolds, 8); !ok {
+		t.Fatalf("the holder is not told: %q", c)
+	}
+	click(&ctx.Router, Down) // TEXT ONLY
+	frame()
+	click(&ctx.Router, Button3)
+	frame()
+	s := mustCodex32(t, strings.ToUpper("ms12testsqqqqzqsrqszsvpcgpy9qkrqdpc8seerdrkd4zjtpy"))
+	id, _, _ := s.Split()
+	if len(*plans) != 1 || !bytes.Equal(planBytes(t, (*plans)[0]), textOnlyWant(t, s, id)) {
+		t.Fatal("did not plan the text-only plate")
 	}
 }
 

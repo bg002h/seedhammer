@@ -75,7 +75,20 @@ const (
 	ms1NoQRWordCount = "Text only: a SeedQR holds 12 or 24 words."
 	ms1NoQRNotPlain  = "Text only: this string is not the plain encoding of its words."
 	ms1QRHolds       = "The QR holds the seed's words, no passphrase."
+	ms1QRHoldsSet    = "The QR holds the words, no passphrase. If this is a raw BIP-32 seed, take TEXT ONLY."
 )
+
+// ms1QRLead says what the SeedQR of s holds. The id of a card is `entr`, which
+// names its payload. The id of a recovered secret is its set's, so nothing in
+// the string tells the m-format payload from a raw BIP-32 seed of 17 or 33
+// bytes beginning 0x00 (18 or 34 beginning 0x02 0x00), a length BIP-93 allowed
+// before its revision of 2026-08. The holder is told.
+func ms1QRLead(s codex32.String) string {
+	if f, err := codex32.ParsePrefix(s.String()); err == nil && f.Threshold == 0 {
+		return ms1QRHolds
+	}
+	return ms1QRHoldsSet
+}
 
 // ms1SeedQRReason says why the plate of s gets no SeedQR, or "" when it does:
 // a whole secret whose payload is an English seed of 16 or 32 bytes (12 or 24
@@ -121,7 +134,7 @@ func ms1SeedQRReason(s codex32.String) string {
 // TEXT + QR (the default) or TEXT ONLY, or TEXT ONLY alone with the reason.
 // ok is false on Back.
 func ms1PlateChoice(ctx *Context, th *Colors, s codex32.String) (withQR, ok bool) {
-	cs := &ChoiceScreen{Title: "ms1 plate", Lead: ms1QRHolds, Choices: []string{"TEXT + QR", "TEXT ONLY"}}
+	cs := &ChoiceScreen{Title: "ms1 plate", Lead: ms1QRLead(s), Choices: []string{"TEXT + QR", "TEXT ONLY"}}
 	why := ms1SeedQRReason(s)
 	if why != "" {
 		cs.Lead, cs.Choices = why, []string{"TEXT ONLY"}
