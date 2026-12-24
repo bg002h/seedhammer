@@ -473,6 +473,15 @@ func composerCopyEditClearsKeys() string {
 		"cleared. Continue?"
 }
 
+// composerCopyLeave is F-519's question at the last Back. It names the
+// hashlock phrase because a phrase nobody wrote down is gone with it, while the
+// paths can be entered again.
+func composerCopyLeave() string {
+	return "YOUR POLICY WILL BE LOST\n" +
+		"Leaving clears the paths, the seated keys, and every seed and hashlock " +
+		"phrase you typed here. This device cannot bring them back. Press Back to stay."
+}
+
 func composerCopyPersonInTwoPaths() string {
 	return "One person in two paths needs two keys: a second account from the " +
 		"same seed, or a second card."

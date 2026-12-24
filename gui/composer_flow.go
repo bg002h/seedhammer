@@ -208,7 +208,10 @@ func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bo
 		if !fromPaths {
 			var ok bool
 			if w, ok = composerWrapperPick(ctx, th, w); !ok {
-				return false
+				if composerLeaveGuard(ctx, th, st) {
+					return false
+				}
+				continue
 			}
 		}
 		fromPaths = false
@@ -241,6 +244,30 @@ func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bo
 		return true
 	}
 	return false
+}
+
+// composerHoldsSomething reports whether leaving would lose anything the
+// operator entered: a path, a hashlock phrase or preimage this composition
+// holds, or a typed seed. A payload's keys stay in the payload, and a seating
+// needs a path.
+func composerHoldsSomething(st *composerState) bool {
+	if len(st.list.Paths) > 0 || len(st.hashlockHeld) > 0 {
+		return true
+	}
+	for _, s := range st.sources {
+		if s.kind == composerSourceSeed {
+			return true
+		}
+	}
+	return false
+}
+
+// composerLeaveGuard asks before the last Back drops a composition (F-519).
+// Every Back before it keeps everything, so this is the one place to ask; with
+// nothing entered nothing is asked.
+func composerLeaveGuard(ctx *Context, th *Colors, st *composerState) bool {
+	return !composerHoldsSomething(st) ||
+		composerConfirmScreen(ctx, th, "Leave", composerConfirmBody(composerCopyLeave()))
 }
 
 // composerSizeAssignments sizes st.assigned to the shape's slot count AT FLOW
