@@ -222,6 +222,13 @@ func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bo
 		next.Wrapper = w
 		if replace {
 			next = list
+		} else if err := composerWrapperRefusal(st.list, w); err != nil {
+			// Asked when the paths are KEPT, not when the script is picked: a
+			// template of that script is still a legal choice (F-518). Back to
+			// this screen, where Back again reaches the script.
+			composerShowRefusal(ctx, th, "Spend paths", err)
+			fromPaths = true
+			continue
 		}
 		if composerShapeSignature(next) != composerShapeSignature(st.list) &&
 			!composerShapeGuard(ctx, th, st) {
