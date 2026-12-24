@@ -3,7 +3,6 @@ package gui
 import (
 	"fmt"
 	"image"
-	"slices"
 
 	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/op"
@@ -114,7 +113,7 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 				showError(ctx, th, unlockTitle, err.Error())
 				continue
 			}
-			if text := unlockWalletRefusal(plates, sel); text != "" {
+			if text := unlockWalletRefusal(plates); text != "" {
 				showError(ctx, th, unlockTitle, text)
 				continue
 			}
@@ -217,15 +216,10 @@ func unlockUnread(plates []unlockPlate, i int) error {
 	return sysw.MDMKUnread(unlockCardStrings(plates))[i]
 }
 
-// unlockWalletRefusal is cardsWalletRefusal for the card that plate i is of.
-func unlockWalletRefusal(plates []unlockPlate, i int) string {
-	strs := unlockCardStrings(plates)
-	for _, c := range completeCards(strs...) {
-		if slices.Contains(c.strings, sysw.MDMKString(strs[i])) {
-			return cardsWalletRefusal([]bundleCard{c})
-		}
-	}
-	return ""
+// unlockWalletRefusal is cardsWalletRefusal for all the whole cards of the list:
+// a key-less policy is judged with its key cards, whichever plate is chosen.
+func unlockWalletRefusal(plates []unlockPlate) string {
+	return cardsWalletRefusal(completeCards(unlockCardStrings(plates)...))
 }
 
 // unlockCardStrings are the list's md1 and mk1 strings, each at its plate's

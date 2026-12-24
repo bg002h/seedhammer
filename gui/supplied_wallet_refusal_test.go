@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"seedhammer.com/md"
+	"seedhammer.com/mk"
 )
 
 // A wallet card, made elsewhere, that Wallet Policy refuses is refused on every
@@ -84,6 +85,77 @@ func TestSuppliedWalletRefusedOnEveryRoad(t *testing.T) {
 				if r.done != "" {
 					if c, ok := pumpUntil(frame, r.done, 64); !ok {
 						t.Fatalf("the card was not taken: %q", c)
+					}
+					click(&ctx.Router, Button3)
+				}
+				want := w.want
+				if want == "" {
+					want = r.next
+				}
+				c, ok := pumpUntil(frame, want, 64)
+				if !ok || w.want != "" && uiContains(c, r.next) {
+					t.Fatalf("want %q; got %q", want, c)
+				}
+				t.Logf("%q", c)
+			})
+		}
+	}
+}
+
+// A key-less policy card with its key cards beside it is seated as Wallet Policy
+// seats it, and the seated keys are asked. The first plate of each list is a key
+// card, so the plate list is asked from a card that is not the wallet card.
+func TestSuppliedTemplateWithKeyCardsRefusedOnEveryRoad(t *testing.T) {
+	tmpl, keyCards, _ := seatFixture(t)
+	strs := func(cards []mk.Card) []string {
+		var out []string
+		for _, c := range cards {
+			s, err := mk.Encode(c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, s...)
+		}
+		return append(out, tmpl...)
+	}
+	twice := append([]mk.Card(nil), keyCards...)
+	twice[1].Xpub = twice[0].Xpub
+	mr1 := kitVectorRecords(t, "kit-single")
+	roads := []struct {
+		name, next, done string
+		run              func(*Context, []string)
+	}{
+		{"bundle", "cards verified", "md1 descriptors: 1", func(ctx *Context, card []string) {
+			ctx.syswBundleSeeds = card
+			bundleFlow(ctx, &descriptorTheme)
+		}},
+		{"kit", "Start at:", "", func(ctx *Context, card []string) {
+			ctx.sysw = sessionWith(append(append([]string{}, mr1...), card...)...)
+			bundleFlow(ctx, &descriptorTheme)
+		}},
+		{"plate list", "QR ONLY", "record 1", func(ctx *Context, card []string) {
+			unlockPlateListFlow(ctx, &descriptorTheme, listed(card...))
+		}},
+	}
+	for _, w := range []struct {
+		name  string
+		cards []string
+		want  string // "" for a wallet that is let through
+	}{
+		{"good", strs(keyCards), ""},
+		{"key cards not all there", strs(twice[:1]), ""},
+		{"one key on two cards", strs(twice), "hold the same key"},
+	} {
+		for _, r := range roads {
+			t.Run(w.name+"/"+r.name, func(t *testing.T) {
+				p := newPlatform()
+				p.display = sh2DisplaySize
+				ctx := NewContext(p)
+				frame, quit := runUI(ctx, func() { r.run(ctx, append([]string(nil), w.cards...)) })
+				defer quit()
+				if r.done != "" {
+					if c, ok := pumpUntil(frame, r.done, 64); !ok {
+						t.Fatalf("the cards were not taken: %q", c)
 					}
 					click(&ctx.Router, Button3)
 				}

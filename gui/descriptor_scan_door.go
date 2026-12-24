@@ -1,10 +1,12 @@
 package gui
 
 import (
+	"errors"
 	"fmt"
 
 	"seedhammer.com/bip380"
 	"seedhammer.com/md"
+	"seedhammer.com/mk"
 	"seedhammer.com/sysw"
 )
 
@@ -71,8 +73,9 @@ func suppliedWalletRefusal(tpl md.Template, keys []md.ExpandedKey) string {
 	return md1WalletRefusal(tpl, keys)
 }
 
-// cardsWalletRefusal is suppliedWalletRefusal for the first md1 of cards that
-// has one, or "". An md1 that does not expand is not judged here.
+// cardsWalletRefusal is suppliedWalletRefusal for the md1 cards of cards, or "".
+// A key-less policy is asked with the keys of its key cards. An md1 that does
+// not expand is not judged here.
 func cardsWalletRefusal(cards []bundleCard) string {
 	for _, c := range cards {
 		if c.kind != cardMD1 {
@@ -82,11 +85,51 @@ func cardsWalletRefusal(cards []bundleCard) string {
 		if err != nil {
 			continue
 		}
+		if templateIsKeyless(keys) {
+			seated, text := seatedCardKeys(c.strings, cards)
+			if text != "" {
+				return text
+			}
+			if seated != nil {
+				keys = seated
+			}
+		}
 		if text := suppliedWalletRefusal(tpl, keys); text != "" {
 			return text
 		}
 	}
 	return ""
+}
+
+// seatedCardKeys seats the key cards of a key-less policy as Wallet Policy does,
+// and gives the sentence of a seating that it refuses. cards may hold the key
+// cards of other wallets: only those that name this policy are seated. When they
+// are not all there, there are no keys and no sentence.
+func seatedCardKeys(md1 []string, cards []bundleCard) ([]md.ExpandedKey, string) {
+	stub, err := md.FormAwareStubChunks(md1)
+	if err != nil {
+		return nil, ""
+	}
+	var own []mk.Card
+	for _, c := range cards {
+		if c.kind != cardMK1 {
+			continue
+		}
+		if card, err := mk.Decode(c.strings); err == nil && hasStub(card.Stubs, stub) {
+			own = append(own, card)
+		}
+	}
+	if len(own) == 0 {
+		return nil, ""
+	}
+	keys, err := seatKeyCards(md1, own)
+	switch {
+	case errors.Is(err, errSeatSlotUnfilled):
+		return nil, ""
+	case err != nil:
+		return nil, seatRefusalMessage(err).Error()
+	}
+	return keys, ""
 }
 
 // descriptorRefusalText is the sentence for a refusal, or "" for the ones that
