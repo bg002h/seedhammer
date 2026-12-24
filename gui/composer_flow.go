@@ -200,7 +200,7 @@ func composerFlow(ctx *Context, th *Colors) {
 // THE CONFIRM IS ASKED AFTER THE CHOICE AND BEFORE IT IS ACCEPTED, which is
 // §7d's wording, rather than on entry as the path list's row asks it: an
 // operator on this leg is usually NAVIGATING, and re-picking the same script
-// with the blank row moves no slot at all. A warning that fires when nothing
+// with the keep row moves no slot at all. A warning that fires when nothing
 // is at stake is one the operator learns to tap through.
 func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bool) bool {
 	w := st.list.Wrapper
@@ -212,7 +212,7 @@ func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bo
 			}
 		}
 		fromPaths = false
-		list, replace, ok := composerPresetPick(ctx, th, w)
+		list, replace, ok := composerPresetPick(ctx, th, w, len(st.list.Paths) > 0)
 		if !ok {
 			// Back on the preset screen returns to the wrapper choice (W-1),
 			// and Back THERE leaves the composer -- the opening-screen rule.

@@ -123,13 +123,13 @@ func TestComposerBackFromThePathListReturnsToTheStartFromScreen(t *testing.T) {
 			t.Fatalf("re-picking a script skipped \"Start from?\" (W-6).\nLast frame: %q", got)
 		}
 
-		// (4) AND THE BLANK ROW KEEPS THE COMPOSITION. It is the default row
-		// and the safest-looking one; blanking the list there would make the
-		// screen a trap rather than a way back.
-		click(&ctx.Router, Button3) // row 0 = Build my own paths
+		// (4) AND THE HIGHLIGHTED ROW KEEPS THE COMPOSITION. A default that
+		// blanked the list there would make the screen a trap rather than a
+		// way back.
+		click(&ctx.Router, Button3) // opens on Keep my paths
 		if got, ok = pumpUntil(frame, "Path 1: 2-of-3", 24); !ok {
-			t.Fatalf("\"%s\" discarded the composition on the way back; §7b's rule is "+
-				"that going back loses nothing.\nLast frame: %q", composerPresetBlankRow, got)
+			t.Fatalf("the row the screen opens on discarded the composition on the way "+
+				"back; §7b's rule is that going back loses nothing.\nLast frame: %q", got)
 		}
 	})
 }
@@ -236,7 +236,7 @@ func TestComposerBackLegWrapperChangeAsksBeforeDiscardingSeats(t *testing.T) {
 		click(&ctx.Router, Up)      // Segwit (row 1) -> Taproot (row 0)
 		click(&ctx.Router, Button3) // Taproot (tr), chosen on purpose
 		pumpUntil(frame, "Start from?", 12)
-		click(&ctx.Router, Button3) // Build my own paths: keep the shape
+		click(&ctx.Router, Button3) // Keep my paths
 
 		// (1) §8j IS ASKED, BEFORE THE EDIT IS ACCEPTED.
 		got, ok := pumpUntil(frame, "CLEARS THE KEYS", 24)
