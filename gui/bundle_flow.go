@@ -115,7 +115,19 @@ func (s *bundleGatherScreen) feedback(status bundleOfferStatus) string {
 		return md1VersionMessage(s.g.refusedMD1Version)
 	case bundleUnread:
 		return s.g.unread
-	default: // bundleChunkProgress — shown via the tally, no message.
+	case bundleChunkProgress:
+		// The tally counts whole cards only, so without this a chunk taken
+		// changes nothing on the screen (F-583). The words are those of the
+		// Inspect screens.
+		if s.g.total == 0 {
+			return ""
+		}
+		msg := fmt.Sprintf("Captured %d of %d.", s.g.have, s.g.total)
+		if s.hasReader {
+			msg += " Scan the next chunk."
+		}
+		return msg
+	default:
 		return ""
 	}
 }
