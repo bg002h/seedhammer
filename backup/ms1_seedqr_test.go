@@ -398,3 +398,36 @@ func TestEngraveSeedStringSeedQRRefusesKelvinSign(t *testing.T) {
 	}
 	t.Fatal("control: no vector's ms1 string has a 'k' to replace")
 }
+
+// TestEngraveSeedStringSeedQRDecodeBack: before engraving, the QR's digits are
+// read back and must give the string's own entropy.
+func TestEngraveSeedStringSeedQRDecodeBack(t *testing.T) {
+	plate, m := seedQRPlate(t, vectorByName(t, "seedsigner-tv4"))
+	other := vectorByName(t, "trezor-english-00-12")
+	seedQRDigitsHook = func(d []byte) { copy(d, other.SeedQR) }
+	t.Cleanup(func() { seedQRDigitsHook = nil })
+	p, err := EngraveSeedStringSeedQR(params, plate, m)
+	if !errors.Is(err, ErrSeedQRMismatch) || p != nil {
+		t.Fatalf("got a plate %v, err %v; want ErrSeedQRMismatch", p != nil, err)
+	}
+}
+
+// TestEngraveSeedStringSeedQRAcceptsMnemEnglish: a `mnem` string with the
+// English language byte holds a plain English seed; another language does not.
+func TestEngraveSeedStringSeedQRAcceptsMnemEnglish(t *testing.T) {
+	plate, m := seedQRPlate(t, vectorByName(t, "seedsigner-tv4"))
+	for _, lang := range []byte{0, 1} {
+		s, err := codex32.NewSeed("ms", 0, "entr", 's', append([]byte{0x02, lang}, m.Entropy()...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		plate.Seed = s.String()
+		_, err = EngraveSeedStringSeedQR(params, plate, m)
+		if lang == 0 && err != nil {
+			t.Fatalf("mnem English: %v", err)
+		}
+		if lang != 0 && err == nil {
+			t.Fatal("a Japanese mnem string was given an English SeedQR")
+		}
+	}
+}

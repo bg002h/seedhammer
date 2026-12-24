@@ -59,10 +59,12 @@ CLI builds the payloads they read:
   phrase as in `ms hashlock` (`gui/composer_*.go`, `hashlock/`;
   `cmd/buildpayloadcomposer` emits the emulator's composer test payload).
 - **Refugium build profile** — `-tags refugium` builds a variant with NFC off
-  from power-on, no debug commands, no OTP writer or QA flows, passphrase
-  questions turned into notices, `pass:` records and SLIP-39 with a
-  passphrase refused, and no QR on an `ms1` plate or Engrave Text. The default
-  build is unchanged.
+  from power-on, no debug commands and no OTP writer or QA flows. A BIP-39
+  passphrase is taken as typed on the device, and a payload with a `pass:`
+  record is refused. An `ms1` seed card's QR holds the seed's words (SeedQR,
+  no passphrase), never the `ms1` string, which already carries its own error
+  correction; a share or a card with no plain English seed is cut as text only.
+  Engrave Text offers its QR as usual. The default build is unchanged.
 
 These formats back up arbitrary wallet descriptors across multiple plates. The
 `ms1` *secret* string is never accepted over NFC — it is hand-typed on the

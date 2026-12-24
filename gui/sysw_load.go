@@ -397,7 +397,7 @@ func syswFirstPassphraseRecord(p *sysw.Payload) (int, bool) {
 // its contents: ClassPassphrase is secret.
 func syswPassphraseRecordRefusal(position int) string {
 	return fmt.Sprintf("Record %d of this payload is a BIP-39 passphrase (pass:). "+
-		"This build takes no BIP-39 passphrase, so nothing was loaded. "+
+		"This build takes a BIP-39 passphrase only as typed on the device, so nothing was loaded. "+
 		"Pack the payload again without it.", position)
 }
 

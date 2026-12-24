@@ -114,7 +114,6 @@ func TestBuildFlowScrubsEverySeedOnEveryExit(t *testing.T) {
 	t.Run("Back at the passphrase prompt", func(t *testing.T) {
 		// Drives the keyboard behind "Add passphrase", which the profile does
 		// not build; the other exit classes below run under the tag.
-		skipUnderRefugium(t, refugiumSkipPassphrase)
 		synctest.Test(t, func(t *testing.T) {
 			var seen []bip39.Mnemonic
 			buildMultisigSeedHook = func(m bip39.Mnemonic) { seen = append(seen, m) }
@@ -350,7 +349,6 @@ func TestBuildFlowScrubsEverySeedOnEveryExit(t *testing.T) {
 // The typed route is driven here rather than the payload one, because it is the
 // route with the most screens: source picker, word-count picker, word entry.
 func TestSeedEntryScreensNameTheirSlot(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipPassphrase)
 	// A payload with a card and a PASSPHRASE but no ClassMnemonic: the seed must
 	// be typed, and the passphrase source picker still appears.
 	records := append(cosignerCardRecords(t, 1), "pass:6162616e646f6e2061626f7574")

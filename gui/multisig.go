@@ -142,7 +142,7 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 	// Optional passphrase.
 	passphrase := ""
 	ppChoice := &ChoiceScreen{Title: "Passphrase", Lead: "Add a BIP-39 passphrase?", Choices: []string{"Skip", "Add passphrase"}}
-	sel, ok := askBIP39Passphrase(ctx, th, ppChoice)
+	sel, ok := ppChoice.Choose(ctx, th)
 	if !ok {
 		return
 	}

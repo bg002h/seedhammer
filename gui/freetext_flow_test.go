@@ -317,7 +317,6 @@ func TestFTOverCapacityIsShownNotDropped(t *testing.T) {
 // is offered as an explicit choice -- with the figure computed from a LIVE
 // encode, not from spec 4's geometry column.
 func TestFTRefusalOffersTheQRRatherThanDroppingIt(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipFreeTextQR)
 	h, _ := startFT(t)
 	ftPastQR(h, true)
 	text := strings.Repeat("a", 700)
@@ -447,7 +446,6 @@ func TestFTBackPreservesEveryValue(t *testing.T) {
 // -- stroke geometry with no text in it -- so nothing can be recovered from the
 // plate itself, hence the hook.
 func TestFTPlateIsWhatWasApproved(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipFreeTextQR)
 	const text = "Dear heir the hardware wallet is in the safe and the PIN is not written down"
 	h, r := startFT(t)
 	ftPastQR(h, true)
@@ -510,7 +508,6 @@ func TestFTPlateIsWhatWasApproved(t *testing.T) {
 // nothing else. Asserted at MODULE level -- a decoder ignoring trailing data
 // would pass while the modules differed.
 func TestFTQREncodesTheTextOnly(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipFreeTextQR)
 	const text = "the note"
 	h, r := startFT(t)
 	ftPastQR(h, true)
@@ -575,7 +572,6 @@ func TestFTNoQRMeansNoCode(t *testing.T) {
 // where it can be: ftBuildPlate must hand EngraveFreeText the very code Fit
 // returned.
 func TestFTBuildPlateEncodesOnce(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipFreeTextQR)
 	const text = "a note that needs a code"
 	var got *qrpkg.Code
 	freetextPlateHook = func(f backup.Fitted) { got = f.QR }
@@ -686,7 +682,6 @@ func TestFTBuiltPlateIsTheFittedComposition(t *testing.T) {
 	for _, useQR := range []bool{false, true} {
 		t.Run(fmt.Sprintf("qr=%v", useQR), func(t *testing.T) {
 			if useQR {
-				skipUnderRefugium(t, refugiumSkipFreeTextQR)
 			}
 			got, err := ftBuildPlate(P, &ftPlanSH, text, "TO MY HEIR", "2026 COPY 1", useQR, 0, 0)
 			if err != nil {
@@ -779,7 +774,6 @@ func TestFTConfirmCarriesTheSafetyCopy(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			if useQR {
-				skipUnderRefugium(t, refugiumSkipFreeTextQR)
 			}
 			h, _ := startFT(t)
 			ftPastQR(h, useQR)
@@ -1077,7 +1071,6 @@ func TestFTConfirmPagesEveryRowExactlyOnce(t *testing.T) {
 // This also pins spec 9's "default off, opt-in only": the initial selection is
 // index 0, so if the order were reversed, OK-without-moving would opt IN.
 func TestFTQRChoiceLabelsBindToMeaning(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipFreeTextQR)
 	for _, tc := range []struct {
 		sel   int
 		label string

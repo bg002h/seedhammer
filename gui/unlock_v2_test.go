@@ -592,6 +592,9 @@ func cutPlan(t *testing.T, p *seal.Payload, nth int) engrave.Engraving {
 	}
 	h.mustReach("SECRET seed material")
 	h.choose(0) // Cut this plate
+	if refugiumProfile && h.pump(8, "ms1 plate") {
+		h.choose(0) // the first engraving: TEXT + QR, or TEXT ONLY alone
+	}
 	h.drain(8)
 	if fired != 1 {
 		t.Fatalf("the plan hook fired %d times for one cut, want 1", fired)

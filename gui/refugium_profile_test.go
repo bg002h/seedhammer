@@ -7,8 +7,8 @@ package gui
 // control: the same drive, with the opposite verdict, in the untagged suite.
 //
 // The source-level half (no forbidden literal or call in the Refugium file sets,
-// every reader request through nfcReader, every passphrase prompt through
-// askBIP39Passphrase, every seed-string plate through the ms1 gate) is
+// every reader request through nfcReader, every passphrase prompt asked,
+// every seed-string plate through the ms1 gate) is
 // refugium_build_test.go, which runs in both builds.
 
 import (
@@ -20,9 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/btcsuite/btcd/chaincfg/v2"
 	"seedhammer.com/backup"
-	"seedhammer.com/bip39"
 	"seedhammer.com/codex32"
 	"seedhammer.com/engrave"
 	"seedhammer.com/font/constant"
@@ -297,138 +295,85 @@ func TestRefugiumVerifyFlowsRefuseTheReadback(t *testing.T) {
 	})
 }
 
-// §4.3. Every passphrase prompt is a notice drawn under the question's title.
-// Acknowledging it is Skip, (0, true); Back on it keeps the question's Back,
-// (0, false), so each site steps back exactly as before (review M-1).
-func TestRefugiumPassphrasePromptIsANotice(t *testing.T) {
-	for _, tc := range []struct {
-		b      Button
-		wantOK bool
-	}{{Button3, true}, {Button1, false}} {
-		ctx := NewContext(newPlatform())
-		cs := &ChoiceScreen{Title: "Passphrase", Lead: "Add a BIP-39 passphrase?", Choices: []string{"Skip", "Add passphrase"}}
-		sel, ok := -1, !tc.wantOK
-		frame, quit := runUI(ctx, func() { sel, ok = askBIP39Passphrase(ctx, &descriptorTheme, cs) })
-		content, seen := pumpUntil(frame, "This build takes no BIP-39 passphrase", 8)
-		if !seen {
+// A BIP-39 passphrase typed on the device is taken: both entry flows draw the
+// keyboard and return what was typed, PASSPROOF! included, with no test-pattern
+// offer.
+func TestRefugiumTypedPassphraseIsReturned(t *testing.T) {
+	for _, typed := range []string{"TREZOR", "PASSPROOF!", ""} {
+		for name, flow := range map[string]func(*Context, *Colors, string) (string, bool){
+			"typed":   passphraseFlowTitled,
+			"payload": syswPassphraseFlowTitled,
+		} {
+			ctx := NewContext(newPlatform())
+			got, ok := "unset", false
+			frame, quit := runUI(ctx, func() { got, ok = flow(ctx, &descriptorTheme, "Enter Passphrase") })
+			c, seen := pumpUntil(frame, "Enter Passphrase", 8)
+			if !seen {
+				quit()
+				t.Fatalf("%s: no keyboard: %q", name, c)
+			}
+			runes(&ctx.Router, typed)
+			click(&ctx.Router, Button3)
+			for {
+				c, more := frame()
+				if !more {
+					break
+				}
+				if uiContains(c, "test pattern") {
+					t.Fatalf("%s: %q offered the test pattern: %q", name, typed, c)
+				}
+			}
 			quit()
-			t.Fatalf("no notice; got %q", content)
-		}
-		if uiContains(content, "Add passphrase") {
-			t.Errorf("the notice still offers Add passphrase: %q", content)
-		}
-		click(&ctx.Router, tc.b)
-		for {
-			if _, more := frame(); !more {
-				break
+			if !ok || got != typed {
+				t.Errorf("%s: typed %q, got (%q, %v)", name, typed, got, ok)
 			}
 		}
-		quit()
-		if sel != 0 || ok != tc.wantOK {
-			t.Errorf("dismissed with %v: got (%d, %v), want (0, %v)", tc.b, sel, ok, tc.wantOK)
-		}
 	}
 }
 
-// review M-1: a session that ends ON the notice is not an acknowledgement.
-func TestRefugiumPassphraseNoticeEndedByDoneIsNotOK(t *testing.T) {
-	ctx := NewContext(newPlatform())
-	ctx.Done = true
-	cs := &ChoiceScreen{Title: "Passphrase", Lead: "Add a BIP-39 passphrase?", Choices: []string{"Skip", "Add passphrase"}}
-	if sel, ok := askBIP39Passphrase(ctx, &descriptorTheme, cs); sel != 0 || ok {
-		t.Fatalf("with ctx.Done: got (%d, %v), want (0, false)", sel, ok)
+// PASSPROOF! in the passphrase engrave program is just a passphrase here: the
+// plate is for those ten characters, and no test pattern is offered or loaded.
+func TestRefugiumPassProofIsJustAPassphrase(t *testing.T) {
+	r := startPPFlow(t)
+	r.enterPassphrase("PASSPROOF!")
+	r.enterFingerprint("")
+	r.enterFingerprint("")
+	r.chooseQR(false)
+	r.h.mustReach("10chars")
+	if uiContains(r.h.content, "test pattern") || uiContains(r.h.content, "DEAD") {
+		t.Fatalf("the trigger fired: %q", r.h.content)
+	}
+	if string(bytes.TrimRight(r.secret, "\x00")) != "PASSPROOF!" {
+		t.Fatalf("the secret buffer holds %q", r.secret)
 	}
 }
 
-// review M-1, at the site whose !ok means most: seedPassphraseStep. Back on
-// the notice is "not this seed" -- the seed is un-registered and the step
-// reports a decline -- and acknowledging it keeps the seed, with no
-// passphrase bound.
-func TestRefugiumSeedPassphraseStepKeepsItsBack(t *testing.T) {
-	m, err := bip39.ParseMnemonic(testSeedPhrase)
-	if err != nil {
-		t.Fatal(err)
+// An empty passphrase fires nothing: the program does not load the test
+// pattern or move on to a plate.
+func TestRefugiumEmptyPassphraseFiresNothing(t *testing.T) {
+	r := startPPFlow(t)
+	r.enterPassphrase("")
+	for range 8 {
+		r.h.step()
 	}
-	for _, tc := range []struct {
-		b         Button
-		want      bool
-		wantSeeds int
-	}{{Button3, true, 1}, {Button1, false, 0}} {
-		reg := &seedRegistry{}
-		id, err := reg.add("@0", m, "", &chaincfg.MainNetParams)
-		if err != nil {
-			t.Fatal(err)
-		}
-		ctx := NewContext(newPlatform())
-		got := !tc.want
-		frame, quit := runUI(ctx, func() { got = seedPassphraseStep(ctx, &descriptorTheme, reg, id, "@0", "Build") })
-		if c, ok := pumpUntil(frame, "This build takes no BIP-39 passphrase", 8); !ok {
-			quit()
-			t.Fatalf("no notice; got %q", c)
-		}
-		click(&ctx.Router, tc.b)
-		for {
-			if _, more := frame(); !more {
-				break
-			}
-		}
-		quit()
-		if got != tc.want || reg.count() != tc.wantSeeds {
-			t.Errorf("%v on the notice: step=%v seeds=%d, want %v and %d", tc.b, got, reg.count(), tc.want, tc.wantSeeds)
-		}
-		if s, ok := reg.at(0); ok && s.Passphrase != "" {
-			t.Errorf("a passphrase was bound: %q", s.Passphrase)
-		}
+	if uiContains(r.h.content, "test pattern") || uiContains(r.h.content, "DEAD") || len(bytes.TrimRight(r.secret, "\x00")) != 0 {
+		t.Fatalf("an empty passphrase fired something: %q secret %q", r.h.content, r.secret)
 	}
 }
 
-// §4.3. A missed prompt still cannot take a passphrase.
-func TestRefugiumPassphraseEntryReturnsNothing(t *testing.T) {
-	ctx := NewContext(newPlatform())
-	frame, quit := runUI(ctx, func() {
-		if s, ok := passphraseFlowTitled(ctx, &descriptorTheme, "Passphrase"); s != "" || ok {
-			t.Errorf("passphraseFlowTitled = (%q, %v)", s, ok)
-		}
-		if s, ok := syswPassphraseFlowTitled(ctx, &descriptorTheme, "Passphrase"); s != "" || ok {
-			t.Errorf("syswPassphraseFlowTitled = (%q, %v)", s, ok)
-		}
-	})
-	defer quit()
-	if c, ok := frame(); ok {
-		t.Fatalf("a passphrase keyboard was drawn: %q", c)
-	}
-}
-
-// §4.3. SLIP-39: answering yes to the passphrase ends the recovery with the
-// refusal; it never recovers a seed with the passphrase silently dropped.
-// Control: TestRecoverSLIP39Passphrase (slip39_polish_test.go).
-func TestRefugiumSLIP39PassphraseStopsTheRecovery(t *testing.T) {
+// A SLIP-39 set with a passphrase is recovered, to the secret that passphrase
+// gives. Control: TestRecoverSLIP39Passphrase (slip39_polish_test.go).
+func TestRefugiumSLIP39PassphraseRecovers(t *testing.T) {
 	first := parseFixtureShare(t, slip39Vec3[0])
 	ctx := NewContext(newPlatform())
-	driveShare(&ctx.Router, slip39Vec3[1])
-	click(&ctx.Router, Down, Button3) // "Enter passphrase"
-	var m bip39.Mnemonic
-	ok := true
-	frame, quit := runUI(ctx, func() { m, ok = recoverSLIP39Flow(ctx, &descriptorTheme, first) })
-	defer quit()
-	content, seen := pumpUntil(frame, "cannot take a SLIP-39 passphrase", 400)
-	if !seen {
-		t.Fatalf("no SLIP-39 refusal; got %q", content)
-	}
-	click(&ctx.Router, Button3)
-	for {
-		if _, more := frame(); !more {
-			break
-		}
-	}
-	if ok || m != nil {
-		t.Fatalf("recovery continued: ok=%v mnemonic=%v", ok, m != nil)
+	m, ok := driveRecover(t, ctx, first, []string{slip39Vec3[1]}, "TREZOR")
+	if !ok || hexOfEntropy(m) != slip39Vec3SecretTrezor {
+		t.Fatalf("recovered ok=%v entropy=%s, want %s", ok, hexOfEntropy(m), slip39Vec3SecretTrezor)
 	}
 }
 
-// §4.3. The passphrase program is not in the carousel: a full lap of Right
-// never shows it and the pager has one dot fewer.
-func TestRefugiumCarouselHidesThePassphraseProgram(t *testing.T) {
+// The passphrase engrave program is in the carousel.
+func TestRefugiumCarouselHasThePassphraseProgram(t *testing.T) {
 	ctx := NewContext(newPlatform())
 	s := new(StartScreen)
 	frame, quit := runUI(ctx, func() { s.Flow(ctx, &descriptorTheme) })
@@ -436,24 +381,15 @@ func TestRefugiumCarouselHidesThePassphraseProgram(t *testing.T) {
 	if _, ok := frame(); !ok {
 		t.Fatal("no start screen")
 	}
-	seen := map[program]bool{}
 	for i := 0; i <= int(s.lastNav())+1; i++ {
-		seen[s.prog] = true
 		c, _ := frame()
-		if uiContains(c, "BIP-39 Password") {
-			t.Fatalf("the passphrase program is drawn: %q", c)
+		if s.prog == engravePassphrase && uiContains(c, "BIP-39 Password") {
+			return
 		}
 		click(&ctx.Router, Right)
 		frame()
 	}
-	if seen[engravePassphrase] {
-		t.Fatal("the carousel stopped on engravePassphrase")
-	}
-	for p := program(0); p <= s.lastNav(); p++ {
-		if p != engravePassphrase && !seen[p] {
-			t.Errorf("program %d was never reached: hiding one skipped another", p)
-		}
-	}
+	t.Fatal("the carousel never stopped on the passphrase program")
 }
 
 // §4.3. A payload holding a pass: record is refused whole, at load, naming the
@@ -475,6 +411,9 @@ func TestRefugiumPayloadWithAPassRecordIsRefused(t *testing.T) {
 	if !ok {
 		t.Fatalf("no pass: refusal; got %q", c)
 	}
+	if !uiContains(c, "takes a BIP-39 passphrase only as typed on the device") {
+		t.Errorf("the refusal does not say where a passphrase comes from: %q", c)
+	}
 	if strings.Contains(c, "636f7272") || uiContains(c, "correct horse") {
 		t.Fatalf("the refusal shows the secret: %q", c)
 	}
@@ -489,9 +428,11 @@ func TestRefugiumPayloadWithAPassRecordIsRefused(t *testing.T) {
 	}
 }
 
-// §4.4. The codex32 producers cut text only for an ms1 string, byte for byte
-// backup.EngraveSeedStringTextOnly. Control: the default goldens
-// (backup/testdata/codex32-*.bin, unchanged).
+// A QR of an ms1 STRING would repeat the error correction the string already
+// carries, so no ms1 card producer makes one (engraveSeedStringPlate, the text
+// plate of every card with no SeedQR). This covers the ms1 CARD producers, not
+// Engrave Text, which offers a QR of whatever text is typed
+// (TestFreeTextQRStaysOn).
 func TestRefugiumMS1SeedStringPlateHasNoQR(t *testing.T) {
 	const vec = "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw"
 	if _, err := codex32.New(vec); err != nil {
@@ -537,25 +478,6 @@ func TestRefugiumMS1CardOffersTextOnly(t *testing.T) {
 	}
 	if len(names) != 1 || names[0] != "TEXT ONLY" {
 		t.Fatalf("an ms1 card offers %v, want [TEXT ONLY]", names)
-	}
-}
-
-// §4.4, closing recheck m-1 by policy: Engrave Text offers no QR in this
-// build, for ANY composition -- not only one a predicate recognises as ms1.
-// The QR step's one answer is "No QR", even with a prior opt-in carried in.
-func TestRefugiumFreeTextQRStepOffersNoQR(t *testing.T) {
-	for _, text := range append([]string{""}, refugiumFreeTexts...) {
-		ctx := NewContext(newPlatform())
-		blocks := []backup.Block{{Text: text}}
-		frame, quit := runUI(ctx, func() { ftQRChoiceFlow(ctx, &descriptorTheme, true, blocks) })
-		c, ok := frame()
-		quit()
-		if !ok {
-			t.Fatalf("%q: no QR step drawn", text)
-		}
-		if !uiContains(c, "engraves text without a QR") || uiContains(c, "Add QR") {
-			t.Errorf("%q: the QR step offers a QR: %q", text, c)
-		}
 	}
 }
 
@@ -613,84 +535,3 @@ func TestRefugiumAnyPassPrefixedRecordIsFound(t *testing.T) {
 // refugiumMS1Vec is BIP-93's test vector: a valid ms1 string, public by
 // construction.
 const refugiumMS1Vec = "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw"
-
-// refugiumFreeTexts are compositions Engrave Text must cut WITHOUT a QR under
-// the profile: ms1 strings in every disguise the I-1 and m-1 reviews found
-// (including the per-line label, which no ms1 predicate catches), and texts
-// that hold no secret at all -- the build offers no free-text QR, so there is
-// no positive control in this build. The default build's controls (a QR is
-// still cut there, ms1 or not) are in freetext_qr_build_test.go.
-var refugiumFreeTexts = []string{
-	refugiumMS1Vec,
-	"Share A: " + refugiumMS1Vec,
-	"(" + refugiumMS1Vec + ")",
-	"1. " + refugiumMS1Vec,
-	"\"" + refugiumMS1Vec,
-	strings.ToUpper(refugiumMS1Vec),
-	"ms10-tests-xxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
-	"ms10test sxxxx xxxxx xxxxx xxxxx xxxxx xxxx4 nzvca 9cmcz lw",
-	refugiumGrouped(".", 5),
-	refugiumGrouped("/", 5),
-	refugiumGrouped(":", 4),
-	refugiumGrouped("_", 4),
-	"Line 1: ms10testsxxxx\nLine 2: xxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
-	"HELLO WORLD",
-	"see the ms1 card",
-}
-
-// §4.4: the free-text sink. ftBuildPlate cuts no QR in this build even when
-// its caller asks for one, whatever the text.
-func TestRefugiumFreeTextSinkNeverCutsAQR(t *testing.T) {
-	for _, text := range refugiumFreeTexts {
-		var got backup.Fitted
-		seen := false
-		freetextPlateHook = func(f backup.Fitted) { got, seen = f, true }
-		_, err := ftBuildPlate(ftParamsAtSpeed(engraverParams, 0), &ftPlanSH, text, "", "", true, 0, 0)
-		freetextPlateHook = nil
-		if err != nil {
-			t.Fatalf("ftBuildPlate(%q): %v", text, err)
-		}
-		if !seen {
-			t.Fatalf("%q: the plate hook never ran", text)
-		}
-		if got.QR != nil {
-			t.Errorf("%q: the plate carries a QR", text)
-		}
-	}
-}
-
-// refugiumGrouped is refugiumMS1Vec split into groups of n by sep.
-func refugiumGrouped(sep string, n int) string {
-	var parts []string
-	for v := refugiumMS1Vec; len(v) > 0; {
-		k := min(n, len(v))
-		parts = append(parts, v[:k])
-		v = v[k:]
-	}
-	return strings.Join(parts, sep)
-}
-
-// §4.4, review M-6: Engrave Text end to end. The QR step says the build
-// engraves text without a QR and offers only "No QR", and typed text (a short
-// ms1-shaped line) reaches the confirm screen as "QR: no". The walk stops at
-// confirm; the plate builder's own refusal is TestRefugiumFreeTextSinkNeverCutsAQR's.
-func TestRefugiumFreeTextWalkEngravesNoQR(t *testing.T) {
-	h, _ := startFT(t)
-	h.mustReach("QRCode")
-	if !uiContains(h.content, "engraves text without a QR") || uiContains(h.content, "Add QR") {
-		t.Fatalf("the QR step: %q", h.content)
-	}
-	ftChoose(h, "qr", 0)
-	ftPastFaceAndSize(h)
-	h.mustReach("lines")
-	ftSetText(h, "Line 1: ms10testsxxxx")
-	ftOK(h)
-	h.mustReach("Title")
-	ftOK(h)
-	h.mustReach("Footer")
-	ftOK(h)
-	h.mustReach("Confirm")
-	if !uiContains(h.content, "QR: no") || uiContains(h.content, "readable by any camera") {
-		t.Fatalf("the confirm screen: %q", h.content)
-	}
-}

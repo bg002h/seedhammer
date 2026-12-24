@@ -41,7 +41,6 @@ func bhS1Frames(frame func() (string, bool), n int, needles ...string) (content,
 // step machine goes back to the passphrase question. Reported wrong behaviour:
 // it continues to the engrave-mode choice with passphrase "".
 func TestBughuntSh202SingleSigPassphraseCancel(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipPassphrase)
 	synctest.Test(t, func(t *testing.T) {
 		ctx := NewContext(newPlatform())
 		frame, quit := runUI(ctx, func() {
@@ -82,7 +81,6 @@ func TestBughuntSh202SingleSigPassphraseCancel(t *testing.T) {
 // stay on the passphrase step. Reported wrong behaviour: the child-parameter
 // picker appears, and the child will derive from the master with no passphrase.
 func TestBughuntSh203Bip85PassphraseCancel(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipPassphrase)
 	synctest.Test(t, func(t *testing.T) {
 		ctx := NewContext(newPlatform())
 		frame, quit := runUI(ctx, func() {
@@ -255,7 +253,6 @@ var bhS1SupplyForwardMarkers = []string{"Your seed is at slots", "What to engrav
 // OPEN PRODUCT QUESTION: abort the flow (the report's fix) or re-ask the
 // question? Either is accepted; only "carries on with no passphrase" is rejected.
 func TestBughuntSh231aSupplyMultisigPassphraseCancel(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipPassphrase)
 	synctest.Test(t, func(t *testing.T) {
 		ctx, frame, quit, _ := bhS1SupplyToPassphraseQuestion(t)
 		defer quit()
@@ -281,7 +278,6 @@ func TestBughuntSh231aSupplyMultisigPassphraseCancel(t *testing.T) {
 // site as possibly meaning "no passphrase"; the report (and the 2026-08-19
 // "Back means back" directive quoted in multisig_verify.go) says it must not.
 func TestBughuntSh231bSupplyMultisigQuestionBack(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipPassphrase)
 	synctest.Test(t, func(t *testing.T) {
 		ctx, frame, quit, _ := bhS1SupplyToPassphraseQuestion(t)
 		defer quit()
@@ -301,7 +297,6 @@ func TestBughuntSh231bSupplyMultisigQuestionBack(t *testing.T) {
 // the shares are combined with the EMPTY passphrase, giving a different, valid
 // seed.
 func TestBughuntSh232Slip39PassphraseQuestionBack(t *testing.T) {
-	skipUnderRefugium(t, refugiumSkipSLIP39)
 	synctest.Test(t, func(t *testing.T) {
 		first := parseFixtureShare(t, slip39Vec3[0])
 		ctx := NewContext(newPlatform())
@@ -378,9 +373,8 @@ func TestBughuntSh233MultisigVerifyPassphraseCancel(t *testing.T) {
 // screen in the flow. Reported wrong behaviour: Back is taken as "Full policy"
 // and the flow continues to the EXPERIMENTAL warning.
 func TestBughuntSh242BuildWhichMd1Back(t *testing.T) {
-	t.Skip("deferred-minor: sh-build-which-md1-back")
-	skipUnderRefugium(t, refugiumSkipPassphrase) // the walk answers the passphrase question
-	records := cosignerCardRecords(t, 4)         // A@0, B@0, C@0, A@1
+	t.Skip("deferred-minor: sh-build-which-md1-back") // the walk answers the passphrase question
+	records := cosignerCardRecords(t, 4)              // A@0, B@0, C@0, A@1
 	synctest.Test(t, func(t *testing.T) {
 		p := newPlatform()
 		p.display = sh2DisplaySize

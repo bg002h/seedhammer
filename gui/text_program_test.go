@@ -53,7 +53,7 @@ func TestEngraveTextProgramNavigableByTouch(t *testing.T) {
 	_, right := arrowPoints(ctx)
 	// One full lap, ending back at the start: a wrap that skips an entry fails
 	// here even though every single step passes.
-	titles := shownTitles(ftProgramTitles)
+	titles := ftProgramTitles
 	for i := 1; i <= len(titles); i++ {
 		want := titles[i%len(titles)]
 		tap(&ctx.Router, drawer(), right)

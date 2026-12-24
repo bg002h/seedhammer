@@ -2,6 +2,7 @@
 package backup
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"image"
@@ -180,8 +181,9 @@ func EngraveSeedString(params engrave.Params, plate SeedString) (engrave.Engravi
 // EngraveSeedStringTextOnly is EngraveSeedString's plate with NO QR: the same
 // columns, title and fingerprint, and nothing where the code would be.
 //
-// It exists for the Refugium build, which never engraves a QR of an ms1 string
-// (Refugium plan F7 §4.4, UI spec §4.4). The QR is still ENCODED, and the plate
+// It exists for the Refugium build, which never engraves a QR of an ms1 string:
+// the string carries its own error correction, so a QR of it is redundant
+// (ruling of 2026-12-23). The QR is still ENCODED, and the plate
 // refused exactly where EngraveSeedString refuses, so a share one variant
 // admits the other does too -- seal's MaxEngraveableCodex32Len is derived from
 // that refusal and holds for both. EngraveSeedString itself is unchanged.
@@ -203,6 +205,14 @@ var (
 	errSeedQRFingerprint     = errors.New("master fingerprint does not match the words")
 )
 
+// ErrSeedQRMismatch refuses a plate whose SeedQR, read back, would not give
+// the ms1 string's own entropy. Nothing is to be engraved in its place.
+var ErrSeedQRMismatch = errors.New("SeedQR does not give back the ms1 string's seed")
+
+// seedQRDigitsHook, nil in production, may alter the SeedQR digit stream
+// before it is read back.
+var seedQRDigitsHook func([]byte)
+
 // seedQREntropyHook, nil in production, is handed the entropy buffer
 // EngraveSeedStringSeedQR takes from m.Entropy(), right after its wipe is
 // deferred, so a test holds the same backing array and can read it after the
@@ -223,8 +233,10 @@ var seedQREntropyHook func([]byte)
 //   - unless m is a valid English BIP-39 mnemonic (12, 15, 18, 21 or 24 words
 //     from the wordlist with a correct checksum). bip39.Mnemonic holds English
 //     wordlist indices only, so no other language can reach here;
-//   - unless codex32.EncodeMS1(m.Entropy()) equals plate.Seed, all lowercase
-//     or all uppercase, byte for byte;
+//   - unless plate.Seed is a plain English encoding of m.Entropy() (see
+//     MS1EncodesEnglishSeed);
+//   - with ErrSeedQRMismatch, if the QR's digits read back do not give the
+//     entropy decoded from plate.Seed;
 //   - if plate.MasterFingerprint is non-zero, unless it equals the words' own
 //     master fingerprint with no passphrase. Zero means no fingerprint row;
 //   - if the SeedQR is wider than seedQRMaxSize (no valid length is: 24 words
@@ -259,14 +271,7 @@ func EngraveSeedStringSeedQR(params engrave.Params, plate SeedString, m bip39.Mn
 	if seedQREntropyHook != nil {
 		seedQREntropyHook(entropy)
 	}
-	ms1, err := codex32.EncodeMS1(entropy)
-	if err != nil {
-		return nil, err
-	}
-	// Byte for byte against both cases, never strings.ToLower(plate.Seed):
-	// Unicode case folding maps U+212A KELVIN SIGN to ASCII 'k', so a folded
-	// comparison would admit a string the engraver cannot cut.
-	if plate.Seed != ms1 && plate.Seed != strings.ToUpper(ms1) {
+	if !MS1EncodesEnglishSeed(plate.Seed, entropy) {
 		return nil, errSeedQRDisagree
 	}
 	if plate.MasterFingerprint != 0 {
@@ -279,6 +284,13 @@ func EngraveSeedStringSeedQR(params engrave.Params, plate SeedString, m bip39.Mn
 		}
 	}
 	digits := seedqr.QR(m)
+	if seedQRDigitsHook != nil {
+		seedQRDigitsHook(digits)
+	}
+	if !seedQRGivesBack(digits, plate.Seed) {
+		clear(digits)
+		return nil, ErrSeedQRMismatch
+	}
 	qrc, err := qr.Encode(string(digits), seedQRLevel)
 	clear(digits)
 	if err != nil {
@@ -292,6 +304,47 @@ func EngraveSeedStringSeedQR(params engrave.Params, plate SeedString, m bip39.Mn
 		return nil, err
 	}
 	return engraveSeedString(params, plate, qrCmd), nil
+}
+
+// MS1EncodesEnglishSeed reports whether seed is the plain ms1 encoding of
+// entropy as an English BIP-39 seed, all lowercase or all uppercase, byte for
+// byte: the `entr` form (codex32.EncodeMS1), or the `mnem` form with the
+// English language byte.
+func MS1EncodesEnglishSeed(seed string, entropy []byte) bool {
+	// Byte for byte against both cases, never strings.ToLower(seed): Unicode
+	// case folding maps U+212A KELVIN SIGN to ASCII 'k', so a folded
+	// comparison would admit a string the engraver cannot cut.
+	same := func(ms1 string) bool { return seed == ms1 || seed == strings.ToUpper(ms1) }
+	entr, err := codex32.EncodeMS1(entropy)
+	if err != nil {
+		return false
+	}
+	if same(entr) {
+		return true
+	}
+	payload := append([]byte{0x02, 0x00}, entropy...) // mnem, English
+	defer clear(payload)
+	mnem, err := codex32.NewSeed("ms", 0, "entr", 's', payload)
+	return err == nil && same(mnem.String())
+}
+
+// seedQRGivesBack reads the SeedQR digits back and reports whether their words
+// hold the entropy of the ms1 string seed.
+func seedQRGivesBack(digits []byte, seed string) bool {
+	words, ok := seedqr.Parse(digits)
+	if !ok {
+		return false
+	}
+	defer clear(words)
+	got := words.Entropy()
+	defer clear(got)
+	s, err := codex32.New(seed)
+	if err != nil {
+		return false
+	}
+	_, _, want, err := codex32.DecodeMS1(s)
+	defer clear(want)
+	return err == nil && bytes.Equal(got, want)
 }
 
 const plateFontSize = 4.1

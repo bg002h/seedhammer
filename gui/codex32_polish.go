@@ -254,7 +254,9 @@ func engraveCodex32(ctx *Context, th *Colors, scan codex32.String) bool {
 		case codex32Engrave:
 			id, _, _ := scan.Split()
 			s := backup.SeedString{Title: id, Seed: scan.String(), Font: constant.Font}
-			backupSeedStringFlow(ctx, th, s)
+			if !backupSeedStringFlow(ctx, th, s) {
+				continue // Back on the ms1 plate question
+			}
 			return true
 		}
 	}
