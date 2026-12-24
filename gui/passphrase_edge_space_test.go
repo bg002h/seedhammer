@@ -123,7 +123,8 @@ func TestBackupWalletKeypadRefusesEdgeSpace(t *testing.T) {
 	until("Enter Passphrase")
 	runes(&ctx.Router, "ab ")
 	click(&ctx.Router, Button3)
-	until(edgeRefused)
+	// This program takes no pass: record in either build.
+	until("this screen cannot use the passphrase")
 }
 
 // The BIP-39 Password program engraves the passphrase itself.
@@ -165,7 +166,38 @@ func TestPassphrasePlateRecordKeepsEdgeSpaceUntilEdited(t *testing.T) {
 
 // The two new refusals are read without scrolling.
 func TestEdgeSpaceRefusalsFitTheModal(t *testing.T) {
-	for _, body := range []string{ppEdgeSpaceText, ppOnlySpacesText} {
-		assertModalBodyFits(t, body, errorScreenBody, body)
+	for _, s := range []string{"ab ", " "} {
+		for _, record := range []bool{false, true} {
+			body := ppEdgeSpaceRefusal(s, record)
+			assertModalBodyFits(t, body, errorScreenBody, body)
+		}
 	}
+}
+
+// Removing a space that belongs to an existing wallet's passphrase opens a
+// different wallet. The refusal names the way that works, and names a pass:
+// record only where one is taken.
+func TestEdgeSpaceRefusalNamesTheWayOn(t *testing.T) {
+	const byRecord = "If it is part of the passphrase, load the passphrase as a pass: record."
+	const noWay = "If it is part of the passphrase, this screen cannot use the passphrase."
+	want := byRecord
+	if refugiumProfile {
+		want = noWay
+	}
+	p := newPlatform()
+	p.display = sh2DisplaySize
+	ctx := NewContext(p)
+	until, quit := edgeFlow(t, ctx, func() { syswPassphraseFlow(ctx, &descriptorTheme) })
+	defer quit()
+	until("Passphrase")
+	runes(&ctx.Router, "ab ")
+	click(&ctx.Router, Button3)
+	until(want)
+
+	h := newPPHarness(t)
+	h.start(func() { engravePassphraseFlow(h.ctx, &descriptorTheme) })
+	h.mustReach("/100")
+	ftSetText(h, "ab ")
+	h.tapWidget("ok")
+	h.mustReach(want)
 }

@@ -145,7 +145,7 @@ func passphraseEntryFlow(ctx *Context, th *Colors, dst []byte, n int, loadProof 
 			}
 			// The pass-proof pattern begins with a space on purpose.
 			if kbd.Fragment != loaded && kbd.Fragment != ppPassProofPassphrase {
-				if msg := ppEdgeSpaceRefusal(kbd.Fragment); msg != "" {
+				if msg := ppEdgeSpaceRefusal(kbd.Fragment, true); msg != "" {
 					showError(ctx, th, "Passphrase", msg)
 					continue
 				}
@@ -204,17 +204,27 @@ func passphraseEntryFlow(ctx *Context, th *Colors, dst []byte, n int, loadProof 
 // begin or end with a space, and the device has no override. The keyboard types
 // printable ASCII only, so the space is the one character the rule names here.
 const (
-	ppEdgeSpaceText  = "The passphrase begins or ends with a space, so it was not used. Remove it."
-	ppOnlySpacesText = "The passphrase is only spaces, so it was not used. Remove them."
+	ppEdgeSpaceText  = "The passphrase begins or ends with a space, so it was not used. "
+	ppOnlySpacesText = "The passphrase is only spaces, so it was not used. "
+	// What to do next. Removing a space that belongs to an existing wallet's
+	// passphrase opens a different wallet, so neither text says only "remove".
+	ppSpaceRecordText   = "If the space is a mistake, remove it. If it is part of the passphrase, load the passphrase as a pass: record."
+	ppSpaceNoRecordText = "If the space is a mistake, remove it. If it is part of the passphrase, this screen cannot use the passphrase."
 )
 
-// ppEdgeSpaceRefusal returns the refusal for s, or "" if s is taken.
-func ppEdgeSpaceRefusal(s string) string {
+// ppEdgeSpaceRefusal returns the refusal for s, or "" if s is taken. record
+// says that the program also takes a pass: record; the Refugium build takes
+// none anywhere.
+func ppEdgeSpaceRefusal(s string, record bool) string {
+	next := ppSpaceNoRecordText
+	if record && !refugiumProfile {
+		next = ppSpaceRecordText
+	}
 	switch {
 	case s != "" && strings.Trim(s, " ") == "":
-		return ppOnlySpacesText
+		return ppOnlySpacesText + next
 	case strings.Trim(s, " ") != s:
-		return ppEdgeSpaceText
+		return ppEdgeSpaceText + next
 	}
 	return ""
 }
