@@ -27,7 +27,12 @@ import (
 // (gui/gui.go:1464-1465), so the alphabet below is digits alone.
 const composerDigitKeys = "123\n456\n789\n0"
 
-// composerDigitEntry collects up to maxDigits digits.
+// composerDigitSlack is how many digits past its own width a field still takes,
+// so that leading zeros and one digit too many are shown and judged.
+const composerDigitSlack = 4
+
+// composerDigitEntry collects a number whose widest legal value has maxDigits
+// digits.
 //
 // `echo` is the caller's validator AND its echo line in one call: it returns
 // the line drawn under the fragment and whether the fragment may be
@@ -43,16 +48,27 @@ func composerDigitEntry(ctx *Context, th *Colors, title, lead string, maxDigits 
 	backBtn := &Clickable{Button: Button1}
 	okBtn := &Clickable{Button: Button3}
 	for !ctx.Done {
-		for kbd.Update(ctx) {
-		}
-		if len(kbd.Fragment) > maxDigits {
-			// The pad cannot refuse a keypress, so the cap is applied here. It
-			// is a TRUNCATION rather than a refusal screen because the operator
-			// can see the field and the next backspace fixes it.
-			kbd.Fragment = kbd.Fragment[:maxDigits]
+		// A DIGIT IS TAKEN OR REFUSED IN SIGHT, NEVER DROPPED (F-523). The
+		// fragment used to be cut back to maxDigits, so 0365 days became 036
+		// and stored a 36 day lock. Every digit is now kept and `echo` judges
+		// the whole number, up to composerDigitSlack past the field's own
+		// width. There the digit keys go grey, and a full field is never
+		// accepted, so a refused key cannot leave a shorter number standing.
+		limit := maxDigits + composerDigitSlack
+		for {
+			full := len(kbd.Fragment) >= limit
+			for i := range kbd.allKeys {
+				kbd.allKeys[i].disabled = full
+			}
+			if !kbd.Update(ctx) {
+				break
+			}
 		}
 		frag := kbd.Fragment
 		line, valid := echo(frag)
+		if len(frag) >= limit {
+			line, valid = composerCopyTooManyDigits(), false
+		}
 
 		if backBtn.Clicked(ctx) {
 			// Back is a decline everywhere on this device. Returning the

@@ -176,6 +176,8 @@ func composerCopyTable() []composerCopyRow {
 			"This build writes dates up to 2038-01-19. For a later time, use a block height instead."},
 		{"composerCopyRelativeCeiling", "8u", composerCopyRelativeCeiling(),
 			"Relative locks reach at most 455 days in blocks or 388 days in time. Use an absolute date."},
+		{"composerCopyTooManyDigits", "F-523", composerCopyTooManyDigits(),
+			"Too many digits. Delete some."},
 		// §7d's same-key refusal. NOT a §8 blockquote -- §7d states the rule and
 		// §11 admits "a quoted string in its table", which is what this is
 		// (review r0 M-4).
@@ -480,8 +482,9 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 94 SINCE F-671 added §8y's same-seed variants of the key-path line and
 	// the Liana row: both Liana claims were false for a wallet seated with one
 	// seed twice in a path, which the mapping review already warned about.
-	if declared != 94 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 94 -- "+
+	// 95 SINCE F-523 gave the digit pad a line for a full field.
+	if declared != 95 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 95 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }

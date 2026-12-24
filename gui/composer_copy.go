@@ -786,6 +786,12 @@ func composerCopyDateCeiling() string {
 		"block height instead."
 }
 
+// composerCopyTooManyDigits is the digit pad's line when its field is full
+// (F-523). One line, because it shares the band above the keyboard.
+func composerCopyTooManyDigits() string {
+	return "Too many digits. Delete some."
+}
+
 func composerCopyRelativeCeiling() string {
 	return "Relative locks reach at most 455 days in blocks or 388 days in time. " +
 		"Use an absolute date."
