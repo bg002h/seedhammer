@@ -9,11 +9,34 @@
 package seal
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"io/fs"
 	"os"
 )
+
+// BytesReader serves a payload region held in memory, padded or not: cmd/emu's
+// page hands it a file's bytes, and a browser has no os.Open for FileReader.
+// Read bounds and trims through the helpers the device's reader uses.
+type BytesReader struct{ Data []byte }
+
+var _ Reader = BytesReader{}
+
+func (r BytesReader) Probe() bool { return hasMagic(r.Data) }
+
+// Read returns a copy of the blob, without the region's padding.
+func (r BytesReader) Read() ([]byte, error) {
+	b := r.Data[:clampRegion(len(r.Data))]
+	if !hasMagic(b) {
+		return nil, ErrNoPayload
+	}
+	n, err := boundBlob(b)
+	if err != nil {
+		return nil, err
+	}
+	return bytes.Clone(b[:n]), nil
+}
 
 // FileReader is the host stand-in for the XIP read: it serves the payload
 // region out of a file, so `go test` can drive the whole pipeline from

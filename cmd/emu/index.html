@@ -49,6 +49,11 @@
     border: 1px dashed #444; border-radius: 6px; padding: .5rem .75rem;
   }
   #payload-hint code { color: #8ab4f8; }
+  /* The flash regions, written from here in picotool's place. Not a screen the
+     machine has, so outside the canvas like the plate. */
+  #regions { text-align: center; }
+  #regions button { font: inherit; }
+  #region-refusal { color: #f28b82; }
   a { color: #8ab4f8; }
 </style>
 
@@ -60,6 +65,22 @@
   </div>
 </div>
 <div id="status">loading emu.wasm…</div>
+<!-- What a computer writes to the machine's flash. Each button restarts the
+     emulated device, as a real write does. Disabled until the wasm runs. -->
+<div id="regions">
+  <div>
+    <button id="load-sealed" disabled>Load sealed region</button>
+    <button id="erase-sealed" disabled>Erase sealed region</button>
+    <span id="sealed-status"></span>
+  </div>
+  <div>
+    <button id="load-sysw" disabled>Load systemwide payload</button>
+    <span id="sysw-status"></span>
+  </div>
+  <div id="region-refusal" role="alert"></div>
+  <input id="sealed-file" type="file" hidden>
+  <input id="sysw-file" type="file" hidden>
+</div>
 <!-- Emulator-only: a built-in TEST sealed payload (cmd/emu/sealed_test_payload.go)
      makes the Sealed Payload menu entry appear. This passphrase is a fixed
      literal, kept in lockstep with sealedTestPassphrase in that file -- it is
@@ -165,6 +186,52 @@
       (s.truncated ? " · RECORDING TRUNCATED" : "");
   }
 
+  // -------------------------------------------------------------- regions --
+
+  const byId = id => document.getElementById(id);
+  const REGION_BYTES = 65536;
+
+  // On the tick, because shSysw changes the systemwide region from the console.
+  function drawRegions() {
+    const sealed = window.shSealedRegion.status();
+    byId("sealed-status").textContent = sealed;
+    byId("sysw-status").textContent = window.shSyswRegion.status();
+    // The passphrase opens the built-in payload and no other.
+    byId("payload-hint").hidden = sealed !== "Sealed region: built-in test payload";
+  }
+
+  // load(name, bytes) returns "" or the reason the file was refused.
+  function fileButton(button, input, load) {
+    byId(button).addEventListener("click", () => byId(input).click());
+    byId(input).addEventListener("change", async () => {
+      const file = byId(input).files[0];
+      if (!file) return;
+      let refusal;
+      try {
+        // One byte past the region is enough to see that a file is too long.
+        const head = await file.slice(0, REGION_BYTES + 1).arrayBuffer();
+        refusal = load(file.name, new Uint8Array(head));
+      } catch (err) {
+        refusal = `This file could not be read (${err}); nothing is changed.`;
+      }
+      byId(input).value = ""; // or choosing the same file again does nothing
+      byId("region-refusal").textContent = refusal;
+      drawRegions();
+    });
+  }
+  fileButton("load-sealed", "sealed-file", (name, bytes) => window.shSealedRegion.load(name, bytes));
+  fileButton("load-sysw", "sysw-file", (name, bytes) => {
+    const got = window.shSysw("operator", bytes, name);
+    if (got !== "operator") return got;
+    window.shRestart(); // so the boot offer is made for this payload
+    return "";
+  });
+  byId("erase-sealed").addEventListener("click", () => {
+    window.shSealedRegion.erase();
+    byId("region-refusal").textContent = "";
+    drawRegions();
+  });
+
   // ----------------------------------------------------------------- walk --
   //
   // The two helpers an automated walk should use, rather than shTap + shScreen
@@ -232,7 +299,12 @@
     .then(res => {
       status.textContent = "tap the screen to drive it — this is the firmware GUI, not a mock";
       setInterval(drawPlate, TICK_MS);
-      return go.run(res.instance);
+      // go.run returns at the program's first park, with the sh* calls set.
+      const exited = go.run(res.instance);
+      drawRegions();
+      setInterval(drawRegions, TICK_MS);
+      for (const b of document.querySelectorAll("#regions button")) b.disabled = false;
+      return exited;
     })
     .then(() => { status.textContent = "emulator exited"; })
     .catch(err => {

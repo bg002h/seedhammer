@@ -36,6 +36,9 @@ import (
 //	shRelease(x, y) let go
 //	shSysw(which)   choose the systemwide payload:
 //	                "records" | "cards" | "composer" | "none"
+//	shSysw("operator", bytes[, name])
+//	                the operator's own, a Uint8Array of what `me sysw pack`
+//	                wrote. Returns "operator", or why the bytes were refused
 //	shPace(n)       Writes between yields. The emulator already STARTS at the
 //	                walk pace (pace.go, defaultPace) -- call this only to change
 //	                it, e.g. shPace(1) for the real-time countdown. Clamped to
@@ -114,15 +117,32 @@ func installWalkAPI(p *platform) {
 
 	js.Global().Set("shSysw", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) < 1 {
-			return "shSysw(\"records\"|\"cards\"|\"composer\"|\"none\")"
+			return "shSysw(\"records\"|\"cards\"|\"composer\"|\"none\"), or shSysw(\"operator\", bytes[, name])"
 		}
-		switch which := args[0].String(); which {
-		case "records", "cards", "composer", "none":
-			p.syswChoice = which
+		which := args[0].String()
+		if which == "operator" {
+			if len(args) < 2 {
+				return "shSysw(\"operator\", bytes[, name]): bytes, a Uint8Array, required"
+			}
+			data, ok := regionBytes(args[1])
+			if !ok {
+				return syswRefusal
+			}
+			name := "operator payload"
+			if len(args) > 2 {
+				name = args[2].String()
+			}
+			msg := p.sysw.load(name, data)
+			clear(data)
+			if msg != "" {
+				return msg
+			}
 			return which
-		default:
-			return "unknown payload: " + which + " (want records, cards, composer or none)"
 		}
+		if !p.sysw.choose(which) {
+			return "unknown payload: " + which + " (want records, cards, composer, none or operator)"
+		}
+		return which
 	}))
 }
 

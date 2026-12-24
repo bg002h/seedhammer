@@ -41,11 +41,12 @@ type platform struct {
 	// nfc is a tag source the PAGE supplies; see nfc.go. Without it the
 	// emulator cannot walk any NFC journey, which spec §8.2 calls out.
 	nfc *nfcSource
-	// syswChoice selects which systemwide payload SyswReader serves, set from
-	// the page by window.shSysw. Defaults to the records blob, which is what
-	// every existing journey and screenshot was captured against — a walk opts
-	// IN to the cards blob rather than silently inheriting a different machine.
-	syswChoice string
+	// sysw and sealed are the two flash regions, written from the page; see
+	// region.go. restarting is set by restart and cleared by boot; everything
+	// here runs on the page's one thread.
+	sysw       *syswRegion
+	sealed     *sealedRegion
+	restarting bool
 
 	// plan is the plate currently being cut, rendered whole at the moment the
 	// engrave begins. See plate.go. It arrives through gui.PlateAware, which
@@ -88,7 +89,20 @@ func newPlatform() *platform {
 		// rather than everything the flow composed. See screen.go.
 		screen:   newScreenRecorder(image.Rectangle{Max: size}),
 		engraved: newEngravedRecorder(),
+		sealed:   newSealedRegion(embeddedPayloadReader{data: []byte(sealedTestPayload)}),
+		sysw: newSyswRegion(map[string]sysw.Reader{
+			"records": embeddedSyswReader{data: []byte(syswTestPayload)},
+			// The cosigner-card blob: what Build policy's gather needs, and what
+			// the records blob does not have. See sysw_cards_payload.go.
+			"cards": syswCardsReader{data: []byte(syswCardsPayload)},
+			// The composer blob: the `key:`, `hash:` and `now:` records the Wallet
+			// Policy composer's key sources, hash-lock picker and pack-time bound
+			// draw from, plus the seed a slot is seated with. Neither blob above
+			// carries a composer class at all. See sysw_composer_payload.go.
+			"composer": syswComposerReader{data: []byte(syswComposerPayload)},
+		}),
 	}
+	installRegionAPI(p)
 	installToolpathAPI(p.toolpath, p.plan, p.engraved)
 	installNFCAPI(p.nfc)
 	installWalkAPI(p)
@@ -258,23 +272,17 @@ func (p *platform) Engraver(stall bool) (gui.Engraver, error) {
 
 func (p *platform) EngraverParams() engrave.Params { return sh2.Params() }
 
-// PayloadReader returns a reader over the built-in EMULATOR-ONLY test sealed
-// payload (sealed_test_payload.go), so §10.1's detection finds MNEMBLOB and
-// the Sealed Payload entry appears — letting an operator walk the whole
-// passphrase/KDF/decrypt/plate flow in the browser with no hardware.
+// PayloadReader returns a reader over the sealed region: at first the built-in
+// EMULATOR-ONLY test payload (sealed_test_payload.go), so §10.1's detection
+// finds MNEMBLOB and the Sealed Payload entry appears — letting an operator
+// walk the whole passphrase/KDF/decrypt/plate flow in the browser with no
+// hardware. The page's `Load sealed region` puts a region image in its place
+// and `Erase sealed region` leaves it blank; see region.go.
 //
-// This USED TO return nil unconditionally ("a browser build has no XIP
-// flash"), which was true and is still true — the change below is not a
-// browser flash read, it is a fixed in-memory blob. It is still deliberately
-// NOT a seal.FileReader fed from a flag: this file is //go:build js, built
-// GOOS=js GOARCH=wasm and run from a static page through wasm_exec.js, so
-// there is no flag.Parse() in the package, no real argv under the browser
-// glue, and — unlike Node — no globalThis.fs for os.Open to talk to, so a
-// FileReader's os.Open would simply fail every read in an actual browser.
-// The automated coverage runs through gui's test platform instead. If an
-// OPERATOR-SUPPLIED browser-side payload is ever wanted on top of this, the
-// mechanism is a syscall/js read of location.search or a JS global set from
-// the host page — nothing here forecloses that.
+// It is not a seal.FileReader: this file is //go:build js and run from a
+// static page through wasm_exec.js, so there is no real argv and — unlike
+// Node — no globalThis.fs for os.Open to talk to.
+//
 // SyswReader serves the built-in systemwide test container, so Load Payload
 // and the FROM PAYLOAD input default can be walked in the browser.
 //
@@ -289,31 +297,12 @@ func (p *platform) EngraverParams() engrave.Params { return sh2.Params() }
 //
 // See sysw_test_payload.go for the blob's provenance and why it carries three
 // record classes rather than one.
-func (p *platform) SyswReader() sysw.Reader {
-	switch p.syswChoice {
-	case "cards":
-		// The cosigner-card blob: what Build policy's gather needs, and what
-		// the records blob does not have. See sysw_cards_payload.go.
-		return syswCardsReader{data: []byte(syswCardsPayload)}
-	case "composer":
-		// The composer blob: the `key:`, `hash:` and `now:` records the Wallet
-		// Policy composer's key sources, hash-lock picker and pack-time bound
-		// draw from, plus the seed a slot is seated with. Neither blob above
-		// carries a composer class at all. See sysw_composer_payload.go.
-		return syswComposerReader{data: []byte(syswComposerPayload)}
-	case "none":
-		// A machine with an empty region. nil is a SUPPORTED value, not a stub
-		// — §10.1's detection finding nothing is a real machine state, and a
-		// walk must be able to reach it.
-		return nil
-	default:
-		return embeddedSyswReader{data: []byte(syswTestPayload)}
-	}
-}
+//
+// The page can choose another built-in container, an empty region (nil), or the
+// operator's own `me sysw pack` file; see region.go.
+func (p *platform) SyswReader() sysw.Reader { return p.sysw.reader() }
 
-func (p *platform) PayloadReader() seal.Reader {
-	return embeddedPayloadReader{data: []byte(sealedTestPayload)}
-}
+func (p *platform) PayloadReader() seal.Reader { return p.sealed.reader() }
 
 // Features and NFCReader are a build-tag pair (platform_nfc_default.go,
 // platform_nfc_refugium.go): the Refugium build's emulator has no reader
