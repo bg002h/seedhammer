@@ -408,10 +408,16 @@ func TestComposerBackLegPresetAsksBeforeDiscardingSeats(t *testing.T) {
 		}
 		composerPageToEnd(t, ctx, frame)
 
-		pumpUntil(frame, "Slot @0", 24)
-		click(&ctx.Router, Button3)
-		pumpUntil(frame, "Slot @1", 24)
-		click(&ctx.Router, Button3)
+		// Both records are P2WSH keys, so under tr each seat is warned about
+		// (F-521) before the next slot is asked for.
+		for _, slot := range []string{"Slot @0", "Slot @1"} {
+			pumpUntil(frame, slot, 24)
+			click(&ctx.Router, Button3)
+			if got, ok := pumpUntil(frame, "NOT THE EXPECTED PATH", 24); !ok {
+				t.Fatalf("no path warning at %s.\nLast frame: %q", slot, got)
+			}
+			click(&ctx.Router, Button3)
+		}
 		// The remaining slots have no source left: rows are [Type a seed,
 		// Leave unseated]. This shape has four slots and the payload two keys.
 		for range 2 {

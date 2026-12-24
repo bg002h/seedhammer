@@ -172,6 +172,8 @@ func composerCopyTable() []composerCopyRow {
 			"Slot @2, Path 1 key 2 of 3: choose a key"},
 		{"composerCopySeatKeyPathPrompt", "8s", composerCopySeatKeyPathPrompt(0),
 			"Slot @0, key path (spends alone): choose a key"},
+		{"composerCopyNotExpectedPath", "F-521", composerCopyNotExpectedPath(0, "m/48'/0'/0'/2'", "m/48'/0'/0'/3'"),
+			"NOT THE EXPECTED PATH Slot @0 expects a key at m/48'/0'/0'/3'. This key says m/48'/0'/0'/2'. It works here, but a wallet app may not find it by itself. Keep a note of its path."},
 		{"composerCopyDateFloor", "8t", composerCopyDateFloor(),
 			"This build will not write a date before 2009 as a time lock."},
 		{"composerCopyDateCeiling", "8t", composerCopyDateCeiling(),
@@ -486,8 +488,9 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// seed twice in a path, which the mapping review already warned about.
 	// 95 SINCE F-523 gave the digit pad a line for a full field.
 	// 96 SINCE F-522 gave the key-less template its own final gate.
-	if declared != 96 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 96 -- "+
+	// 97 SINCE F-521 added the warning for a key of another script's path.
+	if declared != 97 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 97 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }

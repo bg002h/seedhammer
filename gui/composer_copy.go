@@ -781,6 +781,18 @@ func composerCopySeatKeyPathPrompt(slot uint8) string {
 	return fmt.Sprintf("Slot @%d, key path (spends alone): choose a key", slot)
 }
 
+// composerCopyNotExpectedPath is F-521's warning: a key declared at another
+// path than the one this script's slots ask for, usually a key made for
+// another script. It is a warning and no refusal: a payload whose only keys
+// are P2WSH ones could not seat a taproot policy at all otherwise, and the
+// wallet it builds is a real one. What the holder has to know is that a
+// program which goes by the standard path will not find the key by itself.
+func composerCopyNotExpectedPath(slot uint8, declared, expected string) string {
+	return fmt.Sprintf("NOT THE EXPECTED PATH\nSlot @%d expects a key at %s. This key says "+
+		"%s. It works here, but a wallet app may not find it by itself. Keep a note of "+
+		"its path.", slot, expected, declared)
+}
+
 // ─── §8t, §8u, §8v ───────────────────────────────────────────────────────────
 
 func composerCopyDateFloor() string {
