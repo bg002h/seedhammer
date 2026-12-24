@@ -29,16 +29,7 @@ var singleStringVectorNames = []string{
 	// provenance strings without picking these up would have delivered none
 	// of it. This list is hand-maintained and is itself the kind of thing
 	// that goes stale — compare it against the primary's MANIFEST on re-pin.
-	//
-	// sh_wpkh is VENDORED BUT NOT LISTED HERE, deliberately. Its descriptor
-	// carries a pathless shared origin (`"path_decl":{"tag":"Shared","data":"m"}`)
-	// and this package refuses it — errMissingExplicitOrigin, md.go:893. The
-	// primary gained pathless decode in the release this re-pin points at
-	// (5a0a4f41, "md-codec 0.42.0 — pathless/dead-card partial-decode"), so
-	// this is the Go port lagging the Rust primary, not a defect in the
-	// vector. Convergence work with its own scope; see FOLLOWUPS F-166. The
-	// data is vendored so the gap is reproducible in one line: add the name
-	// back and watch it fail.
+	"sh_wpkh",
 	"tr_with_leaf",
 	"nums_taproot",
 	// nums_taproot's wire-kind-1 twin (F-449 stage 3): same tree and path,

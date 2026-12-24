@@ -29,7 +29,7 @@ drift in `.bytes.hex`, `.descriptor.json`, and `.phrase.txt` for every
 vector. As of the new commit, `MANIFEST` in the primary is a canonical
 **15-entry** corpus: the original 10 plus five Part-3 additions.
 
-**All five additions are now vendored, and four of them are exercised.** D8 is
+**All five additions are now vendored and exercised.** D8 is
 a *coverage* catch-up — the plan's own words are that the vendored set was "an
 older, **smaller** sample, and a gate accepting them would prove agreement with
 a subset of ourselves" — so re-pinning the provenance strings while leaving the
@@ -42,7 +42,7 @@ no-op. Compare that list against the primary's `MANIFEST` on every re-pin.
 | --- | --- |
 | `tr_with_leaf`, `nums_taproot`, `single_string_boundary` | exercised, single-string + byte parity |
 | `wsh_sortedmulti_2chunk` | exercised, byte parity only — its `.phrase.txt` is a 3-line chunk-format string with a `chunk-set-id:` header, like `wsh_multi_chunked` |
-| `sh_wpkh` | **vendored but NOT exercised.** This package refuses it: `md: missing explicit origin` (`md/md.go:893`), because its descriptor carries a pathless shared origin, `"path_decl":{"tag":"Shared","data":"m"}`. The primary gained pathless decode in the very release this re-pin points at. **The Go port is behind the Rust primary** — convergence work, tracked as F-166. Reproduce in one line: add `"sh_wpkh"` to `singleStringVectorNames` and run `go test ./md/`. |
+| `sh_wpkh` | exercised, single-string + byte parity. Its pathless origin decodes by md-codec's `canonical_origin` entry for `sh(wpkh(@N))`, m/49'/0'/0'. A pathless card of a shape with no entry is still refused (F-166); `md/bip49_test.go` holds the table to md-cli 0.25.0's cards. |
 
 ## Keyed conformance vectors (R3, vendored 2026-08-20)
 

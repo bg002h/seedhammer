@@ -1,7 +1,6 @@
 package gui
 
 import (
-	"os"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -259,27 +258,14 @@ func composerLockedDigestFixture(t *testing.T) (*composerState, []string) {
 // THE COMPOSER'S OWN BUILDER CANNOT PRODUCE THIS, and that is the point:
 // md.ComposeWith refuses it ("two slots declare the same origin without two
 // distinct fingerprints"), so no fault a test can inject through the builder
-// reaches §4f's arm on the DECODED md1. md/testdata/template/wsh_sortedmulti.tmpl.md1.txt
-// is a 2-of-2 wsh whose slots both declare m/48'/0'/0'/2' and carry no
-// fingerprint -- exactly the template §4f says cannot be restored -- so it is
-// the artifact that drives the arm. Both slots are UNSEATED here, so the
-// per-slot origin and fingerprint arms are skipped and §4f's is what fires.
+// reaches §4f's arm on the DECODED md1. md-cli's keyless card of a 2-of-2 wsh
+// with no path on it is such an artifact: its slots both read as
+// m/48'/0'/0'/2' and carry no fingerprint -- exactly the template §4f says
+// cannot be restored -- so it drives the arm. Both slots are UNSEATED here, so
+// the per-slot origin and fingerprint arms are skipped and §4f's is what fires.
 func composerCollidingOriginFixture(t *testing.T) (*composerState, []string) {
 	t.Helper()
-	raw, err := os.ReadFile("../md/testdata/template/wsh_sortedmulti.tmpl.md1.txt")
-	if err != nil {
-		t.Fatalf("INCONCLUSIVE: the colliding-origin artifact is missing: %v", err)
-	}
-	var chunks []string
-	for _, line := range strings.Split(string(raw), "\n") {
-		line = strings.ReplaceAll(strings.TrimSpace(line), " ", "")
-		if strings.HasPrefix(line, "md1") {
-			chunks = append(chunks, line)
-		}
-	}
-	if len(chunks) == 0 {
-		t.Fatal("INCONCLUSIVE: the colliding-origin artifact holds no md1 chunk")
-	}
+	chunks := []string{"md1pk73dsqqyppqqxppcg2wvsdx779tpnzy"}
 	st := &composerState{reg: &seedRegistry{}}
 	st.list = md.PathList{Wrapper: md.ComposeWsh, Paths: []md.SpendPath{
 		{Keys: &md.KeySet{K: 2, N: 2, Sorted: true}},

@@ -392,6 +392,11 @@ prefix:
 		}
 		// SPEC M-1's refusal is NAMED for the same reason: a depth-0 cosigner card
 		// is the operator's input and the generic text sends them nowhere.
+		var tn errBuildTestNetworkCard
+		if errors.As(err, &tn) {
+			showError(ctx, th, "Build Policy", buildTestNetworkCardMessage(tn, p, origins))
+			return
+		}
 		var eo errBuildEmptyOrigin
 		if errors.As(err, &eo) {
 			showError(ctx, th, "Key origin missing",
@@ -1509,6 +1514,30 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 	// looks exactly like a wallet three masters share.
 	if a, b, dup := duplicateSlotPair(all); dup {
 		return nil, [4]byte{}, nil, errBuildDuplicateKey{SlotA: a, SlotB: b}
+	}
+
+	// A supplied key card on a foreign network, over every slot of the set, the
+	// operator's own included.
+	slotPaths := make([]bip32.Path, 0, p.N)
+	cardSlots := make([]int, 0, len(cosigners))
+	gi = 0
+	for slot := 0; slot < p.N; slot++ {
+		if h, held := bySlot[slot]; held {
+			slotPaths = append(slotPaths, h.Origin)
+			continue
+		}
+		path, perr := bip32.ParsePath(cosigners[gi].Path)
+		if perr != nil {
+			return nil, [4]byte{}, nil, perr
+		}
+		slotPaths = append(slotPaths, path)
+		cardSlots = append(cardSlots, slot)
+		gi++
+	}
+	for i, slot := range cardSlots {
+		if keyCardNetworkRefused(slotPaths, cosigners[i]) {
+			return nil, [4]byte{}, nil, errBuildTestNetworkCard{Slot: slot}
+		}
 	}
 
 	// S5 REPLACES S2's INTERIM FOREIGN-ORIGIN REFUSAL, which stood exactly here.

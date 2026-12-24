@@ -71,6 +71,18 @@ func seatKeyCards(templateMd1 []string, cards []mk.Card) ([]md.ExpandedKey, erro
 		}
 	}
 
+	// NETWORK. Before layer 2, so a test-network card that matches no slot is
+	// refused for its network and not for its path.
+	slotPaths := make([]bip32.Path, len(keys))
+	for i := range keys {
+		slotPaths[i] = keys[i].OriginPath
+	}
+	for _, c := range cards {
+		if keyCardNetworkRefused(slotPaths, c) {
+			return nil, seatNetworkError(keys, c)
+		}
+	}
+
 	// LAYER 2 — declaration match.
 	filledBy := make([]int, len(keys))
 	for i := range filledBy {
@@ -114,6 +126,27 @@ func seatKeyCards(templateMd1 []string, cards []mk.Card) ([]md.ExpandedKey, erro
 		out[si].XpubPresent = true
 	}
 	return out, nil
+}
+
+// errSeatTestNetworkCard is the network refusal of one card. who names it: the
+// (first) slot it would fill, else its fingerprint, else neither.
+type errSeatTestNetworkCard struct{ who string }
+
+func (e errSeatTestNetworkCard) Error() string {
+	return "seat: " + e.who + " is for a test network"
+}
+
+func seatNetworkError(keys []md.ExpandedKey, c mk.Card) error {
+	for _, k := range keys {
+		// A path that does not parse leaves the card unnamed by slot.
+		if ok, err := slotMatchesCard(k, c); err == nil && ok {
+			return errSeatTestNetworkCard{fmt.Sprintf("The key card for slot @%d", k.Index)}
+		}
+	}
+	if c.Fingerprint != "" {
+		return errSeatTestNetworkCard{"The key card with fingerprint " + c.Fingerprint}
+	}
+	return errSeatTestNetworkCard{"This key card"}
 }
 
 // slotMatchesCard is layer 2's predicate: same origin, and same fingerprint

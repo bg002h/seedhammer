@@ -73,12 +73,13 @@ func TestSingleStringCardIsNotACodecFailure(t *testing.T) {
 	})
 
 	t.Run("an unreadable single-string card keeps its own error", func(t *testing.T) {
-		// sh_wpkh is refused by md.Decode as errMissingExplicitOrigin, a
-		// documented refusal (md/testdata_test.go:35). The chunk-set error must
-		// not stand in for it, or a reader goes hunting for a codec bug.
-		res := probe(caseIn{ID: "t", Chunks: vectorChunks(t, "sh_wpkh"), Indices: []uint32{0}})
+		// md-cli 0.25.0's `wsh(pk(@0/<0;1>/*))` with no path: the shape has no
+		// canonical origin, so md.Decode refuses it as errMissingExplicitOrigin.
+		// The chunk-set error must not stand in for it, or a reader goes hunting
+		// for a codec bug.
+		res := probe(caseIn{ID: "t", Chunks: []string{"md1pqqgqpsg56ushg04wzrym9"}, Indices: []uint32{0}})
 		if res.OK {
-			t.Fatal("sh_wpkh derived addresses: fixture no longer refused")
+			t.Fatal("wsh(pk) derived addresses: fixture no longer refused")
 		}
 		if res.Stage != stageExpand {
 			t.Fatalf("stage = %q, want %q", res.Stage, stageExpand)
