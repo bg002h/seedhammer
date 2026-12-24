@@ -14,8 +14,7 @@ import (
 	"seedhammer.com/mk"
 )
 
-// A key card with a test-network version is accepted only when no slot of the
-// wallet has a path with coin type 0'.
+// A key card is accepted only in a wallet of its own network.
 
 const testNetworkRefusal = " is for a test network, and this wallet uses mainnet."
 
@@ -130,6 +129,12 @@ func TestKeyCardNetworkAtSeating(t *testing.T) {
 		{"testnet version at coin 0",
 			netCard(t, originsUser, "m/48'/0'/0'/2'", "mainnet"),
 			netCard(t, originsLegal, "m/48'/0'/1'/2'", "testnet"), slot1},
+		{"testnet version at a Refugium's mainnet slot",
+			netCard(t, originsUser, "m/270028'/0'/0'", "mainnet"),
+			netCard(t, originsLegal, "m/270028'/0'/1'", "testnet"), slot1},
+		{"testnet versions at a Refugium's test slots",
+			netCard(t, originsUser, "m/270028'/1'/0'", "testnet"),
+			netCard(t, originsLegal, "m/270028'/1'/1'", "testnet"), ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			full, tmpl := netWallet(t, c.a, c.b)
@@ -242,17 +247,18 @@ func TestKeyCardNetworkAtBuild(t *testing.T) {
 
 func assertBuildNetworkRefusal(t *testing.T, err error, p buildPolicyParams, origins []cosignerOrigin, want string) {
 	t.Helper()
-	var n errBuildTestNetworkCard
+	var n errBuildCardNetwork
 	if !errors.As(err, &n) {
-		t.Fatalf("err = %v, want the test-network refusal", err)
+		t.Fatalf("err = %v, want the network refusal", err)
 	}
-	if got := buildTestNetworkCardMessage(n, p, origins); got != want {
+	if got := buildCardNetworkMessage(n, p, origins); got != want {
 		t.Errorf("message = %q, want %q", got, want)
 	}
 }
 
-// An all-test-network 2-of-2 builds and reads back as it did on 5336e095: the
-// device's own plate has the mainnet version at coin 1, which is accepted.
+// An all-test-network 2-of-2 builds and reads back: the device's own plate has
+// the test version, the addresses are test addresses, and the template id is
+// the one it had on 5336e095.
 func TestKeyCardNetworkAllTestWalletStillReadsBack(t *testing.T) {
 	cards := []mk.Card{
 		netCard(t, originsUser, "m/48'/1'/0'/2'", "testnet"),
@@ -280,7 +286,7 @@ func TestKeyCardNetworkAllTestWalletStillReadsBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if own.Network != "mainnet" || own.Path != "m/48h/1h/0h/2h" {
+	if own.Network != "testnet" || own.Path != "m/48h/1h/0h/2h" {
 		t.Errorf("own plate: network %s path %s", own.Network, own.Path)
 	}
 	other := stubbed(t, tmpl, cards[1])[0]
@@ -291,7 +297,7 @@ func TestKeyCardNetworkAllTestWalletStillReadsBack(t *testing.T) {
 	all := strings.Join(lines, "\n")
 	for _, want := range []string{
 		"aad0e0e0718cbe91da67cc2bd72c68c9",
-		"bc1qmj0klayexvffsp5ku9ftfadteqn63y70ty6rzk3d3zdw80yqrmhsxfqh4t",
+		"tb1qmj0klayexvffsp5ku9ftfadteqn63y70ty6rzk3d3zdw80yqrmhs3pkc0y",
 	} {
 		if !strings.Contains(all, want) {
 			t.Errorf("read back lacks %s:\n%s", want, all)

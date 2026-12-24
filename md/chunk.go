@@ -240,6 +240,14 @@ func Reassemble(strs []string) (*descriptor, error) {
 		}
 	}
 
+	// A card that is one unchunked string is a whole card (F-580): the gather
+	// takes it, so every reader of a gathered card must read it too.
+	if len(strs) == 1 {
+		if h, err := ParseChunkHeader(strs[0]); err == nil && !h.Chunked {
+			return decodePayloadValidated(raw[0].b, raw[0].symBits)
+		}
+	}
+
 	parsed := make([]parsedChunk, 0, len(strs))
 	for _, u := range raw {
 		symBits := u.symBits

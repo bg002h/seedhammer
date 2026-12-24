@@ -37,9 +37,9 @@ func vectorChunks(t *testing.T, name string) []string {
 // TestSingleStringCardIsNotACodecFailure pins the second repair the corpus smoke
 // test forced.
 //
-// md.Reassemble takes a CHUNK SET. Handed one md1 string it reads the first four
-// bits as a wire version, finds something else, and reports "md: wire version
-// mismatch" -- a true statement about a header the card never had, and a
+// md.Reassemble took only a CHUNK SET. Handed one md1 string it read the first
+// four bits as a wire version, found something else, and reported "md: wire
+// version mismatch" -- a true statement about a header the card never had, and a
 // thoroughly false impression of the card, which the device reads without
 // complaint. Thirteen of the 67 vendored vectors are single-string cards, and
 // every one was being counted as a CODEC failure by a harness whose entire
@@ -49,8 +49,8 @@ func vectorChunks(t *testing.T, name string) []string {
 // card" and "the device reads this card and has nothing to derive from it".
 // Collapsing those two is how a harness invents a decoder bug.
 //
-// MUTATION: delete the singleStringTemplate fallback in probe() and the first
-// subtest fails with stage "expand" and the wire-version sentence.
+// MUTATION: delete the one-unchunked-string case in md.Reassemble and the first
+// subtest fails with stage "expand".
 func TestSingleStringCardIsNotACodecFailure(t *testing.T) {
 	t.Run("keyless single-string card is a source refusal", func(t *testing.T) {
 		chunks := vectorChunks(t, "pkh_basic")
@@ -67,8 +67,8 @@ func TestSingleStringCardIsNotACodecFailure(t *testing.T) {
 		if strings.Contains(res.Error, "wire version") {
 			t.Fatalf("a readable card reported as a codec failure: %s", res.Error)
 		}
-		if res.Keys == nil || *res.Keys != 0 {
-			t.Fatalf("keys = %v, want 0 (a keyless template seats none)", res.Keys)
+		if res.Keys == nil || *res.Keys != 1 {
+			t.Fatalf("keys = %v, want 1 (the template's one slot, with no xpub)", res.Keys)
 		}
 	})
 

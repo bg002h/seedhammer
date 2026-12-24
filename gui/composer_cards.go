@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
+	"github.com/btcsuite/btcd/chaincfg/v2"
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
 )
@@ -38,11 +40,24 @@ func composerMintCard(st *composerState, slot uint8, templateChunks, keyedChunks
 		return nil, err
 	}
 	src := st.sources[a.src]
+	// A key: record holds an xpub at any path. The card's version is that of the
+	// wallet's network, or the device refuses the card at read-back.
+	_, keys, err := md.ExpandWalletPolicyChunks(templateChunks)
+	if err != nil {
+		return nil, err
+	}
+	network, xpub := "mainnet", a.xpub
+	if net := walletNetwork(keyPaths(keys)); !isMainnet(net) {
+		network = "testnet"
+		if xpub, err = xpubForNetwork(xpub, net); err != nil {
+			return nil, err
+		}
+	}
 	card := mk.Card{
-		Network:     "mainnet", // LABEL only (not serialized; Encode checks it): mainnet by construction (§4f, gui/policy_address.go:61).
+		Network:     network, // LABEL only (not serialized; Encode checks it).
 		Path:        composerOriginText(a.origin),
 		Fingerprint: fmt.Sprintf("%x", a.fingerprint),
-		Xpub:        a.xpub,
+		Xpub:        xpub,
 	}
 	if src.kind == composerSourceCard {
 		// RE-MINT: the payload card verbatim, with its own stubs kept in order
@@ -51,6 +66,18 @@ func composerMintCard(st *composerState, slot uint8, templateChunks, keyedChunks
 		card.Path = composerOriginText(a.origin)
 	}
 	return mk.Encode(mk.AppendStubs(card, stubs...))
+}
+
+// xpubForNetwork is the same public key with net's version bytes.
+func xpubForNetwork(xpub string, net *chaincfg.Params) (string, error) {
+	key, err := hdkeychain.NewKeyFromString(xpub)
+	if err != nil {
+		return "", err
+	}
+	if key, err = key.CloneWithVersion(net.HDPublicKeyID[:]); err != nil {
+		return "", err
+	}
+	return key.String(), nil
 }
 
 // composerMintCards mints every seated slot's card, in emitted slot order --
@@ -74,4 +101,9 @@ func composerMintCards(st *composerState, templateChunks, keyedChunks []string) 
 		})
 	}
 	return out, nil
+}
+
+func composerTestNetwork(templateChunks []string) bool {
+	_, keys, err := md.ExpandWalletPolicyChunks(templateChunks)
+	return err == nil && !isMainnet(walletNetwork(keyPaths(keys)))
 }

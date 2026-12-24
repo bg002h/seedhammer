@@ -59,7 +59,8 @@ func TestShWpkhTemplateReadbackComparesTheEngravedString(t *testing.T) {
 	}
 }
 
-// md address for the same cards and keys (md-cli 0.25.0, mainnet).
+// md address for the same cards and keys (md-cli 0.25.0, mainnet but where the
+// row says otherwise).
 func TestShWpkhFirstAddressEqualsMd(t *testing.T) {
 	b, _, _, _, err := deriveSingleSigBundle(abandonAboutMnemonic(), "", &chaincfg.MainNetParams, singleSigPath(49), md.ScriptShWpkh)
 	if err != nil {
@@ -89,7 +90,7 @@ func TestShWpkhFirstAddressEqualsMd(t *testing.T) {
 			"md1pe5w6ssqyq8d33cuqqcxqpdqw0za5zs4gy2qk2ks0s9y0he6fwxtq5xadcjuhwhh9l",
 			"md1pe5w6ssylkp9wwm3cqvqzu0agvm2qlxkl5zd6rtygpkutgnsxzmxgc96t6mg3px3j4",
 			"md1pe5w6ssgc6ssjhpnxnr9tnu9qux6ptjuqwfkcx66jcdz22keqqwrpzzntf943zy",
-		}, "3BrP7CqjeJHom2qGUaFf6PQsk6KCrra4ka", nil},
+		}, "2N3QbAwmmFko9xpTp9hsXiLQ8xSXNhUEoF3", nil}, // --network testnet
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			tpl, keys, err := md.ExpandWalletPolicyChunks(c.md1)

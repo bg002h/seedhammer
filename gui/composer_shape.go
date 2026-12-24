@@ -252,6 +252,22 @@ func composerWrapperPick(ctx *Context, th *Colors, current md.ComposeWrapper) (m
 	return wrappers[sel], true
 }
 
+// composerWrapperRefusal is the codec's reason why the paths in `list` cannot go
+// under w, or nil (F-518). It answers for the two refusals a SCRIPT causes; any
+// other fault of an unfinished list is no reason to refuse a script. The script
+// in force is never refused: taking it again changes nothing.
+func composerWrapperRefusal(list md.PathList, w md.ComposeWrapper) error {
+	if w == list.Wrapper {
+		return nil
+	}
+	list.Wrapper = w
+	_, err := md.ValidatePathList(list)
+	if errors.Is(err, md.ErrComposeKeylessUnderTr) || errors.Is(err, md.ErrComposeLegacyWrapperShape) {
+		return err
+	}
+	return nil
+}
+
 // composerCountPick offers 1..max on a paged list, so a 9-row picker cannot
 // overflow the panel the way an unpaged ChoiceScreen would.
 //
@@ -675,11 +691,20 @@ func composerShapeFlow(ctx *Context, th *Colors, st *composerState) bool {
 				continue
 			}
 			composerApplyShapeEdit(st, func() {
-				w, ok := composerWrapperPick(ctx, th, st.list.Wrapper)
-				if !ok {
+				// REFUSED HERE AND NOT AT DONE (F-518): the refused script is not
+				// stored, so no seat is cleared for it, and the picker comes back.
+				for !ctx.Done {
+					w, ok := composerWrapperPick(ctx, th, st.list.Wrapper)
+					if !ok {
+						return
+					}
+					if err := composerWrapperRefusal(st.list, w); err != nil {
+						composerShowRefusal(ctx, th, "Spend paths", err)
+						continue
+					}
+					st.list.Wrapper = w
 					return
 				}
-				st.list.Wrapper = w
 			})
 		default:
 			if _, err := md.ValidatePathList(st.list); err != nil {

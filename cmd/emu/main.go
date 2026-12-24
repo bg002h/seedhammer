@@ -11,6 +11,12 @@
 //
 //	./cmd/emu/build.sh && (cd cmd/emu && python3 -m http.server 8080)
 //
+// The page's buttons stand in for picotool: Load sealed region takes a
+// 65,536-byte MNEMBLOB region image, Erase sealed region leaves that region
+// blank, and Load systemwide payload takes the file `me sysw pack` wrote. Each
+// restarts the emulated device. A loaded file is held in the tab's memory only;
+// closing the tab drops it.
+//
 // What it is NOT: an engraver. cmd/emu/engraver.go accepts the step stream and
 // discards it, so the emulator qualifies the interface around engraving and
 // says nothing about what steel comes out. For that, cut a plate -- or render
@@ -50,7 +56,13 @@ func main() {
 	fmt.Println("hold-to-resume, and compare summary().digest: equal digests mean the")
 	fmt.Println("resumed plate follows the same motion. See cmd/emu/toolpath_js.go.")
 	fmt.Println("==================================================================")
-	for range gui.Run(newPlatform(), ver) {
+	p := newPlatform()
+	for boot := true; boot; boot = p.boot() {
+		for range gui.Run(p, ver) {
+			if p.restarting {
+				break
+			}
+		}
 	}
 	// gui.Run returning means the GUI asked to stop. In a browser there is
 	// nothing to exit to, so park forever rather than letting the Go runtime

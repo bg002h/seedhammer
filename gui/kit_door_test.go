@@ -395,6 +395,16 @@ func kitCut(t *testing.T, ctx *Context, frame func() (string, bool), e *testEngr
 	composerEngraveOnePlate(t, ctx, frame, e)
 }
 
+// kitPastWarning goes past the test-network warning, which stands before the
+// first plate of a run of a test-network kit (kit-2of3 and the two-copies kits).
+func kitPastWarning(t *testing.T, ctx *Context, frame func() (string, bool)) {
+	t.Helper()
+	if c, ok := pumpUntil(frame, testNetworkWarningSentence, 64); !ok {
+		t.Fatalf("no test-network warning; got %q", c)
+	}
+	fableHold(ctx, frame)
+}
+
 func kitRunPlatform() (*engravedAwarePlatform, *testEngraver) {
 	e := newEngraver()
 	p := newEngravedAwarePlatform()
@@ -417,6 +427,7 @@ func TestKitDoorRun(t *testing.T) {
 		// Start at card 2: Down once, OK.
 		kitSelectCard(t, ctx, frame, drawer, 2)
 		click(&ctx.Router, Button3)
+		kitPastWarning(t, ctx, frame)
 		for k := 2; k <= 6; k++ {
 			title := fmt.Sprintf("Card %d of 6 | Plate 1 of 1", k)
 			c, ok := pumpUntil(frame, title, 64)
@@ -440,7 +451,7 @@ func TestKitDoorRun(t *testing.T) {
 			t.Fatalf("%d layouts for 5 plates", len(*calls))
 		}
 		for i, call := range *calls {
-			if want := fmt.Sprintf("CARD %d/6", i+2); call.title != want || call.footer != "PLATE 1/1" {
+			if want := fmt.Sprintf("CARD %d/6 TESTNET", i+2); call.title != want || call.footer != "PLATE 1/1" {
 				t.Errorf("plate %d marked %q / %q, want %q / %q", i+2, call.title, call.footer, want, "PLATE 1/1")
 			}
 		}
@@ -463,6 +474,7 @@ func TestKitDoorRun(t *testing.T) {
 		pumpUntil(frame, "Start at:", 32)
 		kitSelectCard(t, ctx, frame, drawer, 2)
 		click(&ctx.Router, Button3)
+		kitPastWarning(t, ctx, frame)
 		if c, ok := pumpUntil(frame, "Card 2 of 6 | Plate 1 of 2", 64); !ok {
 			t.Fatalf("one-string-per-plate seam: no 2-plate card 2; got %q", c)
 		}
@@ -472,6 +484,7 @@ func TestKitDoorRun(t *testing.T) {
 			t.Fatalf("Back at plate 1 must return straight to the list; got %q", c)
 		}
 		click(&ctx.Router, Button3) // OK: the highlight is on card 2 again
+		kitPastWarning(t, ctx, frame)
 		if c, ok = pumpUntil(frame, "Card 2 of 6 | Plate 1 of 2", 64); !ok {
 			t.Fatalf("the highlight did not stay on the stopped card; got %q", c)
 		}
@@ -490,6 +503,7 @@ func TestKitDoorStopsAtPlateTwo(t *testing.T) {
 		pumpUntil(frame, "Start at:", 32)
 		kitSelectCard(t, ctx, frame, drawer, 2)
 		click(&ctx.Router, Button3)
+		kitPastWarning(t, ctx, frame)
 		if c, ok := pumpUntil(frame, "Card 2 of 6 | Plate 1 of 2", 64); !ok {
 			t.Fatalf("no plate 1; got %q", c)
 		}
@@ -517,6 +531,7 @@ func TestKitDoorPlateDoesNotFit(t *testing.T) {
 		defer quit()
 		pumpUntil(frame, "Start at:", 32)
 		click(&ctx.Router, Button3)
+		kitPastWarning(t, ctx, frame)
 		c, ok := pumpUntil(frame, "does not fit on a plate", 64)
 		if !ok {
 			t.Fatalf("no does-not-fit screen; got %q", c)
@@ -558,6 +573,9 @@ func TestKitLeadPlatesEqualCuts(t *testing.T) {
 				click(&ctx.Router, Button3) // ENGRAVE KIT
 				pumpUntil(frame, "Start at:", 32)
 				click(&ctx.Router, Button3) // card 1
+				if name != "kit-single" {   // one mr1, which does not say its network
+					kitPastWarning(t, ctx, frame)
+				}
 				for i := 0; i < plates; i++ {
 					if c, ok := pumpUntil(frame, "Choose engraving", 64); !ok {
 						t.Fatalf("plate %d: no choice screen; got %q", i+1, c)

@@ -52,6 +52,8 @@ type Hashlock struct {
 	QR     bool
 	QRText string
 	Font   *vector.Face
+	// TestNetwork adds "TEST NETWORK" to the top band.
+	TestNetwork bool
 }
 
 const (
@@ -190,6 +192,9 @@ func hashlockLayoutFor(params engrave.Params, plate Hashlock, fontMM float32, qr
 		l.topLines = []string{hashlockTitlePhrase}
 	default:
 		l.topLines = []string{hashlockTitleString}
+	}
+	if plate.TestNetwork {
+		l.topLines = append([]string{"TEST NETWORK"}, l.topLines...)
 	}
 	if plate.Form == HashlockPhrase && strings.ContainsRune(plate.Phrase, ' ') {
 		// The SAME legend the passphrase plate draws, with the same reason:

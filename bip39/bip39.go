@@ -374,8 +374,8 @@ func New(entropy []byte) Mnemonic {
 	return m
 }
 
-// parseWordsHook hands over Parse's accumulator at the moment it is ALLOCATED,
-// so a test holds the same backing array through every exit and can read it
+// parseWordsHook hands over Parse's and ParseMnemonic's accumulator at the
+// moment it is ALLOCATED, so a test holds the same backing array through every exit and can read it
 // afterwards. nil in production.
 //
 // It exists because the array is otherwise unreachable on exactly the paths
@@ -463,6 +463,9 @@ func ParseMnemonic(mnemonic string) (Mnemonic, error) {
 		return nil, fmt.Errorf("bip39: wrong word count: %d", len(words))
 	}
 	m := make(Mnemonic, len(words))
+	if parseWordsHook != nil {
+		parseWordsHook(m)
+	}
 	for i, w := range words {
 		if !englishWordLetters(w) {
 			clear(m)

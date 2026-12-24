@@ -230,6 +230,33 @@ func composerPersonInTwoPaths(st *composerState) bool {
 	return false
 }
 
+// composerOriginMismatch reports a declared origin that is not the one a slot
+// of script w asks for, and the origin it asks for (F-521). The ACCOUNT is the
+// holder's own choice and is taken over; so is the coin type, whose rule
+// belongs to the network checks and not to the script.
+func composerOriginMismatch(w md.ComposeWrapper, origin []md.PathComponent) (want []md.PathComponent, off bool) {
+	want = md.DefaultOrigin(w, 0)
+	for _, i := range []int{1, 2} {
+		if i < len(origin) && origin[i].Hardened {
+			want[i] = origin[i]
+		}
+	}
+	return want, composerOriginKey(origin) != composerOriginKey(want)
+}
+
+// composerOriginWarning is the warning for slot i's seated key, or "".
+func composerOriginWarning(st *composerState, i int) string {
+	a := st.assigned[i]
+	if a.src < 0 {
+		return ""
+	}
+	want, off := composerOriginMismatch(st.list.Wrapper, a.origin)
+	if !off {
+		return ""
+	}
+	return composerCopyNotExpectedPath(uint8(i), composerOriginText(a.origin), composerOriginText(want))
+}
+
 // composerMappingLines is the review body: slot, fingerprint, origin VERBATIM,
 // then what the device did NOT check.
 func composerMappingLines(st *composerState) []string {
@@ -250,6 +277,11 @@ func composerMappingLines(st *composerState) []string {
 	// declarations neither this device nor mk can verify. Printing the origin
 	// without this sentence would imply a check that was never run.
 	lines = append(lines, "", "This device cannot confirm a key was derived at the origin it declares.")
+	for i := range st.assigned {
+		if body := composerOriginWarning(st, i); body != "" {
+			lines = append(lines, "", body)
+		}
+	}
 	for _, c := range composerSharedSeedInPath(st) {
 		lines = append(lines, "", composerSharedSeedBody(c))
 	}

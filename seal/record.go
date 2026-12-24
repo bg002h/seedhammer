@@ -576,9 +576,9 @@ func cardKey(s string, i int) (groupKey, error) {
 // per-record decode rejects every legitimate payload, including vectors D, E
 // and G.
 //
-// Dispatch mirrors record.rs::decode_public_set. Neither path handles both
-// forms: md.Reassemble on a non-chunked md1 gives "wire version mismatch" and
-// md.Decode on a chunked one gives "chunked md1 not supported" — both measured.
+// Dispatch mirrors record.rs::decode_public_set. md.Reassemble also takes one
+// non-chunked md1 (F-580); md.Decode on a chunked one gives "chunked md1 not
+// supported". The dispatch keeps the two forms apart as the primary does.
 //
 // Two of Rust's checks are deliberately NOT ported, because Go satisfies them
 // by construction — verified, so the omission reads as intentional rather than

@@ -115,7 +115,19 @@ func (s *bundleGatherScreen) feedback(status bundleOfferStatus) string {
 		return md1VersionMessage(s.g.refusedMD1Version)
 	case bundleUnread:
 		return s.g.unread
-	default: // bundleChunkProgress — shown via the tally, no message.
+	case bundleChunkProgress:
+		// The tally counts whole cards only, so without this a chunk taken
+		// changes nothing on the screen (F-583). The words are those of the
+		// Inspect screens.
+		if s.g.total == 0 {
+			return ""
+		}
+		msg := fmt.Sprintf("Captured %d of %d.", s.g.have, s.g.total)
+		if s.hasReader {
+			msg += " Scan the next chunk."
+		}
+		return msg
+	default:
 		return ""
 	}
 }
@@ -274,6 +286,8 @@ func bundleGatherFlowResume(ctx *Context, th *Colors, title string, prev []bundl
 				// pre-gather refusal does not fire and this message is what the
 				// operator reads. It said "scan all its chunks".
 				scr.g.dropPending()
+				// The message may be the dropped card's chunk count (F-583).
+				scr.msg = ""
 				showError(ctx, th, title, bundlePendingMessage(scr.hasReader, scr.hasPayload))
 				if len(scr.g.cards) > 0 {
 					return scr.g.cards, true
@@ -638,9 +652,17 @@ func bundlePlateMark(kind bundleCardKind, title, footer string) (string, string)
 // PROHIBITED (spec 1.3): it would leave order and arity unchecked on the value
 // deciding whether a plate says PASSWORD REQUIRED.
 func bundleEngrave(ctx *Context, th *Colors, title string, cards []bundleCard, markTitle, markFooter string) bundleEngraveResult {
+	test, goOn := testNetworkGate(ctx, th, title, cards)
+	if !goOn {
+		return bundleEngraveAborted // nothing is cut yet, so no abort warning
+	}
 	plan := bundlePlatePlan(ctx.Platform.EngraverParams(), cards)
 	for _, p := range plan {
-		plateTitle, plateFooter := bundlePlateMark(p.kind, markTitle, markFooter)
+		plateTitle, plateFooter := markTitle, markFooter
+		if test[p.cardIdx-1] {
+			plateTitle, plateFooter = testNetworkMark(plateTitle, plateFooter)
+		}
+		plateTitle, plateFooter = bundlePlateMark(p.kind, plateTitle, plateFooter)
 		labels, plates, err := validateMdmkStrings(ctx.Platform, p.strs, plateTitle, plateFooter)
 		if err != nil || len(plates) == 0 {
 			// A verified card whose string can't fit a plate is unexpected; abort
@@ -1068,17 +1090,25 @@ func kitPickCard(ctx *Context, th *Colors, v kitVerdict, plan []bundlePlate, sel
 // kitRun cuts the cards from start to the last, in list order. It returns the
 // card it stopped in (0-based) and whether the run reached the end of the kit.
 func kitRun(ctx *Context, th *Colors, v kitVerdict, plan []bundlePlate, start int) (stopped int, finished bool) {
+	test, goOn := testNetworkGate(ctx, th, "Engrave Kit", v.cards)
+	if !goOn {
+		return start, false
+	}
 	for _, p := range plan {
 		k := p.cardIdx - 1
 		if k < start {
 			continue
+		}
+		testnet := ""
+		if test[k] {
+			testnet = " TESTNET" // 18 characters at "CARD 99/99 TESTNET", backup.MaxTitleLen
 		}
 		// Marks (STOP-3, RULED (a)): title "CARD k/N", footer "PLATE p/q", through
 		// bundlePlateMark's slots. The packer already trial-fits every plate
 		// against the widest 18 characters in both rows, so the marks change no
 		// plate count.
 		title, footer := bundlePlateMark(p.kind,
-			fmt.Sprintf("CARD %d/%d", p.cardIdx, p.cardTotal), fmt.Sprintf("PLATE %d/%d", p.plateIdx, p.plateTotal))
+			fmt.Sprintf("CARD %d/%d%s", p.cardIdx, p.cardTotal, testnet), fmt.Sprintf("PLATE %d/%d", p.plateIdx, p.plateTotal))
 		labels, plates, err := kitPlateLayout(ctx.Platform, p.strs, title, footer)
 		if err != nil || len(plates) == 0 {
 			showError(ctx, th, "Engrave Kit", fmt.Sprintf(
