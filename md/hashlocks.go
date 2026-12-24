@@ -10,39 +10,47 @@ func HashLocksChunks(strs []string) ([]*HashLock, error) {
 	return appendHashLocks(nil, d.tree), nil
 }
 
-func appendHashLocks(out []*HashLock, n node) []*HashLock {
+// The walk keeps its own stack: a card at the depth cap must fit the device's
+// (TestMaxDepthCardsFitTheStack).
+func appendHashLocks(out []*HashLock, root node) []*HashLock {
 	add := func(kind HashKind, digest []byte) {
 		if h, ok := NewHashLock(kind, digest); ok {
 			out = append(out, h)
 		}
 	}
-	switch b := n.body.(type) {
-	case hash256Body:
-		switch n.tag {
-		case tagSha256:
-			add(KindSha256, b[:])
-		case tagHash256:
-			add(KindHash256, b[:])
+	pending := []node{root}
+	push := func(children []node) {
+		for i := len(children) - 1; i >= 0; i-- {
+			pending = append(pending, children[i])
 		}
-	case hash160Body:
-		// tagRawPkH carries the same body and is not a hashlock.
-		switch n.tag {
-		case tagRipemd160:
-			add(KindRipemd160, b[:])
-		case tagHash160:
-			add(KindHash160, b[:])
-		}
-	case childrenBody:
-		for _, c := range b.children {
-			out = appendHashLocks(out, c)
-		}
-	case variableBody:
-		for _, c := range b.children {
-			out = appendHashLocks(out, c)
-		}
-	case trBody:
-		if b.tree != nil {
-			out = appendHashLocks(out, *b.tree)
+	}
+	for len(pending) > 0 {
+		n := pending[len(pending)-1]
+		pending = pending[:len(pending)-1]
+		switch b := n.body.(type) {
+		case hash256Body:
+			switch n.tag {
+			case tagSha256:
+				add(KindSha256, b[:])
+			case tagHash256:
+				add(KindHash256, b[:])
+			}
+		case hash160Body:
+			// tagRawPkH carries the same body and is not a hashlock.
+			switch n.tag {
+			case tagRipemd160:
+				add(KindRipemd160, b[:])
+			case tagHash160:
+				add(KindHash160, b[:])
+			}
+		case childrenBody:
+			push(b.children)
+		case variableBody:
+			push(b.children)
+		case trBody:
+			if b.tree != nil {
+				pending = append(pending, *b.tree)
+			}
 		}
 	}
 	return out

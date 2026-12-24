@@ -253,6 +253,8 @@ func cardEntryPoints(c maxDepthCard) []error {
 	}
 	_, err = StripToTemplate(c.chunks)
 	must("StripToTemplate", err)
+	_, err = HashLocksChunks(c.chunks)
+	must("HashLocksChunks", err)
 	return errs
 }
 
