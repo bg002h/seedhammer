@@ -10,6 +10,7 @@ import (
 	"seedhammer.com/gui/op"
 	"seedhammer.com/gui/widget"
 	"seedhammer.com/md"
+	"seedhammer.com/sysw"
 
 	"strings"
 )
@@ -218,6 +219,16 @@ func gatheredDescriptorFlow(ctx *Context, th *Colors, collected []string) {
 	desc, status := expandedToDescriptor(tpl, keys)
 	switch status {
 	case expandOK:
+		// The built descriptor takes the whole admission, like a scanned one
+		// (sh-scan-door-other-conjuncts-audit). Refused: say why and show the
+		// card only, as for a reused key above.
+		if r := sysw.AdmitDescriptor(desc); r != sysw.Admitted {
+			if text := descriptorRefusalText(r, desc); text != "" {
+				showError(ctx, th, "Wallet refused", text)
+			}
+			md1DisplayFlow(ctx, th, tpl)
+			return
+		}
 		descriptorFlow(ctx, th, desc)
 	case expandTemplateOnly:
 		md1DisplayFlow(ctx, th, tpl)

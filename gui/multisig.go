@@ -130,7 +130,7 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 	// (2) Decode + full-policy gate (I-3).
 	tpl, keys, err := md.ExpandWalletPolicyChunks(suppliedMd1)
 	if err != nil {
-		showError(ctx, th, "Engrave Multisig", "Couldn't decode the supplied wallet policy.")
+		showError(ctx, th, "Engrave Multisig", unreadCardOr(err, "Couldn't decode the supplied wallet policy."))
 		return
 	}
 	if !allSlotsHaveXpub(keys) {

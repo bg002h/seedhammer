@@ -192,7 +192,7 @@ func walletPolicyMd1(cards []bundleCard) ([]string, bool) {
 func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error) {
 	tpl, keys, err := md.ExpandWalletPolicyChunks(md1)
 	if err != nil {
-		return nil, errors.New("Couldn't decode the supplied wallet policy.")
+		return nil, errors.New(unreadCardOr(err, "Couldn't decode the supplied wallet policy."))
 	}
 
 	// D3's first half: a KEYLESS template plus gathered mk1 key cards is a

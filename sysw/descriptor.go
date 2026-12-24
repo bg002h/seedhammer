@@ -325,13 +325,52 @@ func isBase58(c byte) bool {
 // Conjunct 4 (version bytes) is not here either -- see keyVersionsAdmitted,
 // which is the only place the answer still exists.
 func admitDescriptor(d *bip380.Descriptor) bool {
-	return descriptorShapeOK(d) &&
-		thresholdOK(d) &&
-		keyCountOK(d) &&
-		networkOK(d) &&
-		originsOK(d) &&
-		UseSitesOK(d) &&
-		keyIdentityOK(d)
+	return AdmitDescriptor(d) == Admitted
+}
+
+// Refusal is the first conjunct that a descriptor fails, or Admitted.
+type Refusal int
+
+const (
+	Admitted Refusal = iota
+	RefusedShape
+	RefusedThreshold
+	RefusedKeyCount
+	RefusedNetwork
+	RefusedOrigin
+	RefusedUseSite
+	RefusedKeyIdentity
+)
+
+// AdmitDescriptor is the same predicate for a caller that has to say which
+// conjunct refused: the NFC scan door (gui engraveObjectFlow,
+// sh-scan-door-other-conjuncts-audit).
+func AdmitDescriptor(d *bip380.Descriptor) Refusal {
+	switch {
+	case !descriptorShapeOK(d):
+		return RefusedShape
+	case !thresholdOK(d):
+		return RefusedThreshold
+	case !keyCountOK(d):
+		return RefusedKeyCount
+	case !networkOK(d):
+		return RefusedNetwork
+	case !originsOK(d):
+		return RefusedOrigin
+	case !UseSitesOK(d):
+		return RefusedUseSite
+	case !keyIdentityOK(d):
+		return RefusedKeyIdentity
+	}
+	return Admitted
+}
+
+// MaxKeys is conjunct 3's bound for d's script.
+func MaxKeys(d *bip380.Descriptor) int {
+	if d.Script == bip380.P2SH {
+		return 15
+	}
+	return 20
 }
 
 // Conjunct 1, the shape half: the seven forms.
@@ -387,11 +426,7 @@ func keyCountOK(d *bip380.Descriptor) bool {
 	if d.Type != bip380.SortedMulti {
 		return true
 	}
-	max := 20
-	if d.Script == bip380.P2SH {
-		max = 15
-	}
-	return len(d.Keys) <= max
+	return len(d.Keys) <= MaxKeys(d)
 }
 
 // Conjunct 5. All keys share one network. A mixed xpub/tpub sortedmulti parses
@@ -437,7 +472,7 @@ func originsOK(d *bip380.Descriptor) bool {
 // A NON-CONSECUTIVE `<a;b>` parses, and then
 // address.Receive errors `unsupported range path element` while
 // address.Supported still returns true -- conjunct 5's class again.
-// Exported because the NFC scan door asks this same conjunct (gui engraveObjectFlow, sweep-1122 EN-Q7).
+// The NFC scan door asks it through AdmitDescriptor (sweep-1122 EN-Q7).
 func UseSitesOK(d *bip380.Descriptor) bool {
 	for _, k := range d.Keys {
 		if !useSiteOK(k.Children) {
