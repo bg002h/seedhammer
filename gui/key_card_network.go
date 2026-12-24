@@ -27,14 +27,15 @@ func keyCardNetworkRefused(slotPaths []bip32.Path, card mk.Card) bool {
 }
 
 // hasMainnetCoinType reports whether p is a path with a coin type (the BIP-44,
-// 48, 49, 84, 86 and 87 forms) and that coin type is 0'.
+// 48, 49, 84, 86 and 87 forms, and a Refugium's 270028') and that coin type is
+// 0'.
 func hasMainnetCoinType(p bip32.Path) bool {
 	const h = hdkeychain.HardenedKeyStart
 	if len(p) < 2 || p[1] != h {
 		return false
 	}
 	switch p[0] {
-	case h + 44, h + 48, h + 49, h + 84, h + 86, h + 87:
+	case h + 44, h + 48, h + 49, h + 84, h + 86, h + 87, h + 270028:
 		return true
 	}
 	return false

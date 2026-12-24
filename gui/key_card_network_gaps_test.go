@@ -12,6 +12,7 @@ func TestHasMainnetCoinType(t *testing.T) {
 	for path, want := range map[string]bool{
 		"m/44'/0'/0'": true, "m/48'/0'/0'/2'": true, "m/49'/0'/0'": true,
 		"m/84'/0'/0'": true, "m/86'/0'/0'": true, "m/87'/0'/0'": true,
+		"m/270028'/0'/0'": true, "m/270028'/1'/0'": false,
 		"m/48'/1'/0'/2'": false, "m/48'/2'/0'/2'": false, "m/48'/0/0'/2'": false,
 		"m/45'/0'": false, "m/48'": false, "m": false,
 	} {

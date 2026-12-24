@@ -130,6 +130,12 @@ func TestKeyCardNetworkAtSeating(t *testing.T) {
 		{"testnet version at coin 0",
 			netCard(t, originsUser, "m/48'/0'/0'/2'", "mainnet"),
 			netCard(t, originsLegal, "m/48'/0'/1'/2'", "testnet"), slot1},
+		{"testnet version at a Refugium's mainnet slot",
+			netCard(t, originsUser, "m/270028'/0'/0'", "mainnet"),
+			netCard(t, originsLegal, "m/270028'/0'/1'", "testnet"), slot1},
+		{"testnet versions at a Refugium's test slots",
+			netCard(t, originsUser, "m/270028'/1'/0'", "testnet"),
+			netCard(t, originsLegal, "m/270028'/1'/1'", "testnet"), ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			full, tmpl := netWallet(t, c.a, c.b)
