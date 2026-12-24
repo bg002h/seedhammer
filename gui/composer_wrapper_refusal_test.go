@@ -101,5 +101,6 @@ func TestComposerKeepRowRefusesAnImpossibleScript(t *testing.T) {
 	w.take(0)
 	w.at("Start from?")
 	w.take(1) // plain-multisig, below the kept row
+	w.replace()
 	w.at("Path 1: 2-of-3")
 }

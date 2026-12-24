@@ -2,6 +2,7 @@ package gui
 
 import (
 	"testing"
+	"time"
 
 	"seedhammer.com/gui/widget"
 	"seedhammer.com/md"
@@ -51,6 +52,16 @@ func (w *composerWalk) take(n int) {
 
 func (w *composerWalk) back() { click(&w.ctx.Router, Button1) }
 
+// replace answers the question before paths are replaced with a held button.
+func (w *composerWalk) replace() {
+	w.t.Helper()
+	w.at("YOUR PATHS WILL BE REPLACED")
+	press(&w.ctx.Router, Button3)
+	w.frame()
+	time.Sleep(confirmDelay)
+	w.frame()
+}
+
 // template starts a wsh composition from preset row n and stops on its paths.
 func (w *composerWalk) template(n int) {
 	w.t.Helper()
@@ -83,6 +94,7 @@ func TestComposerBlankRowStartsEmpty(t *testing.T) {
 	w.back()
 	w.at("Start from?")
 	w.take(-7) // to the first row, Build my own paths
+	w.replace()
 	if got := w.at("Add a spend path"); uiContains(got, "Path 1") {
 		t.Errorf("%q kept the template's paths.\nFrame: %q", composerPresetBlankRow, got)
 	}

@@ -443,7 +443,7 @@ func TestComposerBackLegPresetAsksBeforeDiscardingSeats(t *testing.T) {
 		click(&ctx.Router, Down, Down, Down, Down, Down, Down) // -> decaying-multisig
 		click(&ctx.Router, Button3)
 
-		got, ok := pumpUntil(frame, "CLEARS THE KEYS", 24)
+		got, ok := pumpUntil(frame, "WILL BE REPLACED", 24)
 		if !ok {
 			t.Fatalf("a preset replaced a seated shape with no §8j. Under tr the preset "+
 				"numbers the slots onto different paths than the hand-built shape did, "+

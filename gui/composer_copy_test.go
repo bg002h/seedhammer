@@ -114,6 +114,8 @@ func composerCopyTable() []composerCopyRow {
 			"EDITING THE SHAPE CLEARS THE KEYS Slot numbers change with the shape. Every key you seated will be cleared. Continue?"},
 		{"composerCopyLeave", "F-519", composerCopyLeave(),
 			"YOUR POLICY WILL BE LOST Leaving clears the paths, the seated keys, and every seed and hashlock phrase you typed here. This device cannot bring them back. Press Back to stay."},
+		{"composerCopyReplacePaths", "F-524", composerCopyReplacePaths(),
+			"YOUR PATHS WILL BE REPLACED This choice removes every path you have now, with its waits, dates and hashes. Seated keys go too if the shape changes. Press Back, then Keep my paths, to keep them."},
 		{"composerCopyPersonInTwoPaths", "8k", composerCopyPersonInTwoPaths(),
 			"One person in two paths needs two keys: a second account from the same seed, or a second card."},
 		{"composerCopyNothingChecked", "8l", composerCopyNothingChecked(),
@@ -492,7 +494,7 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 96 SINCE F-522 gave the key-less template its own final gate.
 	// 97 SINCE F-521 added the warning for a key of another script's path.
 	// 98 SINCE F-519 made the last Back ask before it drops a composition.
-	if declared != 98 {
+	if declared != 99 {
 		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 98 -- "+
 			"if that is deliberate, update both", declared)
 	}

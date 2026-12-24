@@ -482,6 +482,14 @@ func composerCopyLeave() string {
 		"phrase you typed here. This device cannot bring them back. Press Back to stay."
 }
 
+// composerCopyReplacePaths is asked when a row of "Start from?" would replace
+// paths the holder already has.
+func composerCopyReplacePaths() string {
+	return "YOUR PATHS WILL BE REPLACED\n" +
+		"This choice removes every path you have now, with its waits, dates and " +
+		"hashes. Seated keys go too if the shape changes. Press Back, then Keep my paths, to keep them."
+}
+
 func composerCopyPersonInTwoPaths() string {
 	return "One person in two paths needs two keys: a second account from the " +
 		"same seed, or a second card."

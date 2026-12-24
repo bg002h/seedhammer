@@ -233,7 +233,14 @@ func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bo
 			fromPaths = true
 			continue
 		}
-		if composerShapeSignature(next) != composerShapeSignature(st.list) &&
+		if replace && len(st.list.Paths) > 0 {
+			// Asked for every replacement, seated or not: a wait, a date or a
+			// hash is lost with its path. Back returns to this screen.
+			if !composerConfirmScreen(ctx, th, "Start from?", composerConfirmBody(composerCopyReplacePaths())) {
+				fromPaths = true
+				continue
+			}
+		} else if composerShapeSignature(next) != composerShapeSignature(st.list) &&
 			!composerShapeGuard(ctx, th, st) {
 			// Declined: nothing is edited and the operator goes back to the
 			// composition they kept, not around the loop to a screen whose

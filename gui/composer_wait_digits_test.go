@@ -79,6 +79,8 @@ func TestComposerWaitFieldNeverDropsADigit(t *testing.T) {
 		{days, "How many days?", "3650", 0, "Relative locks reach at most"},
 		{days, "How many days?", "12345", 0, "Relative locks reach at most"},
 		{days, "How many days?", "0000000000365", 0, composerCopyTooManyDigits()},
+		// The full field holds a number the band would take; the 8th key is refused.
+		{days, "How many days?", "00003655", 0, composerCopyTooManyDigits()},
 		{blocks, "How many blocks?", "01000", 1000, "1000 blocks"},
 		{blocks, "How many blocks?", "010000", 10000, "10000 blocks"},
 		{blocks, "How many blocks?", "655350", 0, "Relative locks reach at most"},
