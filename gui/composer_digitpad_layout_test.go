@@ -3,6 +3,7 @@ package gui
 import (
 	"image"
 	"iter"
+	"strings"
 	"testing"
 
 	"seedhammer.com/gui/assets"
@@ -156,6 +157,11 @@ func composerPadCases() []padCase {
 		{"height/905000", "Block height", "905000", composerHeightBandEcho, 9},
 		// One digit past the field's own width: kept, and refused below it.
 		{"days/3650-ceiling", "How many days?", "3650", composerDaysBandEcho, 3},
+		// The payload's bound, refused on the pad (F-525).
+		{"date/20200101-bound", "Date as YYYYMMDD", "20200101", func(s string) (string, bool) {
+			line, ok := composerDateBandEcho(s)
+			return composerBoundEcho(composerBound{seconds: 1788220800, hasBound: true}, composerDateLock(s), line, ok)
+		}, 8},
 	}
 }
 
@@ -198,7 +204,7 @@ func TestComposerDigitPadLinesNeverOverlap(t *testing.T) {
 			if !uiContains(f.txt, pc.lead) {
 				t.Fatalf("the prompt %q is not on the pad at all.\nFrame: %q", pc.lead, f.txt)
 			}
-			if !uiContains(f.txt, echoLine) {
+			if !uiContains(f.txt, strings.ReplaceAll(echoLine, "\n", " ")) {
 				t.Fatalf("the echo %q is not on the pad at all.\nFrame: %q", echoLine, f.txt)
 			}
 

@@ -249,23 +249,22 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 		}
 		if absSel == 0 {
 			frag, ok := composerDigitEntry(ctx, th, title, "Date as YYYYMMDD", 8, func(s string) (string, bool) {
-				return composerDateBandEcho(s)
+				line, ok := composerDateBandEcho(s)
+				return composerBoundEcho(st.bound, composerDateLock(s), line, ok)
 			})
 			if !ok {
 				return false
 			}
-			y, m, d, _ := composerParseDateDigits(frag)
-			u, _ := composerDateToUnix(y, m, d)
-			lock = md.Lock{Kind: md.LockAfterTime, Value: u}
+			lock = composerDateLock(frag)
 		} else {
 			frag, ok := composerDigitEntry(ctx, th, title, "Block height", 9, func(s string) (string, bool) {
-				return composerHeightBandEcho(s)
+				line, ok := composerHeightBandEcho(s)
+				return composerBoundEcho(st.bound, composerHeightLock(s), line, ok)
 			})
 			if !ok {
 				return false
 			}
-			n, _ := strconv.ParseUint(frag, 10, 64)
-			lock = md.Lock{Kind: md.LockAfterHeight, Value: uint32(n)}
+			lock = composerHeightLock(frag)
 		}
 	}
 
@@ -280,6 +279,34 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 	}
 	st.list.Paths[idx].Lock = &lock
 	return true
+}
+
+// composerDateLock and composerHeightLock are the locks a fragment of the two
+// absolute pads means, once its band has accepted it.
+func composerDateLock(frag string) md.Lock {
+	y, m, d, _ := composerParseDateDigits(frag)
+	u, _ := composerDateToUnix(y, m, d)
+	return md.Lock{Kind: md.LockAfterTime, Value: u}
+}
+
+func composerHeightLock(frag string) md.Lock {
+	n, _ := strconv.ParseUint(frag, 10, 64)
+	return md.Lock{Kind: md.LockAfterHeight, Value: uint32(n)}
+}
+
+// composerBoundEcho adds the payload's bound to an absolute pad's answer
+// (line, ok), so a date or height before the payload was packed is refused
+// under the digits, as every other limit of the pad is (F-525). It was a modal
+// in composerLockAccept, and leaving that modal lost the digits and the lock.
+// composerLockAccept still asks: it is the gate, this is where it is said.
+func composerBoundEcho(b composerBound, l md.Lock, line string, ok bool) (string, bool) {
+	if !ok {
+		return line, false
+	}
+	if body := composerLockBelowBound(l, b); body != "" {
+		return body, false
+	}
+	return line, true
 }
 
 // The three RELATIVE/ABSOLUTE entry bands, named rather than written inline in
