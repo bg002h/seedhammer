@@ -119,6 +119,12 @@ func TestPlatesOfATwoNetworkRunAreMarkedByCard(t *testing.T) {
 		t.Fatal(err)
 	}
 	test45 := bundleCard{kind: cardMK1, label: "mk1", strings: bound}
+	// main45 is another wallet's card; own45 is the same key bound to tmpl.
+	bound, err = mk.Encode(stubbed(t, tmpl, netCard(t, originsLegal, "m/45'/0'", "mainnet"))[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	own45 := bundleCard{kind: cardMK1, label: "mk1", strings: bound}
 	noCoin := bundleCard{kind: cardMD1, label: "md1", strings: tmpl}
 	mr1 := kitCards(sessionWith(kitVectorRecords(t, "kit-single")...)).cards[0]
 	for _, r := range []struct {
@@ -130,7 +136,8 @@ func TestPlatesOfATwoNetworkRunAreMarkedByCard(t *testing.T) {
 		{"mainnet card first", []bundleCard{mainKey, testKey}, []bool{false, true}, some},
 		{"test card first", []bundleCard{testKey, mainKey}, []bool{true, false}, some},
 		{"no coin type, all key cards test", []bundleCard{noCoin, test45}, []bool{true, true}, these},
-		{"no coin type, one key card mainnet", []bundleCard{noCoin, test45, main45}, []bool{false, true, false}, some},
+		{"no coin type, a stranger's mainnet card", []bundleCard{noCoin, test45, main45}, []bool{true, true, false}, some},
+		{"no coin type, own cards of both networks", []bundleCard{noCoin, test45, own45}, []bool{false, true, false}, some},
 		{"mr1 card, all others test", []bundleCard{mr1, testKey}, []bool{true, true}, these},
 		{"mr1 card, both networks", []bundleCard{mr1, testKey, mainKey}, []bool{false, true, false}, some},
 	} {

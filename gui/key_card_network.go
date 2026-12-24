@@ -163,7 +163,8 @@ func md1Keys(strs []string) ([]md.ExpandedKey, error) {
 
 // testNetworkCards reports, card by card, which of an engrave run's cards are for
 // a test network: a key card with a test version, an md1 whose slots are on one,
-// and an md1 with no coin type when the run has key cards and all are test cards.
+// and an md1 with no coin type when it has key cards of its own (ownKeyCards) and
+// all of those are test cards.
 // A card of another kind does not say its network: it is for one when the run has
 // md1 or mk1 cards and all of them are.
 // It is the one answer for the warning and for the mark on the plates. A card
@@ -173,7 +174,6 @@ func testNetworkCards(cards []bundleCard) ([]bool, error) {
 	test := make([]bool, len(cards))
 	var noCoinType, others []int
 	var keyCards []mk.Card
-	testKeyCards := 0
 	for i, c := range cards {
 		switch c.kind {
 		case cardMK1:
@@ -182,9 +182,7 @@ func testNetworkCards(cards []bundleCard) ([]bool, error) {
 				return nil, errors.New("Couldn't read one of the key cards.")
 			}
 			keyCards = append(keyCards, card)
-			if test[i] = !composerCardIsMainnet(card); test[i] {
-				testKeyCards++
-			}
+			test[i] = !composerCardIsMainnet(card)
 		case cardMD1:
 			keys, err := md1Keys(c.strings)
 			if err != nil {
@@ -208,7 +206,8 @@ func testNetworkCards(cards []bundleCard) ([]bool, error) {
 		if err != nil {
 			return nil, errors.New("Couldn't decode the supplied wallet policy.")
 		}
-		test[i] = testKeyCards == len(keyCards) && len(ownKeyCards(stub, keys, keyCards)) > 0
+		own := ownKeyCards(stub, keys, keyCards)
+		test[i] = len(own) > 0 && !slices.ContainsFunc(own, composerCardIsMainnet)
 	}
 	testCards := 0
 	for _, t := range test {
