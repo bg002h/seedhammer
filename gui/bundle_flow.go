@@ -115,7 +115,19 @@ func (s *bundleGatherScreen) feedback(status bundleOfferStatus) string {
 		return md1VersionMessage(s.g.refusedMD1Version)
 	case bundleUnread:
 		return s.g.unread
-	default: // bundleChunkProgress — shown via the tally, no message.
+	case bundleChunkProgress:
+		// The tally counts whole cards only, so without this a chunk taken
+		// changes nothing on the screen (F-583). The words are those of the
+		// Inspect screens.
+		if s.g.total == 0 {
+			return ""
+		}
+		msg := fmt.Sprintf("Captured %d of %d.", s.g.have, s.g.total)
+		if s.hasReader {
+			msg += " Scan the next chunk."
+		}
+		return msg
+	default:
 		return ""
 	}
 }
@@ -274,6 +286,8 @@ func bundleGatherFlowResume(ctx *Context, th *Colors, title string, prev []bundl
 				// pre-gather refusal does not fire and this message is what the
 				// operator reads. It said "scan all its chunks".
 				scr.g.dropPending()
+				// The message may be the dropped card's chunk count (F-583).
+				scr.msg = ""
 				showError(ctx, th, title, bundlePendingMessage(scr.hasReader, scr.hasPayload))
 				if len(scr.g.cards) > 0 {
 					return scr.g.cards, true

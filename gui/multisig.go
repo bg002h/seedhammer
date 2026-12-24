@@ -45,6 +45,17 @@ import (
 // it is scrubbed on exit). nil in production. Mirrors singleSigSeedHook.
 var multisigSeedHook func(bip39.Mnemonic)
 
+// multisigKeylessSupplyText is Supply policy's refusal of a key-less md1. It
+// names the program that takes such a card with its key cards.
+const multisigKeylessSupplyText = "This policy card has no keys, so a seed cannot be checked against it. " +
+	"Supply the card with its keys. To engrave this card and its key cards without a seed, use Wallet Policy."
+
+// md1IsKeyless reports whether md1 decodes to a policy that carries no key.
+func md1IsKeyless(md1 []string) bool {
+	_, keys, err := md.ExpandWalletPolicyChunks(md1)
+	return err == nil && templateIsKeyless(keys)
+}
+
 // engraveMultisigFlow is the engraveMultisig program front-door (T6c Phase B):
 // "Supply policy (md1)" runs the UNCHANGED T6b body (supplyMultisigPolicyFlow);
 // "Build policy" runs the on-device authoring path (buildMultisigPolicyFlow).
@@ -105,6 +116,13 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 	}
 	suppliedMd1, ok := extractSuppliedMd1(cards)
 	if !ok {
+		// A key-less policy with its key cards is the set `me bundle`
+		// names; "no key cards" alone would not say what is wrong with it
+		// (F-580).
+		if policy, one := walletPolicyMd1(cards); one && md1IsKeyless(policy) {
+			showError(ctx, th, "Engrave Multisig", multisigKeylessSupplyText)
+			return
+		}
 		showError(ctx, th, "Engrave Multisig", "Supply exactly one wallet-policy md1 (and no key cards).")
 		return
 	}
@@ -116,7 +134,11 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 		return
 	}
 	if !allSlotsHaveXpub(keys) {
-		showError(ctx, th, "Engrave Multisig", "The supplied descriptor has no public keys to match.")
+		msg := "The supplied descriptor has no public keys to match."
+		if templateIsKeyless(keys) {
+			msg = multisigKeylessSupplyText
+		}
+		showError(ctx, th, "Engrave Multisig", msg)
 		return
 	}
 	// tpl/keys are threaded into the restore doc below (t6b-M2) so the policy is

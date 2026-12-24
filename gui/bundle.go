@@ -228,6 +228,9 @@ type bundleGatherer struct {
 	refusedMD1Version uint8
 	// unread: the sentence for the last bundleUnread card.
 	unread string
+	// have and total: the chunk count of the card of the last
+	// bundleChunkProgress, for the operator message.
+	have, total int
 	// mkGiven and mdGiven are the different chunks offered for each set id: the
 	// sub-gatherers keep one string per index, and a second one must hide no
 	// fault (R49).
@@ -440,6 +443,7 @@ func (g *bundleGatherer) offerChunkedMK1(csid uint32, str string) bundleOfferSta
 	switch sub.offer(str) {
 	case gatherAdded:
 		if !sub.complete() {
+			g.have, g.total = len(sub.set), sub.total
 			return bundleChunkProgress
 		}
 		collected := sub.collected()
@@ -493,6 +497,7 @@ func (g *bundleGatherer) offerChunkedMD1(csid uint32, str string) bundleOfferSta
 	switch sub.offer(str) {
 	case gatherAdded:
 		if !sub.complete() {
+			g.have, g.total = len(sub.set), sub.total
 			return bundleChunkProgress
 		}
 		collected := sub.collected()
