@@ -81,6 +81,9 @@ func (p *platform) boot() bool {
 		return false
 	}
 	p.restarting = false
+	// The drawn plate spells what was cut; a restarted device shows none of it.
+	p.plan.clear()
+	p.toolpath.Reset()
 	for {
 		select {
 		case <-p.events:

@@ -57,6 +57,7 @@
   a { color: #8ab4f8; }
 </style>
 
+<div id="practice-only">Practice only: never load, type or scan a real seed or a real payload here. This is a web page, not a SeedHammer.</div>
 <div id="stage">
   <canvas id="screen" width="480" height="320"></canvas>
   <div id="plate">
@@ -136,6 +137,8 @@
     if (seq === 0) {                    // no plate planned yet, or none since
       if (shownSeq !== 0) {
         plate.classList.remove("live");
+        plateSVG.replaceChildren();
+        plateCaption.textContent = "";
         shownSeq = 0;
       }
       return;
