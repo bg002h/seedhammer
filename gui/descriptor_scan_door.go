@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"seedhammer.com/bip380"
+	"seedhammer.com/md"
 	"seedhammer.com/sysw"
 )
 
@@ -29,6 +30,24 @@ func descriptorScanFlow(ctx *Context, th *Colors, d *bip380.Descriptor) {
 	if text := descriptorRefusalText(r, d); text != "" {
 		showError(ctx, th, "Wallet refused", text)
 	}
+}
+
+// md1WalletRefusal is the sentence for a wallet card whose descriptor the
+// admission refuses, or "". A card that has no such descriptor (key-less, or a
+// policy that is not one of its forms) is not judged here.
+func md1WalletRefusal(tpl md.Template, keys []md.ExpandedKey) string {
+	desc, status := expandedToDescriptor(tpl, keys)
+	if status != expandOK {
+		return ""
+	}
+	r := sysw.AdmitDescriptor(desc)
+	if r == sysw.Admitted {
+		return ""
+	}
+	if text := descriptorRefusalText(r, desc); text != "" {
+		return text
+	}
+	return descriptorRefusedOther
 }
 
 // descriptorRefusalText is the sentence for a refusal, or "" for the ones that
@@ -68,6 +87,7 @@ func descriptorRefusedDuplicate(a, b int) string {
 }
 
 const (
+	descriptorRefusedOther       = "This device cannot derive the addresses of this wallet, so do not engrave it here."
 	descriptorRefusedNetworks    = "This wallet mixes mainnet and test-network keys. Make it again with keys of one network."
 	descriptorRefusedOriginClash = "Two different keys claim one fingerprint and path. Export the wallet again from the program that holds the keys."
 )
