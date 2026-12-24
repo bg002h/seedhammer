@@ -153,10 +153,11 @@ func walletPolicyFlow(ctx *Context, th *Colors) {
 		if !confirmReviewScreen(ctx, th, title, lines) {
 			continue // Back → re-gather, cards intact.
 		}
-		if !bundleReviewFlow(ctx, th, cards) {
+		chosen, ok := bundleChooseCards(ctx, th, title, cards)
+		if !ok {
 			continue
 		}
-		bundleEngrave(ctx, th, title, cards, "", "")
+		bundleEngrave(ctx, th, title, chosen, "", "")
 		return
 	}
 }
@@ -274,6 +275,10 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error
 	// engraves without an address on purpose, and this is not that.
 	if len(keys) > 0 && md1KeyPathUnknown(tpl) {
 		return nil, errors.New("This firmware cannot derive this policy's taproot key path, so it cannot prove the addresses.")
+	}
+	// The whole admission of a scanned wallet (sh-consent-restore-descriptor-not-admitted).
+	if text := md1WalletRefusal(tpl, keys); text != "" {
+		return nil, errors.New(text)
 	}
 	lines = append(lines, md1Summary(tpl)...)
 	lines = append(lines, walletPolicyAddressLines(md1, tpl, keys)...)

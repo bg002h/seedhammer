@@ -377,7 +377,7 @@ func TestBundleReviewFlowMarksCSIDMismatch(t *testing.T) {
 	}
 	ctx := NewContext(newPlatform())
 	var ok bool
-	frame, quit := runUI(ctx, func() { ok = bundleReviewFlow(ctx, &descriptorTheme, cards) })
+	frame, quit := runUI(ctx, func() { ok = bundleReviewFlow(ctx, &descriptorTheme, cards, nil) })
 	defer quit()
 	content, found := pumpUntil(frame, "Bundle", 8)
 	if !found {
