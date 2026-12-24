@@ -106,23 +106,21 @@ func TestEngraveSingleSigFlowTemplate(t *testing.T) {
 		click(&ctx.Router, Down)
 		frame()
 		click(&ctx.Router, Button3)
-		// The loud warning + estimate appears.
-		if c, ok := pumpUntil(frame, "TEMPLATE-ONLY md1", 64); !ok {
+		// The loud warning appears. One key has no cosigner card and no search
+		// over the order of keys, so no page speaks of either.
+		c, ok := pumpUntil(frame, "TEMPLATE-ONLY md1", 64)
+		if !ok {
 			t.Fatalf("template warning not shown; got %q", c)
 		}
-		// The recovery estimate is later on the paginated review screen — page
-		// forward (Button2) until the sortedmulti estimate line renders.
-		found := false
-		for i := 0; i < 6 && !found; i++ {
+		pages := []string{c}
+		for i := 0; i < 6; i++ {
 			click(&ctx.Router, Button2) // next page
-			if c, ok := pumpUntil(frame, "sortedmulti", 16); ok {
-				found = true
-			} else {
-				_ = c
-			}
+			c, _ = frame()
+			pages = append(pages, c)
 		}
-		if !found {
-			t.Fatal("recovery estimate (sortedmulti line) not shown across the review pages")
+		all := strings.Join(pages, "|")
+		if !uiContains(all, "Omits keys.") || uiContains(all, "sortedmulti") || uiContains(all, "cosigner") {
+			t.Fatalf("the single-sig consent reads %q", all)
 		}
 		// Confirm "I understand" → engrave (full = 3 cards).
 		click(&ctx.Router, Button3)

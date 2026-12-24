@@ -129,7 +129,7 @@ func seatKeyCards(templateMd1 []string, cards []mk.Card) ([]md.ExpandedKey, erro
 }
 
 // errSeatTestNetworkCard is the network refusal of one card. who names it: the
-// (first) slot it would fill, else its fingerprint, else neither.
+// slot it would fill when that is one slot, else its fingerprint, else neither.
 type errSeatTestNetworkCard struct{ who string }
 
 func (e errSeatTestNetworkCard) Error() string {
@@ -137,11 +137,15 @@ func (e errSeatTestNetworkCard) Error() string {
 }
 
 func seatNetworkError(keys []md.ExpandedKey, c mk.Card) error {
+	var slots []uint8
 	for _, k := range keys {
 		// A path that does not parse leaves the card unnamed by slot.
 		if ok, err := slotMatchesCard(k, c); err == nil && ok {
-			return errSeatTestNetworkCard{fmt.Sprintf("The key card for slot @%d", k.Index)}
+			slots = append(slots, k.Index)
 		}
+	}
+	if len(slots) == 1 {
+		return errSeatTestNetworkCard{fmt.Sprintf("The key card for slot @%d", slots[0])}
 	}
 	if c.Fingerprint != "" {
 		return errSeatTestNetworkCard{"The key card with fingerprint " + c.Fingerprint}

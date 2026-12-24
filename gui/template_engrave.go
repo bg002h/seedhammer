@@ -105,6 +105,17 @@ func templateConsentLines(tmpl md.Template, templateID [4]byte, tapDepth int, sh
 	// The shared loud warning + estimate. A multisig set may not read back
 	// here: two keys on one path, or cosigner cards made for the full policy.
 	lines = append(lines, templateWarningLines("This machine may not be able to\nread the set back.")...)
+	// What only a set with cosigners needs.
+	lines = append(lines,
+		"The md1 ALONE cannot rebuild your wallet:",
+		"you ALSO need the cosigner key cards (mk1),",
+		"and recovery may need an off-device\nkey search.",
+		"Recovery search (off-device, toolkit):",
+		"  sortedmulti (usual): NONE (order-invariant)",
+		"  ordered multi / N!:  N=5 ~0.8ms",
+		"  N=9 ~2.5s   N=12 ~55min  (1 thread)",
+		"github.com/bg002h/mnemonic-toolkit",
+	)
 	// The depth-≥2 taproot gate (S5). REWORDED 2026-08-20: the blocker it named
 	// is FIXED, and a warning that names a fixed blocker is worse than none --
 	// it teaches the operator to discount the next one.
@@ -259,8 +270,8 @@ func complexScriptFamily(tmpl md.Template, tapDepth int) string {
 	return "general miniscript"
 }
 
-// templateWarningLines are the loud opt-in warning + recovery-time estimate
-// shown before a template engrave (S4 mockup + the S6 estimate). They are
+// templateWarningLines are the loud opt-in warning shown before a template
+// engrave (S4 mockup), in every program. They are
 // load-bearing consent strings (asserted by the flow tests). `more` follows the
 // three sentences every template needs, for what is true of one program only.
 func templateWarningLines(more ...string) []string {
@@ -273,15 +284,5 @@ func templateWarningLines(more ...string) []string {
 		"Note one receive address from your\nwallet app: it proves a restore is right.",
 	}
 	lines = append(lines, more...)
-	return append(lines,
-		"Omits keys: ~1 plate (vs ~2-3).",
-		"The md1 ALONE cannot rebuild your wallet:",
-		"you ALSO need the cosigner key cards (mk1),",
-		"and recovery may need an off-device\nkey search.",
-		"Recovery search (off-device, toolkit):",
-		"  sortedmulti (usual): NONE (order-invariant)",
-		"  ordered multi / N!:  N=5 ~0.8ms",
-		"  N=9 ~2.5s   N=12 ~55min  (1 thread)",
-		"github.com/bg002h/mnemonic-toolkit",
-	)
+	return append(lines, "Omits keys.")
 }
