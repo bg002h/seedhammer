@@ -2,7 +2,7 @@
 // account metadata they carry: network, derivation path, origin fingerprint,
 // policy-id stubs, and the BIP-32 account xpub. mk1 is PUBLIC; this package
 // performs no secret handling. Wire format: mnemonic-key/crates/mk-codec
-// (family_token "mk-codec 0.2"; the wire layout is unchanged through 0.6.0).
+// (historical family_token "mk-codec 0.2"; the wire layout is unchanged through 0.6.0).
 //
 // PROVENANCE PIN (Rust-primary rule). Encode's mint-time refusals track
 // mk-codec 0.6.0's check_key_rules (mnemonic-key 113d8b6, unreleased at the
