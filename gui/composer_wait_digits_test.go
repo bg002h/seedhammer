@@ -191,3 +191,19 @@ func TestComposerFullPadFitsThePanel(t *testing.T) {
 		t.Errorf("%d digits draw %d px wide in a %d px field", len(widest), sz.X, budget)
 	}
 }
+
+func TestZeroWaitShowsMinimum(t *testing.T) {
+	for _, s := range []string{"0", "00"} {
+		for _, echo := range []func(string) (string, bool){composerDaysBandEcho, composerBlocksBandEcho} {
+			want, _ := echo("")
+			if got, ok := echo(s); ok || got != want {
+				t.Errorf("zero wait: %q, want %q", got, want)
+			}
+			for _, valid := range []string{"1", "2"} {
+				if _, ok := echo(valid); !ok {
+					t.Errorf("refused %s", valid)
+				}
+			}
+		}
+	}
+}
