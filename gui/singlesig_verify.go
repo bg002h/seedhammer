@@ -285,7 +285,7 @@ func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithP
 			showError(ctx, th, "Verify Failed", "The read-back bundle does NOT match the seed. "+
 				singleSigVerifySkippedBody+csidNote)
 		default:
-			showError(ctx, th, "Verify Failed", "The read-back bundle does NOT match the seed. Check the engraved plates."+csidNote)
+			showError(ctx, th, "Verify Failed", "The read-back bundle does NOT match the seed. Check the seed, wallet type, path and plates."+csidNote)
 		}
 		return true
 	}

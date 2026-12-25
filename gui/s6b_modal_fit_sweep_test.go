@@ -59,7 +59,7 @@ package gui
 //     gating rule had grown a third arm meeting that rule and not listed it.
 //     Fits with room: 146 drawn, 418 headroom.
 //   - the F-204 "no passphrase" arm, 72 characters (gui/singlesig_verify.go).
-//     The BYTES are the pre-existing "Check the engraved plates." wording
+//     The BYTES are the pre-existing "Check the seed, wallet type, path and plates." wording
 //     (spec §3.2 quotes it as what already shipped), but the SITE is new --
 //     before P1 this text ran unconditionally; now it is one arm of a
 //     conditional this cycle wrote, selected by `passphrase != ""`. Gated
@@ -177,7 +177,7 @@ func TestS6bModalFitSweep(t *testing.T) {
 		},
 		{
 			"F-204 'no passphrase' arm (gui/singlesig_verify.go)",
-			"The read-back bundle does NOT match the seed. Check the engraved plates.",
+			"The read-back bundle does NOT match the seed. Check the seed, wallet type, path and plates.",
 		},
 		{
 			"F-199's now-looping readback refusal (gui/multisig_verify.go:791)",

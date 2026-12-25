@@ -130,7 +130,7 @@ func TestSingleSigVerifyFailedCopyConditionsOnPassphrase(t *testing.T) {
 			t.Errorf("no passphrase was entered at verify, so blaming the passphrase "+
 				"is a FALSE LEAD (S6b spec §3.2); got %q", body)
 		}
-		if !uiContains(body, "Check the engraved plates") {
+		if !uiContains(body, "Check the seed, wallet type, path and plates") {
 			t.Errorf("the no-passphrase arm must say something true of that case; got %q", body)
 		}
 		if !rec.adverse {
