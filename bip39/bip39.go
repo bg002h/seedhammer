@@ -310,7 +310,8 @@ func seedSalt(password string) []byte {
 // appendNFKD appends the NFKD form of s to dst without the Stream-Safe Text
 // Format (UAX #15 s.13) U+034F insertion that norm applies after 30
 // non-starters: each rune is decomposed alone (no single decomposition reaches
-// 30 non-starters), then each run of non-starters is stably sorted by CCC once, when the run ends (sorting after every mark is quadratic).
+// 30 non-starters), then each run of non-starters is stably sorted by CCC once,
+// when the run ends (sorting after every mark is quadratic).
 // Invalid UTF-8 bytes pass through unchanged as starters.
 func appendNFKD(dst []byte, s string) []byte {
 	start := len(dst) // start of the current run of non-starters
