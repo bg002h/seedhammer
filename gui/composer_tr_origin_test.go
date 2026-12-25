@@ -92,7 +92,7 @@ func TestComposerSeatingWarnsOfAnotherScriptsKey(t *testing.T) {
 		t.Fatalf("control: a P2WSH key warns under wsh.\nscreens %q\nmapping %q", screens, mapping)
 	}
 	screens, mapping = seat(md.ComposeTr)
-	for _, want := range []string{head, "Slot @0", "Slot @1", "/2'", "/3'"} {
+	for _, want := range []string{head, "Slot @0", "Slot @1", "/2h", "/3h"} {
 		if !uiContains(screens, want) {
 			t.Errorf("seating under tr never says %q.\nFrames: %q", want, screens)
 		}
@@ -107,7 +107,7 @@ func TestLegacyOriginWarning(t *testing.T) {
 	st.list.Wrapper = md.ComposeSh
 	st.assigned = []composerAssignment{{src: 0, origin: []md.PathComponent{{Value: 45, Hardened: true}}}}
 	got := composerOriginWarning(&st, 0)
-	if !strings.Contains(got, "m/45'") || !strings.Contains(got, "device default") || strings.Contains(got, "expects a key") {
+	if !strings.Contains(got, "m/45h") || !strings.Contains(got, "device default") || strings.Contains(got, "expects a key") {
 		t.Errorf("misleading legacy warning: %s", got)
 	}
 	assertModalBodyFits(t, "legacy origin", errorScreenBody, got)
