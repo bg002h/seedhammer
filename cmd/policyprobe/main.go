@@ -93,8 +93,8 @@ type caseIn struct {
 // real and interesting source refusal, and omitempty on a plain int would erase
 // exactly that case.
 //
-// Receive and Change are always non-nil on success, so an empty index list
-// serialises as [] rather than null.
+// Receive and Change are non-nil on success. With an empty index list,
+// omitempty leaves both fields out of the JSON response.
 type caseOut struct {
 	ID       string   `json:"id"`
 	OK       bool     `json:"ok"`
