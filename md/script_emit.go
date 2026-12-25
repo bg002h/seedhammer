@@ -136,6 +136,11 @@ func EmitWitnessScriptChunks(strs []string, keys map[uint8][]byte) ([]byte, erro
 	if !ok || len(b.children) != 1 {
 		return nil, ErrScriptUnsupported
 	}
+	// The emitter writes the opcodes of any tree. One that is not miniscript has
+	// no script in the Rust primary, and what it would give here is no wallet's.
+	if !treeConverts(d.tree, false) {
+		return nil, ErrScriptUnsupported
+	}
 	var out []byte
 	if err := emitFragment(b.children[0], emitEnv{keys: keys}, &out); err != nil {
 		return nil, err
