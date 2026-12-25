@@ -87,6 +87,13 @@ func TestComposerEngraveStepMarksThePreimagePlate(t *testing.T) {
 			click(&ctx.Router, Button3)
 			reach("Plates To Cut")
 			composerPageToEnd(t, ctx, frame)
+			if tc.want {
+				reach("TEST NETWORK")
+				if len(got) != 0 {
+					t.Fatal("plate built before warning")
+				}
+				fableHold(ctx, frame)
+			}
 			reach("Engrave Plate")
 			if len(got) != 1 || got[0].TestNetwork != tc.want {
 				t.Errorf("coin type %s: preimage plate marked %v, want %v", tc.coin, got, tc.want)

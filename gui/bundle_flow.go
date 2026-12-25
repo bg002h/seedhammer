@@ -678,6 +678,10 @@ func bundleEngrave(ctx *Context, th *Colors, title string, cards []bundleCard, m
 	if !goOn {
 		return bundleEngraveAborted // nothing is cut yet, so no abort warning
 	}
+	return bundleEngraveAfterGate(ctx, th, title, cards, markTitle, markFooter, test)
+}
+
+func bundleEngraveAfterGate(ctx *Context, th *Colors, title string, cards []bundleCard, markTitle, markFooter string, test []bool) bundleEngraveResult {
 	plan := bundlePlatePlan(ctx.Platform.EngraverParams(), cards)
 	for _, p := range plan {
 		plateTitle, plateFooter := markTitle, markFooter
