@@ -360,3 +360,12 @@ func TestVersioningManySetsAdvice(t *testing.T) {
 		t.Errorf("%d cards after the strings of one card, want that card", len(g.cards))
 	}
 }
+
+func TestNonChunkDoesNotRestartZeroSet(t *testing.T) {
+	id := bundleSetID{clsChunkedMK1, 0}
+	g := bundleGatherer{mkGiven: map[uint32][]string{0: {"held"}}, overLimit: map[bundleSetID]bool{id: true}}
+	g.scan(mdmkText("not a chunk"))
+	if !g.overLimit[id] || !slices.Equal(g.mkGiven[0], []string{"held"}) {
+		t.Fatal("unrelated scan reset zero set")
+	}
+}

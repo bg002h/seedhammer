@@ -459,6 +459,9 @@ func keepRefusalHook(t *testing.T) (calls *int, kept *[]AdmittedRecord, held *in
 		*kept = admitted
 		for _, r := range admitted {
 			*held += len(r.Record)
+			if !allZero(r.Record) {
+				t.Error("refusal hook ran before record wipe")
+			}
 		}
 	}
 	t.Cleanup(func() { titlesRefusalHook = nil })
@@ -548,6 +551,17 @@ func TestV2TitlesRefusals(t *testing.T) {
 			t.Fatal(err)
 		}
 		key := DeriveKey(NormalisePassphrase("beef beef beef beef beef beef"), p.Header.Salt[:], int(p.Header.Iterations))
+		// Retain references to a prior successful unlock across the refusal.
+		a := v2Named(t, "V2-A")
+		prior, err := o.Open(a.Blob(t), a.Password)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.Secret, p.Titles = prior.Secret, prior.Titles
+		old := p.Secret[0].Record
+		if allZero(old) {
+			t.Fatal("empty prior fixture")
+		}
 		err = o.UnlockWithKey(blob, p, key)
 		var te *TitlesError
 		if !errors.As(err, &te) || te.Check != 10 {
@@ -561,8 +575,8 @@ func TestV2TitlesRefusals(t *testing.T) {
 				t.Errorf("public record %d is not zeroed after the refusal", i)
 			}
 		}
-		if len(p.Secret) != 0 {
-			t.Errorf("%d secret records after a refusal", len(p.Secret))
+		if p.Secret != nil || p.Titles != nil || !allZero(old) {
+			t.Errorf("prior unlock survived refusal (%d records)", len(p.Secret))
 		}
 		if *calls != 1 {
 			t.Errorf("hook fired %d times", *calls)
