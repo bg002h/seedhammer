@@ -62,7 +62,7 @@ var (
 	// this failure from the others: it is the only one where the bytes are a
 	// real transaction with the right txid, so it earns its own legend
 	// substitution rather than "DOES NOT DECODE", which would be false.
-	ErrUnsignedInputs  = errors.New("mt: an input carries neither a scriptSig nor a witness")
+	ErrUnsignedInputs  = errors.New("mt: an input carries no signature")
 	errNotATransaction = errors.New("mt: reassembled bytes are not one serialized transaction")
 )
 
@@ -154,8 +154,10 @@ type Tx struct {
 	Inputs      int
 	Outputs     int
 	SegWit      bool
-	// EveryInputSigned: every input carries a non-empty scriptSig or at least
-	// one witness item. False means the transaction cannot be broadcast.
+	// EveryInputSigned: every input carries a signature, that is at least one
+	// witness item, or a non-empty scriptSig that is more than a nested segwit
+	// redeem script (isNestedSegwitPush). False means the transaction cannot be
+	// broadcast.
 	//
 	// (G-P3.2) This is the ONLY thing separating a signature-stripped
 	// transaction from the honest one it came from: stripping the witness is
@@ -166,7 +168,7 @@ type Tx struct {
 	//
 	// Rust is primary: crates/me-cli/src/sysw/tx.rs's `every_input_signed`.
 	EveryInputSigned bool
-	// UnsignedInputs are the INDICES of the inputs carrying neither. Empty
+	// UnsignedInputs are the INDICES of the inputs carrying no signature. Empty
 	// exactly when EveryInputSigned is true.
 	//
 	// Carried rather than recomputed by the caller because the review screen
@@ -292,6 +294,20 @@ func Decode(in []string) (Tx, error) {
 	return tx, nil
 }
 
+// isNestedSegwitPush reports the scriptSig of a nested segwit input: one push of
+// a version 0 witness program (BIP-141, "P2SH witness program"). It names the
+// script and signs nothing; the signature is in the witness. Rust is primary:
+// crates/me-cli/src/sysw/tx.rs's `is_nested_segwit_push`.
+func isNestedSegwitPush(scriptSig []byte) bool {
+	switch len(scriptSig) {
+	case 23:
+		return scriptSig[0] == 0x16 && scriptSig[1] == 0x00 && scriptSig[2] == 0x14
+	case 35:
+		return scriptSig[0] == 0x22 && scriptSig[1] == 0x00 && scriptSig[2] == 0x20
+	}
+	return false
+}
+
 // ParseTx structurally parses one serialized Bitcoin transaction and computes
 // its txid over the witness-stripped form (BIP-141). Structural ONLY: no
 // script validation and no signature VALIDITY check -- that needs prevout
@@ -339,7 +355,7 @@ func ParseTx(raw []byte) (Tx, error) {
 		if err != nil {
 			return Tx{}, errNotATransaction
 		}
-		signed[i] = n > 0
+		signed[i] = n > 0 && !isNestedSegwitPush(p.buf[p.pos-n:p.pos])
 		if _, err := p.take(4); err != nil { // sequence
 			return Tx{}, errNotATransaction
 		}
