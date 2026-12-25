@@ -254,6 +254,9 @@ func composerOriginWarning(st *composerState, i int) string {
 	if !off {
 		return ""
 	}
+	if st.list.Wrapper == md.ComposeSh {
+		return fmt.Sprintf("LEGACY PATH\nSlot @%d says %s. This differs from the device default %s. Keep the declared path for recovery.", i, composerOriginText(a.origin), composerOriginText(want))
+	}
 	return composerCopyNotExpectedPath(uint8(i), composerOriginText(a.origin), composerOriginText(want))
 }
 

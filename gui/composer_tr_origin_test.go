@@ -101,3 +101,14 @@ func TestComposerSeatingWarnsOfAnotherScriptsKey(t *testing.T) {
 		}
 	}
 }
+
+func TestLegacyOriginWarning(t *testing.T) {
+	var st composerState
+	st.list.Wrapper = md.ComposeSh
+	st.assigned = []composerAssignment{{src: 0, origin: []md.PathComponent{{Value: 45, Hardened: true}}}}
+	got := composerOriginWarning(&st, 0)
+	if !strings.Contains(got, "m/45'") || !strings.Contains(got, "device default") || strings.Contains(got, "expects a key") {
+		t.Errorf("misleading legacy warning: %s", got)
+	}
+	assertModalBodyFits(t, "legacy origin", errorScreenBody, got)
+}
