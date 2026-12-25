@@ -349,7 +349,18 @@ func derivePubKey(k bip380.Key, index uint32, change bool) (*secp256k1.PublicKey
 	children := effectiveChildren(k)
 	// A pre-scan, so this error wins over a later element's plain error. A hardened step below an
 	// extended public key cannot be derived (BIP-32 CKDpub has no hardened case).
-	for _, c := range children {
+	seenRange := false
+	for i, c := range children {
+		// BIP380 permits only a final wildcard. BIP389 permits one tuple.
+		if c.Type == bip380.WildcardDerivation && i != len(children)-1 {
+			return nil, fmt.Errorf("nonfinal wildcard: %w", errUnsupported)
+		}
+		if c.Type == bip380.RangeDerivation {
+			if seenRange {
+				return nil, fmt.Errorf("multiple range steps: %w", errUnsupported)
+			}
+			seenRange = true
+		}
 		if c.Hardened {
 			return nil, fmt.Errorf("hardened use-site path element: %w", errUnsupported)
 		}
