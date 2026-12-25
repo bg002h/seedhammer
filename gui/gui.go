@@ -946,6 +946,15 @@ func passphraseNewFlowTitled(ctx *Context, th *Colors, title string, record bool
 	return passphraseKeypad(ctx, th, title, true, record)
 }
 
+// noPassphraseConfirm asks before OK on an empty pad goes on without a
+// passphrase. It opens on the way back to the pad, so a second press of the
+// same button does not answer it.
+func noPassphraseConfirm(ctx *Context, th *Colors, title string) bool {
+	cs := &ChoiceScreen{Title: title, Lead: "No passphrase?", Choices: []string{"Type a passphrase", "No passphrase"}}
+	sel, ok := cs.Choose(ctx, th)
+	return ok && sel == 1
+}
+
 func passphraseKeypad(ctx *Context, th *Colors, title string, making, record bool) (string, bool) {
 	kbd := NewPassphraseKeyboard(ctx)
 	backBtn := &Clickable{Button: Button1}
@@ -962,6 +971,9 @@ func passphraseKeypad(ctx *Context, th *Colors, title string, making, record boo
 					showError(ctx, th, "Passphrase", msg)
 					continue
 				}
+			}
+			if kbd.Fragment == "" && !noPassphraseConfirm(ctx, th, title) {
+				continue
 			}
 			return kbd.Fragment, true
 		}

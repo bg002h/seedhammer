@@ -434,10 +434,6 @@ func deriveXpubFlow(ctx *Context, th *Colors) {
 		}
 		// NOT passphraseFlow: see syswPassphraseFlow.
 		if pass, ok := syswPassphraseFlow(ctx, th); ok {
-			if pass == "" {
-				showNotice(ctx, th, "No passphrase", "The passphrase was empty. Choose Skip to use no passphrase, or Add passphrase to enter one.")
-				continue
-			}
 			passphrase = pass
 			break
 		}
