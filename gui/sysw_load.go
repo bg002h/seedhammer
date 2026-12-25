@@ -300,7 +300,7 @@ func syswLoadFlow(ctx *Context, th *Colors, r sysw.Reader, atBoot bool) bool {
 // shape §12 exists to stop.
 func syswHasFlag(s *syswSession, f syswFlag) bool {
 	for _, r := range s.records {
-		for _, got := range syswFlags(r.class, r.unconfirmed, srcPayload, s.sealed, s.weak) {
+		for _, got := range syswFlags(r.class, r.unconfirmed, srcPayload, s.sealed && !r.publicSection, s.weak) {
 			if got == f {
 				return true
 			}
@@ -327,7 +327,7 @@ func syswLoadWarnings(s *syswSession) []string {
 	var out []string
 	seen := map[cause]bool{}
 	for _, r := range s.records {
-		for _, f := range syswFlags(r.class, r.unconfirmed, srcPayload, s.sealed, s.weak) {
+		for _, f := range syswFlags(r.class, r.unconfirmed, srcPayload, s.sealed && !r.publicSection, s.weak) {
 			// Only F1 and F2 read through secrecy AND are rendered here, so the
 			// cause is only meaningful for them; the key carries it regardless so
 			// a future flag cannot inherit the wrong sentence by omission.
@@ -344,7 +344,7 @@ func syswLoadWarnings(s *syswSession) []string {
 				out = append(out, "A SECRET is stored unencrypted in flash.")
 				// SPEC_systemwide_payloads.md 14f: in a plaintext payload the
 				// Refugium line follows F1's SECRET line directly.
-				if line, ok := syswRefugiumLine(s); ok {
+				if line, ok := syswRefugiumLine(s); ok && !s.sealed {
 					out = append(out, line)
 				}
 			case f == flagWeakPassphrase && r.unconfirmed:
