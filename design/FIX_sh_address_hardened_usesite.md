@@ -107,6 +107,7 @@ records the device behaviour as measured-broken; address.go:216-219 described it
 
 The scratch version of 1, 2, 4's code half, 5's rename and 6 is in `design/FIX_sh_address_hardened_usesite-probe.diff`
 (with the tests of §5); it is evidence, not the patch to copy blindly: its comments are not the §4 texts.
+The probe checks in-loop and omits shape 11. Use commit `2c5b53b` for the reviewed pre-scan and all eleven shapes.
 
 ## 5. Tests
 
