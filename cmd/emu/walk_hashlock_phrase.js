@@ -527,7 +527,7 @@ export async function run() {
   await chooseRow(1, "EXPERIMENTAL", "A hash, no keys");
   await hold(CONFIRM);                                     // §8a key-less consent
   const which = await waitFor("Type a hashlock phrase");
-  must(which, "No hash record in the payload", "the no-payload lead (§4.1)");
+  must(which, "No readable hash record in the payload", "the no-payload lead (§4.1)");
   must(which, "ms hashlock on the host", "the no-payload lead names the host route");
 
   // ── 1. the anchor row, SHA-256 ────────────────────────────────────────────
