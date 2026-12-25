@@ -41,11 +41,11 @@ func cardsEqual(a, b Card) bool {
 	if a.Network != b.Network || a.Path != b.Path || a.Fingerprint != b.Fingerprint || a.Xpub != b.Xpub {
 		return false
 	}
-	if len(a.Stubs) != len(b.Stubs) {
+	if len(a.WalletTies) != len(b.WalletTies) {
 		return false
 	}
-	for i := range a.Stubs {
-		if a.Stubs[i] != b.Stubs[i] {
+	for i := range a.WalletTies {
+		if a.WalletTies[i] != b.WalletTies[i] {
 			return false
 		}
 	}
@@ -78,7 +78,7 @@ func TestEncodeRoundTrip(t *testing.T) {
 				Network:     c.net,
 				Path:        c.path,
 				Fingerprint: "",
-				Stubs:       [][4]byte{{0, 0, 0, 0}},
+				WalletTies:  [][4]byte{{0, 0, 0, 0}},
 				Xpub:        xpub,
 			}
 			strs, err := Encode(card)
@@ -125,7 +125,7 @@ func TestEncodeWithFingerprint(t *testing.T) {
 		Network:     "mainnet",
 		Path:        "m/84h/0h/0h", // decoder displays the "h" hardened form (t4-M1)
 		Fingerprint: "deadbeef",
-		Stubs:       [][4]byte{{0xc0, 0xff, 0xee, 0x00}},
+		WalletTies:  [][4]byte{{0xc0, 0xff, 0xee, 0x00}},
 		Xpub:        xpub,
 	}
 	strs, err := Encode(card)
@@ -146,56 +146,25 @@ func TestEncodeWithFingerprint(t *testing.T) {
 	}
 }
 
-func TestEncodeStubZero(t *testing.T) {
-	xpub := deriveTestXpub(t, "m/84'/0'/0'", &chaincfg.MainNetParams)
-	card := Card{
-		Network: "mainnet",
-		Path:    "m/84'/0'/0'",
-		Stubs:   [][4]byte{{0, 0, 0, 0}},
-		Xpub:    xpub,
-	}
-	strs, err := Encode(card)
-	if err != nil {
-		t.Fatalf("Encode: %v", err)
-	}
-	got, err := Decode(strs)
-	if err != nil {
-		t.Fatalf("Decode: %v", err)
-	}
-	if len(got.Stubs) != 1 || got.Stubs[0] != [4]byte{0, 0, 0, 0} {
-		t.Fatalf("stub-0: got stubs %v", got.Stubs)
-	}
-}
-
 func TestEncodeRejectsBadInput(t *testing.T) {
 	xpub := deriveTestXpub(t, "m/84'/0'/0'", &chaincfg.MainNetParams)
 	// Depth/child invariant: path component count must equal xpub depth and the
 	// terminal component must equal the xpub's child number.
 	mismatched := Card{
-		Network: "mainnet",
-		Path:    "m/84'/0'", // depth 2, but the xpub is depth 3
-		Stubs:   [][4]byte{{0, 0, 0, 0}},
-		Xpub:    xpub,
+		Network:    "mainnet",
+		Path:       "m/84'/0'", // depth 2, but the xpub is depth 3
+		WalletTies: [][4]byte{{0, 0, 0, 0}},
+		Xpub:       xpub,
 	}
 	if _, err := Encode(mismatched); err == nil {
 		t.Fatal("Encode: want error for depth/child mismatch, got nil")
 	}
-	// Empty stubs are rejected (stub_count must be >= 1).
-	noStubs := Card{
-		Network: "mainnet",
-		Path:    "m/84'/0'/0'",
-		Stubs:   nil,
-		Xpub:    xpub,
-	}
-	if _, err := Encode(noStubs); err == nil {
-		t.Fatal("Encode: want error for empty stubs, got nil")
-	}
 	// Invalid xpub string.
 	badXpub := Card{
-		Network: "mainnet",
-		Path:    "m/84'/0'/0'",
-		Stubs:   [][4]byte{{0, 0, 0, 0}},
-		Xpub:    "not-an-xpub",
+		Network:    "mainnet",
+		Path:       "m/84'/0'/0'",
+		WalletTies: [][4]byte{{0, 0, 0, 0}},
+		Xpub:       "not-an-xpub",
 	}
 	if _, err := Encode(badXpub); err == nil {
 		t.Fatal("Encode: want error for invalid xpub, got nil")

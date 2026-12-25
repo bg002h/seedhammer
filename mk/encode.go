@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 
 	btcaddr "github.com/btcsuite/btcd/address/v2"
 	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
@@ -15,7 +16,6 @@ import (
 
 // Encode errors.
 var (
-	errEncodeStubCount = errors.New("mk: encode requires stub_count >= 1")
 	errEncodeXpub      = errors.New("mk: invalid account xpub")
 	errEncodeInvariant = errors.New("mk: xpub depth/child does not match path")
 	errEncodeFP        = errors.New("mk: invalid fingerprint")
@@ -32,7 +32,7 @@ var (
 const (
 	// CHUNKED_FRAGMENT_LONG_BYTES — the max bytes per chunk fragment of the
 	// cross-chunk stream (mk-codec chunk.rs). The stream is always > 53 bytes for
-	// a 1-stub card (~84 B), so a T4 card always splits into >= 2 chunks.
+	// an untied card (~79 B), so a T4 card always splits into >= 2 chunks.
 	chunkedFragmentBytes = 53
 )
 
@@ -70,7 +70,7 @@ func Encode(card Card) ([]string, error) {
 // crates/mk-codec/src/bytecode/encode.rs; bug hunt 2026-11-25 SH#4). Before it,
 // Encode minted a card whose stated origin fingerprint contradicts its own
 // xpub -- reachable through the re-mint of an imported card (the composer's,
-// reStubMk1) -- while the Rust encoder refuses it. Decoding is unaffected.
+// composerMintCard) -- while the Rust encoder refuses it. Decoding is unaffected.
 //
 //   - R2, depth 0: the parent fingerprint must be 00000000.
 //   - R3, depth 0: a present origin fingerprint must be the key's own
@@ -150,13 +150,13 @@ func DerivedChunkSetID(card Card) (uint32, error) {
 
 // encodeBytecode builds the bytecode body (the inverse of decodeBytecode):
 //
-//	header(1) | stub_count(1) | stubs(4*N) | [fp(4) iff header&0x04] | path | compact73
+//	header(1) | [count(1) | ties(4*N) iff header&0x02] | [fp(4) iff header&0x04] | path | compact73
+//
+// The ties are written ascending and each once (F4), however the card lists them.
 func encodeBytecode(card Card) ([]byte, error) {
-	if len(card.Stubs) == 0 {
-		return nil, errEncodeStubCount
-	}
-	if len(card.Stubs) > 0xff {
-		return nil, errEncodeStubCount
+	ties := sortedTies(card.WalletTies)
+	if len(ties) > 0xff {
+		return nil, fmt.Errorf("mk1: a card can name at most 255 wallets, not %d", len(ties))
 	}
 
 	// Resolve the path string to raw components (hardened bit included).
@@ -177,10 +177,14 @@ func encodeBytecode(card Card) ([]byte, error) {
 		return nil, errEncodeNetwork
 	}
 
-	// Header byte: version nibble 0; fingerprint flag (bit 2) iff a fingerprint
-	// is present. All other bits (reservedMask) are zero.
+	// Header byte: the version in the top five bits; fingerprint flag (bit 2) iff
+	// a fingerprint is present; tie flag (bit 1) iff the card names a wallet. The
+	// reserved bit is zero.
 	var fp []byte
-	hdr := byte(0x00)
+	hdr := byte(mkVersion << 3)
+	if len(ties) > 0 {
+		hdr |= tieFlagMask
+	}
 	if card.Fingerprint != "" {
 		fp, err = hex.DecodeString(card.Fingerprint)
 		if err != nil || len(fp) != 4 {
@@ -194,11 +198,13 @@ func encodeBytecode(card Card) ([]byte, error) {
 		return nil, err
 	}
 
-	out := make([]byte, 0, 2+4*len(card.Stubs)+len(fp)+len(pathBytes)+xpubCompactBytes)
+	out := make([]byte, 0, 2+4*len(ties)+len(fp)+len(pathBytes)+xpubCompactBytes)
 	out = append(out, hdr)
-	out = append(out, byte(len(card.Stubs)))
-	for _, s := range card.Stubs {
-		out = append(out, s[:]...)
+	if len(ties) > 0 {
+		out = append(out, byte(len(ties)))
+	}
+	for _, t := range ties {
+		out = append(out, t[:]...)
 	}
 	out = append(out, fp...) // empty when no fingerprint
 	out = append(out, pathBytes...)
@@ -369,7 +375,7 @@ func encodeChunks(bytecode []byte) ([]string, error) {
 	out := make([]string, total)
 	for i, frag := range frags {
 		hdr := []byte{
-			mkVersionV01,
+			mkVersion,
 			typeChunked,
 			byte(csid >> 15 & 0x1f),
 			byte(csid >> 10 & 0x1f),
@@ -451,4 +457,11 @@ const bech32Alphabet = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
 
 func symRune(s byte) byte {
 	return bech32Alphabet[s&0x1f]
+}
+
+// sortedTies is a copy of ties, ascending and each once.
+func sortedTies(ties [][4]byte) [][4]byte {
+	out := slices.Clone(ties)
+	slices.SortFunc(out, func(a, b [4]byte) int { return bytes.Compare(a[:], b[:]) })
+	return slices.Compact(out)
 }

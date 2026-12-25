@@ -26,7 +26,7 @@ func TestStripToTemplateComparesTheWholePath(t *testing.T) {
 				}
 				cos = append(cos, c)
 			}
-			full, _, _, err := EncodeMultisig(EncodeMultisigRequest{Cosigners: cos, K: 2, Script: MultisigWsh, OriginMode: OriginShared, SharedOrigin: path})
+			full, _, err := EncodeMultisig(EncodeMultisigRequest{Cosigners: cos, K: 2, Script: MultisigWsh, OriginMode: OriginShared, SharedOrigin: path})
 			if err != nil {
 				t.Fatal(err)
 			}

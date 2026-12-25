@@ -18,7 +18,7 @@ func versioningRow(r versionrule.Row) error {
 	switch r.Result {
 	case "ok":
 		return versioningRead(r.Strings)
-	case "version", "mismatch", "field", "kind", "reserved", "any":
+	case "version", "mismatch", "field", "kind", "reserved", "tie", "any":
 		return r.Refused(versioningRead(r.Strings))
 	case "repair":
 		if versioningRead(r.Strings) == nil {

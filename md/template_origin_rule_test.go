@@ -56,13 +56,12 @@ func TestStripToTemplateKeepsNonStandardPaths(t *testing.T) {
 					t.Errorf("@%d: template says %s, key lies at %s", i, g, w)
 				}
 			}
-			// Paths are not part of the template id: the binding of the key
-			// cards is the same as for the card with the paths left off.
+			// Paths are not part of the template id.
 			d, err := Reassemble(got)
 			if err != nil {
 				t.Fatal(err)
 			}
-			stub, err := FormAwareStubChunks(got)
+			id, err := TemplateIdChunks(got)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -72,12 +71,12 @@ func TestStripToTemplateKeepsNonStandardPaths(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			bareStub, err := FormAwareStubChunks(bare)
+			bareID, err := TemplateIdChunks(bare)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if stub != bareStub {
-				t.Errorf("stub %x, with the paths left off %x", stub, bareStub)
+			if id != bareID {
+				t.Errorf("id %x, with the paths left off %x", id, bareID)
 			}
 		})
 	}

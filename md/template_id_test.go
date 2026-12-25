@@ -198,110 +198,40 @@ func TestWalletDescriptorTemplateId_Distinct(t *testing.T) {
 	}
 }
 
-// TestWalletDescriptorTemplateIdStub: the stub is the top-4 bytes of the id.
-func TestWalletDescriptorTemplateIdStub(t *testing.T) {
-	stub, err := WalletDescriptorTemplateIdStub(keylessWshSortedmulti2of3())
+// The template id of a card is the same with its keys and without, and
+// FormAwareIdChunks says which of the two ids it gives.
+func TestTemplateIdChunks(t *testing.T) {
+	keyless, err := split(keylessWshSortedmulti2of3())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stub != ([4]byte{0xb0, 0x2b, 0x44, 0x03}) {
-		t.Fatalf("stub = %x, want b02b4403", stub)
+	id, err := TemplateIdChunks(keyless)
+	if err != nil || [4]byte(id[:4]) != [4]byte{0xb0, 0x2b, 0x44, 0x03} { // the CLI golden
+		t.Fatalf("template id = %x, %v; want b02b4403..", id, err)
 	}
-}
-
-// ─── Task 3: form-aware stub selector (is_wallet_policy ? WPID : WDT-Id) ─────
-
-// FormAwareStubChunks takes the FORK's own wire strings (the format split()
-// emits and Reassemble accepts — distinct from the descriptor-mnemonic CLI's
-// single-string dialect). We therefore encode the goldens with the fork's own
-// split() and assert the selector picks the right id space, mirroring Rust
-// mk-cli derive_stub_from_md1 (mod.rs:72-82). The WDT-Id / WalletPolicyId values
-// themselves are pinned to the CLI goldens in the descriptor-form tests above.
-func TestFormAwareStubChunks(t *testing.T) {
-	// keyless template → WDT-Id top4 (b02b4403, the CLI golden).
-	tmplChunks, err := split(keylessWshSortedmulti2of3())
-	if err != nil {
-		t.Fatalf("split template: %v", err)
+	if form, kind, err := FormAwareIdChunks(keyless); err != nil || kind != WalletIdTemplate || form != id {
+		t.Fatalf("keyless: %s %x, %v", kind, form, err)
 	}
-	got, err := FormAwareStubChunks(tmplChunks)
+	keyed, err := split(cell7WpkhDescriptor())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != ([4]byte{0xb0, 0x2b, 0x44, 0x03}) {
-		t.Fatalf("template stub = %x, want b02b4403", got)
-	}
-
-	// keyed policy → WalletPolicyId top4 (byte-identical to today's selector).
-	keyedChunks, err := split(cell7WpkhDescriptor())
-	if err != nil {
-		t.Fatalf("split keyed: %v", err)
-	}
-	g2, err := FormAwareStubChunks(keyedChunks)
+	stripped, err := StripToTemplate(keyed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	w2, err := WalletPolicyIDStubChunks(keyedChunks)
+	withKeys, err := TemplateIdChunks(keyed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if g2 != w2 {
-		t.Fatalf("keyed FormAwareStub %x != WalletPolicyIDStub %x (must select WalletPolicyId)", g2, w2)
+	if without, err := TemplateIdChunks(stripped); err != nil || withKeys != without {
+		t.Fatalf("template id with keys %x, without %x, %v", withKeys, without, err)
 	}
-}
-
-// TestFormAwareStub exercises the *descriptor form directly.
-func TestFormAwareStub(t *testing.T) {
-	// keyless template descriptor → WDT-Id.
-	got, err := FormAwareStub(keylessWshSortedmulti2of3())
+	policy, err := WalletPolicyIdChunks(keyed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != ([4]byte{0xb0, 0x2b, 0x44, 0x03}) {
-		t.Fatalf("template FormAwareStub = %x, want b02b4403", got)
-	}
-
-	// keyed descriptor → WalletPolicyId (must equal WalletPolicyIDStub).
-	keyed := cell7WpkhDescriptor()
-	g2, err := FormAwareStub(keyed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	w2, err := WalletPolicyIDStub(keyed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if g2 != w2 {
-		t.Fatalf("keyed FormAwareStub %x != WalletPolicyIDStub %x", g2, w2)
-	}
-}
-
-// TestFormAwareStubOwnReadback (C2): the stub minted from a descriptor at an
-// emit site (FormAwareStub) MUST equal the stub recomputed from that
-// descriptor's own engraved+re-decoded md1 at the verify site
-// (FormAwareStubChunks(split(d))). This is the device's own-readback invariant
-// at the codec layer — for a keyless template AND a keyed policy.
-func TestFormAwareStubOwnReadback(t *testing.T) {
-	cases := map[string]*descriptor{
-		"keyless template": keylessWshSortedmulti2of3(),
-		"keyed policy":     cell7WpkhDescriptor(),
-	}
-	for name, d := range cases {
-		t.Run(name, func(t *testing.T) {
-			emitStub, err := FormAwareStub(d)
-			if err != nil {
-				t.Fatal(err)
-			}
-			chunks, err := split(d)
-			if err != nil {
-				t.Fatalf("split: %v", err)
-			}
-			verifyStub, err := FormAwareStubChunks(chunks)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if emitStub != verifyStub {
-				t.Fatalf("own-readback mismatch: emit %x != verify %x (C2)", emitStub, verifyStub)
-			}
-		})
+	if form, kind, err := FormAwareIdChunks(keyed); err != nil || kind != WalletIdPolicy || form != policy || form == withKeys {
+		t.Fatalf("keyed: %s %x, %v", kind, form, err)
 	}
 }

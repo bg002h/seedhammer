@@ -103,16 +103,6 @@ func TestWalletPolicyIdToolkitDifferential(t *testing.T) {
 			if hex.EncodeToString(id[:]) != m.WPID {
 				t.Errorf("WalletPolicyId=%x, want %s", id, m.WPID)
 			}
-			stub, err := WalletPolicyIDStub(d)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if hex.EncodeToString(stub[:]) != m.Stub {
-				t.Errorf("stub=%x, want %s", stub, m.Stub)
-			}
-			if hex.EncodeToString(stub[:]) != m.WPID[:8] {
-				t.Errorf("stub %x != WPID[0:4] %s", stub, m.WPID[:8])
-			}
 		})
 	}
 }

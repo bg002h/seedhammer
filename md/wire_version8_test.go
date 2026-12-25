@@ -123,8 +123,8 @@ func TestAnUnsupportedWireVersionIsRefusedByName(t *testing.T) {
 // keyed_compose_preset_kofn_recovery and keyed_tr_liana_kofn_recovery carry the
 // SAME template body, keys and fingerprints; only the internal key's kind
 // differs. Equality of each with Rust is TestKeyedConformanceAgreesWithRust;
-// this asserts the twins never collide -- in the full ids AND in both 4-byte
-// mk1 stub flavours, which distinct ids do not imply (SPEC §3e).
+// this asserts the twins never collide -- in the ids AND in the wallet tie
+// (SPEC §3e).
 func TestKind0AndKind1TwinsNeverShareAnIdentity(t *testing.T) {
 	k0, err := Reassemble(vectorChunksFor(t, "keyed_compose_preset_kofn_recovery"))
 	if err != nil {
@@ -141,9 +141,7 @@ func TestKind0AndKind1TwinsNeverShareAnIdentity(t *testing.T) {
 	for _, fn := range []idFn{
 		{"WalletPolicyId", func(d *descriptor) ([]byte, error) { x, e := WalletPolicyId(d); return x[:], e }},
 		{"WalletDescriptorTemplateId", func(d *descriptor) ([]byte, error) { x, e := WalletDescriptorTemplateId(d); return x[:], e }},
-		{"WalletPolicyIDStub", func(d *descriptor) ([]byte, error) { x, e := WalletPolicyIDStub(d); return x[:], e }},
-		{"WalletDescriptorTemplateIdStub", func(d *descriptor) ([]byte, error) { x, e := WalletDescriptorTemplateIdStub(d); return x[:], e }},
-		{"FormAwareStub", func(d *descriptor) ([]byte, error) { x, e := FormAwareStub(d); return x[:], e }},
+		{"wallet tie", func(d *descriptor) ([]byte, error) { x, e := walletTiePreimage(d, nil); return x, e }},
 		{"md1 encoding id", func(d *descriptor) ([]byte, error) { x, e := computeEncodingID(d); return x[:], e }},
 	} {
 		a, errA := fn.f(k0)

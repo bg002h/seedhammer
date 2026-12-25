@@ -46,7 +46,7 @@ func req(mode OriginMode, shared []PathComponent, cs ...MultisigCosigner) Encode
 
 // The `--path` shape: one shared origin over two different keys of one master.
 func TestSharedOriginOverDifferentKeysIsRefused(t *testing.T) {
-	_, _, _, err := EncodeMultisig(req(OriginShared, bip48(0),
+	_, _, err := EncodeMultisig(req(OriginShared, bip48(0),
 		cosigner(0x73, 1, nil), cosigner(0x73, 2, nil)))
 	if !errors.Is(err, ErrOriginKeyContradiction) {
 		t.Fatalf("a card claiming one origin for two keys was accepted; err = %v", err)
@@ -55,7 +55,7 @@ func TestSharedOriginOverDifferentKeysIsRefused(t *testing.T) {
 
 // The same in DIVERGENT mode, when two cosigners happen to declare the same path.
 func TestDivergentModeAlsoRefusesAMatchingPair(t *testing.T) {
-	_, _, _, err := EncodeMultisig(req(OriginDivergent, nil,
+	_, _, err := EncodeMultisig(req(OriginDivergent, nil,
 		cosigner(0x73, 1, bip48(0)), cosigner(0x73, 2, bip48(0))))
 	if !errors.Is(err, ErrOriginKeyContradiction) {
 		t.Fatalf("divergent mode accepted a matching-origin pair with different keys; err = %v", err)
@@ -65,7 +65,7 @@ func TestDivergentModeAlsoRefusesAMatchingPair(t *testing.T) {
 // The CORRECT card — each key at its own account — must still encode. Without
 // this the refusal above could be satisfied by refusing everything.
 func TestDivergentOriginsPerAccountStillEncode(t *testing.T) {
-	_, _, _, err := EncodeMultisig(req(OriginDivergent, nil,
+	_, _, err := EncodeMultisig(req(OriginDivergent, nil,
 		cosigner(0x73, 1, bip48(0)), cosigner(0x73, 2, bip48(1))))
 	if errors.Is(err, ErrOriginKeyContradiction) {
 		t.Fatal("two accounts of one master were refused as contradictory")
@@ -75,7 +75,7 @@ func TestDivergentOriginsPerAccountStillEncode(t *testing.T) {
 // Two DIFFERENT masters at one path is ordinary multisig. Refusing it would
 // break the common case.
 func TestDifferentFingerprintsAtOnePathAreFine(t *testing.T) {
-	_, _, _, err := EncodeMultisig(req(OriginShared, bip48(0),
+	_, _, err := EncodeMultisig(req(OriginShared, bip48(0),
 		cosigner(0x73, 1, nil), cosigner(0xAA, 2, nil)))
 	if errors.Is(err, ErrOriginKeyContradiction) {
 		t.Fatal("two different masters at one path were refused")
@@ -85,7 +85,7 @@ func TestDifferentFingerprintsAtOnePathAreFine(t *testing.T) {
 // The SAME key twice at one origin is consistent: one origin, one key. It is
 // key reuse (the build flow's own refusal), not this error.
 func TestSameKeyTwiceIsNotThisError(t *testing.T) {
-	_, _, _, err := EncodeMultisig(req(OriginShared, bip48(0),
+	_, _, err := EncodeMultisig(req(OriginShared, bip48(0),
 		cosigner(0x73, 1, nil), cosigner(0x73, 1, nil)))
 	if errors.Is(err, ErrOriginKeyContradiction) {
 		t.Fatal("key reuse was reported as an impossible origin")
@@ -98,7 +98,7 @@ func TestNoFingerprintMeansNoClaim(t *testing.T) {
 	a := cosigner(0x73, 1, nil)
 	b := cosigner(0x73, 2, nil)
 	b.FpPresent = false
-	_, _, _, err := EncodeMultisig(req(OriginShared, bip48(0), a, b))
+	_, _, err := EncodeMultisig(req(OriginShared, bip48(0), a, b))
 	if errors.Is(err, ErrOriginKeyContradiction) {
 		t.Fatal("a contradiction was claimed against a cosigner with no fingerprint")
 	}

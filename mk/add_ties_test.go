@@ -1,62 +1,46 @@
 package mk
 
 import (
-	"reflect"
+	"slices"
 	"testing"
 )
 
 // The journey's cosigner @0 at m/48'/0'/0'/2' (BIP-39 "abandon" mnemonic).
 const composeTestXpub = "xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf"
 
-func TestAppendStubsPreservesExistingAndAddsEachOnce(t *testing.T) {
-	existing := [4]byte{0xde, 0xad, 0xbe, 0xef}
-	tmpl := [4]byte{1, 2, 3, 4}
-	pol := [4]byte{5, 6, 7, 8}
-	card := Card{Network: "mainnet", Path: "m/48'/0'/0'/2'", Fingerprint: "73c5da0a", Stubs: [][4]byte{existing}, Xpub: composeTestXpub}
-	got := AppendStubs(card, tmpl, pol, tmpl)
-	if want := [][4]byte{existing, tmpl, pol}; !reflect.DeepEqual(got.Stubs, want) {
-		t.Fatalf("stubs = %x, want %x", got.Stubs, want)
+// D3: a card keeps the wallets it names and gains the new one, once, and reads
+// back so.
+func TestAddTiesKeepsTheCardsOwn(t *testing.T) {
+	own, added := [4]byte{0xde, 0xad, 0xbe, 0xef}, [4]byte{1, 2, 3, 4}
+	card := Card{Network: "mainnet", Path: "m/48'/0'/0'/2'", Fingerprint: "73c5da0a", WalletTies: [][4]byte{own}, Xpub: composeTestXpub}
+	got := AddTies(card, added, own, added)
+	if want := [][4]byte{added, own}; !slices.Equal(got.WalletTies, want) {
+		t.Fatalf("ties = %x, want %x", got.WalletTies, want)
 	}
-	// A stub the card already carries is not repeated.
-	again := AppendStubs(got, existing)
-	if !reflect.DeepEqual(again.Stubs, got.Stubs) {
-		t.Fatalf("re-appending an existing stub changed the list: %x", again.Stubs)
+	if !slices.Equal(card.WalletTies, [][4]byte{own}) {
+		t.Fatalf("the input changed: %x", card.WalletTies)
 	}
-	// The re-minted card round-trips through the wire with all three, in order.
 	strs, err := Encode(got)
 	if err != nil {
 		t.Fatalf("Encode: %v", err)
 	}
 	back, err := Decode(strs)
-	if err != nil {
-		t.Fatalf("Decode: %v", err)
+	if err != nil || !slices.Equal(back.WalletTies, got.WalletTies) || back.Xpub != composeTestXpub || back.Fingerprint != "73c5da0a" {
+		t.Fatalf("round trip: %+v, %v", back, err)
 	}
-	if !reflect.DeepEqual(back.Stubs, got.Stubs) || back.Xpub != composeTestXpub || back.Fingerprint != "73c5da0a" {
-		t.Fatalf("round trip: %+v", back)
+	if none := AddTies(Card{}); len(none.WalletTies) != 0 {
+		t.Errorf("an untied card gained %x", none.WalletTies)
 	}
 }
 
-// AppendStubs must not alias its input's backing array (tests-lens C-2: a
-// length/content check on the input cannot see aliasing, because append
-// never changes the caller's slice header). So: give the input SPARE
-// capacity, append through it afterwards, and the result must not change --
-// which it would if AppendStubs had appended into the same array.
-func TestAppendStubsDoesNotShareTheInputsBackingArray(t *testing.T) {
-	existing := make([][4]byte, 1, 4)
-	existing[0] = [4]byte{0xde, 0xad, 0xbe, 0xef}
-	card := Card{Network: "mainnet", Path: "m/48'/0'/0'/2'", Fingerprint: "73c5da0a", Stubs: existing, Xpub: composeTestXpub}
-	got := AppendStubs(card, [4]byte{1, 2, 3, 4})
-	want := [][4]byte{existing[0], {1, 2, 3, 4}}
-	if !reflect.DeepEqual(got.Stubs, want) {
-		t.Fatalf("stubs = %x, want %x", got.Stubs, want)
-	}
-	// Write through the ORIGINAL's spare capacity.
-	sentinel := [4]byte{0xff, 0xff, 0xff, 0xff}
-	_ = append(card.Stubs, sentinel)
-	if !reflect.DeepEqual(got.Stubs, want) {
-		t.Fatalf("appending to the input changed the result to %x: AppendStubs aliased the input's array", got.Stubs)
-	}
-	if got.Stubs[1] == sentinel {
-		t.Fatal("the result's second stub is the sentinel written through the input")
+// AddTies must not write into its input's backing array: the input has spare
+// capacity, and an append through it afterwards must not change the result.
+func TestAddTiesDoesNotShareTheInputsBackingArray(t *testing.T) {
+	own := make([][4]byte, 1, 4)
+	own[0] = [4]byte{0xde}
+	got := AddTies(Card{WalletTies: own}, [4]byte{0xff})
+	_ = append(own, [4]byte{9})
+	if want := [][4]byte{{0xde}, {0xff}}; !slices.Equal(got.WalletTies, want) {
+		t.Errorf("ties = %x, want %x", got.WalletTies, want)
 	}
 }

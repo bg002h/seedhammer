@@ -18,10 +18,10 @@ var (
 	// chunks carried a stale chunk-set-id (0x1c017) from an older encoder, while
 	// mk.Encode deterministically derives csid = top20(SHA-256(bytecode)) =
 	// 0xbaa99. These chunks decode to the identical Card (same network, path,
-	// fingerprint, stub, xpub), so the comparator tests stay meaningful.
+	// fingerprint, tie, xpub), so the comparator tests stay meaningful.
 	wpkhMK1 = []string{
-		"mk1qph25epqqsq3cqtsleeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qasghpexqvjkydy7",
-		"mk1qph25epp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwa2n97735qp69khmdydd",
+		"mk1ppf3yvpqpcq3cqtsleeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qp95087wh09xdzwd",
+		"mk1ppf3yvpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6ndxy336rj6x55l2asmngk",
 	}
 	wpkhMD1 = []string{
 		"md1pean9ssqyq802gggqpsq95peutks2z4qsjjn5z4jrwwujkrfcn5x7u88nrnyrygv",
@@ -52,8 +52,8 @@ func bip44Bundle() Bundle {
 	return Bundle{
 		MS1: wpkhMS1, // same seed → same ms1 entropy
 		MK1: []string{
-			"mk1qpljgwpqqsqley8qjaeutks2qyzg3vs7z4du5kfa5j7pjz3xsqg36v06mlwfqhe20akwwlr0zzv3jyt0y575x3zjryphwex3qasx2tg384t2",
-			"mk1qpljgwppfjgslnc8l2tgsm48jncdtjhdntlrpdzts0m7yyamj2fsul05h59vh4dpp9yddv6g95v0e",
+			"mk1ppljgwpqpcqley8qjaeutks2qyzg3vs7z4du5kfa5j7pjz3xsqg36v06mlwfqhe20akwwlr0zzv3jyt0y575x3zjryphwtw6w73nwj89mrqd",
+			"mk1ppljgwppfjgslnc8l2tgsm48jncdtjhdntlrpdzts0m7yyamj2fsul05hhspyfrkykg0r8f4ajwu2",
 		},
 		MD1: []string{
 			"md1p553wssqyq8dvsssqrpqtgrnchdq592pq76f0qepgngqygax8av3les3x4rdqd40",
@@ -81,8 +81,8 @@ func trBundle() Bundle {
 	return Bundle{
 		MS1: wpkhMS1,
 		MK1: []string{
-			"mk1qpdtndpqqsqk4ek4neeutks2qszg3vs7qdf8pkkxr28j06vpsgc56fzymglxqr44sdhv3tgc8jrvxy0ethuqs2cc4gp5z4hq5nvu3ra6m75z",
-			"mk1qpdtndppsfu29zzu3wuczjq43528gc6qj7shn3jz7g70rnqymf3f43hsldv83jtr2cvxjuzwdcvpv",
+			"mk1ppdtndpqpcqk4ek4neeutks2qszg3vs7qdf8pkkxr28j06vpsgc56fzymglxqr44sdhv3tgc8jrvxy0ethuqs2cc4gp5z8lt6sdf46jw8gl9",
+			"mk1ppdtndppsfu29zzu3wuczjq43528gc6qj7shn3jz7g70rnqymf3f43hslvl8ua8u3pslc56lekm7x",
 		},
 		MD1: []string{
 			"md1plw82qsqyq80tgggqpsypdqw0za5zs4gyvvx50yl5crq33f5jyg03fx3ckv56q3l",
@@ -121,7 +121,7 @@ func TestVerifyBundleMd1PositionalContract(t *testing.T) {
 	derived := correctBundle()
 	readback := correctBundle()
 	// An out-of-order md1 []string: a valid set (Reassemble is order-tolerant, so
-	// the stub still binds) but the positional sequence differs → md1 mismatch.
+	// the same cards) but the positional sequence differs → md1 mismatch.
 	readback.MD1 = []string{wpkhMD1[1], wpkhMD1[0], wpkhMD1[2]}
 	err := Verify(derived, readback)
 	if err == nil {
@@ -164,7 +164,7 @@ func TestVerifyBundleEntropyComparedNotString(t *testing.T) {
 }
 
 // TestVerifyBundleWatchOnlyMatch (T6a-2, R0-C1): a watch-only bundle has MS1==""
-// on BOTH sides → the ms1 leg is SKIPPED; the mk1 + md1 + stub-binding legs
+// on BOTH sides → the ms1 leg is SKIPPED; the mk1 + md1 + tie legs
 // still run and PASS for a consistent set.
 func TestVerifyBundleWatchOnlyMatch(t *testing.T) {
 	derived := correctBundle()
@@ -177,7 +177,7 @@ func TestVerifyBundleWatchOnlyMatch(t *testing.T) {
 }
 
 // TestVerifyBundleWatchOnlyStillChecksMd1: a watch-only bundle (no ms1) still
-// runs the mk1/md1/stub legs — a diverging md1 FAILs even with the ms1 leg
+// runs the mk1/md1 legs — a diverging md1 FAILs even with the ms1 leg
 // skipped.
 func TestVerifyBundleWatchOnlyStillChecksMd1(t *testing.T) {
 	derived := correctBundle()
@@ -216,30 +216,6 @@ func TestVerifyBundleMs1OneSided(t *testing.T) {
 	}
 }
 
-func TestVerifyBundleStubMismatch(t *testing.T) {
-	// A read-back mk1 whose stub does NOT bind to its md1 → FAIL "stub mismatch".
-	// Construct a readback whose md1 is wpkh but mk1 is the bip44 card (its stub
-	// binds to the pkh policy, not the wpkh md1). The intra-bundle stub-binding
-	// check must catch it BEFORE/at the field compare.
-	readback := Bundle{
-		MS1: wpkhMS1,
-		// bip44 mk1 (stub = pkh policy stub)
-		MK1: []string{
-			"mk1qpljgwpqqsqley8qjaeutks2qyzg3vs7z4du5kfa5j7pjz3xsqg36v06mlwfqhe20akwwlr0zzv3jyt0y575x3zjryphwex3qasx2tg384t2",
-			"mk1qpljgwppfjgslnc8l2tgsm48jncdtjhdntlrpdzts0m7yyamj2fsul05h59vh4dpp9yddv6g95v0e",
-		},
-		// wpkh md1
-		MD1: append([]string(nil), wpkhMD1...),
-	}
-	err := Verify(readback, readback) // compare the mismatched bundle to itself
-	if err == nil {
-		t.Fatal("mk1/md1 stub mismatch accepted, want FAIL")
-	}
-	if !strings.Contains(strings.ToLower(err.Error()), "stub") {
-		t.Errorf("error %q does not name stub", err)
-	}
-}
-
 // T-M1 (verify-cluster M1): a readback ms1 whose recovered entropy MATCHES the
 // derived ms1 but whose BIP-39 language byte DIFFERS (Japanese mnem, lang 1, vs
 // the derived English entr, lang 0) must FAIL — identical entropy under a
@@ -269,51 +245,5 @@ func TestVerifyBundleLanguageMismatch(t *testing.T) {
 func TestVerifyBundleLanguageEnglishNotOverRejected(t *testing.T) {
 	if err := Verify(correctBundle(), correctBundle()); err != nil {
 		t.Fatalf("English/entr readback over-rejected: %v (want PASS)", err)
-	}
-}
-
-// ─── Task 5: form-aware stub binding (C2) ────────────────────────────────────
-//
-// A KEYLESS-TEMPLATE bundle from mnemonic-toolkit@6de53879
-// (bundle --template bip84 --md1-form=template, abandon-about seed): the mk1
-// stub roots on the WalletDescriptorTemplateId of the keyless md1 — NOT its
-// WalletPolicyId. Verify must select the id space by form (FormAwareStubChunks);
-// today it is unconditionally WalletPolicyId-derived → a template mis-binds.
-func templateBundle() Bundle {
-	return Bundle{
-		MS1: wpkhMS1, // same abandon seed → same ms1 entropy
-		MK1: []string{
-			"mk1qpg4m4pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qjuq3c9tru385fac",
-			"mk1qpg4m4pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpm4xs9a0men698",
-		},
-		MD1: []string{"md1p65tgsqqyqpqqxqq53gxhz8hrtxe5"}, // keyless bip84 template
-	}
-}
-
-// TestVerifyTemplateBundleBinds: the engraved template bundle's mk1 (rooting on
-// the WDT-Id) VERIFIES. Fails today (verify.go uses WalletPolicyIDStubChunks →
-// the keyless template's WalletPolicyId ≠ the WDT-Id stub the mk1 carries).
-func TestVerifyTemplateBundleBinds(t *testing.T) {
-	b := templateBundle()
-	if err := Verify(b, b); err != nil {
-		t.Fatalf("template bundle (mk1 on WDT-Id) rejected: %v (want PASS)", err)
-	}
-}
-
-// TestVerifyTemplateBundleForeignMk1Fails: the same template md1 paired with a
-// FOREIGN mk1 (the wpkh full-policy card, whose stub roots on a WalletPolicyId)
-// → stub mismatch FAIL. The security negative.
-func TestVerifyTemplateBundleForeignMk1Fails(t *testing.T) {
-	foreign := Bundle{
-		MS1: wpkhMS1,
-		MK1: append([]string(nil), wpkhMK1...),            // full-policy card, foreign stub
-		MD1: []string{"md1p65tgsqqyqpqqxqq53gxhz8hrtxe5"}, // keyless template md1
-	}
-	err := Verify(foreign, foreign)
-	if err == nil {
-		t.Fatal("template md1 + foreign full-policy mk1 accepted, want FAIL")
-	}
-	if !strings.Contains(strings.ToLower(err.Error()), "stub") {
-		t.Errorf("error %q does not name stub", err)
 	}
 }

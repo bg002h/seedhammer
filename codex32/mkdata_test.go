@@ -4,7 +4,7 @@ import "testing"
 
 func TestMKDataSymbols(t *testing.T) {
 	// V1 chunk 1 (the shorter regular-code chunk) — BCH-valid mk1.
-	const s = "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x"
+	const s = "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5"
 	syms, err := MKDataSymbols(s)
 	if err != nil {
 		t.Fatalf("MKDataSymbols(valid mk1): %v", err)
@@ -21,8 +21,8 @@ func TestMKDataSymbols(t *testing.T) {
 		t.Fatalf("len(syms) = %d, want %d", len(syms), want)
 	}
 	// First two symbols are the string-layer header: version 0, type 0x01 (chunked).
-	if syms[0] != 0 || syms[1] != 0x01 {
-		t.Fatalf("header syms = %d,%d; want 0,1", syms[0], syms[1])
+	if syms[0] != 1 || syms[1] != 0x01 {
+		t.Fatalf("header syms = %d,%d; want 1,1", syms[0], syms[1])
 	}
 	// Non-mk1 input → error.
 	if _, err := MKDataSymbols("ms10testsxxxxxxxxxxxxxxxxxxxxxxxx"); err == nil {

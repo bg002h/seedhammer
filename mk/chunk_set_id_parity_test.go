@@ -33,7 +33,7 @@ var csidCorpusJSON []byte
 // `sha256sum mk/testdata/csid_ext_v0.1.json`). Any edit to the vendored
 // file -- accidental or otherwise -- that isn't paired with updating this
 // constant fails csidVendoredCorpusSHA256 below.
-const csidCorpusSHA256 = "88bbe056e85dde694353475e774a78a00defe75cb8694654c4be1d2467ad68f9"
+const csidCorpusSHA256 = "8674e2b58539e40acd4a4bdb16431b3a3b6c5af679695cf361f9267e431e8e17"
 
 // csidCorpusRow mirrors the fields of the Rust corpus's row schema that
 // this test needs. Other fields present in the JSON (declared_csid,

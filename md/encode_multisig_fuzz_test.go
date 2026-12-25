@@ -37,7 +37,7 @@ func FuzzEncodeMultisig(f *testing.F) {
 			OriginMode:   OriginMode(int(originRaw) % 2),
 			SharedOrigin: []PathComponent{{Hardened: true, Value: originHead}},
 		}
-		out, _, slots, err := EncodeMultisig(req)
+		out, slots, err := EncodeMultisig(req)
 		if err != nil {
 			return // guarded error (k>n, etc.) — benign skip
 		}

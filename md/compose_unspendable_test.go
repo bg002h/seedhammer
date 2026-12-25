@@ -204,7 +204,7 @@ func TestTheComposerCannotReachSpecSixRowsTwoAndFour(t *testing.T) {
 }
 
 // TestComposeLianaTemplateEqualsTheHost pins the UNSEATED kofn-recovery Liana
-// template -- the chunk the device's stub screen is built from and the plate a
+// template -- the chunk the device's wallet tie screen is built from and the plate a
 // key-less composition cuts -- to what md prints for
 //
 //	md compose --wrapper tr --preset kofn-recovery,2of3,older=26280 --unspendable liana
