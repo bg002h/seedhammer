@@ -361,7 +361,7 @@ func scanSeedFlow(ctx *Context, th *Colors) (bip39.Mnemonic, bool) {
 				// "unrecognized" would send them cleaning the reader.
 				msg = "That tag is not a seed."
 			case scan.Status == scanUnknownFormat:
-				msg = "Unrecognized tag."
+				msg = "Cannot read this tag as a seed. Check the card and format."
 			case scan.Status == scanFailed:
 				msg = "Scan failed - try again."
 			}
