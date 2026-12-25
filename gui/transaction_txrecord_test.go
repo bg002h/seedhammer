@@ -1,6 +1,8 @@
 package gui
 
 import (
+	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -167,7 +169,7 @@ func TestTheUnsignedReviewScreenSaysWhatIsWrongAndWhichInput(t *testing.T) {
 	joined := strings.Join(transactionReviewLines(cands[0]), "\n")
 	for _, want := range []string{
 		"UNSIGNED TRANSACTION",
-		"\nInput 0 carries no signature.\nThis CANNOT be broadcast.\n",
+		"\nInput 0 is not fully signed.\nThis CANNOT be broadcast.\n",
 		"same one",     // the txid is the same one a signed version would have
 		cands[0].subst, // the legend that will replace the operator's
 	} {
@@ -187,13 +189,53 @@ func TestTheUnsignedReviewScreenSaysWhatIsWrongAndWhichInput(t *testing.T) {
 	c := cands[0]
 	c.unsigned = []int{0, 2, 3}
 	if joined := strings.Join(transactionReviewLines(c), "\n"); !strings.Contains(joined,
-		"\nInputs 0, 2 and 3 carry no signature.\nThis CANNOT be broadcast.\n") {
+		"\nInputs 0, 2 and 3 are not fully signed.\nThis CANNOT be broadcast.\n") {
 		t.Errorf("three unsigned inputs:\n%s", joined)
 	}
 	// The txid IS shown -- it is the value the operator compares -- but it must
 	// never be shown without the sentence that says it is worth nothing here.
 	if !strings.Contains(joined, txEvenTxid[:16]) {
 		t.Error("the txid must be shown: it is what the operator compares")
+	}
+}
+
+// A half-signed multisig record reaches the same screen as one with no
+// signature at all. The vectors are package mt's, judged by a node.
+func TestAHalfSignedRecordIsOfferedAsUnsigned(t *testing.T) {
+	raw, err := os.ReadFile("../mt/testdata/signed_multisig_v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Vectors []struct{ Name, Hex string } `json:"vectors"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	seen := 0
+	for _, v := range doc.Vectors {
+		if v.Name != "p2wsh_2of3_sigs1" {
+			continue
+		}
+		seen++
+		ctx := NewContext(newPlatform())
+		ctx.sysw = sessionWith("tx:" + v.Hex)
+		cands, _ := payloadTransactions(ctx)
+		if len(cands) != 1 || cands[0].confirmed {
+			t.Fatalf("want one unconfirmed candidate, got %+v", cands)
+		}
+		joined := strings.Join(transactionReviewLines(cands[0]), "\n")
+		for _, want := range []string{
+			"UNSIGNED TRANSACTION",
+			"\nInput 0 is not fully signed.\nThis CANNOT be broadcast.\n",
+		} {
+			if !strings.Contains(joined, want) {
+				t.Errorf("the screen never says %q:\n%s", want, joined)
+			}
+		}
+	}
+	if seen != 1 {
+		t.Fatalf("%d rows of that name, want 1", seen)
 	}
 }
 

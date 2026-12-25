@@ -79,7 +79,7 @@ type txCandidate struct {
 	csid uint32
 	// subst is the MANDATORY legend when !confirmed. Empty when confirmed.
 	subst string
-	// unsigned lists the inputs carrying no signature (mt.Tx.UnsignedInputs).
+	// unsigned lists the inputs that are not fully signed (mt.Tx.UnsignedInputs).
 	// Only ever non-empty for a tx: RECORD -- an mt1 set carrying an unsigned
 	// transaction does not decode at all (mt.Decode refuses it), so it arrives
 	// with no tx and no bytes.
@@ -809,7 +809,7 @@ func transactionReviewLines(c txCandidate) []string {
 		lines = append(lines, chunkString(c.tx.TxidDisplay, 16)...)
 		lines = append(lines, "",
 			fmt.Sprintf("%d bytes, %d in, %d out", len(c.tx.Raw), c.tx.Inputs, c.tx.Outputs),
-			namedInputs(c.unsigned)+" carr"+plural(len(c.unsigned), "ies", "y")+" no signature.",
+			namedInputs(c.unsigned)+" "+plural(len(c.unsigned), "is", "are")+" not fully signed.",
 			"This CANNOT be broadcast.",
 			"",
 			"The txid above is the same one",
