@@ -21,7 +21,10 @@ import (
 // has a multipath (range) step has no change chain, and Change refuses it with
 // ErrNoChangeChain rather than deriving the receive address again.
 func Change(desc *bip380.Descriptor, index uint32) (string, error) {
-	if len(desc.Keys) > 0 && !HasChangeChain(desc.Keys) {
+	if desc == nil || len(desc.Keys) == 0 {
+		return "", ErrUnsupported
+	}
+	if !HasChangeChain(desc.Keys) {
 		return "", ErrNoChangeChain
 	}
 	return addressAt(desc, index, true)
@@ -57,14 +60,13 @@ func Receive(desc *bip380.Descriptor, index uint32) (string, error) {
 
 func Supported(desc *bip380.Descriptor) bool {
 	_, err := Receive(desc, 0)
-	return !errors.Is(err, errUnsupported)
+	return !errors.Is(err, errUnsupported) && !errors.Is(err, ErrUnsupported)
 }
 
 var errUnsupported = errors.New("unsupported descriptor")
 
 // Errors returned by Find. ErrUnsupported is the exported counterpart to the
-// internal errUnsupported, returned for a keyless descriptor (which addressAt
-// would otherwise panic on).
+// internal errUnsupported, returned for a keyless descriptor.
 var (
 	ErrUnsupported      = errors.New("address: unsupported descriptor")
 	ErrAddrUnparseable  = errors.New("address: candidate is not a valid address")
@@ -126,6 +128,9 @@ func Find(desc *bip380.Descriptor, candidate string, gap uint32) (chain int, ind
 }
 
 func addressAt(desc *bip380.Descriptor, index uint32, change bool) (string, error) {
+	if desc == nil || len(desc.Keys) == 0 {
+		return "", ErrUnsupported
+	}
 	var addr address.Address
 	var network *chaincfg.Params
 	switch desc.Type {

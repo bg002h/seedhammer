@@ -238,3 +238,16 @@ func TestNoMultipathHasNoChangeChain(t *testing.T) {
 		}
 	}
 }
+
+func TestEmptyAddressDescriptor(t *testing.T) {
+	d := &bip380.Descriptor{Type: bip380.Singlesig, Script: bip380.P2WPKH}
+	if _, err := Change(d, 0); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("empty change: %v", err)
+	}
+	if _, err := Receive(d, 0); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("empty receive: %v", err)
+	}
+	if Supported(d) {
+		t.Error("empty descriptor supported")
+	}
+}
