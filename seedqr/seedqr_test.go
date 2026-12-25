@@ -112,3 +112,17 @@ func TestCompactSeedQR(t *testing.T) {
 		}
 	}
 }
+
+func TestCompactSupportedLengths(t *testing.T) {
+	for _, size := range []int{16, 20, 24, 28, 32} {
+		m := bip39.New(make([]byte, size))
+		q := CompactQR(m)
+		if size == 16 || size == 32 {
+			if len(q) != size {
+				t.Errorf("missing %d-byte compact QR", size)
+			}
+		} else if q != nil {
+			t.Errorf("unexpected %d-byte compact QR", size)
+		}
+	}
+}
