@@ -62,7 +62,7 @@ var (
 	// this failure from the others: it is the only one where the bytes are a
 	// real transaction with the right txid, so it earns its own legend
 	// substitution rather than "DOES NOT DECODE", which would be false.
-	ErrUnsignedInputs  = errors.New("mt: an input carries no signature")
+	ErrUnsignedInputs  = errors.New("mt: an input is not fully signed")
 	errNotATransaction = errors.New("mt: reassembled bytes are not one serialized transaction")
 )
 
@@ -156,10 +156,10 @@ type Tx struct {
 	SegWit      bool
 	// EveryInputSigned: every input carries a signature, that is at least one
 	// witness item, or a non-empty scriptSig that is more than a nested segwit
-	// redeem script (isNestedSegwitPush), and not only a multisig script with
-	// empty items (stackItems.unsignedMultisig). False means the transaction
-	// cannot be broadcast. True is not a proof that it can: a multisig input
-	// with some of its signatures counts as signed.
+	// redeem script (isNestedSegwitPush), and not a multisig script with fewer
+	// signatures than it asks for (stackItems.unsignedMultisig). False means
+	// the transaction cannot be broadcast. True is not a proof that it can: no
+	// signature is verified.
 	//
 	// (G-P3.2) This is the ONLY thing separating a signature-stripped
 	// transaction from the honest one it came from: stripping the witness is
@@ -170,8 +170,8 @@ type Tx struct {
 	//
 	// Rust is primary: crates/me-cli/src/sysw/tx.rs's `every_input_signed`.
 	EveryInputSigned bool
-	// UnsignedInputs are the INDICES of the inputs carrying no signature. Empty
-	// exactly when EveryInputSigned is true.
+	// UnsignedInputs are the INDICES of the inputs that are not fully signed.
+	// Empty exactly when EveryInputSigned is true.
 	//
 	// Carried rather than recomputed by the caller because the review screen
 	// has to say WHICH input: "an input is unsigned" tells an operator holding
@@ -321,24 +321,28 @@ func scriptNumber(s []byte) (int, []byte, bool) {
 	return 0, nil, false
 }
 
-// isMultisigScript reports `k`, `n` keys, `n`, OP_CHECKMULTISIG. Mirrors
-// sysw::tx's `multisig_threshold`.
-func isMultisigScript(script []byte) bool {
+// multisigThreshold is the number of signatures a multisig script asks for:
+// `k`, `n` keys, `n`, OP_CHECKMULTISIG. It is 0 for every other script.
+// Mirrors sysw::tx's `multisig_threshold`.
+func multisigThreshold(script []byte) int {
 	k, rest, ok := scriptNumber(script)
 	if !ok {
-		return false
+		return 0
 	}
 	keys := 0
 	for len(rest) > 0 && (rest[0] == 33 || rest[0] == 65) {
 		n := 1 + int(rest[0])
 		if len(rest) < n {
-			return false
+			return 0
 		}
 		rest = rest[n:]
 		keys++
 	}
 	n, end, ok := scriptNumber(rest)
-	return ok && len(end) == 1 && end[0] == 0xae && n == keys && k <= n
+	if !ok || len(end) != 1 || end[0] != 0xae || n != keys || k > n {
+		return 0
+	}
+	return k
 }
 
 // stackItems is what an input puts on the stack: the last item, and how many of
@@ -355,13 +359,14 @@ func (s *stackItems) push(item []byte) {
 	s.last = item
 }
 
-// unsignedMultisig reports a multisig script with nothing but empty items
-// before it. Bitcoin Core writes this for a multisig input it has no key for
-// ("complete": false). No multisig script is met by empty items, so this
-// refuses no signed input. Not so for other scripts: an empty item may choose a
-// timelock.
+// unsignedMultisig reports a multisig script with fewer items before it, empty
+// ones not counted, than the signatures it asks for. Bitcoin Core writes this
+// for a multisig input it has too few keys for ("complete": false), with an
+// empty item where a signature is missing. A spend of such a script has exactly
+// `k` signatures and an empty dummy (BIP-147), so this refuses no signed input.
+// Not so for other scripts: an empty item may choose a timelock.
 func (s *stackItems) unsignedMultisig() bool {
-	return s.before == 0 && isMultisigScript(s.last)
+	return s.before < multisigThreshold(s.last)
 }
 
 // isUnsignedP2SHMultisig is unsignedMultisig of a scriptSig that only pushes.

@@ -1,0 +1,21 @@
+{
+  "_comment": [
+    "PROVENANCE PIN for the vendored copy of signed_multisig_v1.json: fully, half and not signed multisig inputs.",
+    "The Rust primary is crates/me-cli/src/sysw/tx.rs, which reads the same file; mt/signed_inputs_test.go fails if",
+    "sha256 and the file disagree. The file is made by mnemonic-engrave scripts/gen-tx-signed-mix.py from a",
+    "regtest node and is never edited by hand.",
+    "TO RE-SYNC: cp ../mnemonic-engrave/crates/me-cli/tests/vectors/signed_multisig_v1.json mt/testdata/ ;",
+    "  git -C ../mnemonic-engrave log -1 --format=%H -- crates/me-cli/tests/vectors/signed_multisig_v1.json ;",
+    "  sha256sum mt/testdata/signed_multisig_v1.json",
+    "COMMIT PIN: taken from branch fix/deep-read-1225, NOT yet on engrave master."
+  ],
+  "repo": "mnemonic-engrave",
+  "remote": "git@github.com:bg002h/mnemonic-engrave.git",
+  "path": "crates/me-cli/tests/vectors/signed_multisig_v1.json",
+  "commit": "4e1020586b1de307453c549f9f079e08bf07668c",
+  "file_commit": "4e1020586b1de307453c549f9f079e08bf07668c",
+  "sha256": "2dbba964764451e1822a9dad22735737a241a2b6b8bc241c9ea9c3c83cec3eb1",
+  "vectors": 46,
+  "recorded_at": "2026-12-25",
+  "commit_branch": "fix/deep-read-1225"
+}

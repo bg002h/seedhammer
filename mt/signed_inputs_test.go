@@ -25,16 +25,22 @@ type signedRow struct {
 	Hex            string `json:"hex"`
 }
 
-// signedRows reads the vendored file after checking it against its pin.
+// signedRows reads the vendored file of one row a kind.
 func signedRows(t *testing.T) []signedRow {
 	t.Helper()
-	raw, err := os.ReadFile(signedVectors)
+	return vectorRows(t, signedVectors, signedProvenance)
+}
+
+// vectorRows reads a vendored vector file after checking it against its pin.
+func vectorRows(t *testing.T, vectors, provenance string) []signedRow {
+	t.Helper()
+	raw, err := os.ReadFile(vectors)
 	if err != nil {
 		t.Fatal(err)
 	}
-	pinRaw, err := os.ReadFile(signedProvenance)
+	pinRaw, err := os.ReadFile(provenance)
 	if err != nil {
-		t.Fatalf("no provenance pin at %s: %v", signedProvenance, err)
+		t.Fatalf("no provenance pin at %s: %v", provenance, err)
 	}
 	var pin struct {
 		SHA256  string `json:"sha256"`
@@ -109,6 +115,40 @@ func TestNestedSegwitInputWithoutWitnessIsUnsigned(t *testing.T) {
 	const want = "p2sh_p2wpkh_witness_removed p2sh_p2wsh_witness_removed p2pkh_and_p2sh_p2wpkh_witness_removed"
 	if got := strings.Join(stripped, " "); got != want {
 		t.Errorf("stripped rows %q, want %q", got, want)
+	}
+}
+
+// Multisig inputs with every number of signatures, in P2SH, P2WSH and
+// P2SH-P2WSH, and mixed transactions with one half-signed input. A regtest node
+// judged every input; the same file is the Rust primary's. An empty item that
+// stands for a missing signature is not a signature.
+func TestHalfSignedMultisigInputIsUnsigned(t *testing.T) {
+	rows := vectorRows(t, "testdata/signed_multisig_v1.json", "testdata/signed_multisig_v1.provenance.json")
+	var names []string
+	for _, r := range rows {
+		names = append(names, r.Name)
+		tx, err := ParseTx(unhexT(t, r.Hex))
+		if err != nil {
+			t.Errorf("%s: %v", r.Name, err)
+			continue
+		}
+		if tx.TxidDisplay != r.TxID {
+			t.Errorf("%s: txid %s, node says %s", r.Name, tx.TxidDisplay, r.TxID)
+		}
+		if !slices.Equal(tx.UnsignedInputs, r.UnsignedInputs) || tx.EveryInputSigned != (len(r.UnsignedInputs) == 0) {
+			t.Errorf("%s: unsigned inputs %v, want %v", r.Name, tx.UnsignedInputs, r.UnsignedInputs)
+		}
+	}
+	// The file holds what this test is for.
+	for _, kind := range []string{"p2sh", "p2wsh", "p2sh_p2wsh"} {
+		for _, row := range []string{
+			"1of1_sigs1", "1of2_sigs1", "2of2_sigs1", "2of2_sigs2",
+			"2of3_sigs1", "15of15_sigs14", "15of15_sigs15",
+		} {
+			if !slices.Contains(names, kind+"_"+row) {
+				t.Errorf("no row %s_%s", kind, row)
+			}
+		}
 	}
 }
 
