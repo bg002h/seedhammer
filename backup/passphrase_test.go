@@ -962,3 +962,16 @@ func TestPassphraseQRIgnoresFingerprints(t *testing.T) {
 		}
 	}
 }
+
+func TestPlateMetadataBeforeLayout(t *testing.T) {
+	for _, p := range []Passphrase{
+		{SeedFP: "0"}, {CombinedFP: "0011223G"}, {SeedFP: "11 223344"},
+		{Derived: true}, {Derived: true, PolicyID: "0000"},
+	} {
+		p.Font = constant.Font
+		p.Passphrase = "example"
+		if eng, err := EngravePassphrase(params, p); err == nil || eng != nil {
+			t.Error("malformed metadata reached engraving")
+		}
+	}
+}
