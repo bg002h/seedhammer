@@ -156,7 +156,7 @@ other jobs; no other package imports these two `main` packages. The builder runs
 - Files (proposed, verbatim, for direct-push after the merge; target file is the coordinator's choice):
 
 ```
-- [sh-go-devtools-output-sink-audit] status=open grade=N kind=tooling owner=none filed=2026-11-22 src=seedhammer:design/FIX_sh_go_cli_output_sink.md repo=sh :: T6 failed-write contract applied to biptool and picosign only; cmd/glyphtrace (main.go:84), cmd/plateview (main.go:50), cmd/policyprobe (main.go:119 bufio stdout) still drop stdout write errors (dev tools, public output).
+- [sh-go-devtools-output-sink-audit] status=open grade=N kind=tooling owner=none filed=2026-11-22 src=seedhammer:design/FIX_sh_go_cli_output_sink.md repo=sh :: T6 failed-write contract applied to biptool and picosign only; cmd/glyphtrace (main.go:84), cmd/plateview (main.go:50), cmd/policyprobe (main.go:119 bufio stdout), cmd/gaterecord, cmd/buildpayloadcards and cmd/buildpayloadcomposer still drop stdout write errors (dev tools, public output).
 ```
 
 ## 10. Out of scope
