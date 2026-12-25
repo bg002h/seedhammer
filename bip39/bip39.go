@@ -190,6 +190,10 @@ func LastWordCandidates(prefix Mnemonic) []Word {
 	}
 	m := make(Mnemonic, len(prefix))
 	copy(m, prefix)
+	defer clear(m)
+	if seedWorkHook != nil {
+		seedWorkHook(m, nil, nil)
+	}
 	var cands []Word
 	for w := Word(0); w < NumWords; w++ {
 		m[len(m)-1] = w
@@ -275,6 +279,9 @@ func ChecksumWord(entropy []byte) Word {
 	return w % Word(len(index))
 }
 
+// seedWorkHook lets tests retain scratch storage across return. Nil on device.
+var seedWorkHook func(Mnemonic, []byte, []byte)
+
 // MnemonicSeed derives the BIP-39 seed. The passphrase is NFKD-normalised by
 // golang.org/x/text/unicode/norm, whose Unicode version (15.0.0 in x/text
 // v0.37.0, see norm.Version) is older than the Rust primary's
@@ -283,14 +290,33 @@ func ChecksumWord(entropy []byte) Word {
 // seed than the Rust tools do. BIP-39 pins no Unicode version
 // (design/FIX_sec_sh_passphrase_nfkd.md, R1).
 func MnemonicSeed(m Mnemonic, password string) []byte {
-	var sentence []byte
+	// Allocate once so no partial sentence is abandoned during growth.
+	size := len(m)
+	for _, w := range m {
+		size += len(LabelFor(w))
+	}
+	sentence := make([]byte, 0, size)
 	for i, w := range m {
-		sentence = append(sentence, bytes.ToLower([]byte(LabelFor(w)))...)
+		// BIP-39 English labels are ASCII.
+		label := LabelFor(w)
+		for j := 0; j < len(label); j++ {
+			b := label[j]
+			if b >= 'A' && b <= 'Z' {
+				b += 'a' - 'A'
+			}
+			sentence = append(sentence, b)
+		}
 		if i < len(m)-1 {
 			sentence = append(sentence, ' ')
 		}
 	}
-	return pbkdf2.Key(sentence, seedSalt(password), 2048, 64, sha512.New)
+	defer clear(sentence)
+	salt := seedSalt(password)
+	defer clear(salt)
+	if seedWorkHook != nil {
+		seedWorkHook(nil, sentence, salt)
+	}
+	return pbkdf2.Key(sentence, salt, 2048, 64, sha512.New)
 }
 
 // seedSalt returns "mnemonic" followed by the NFKD form of password, as
@@ -376,8 +402,8 @@ func New(entropy []byte) Mnemonic {
 }
 
 // parseWordsHook hands over Parse's and ParseMnemonic's accumulator at the
-// moment it is ALLOCATED, so a test holds the same backing array through every exit and can read it
-// afterwards. nil in production.
+// moment it is ALLOCATED, so a test holds the same backing array through every
+// exit and can read it afterwards. nil in production.
 //
 // It exists because the array is otherwise unreachable on exactly the paths
 // that matter: Parse returns nil on all three ERROR exits, so there is no
