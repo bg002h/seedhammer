@@ -662,6 +662,15 @@ func collectNode(n node, br *Branch, keys map[uint8]struct{}) ([]node, bool) {
 		if !ok {
 			return nil, false
 		}
+		// A required false conjunct also kills the synthetic X-and-Y
+		// path of andor(X,Y,Z). Optional zero alternatives stay valid.
+		if n.tag == tagAndV || n.tag == tagAndB {
+			for _, child := range b.children {
+				if child.tag == tagFalse {
+					return nil, false
+				}
+			}
+		}
 		return b.children, true
 	default:
 		// tagTr and tagTapTree cannot appear inside a branch; anything else is

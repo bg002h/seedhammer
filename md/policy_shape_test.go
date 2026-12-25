@@ -266,3 +266,25 @@ func TestPolicyShapeRefusesADisjunctionInsideABranch(t *testing.T) {
 		}
 	}
 }
+
+func TestDeadConjunctWithKeyIsIncomplete(t *testing.T) {
+	children := func(t tag, nodes ...node) node {
+		return node{tag: t, body: childrenBody{children: nodes}}
+	}
+	pk := func(i uint8) node {
+		return children(tagCheck, node{tag: tagPkK, body: keyArgBody{index: i}})
+	}
+	zero := node{tag: tagFalse, body: emptyBody{}}
+	for _, inner := range []node{
+		children(tagOrD, pk(0), children(tagAndV, children(tagVerify, pk(1)), zero)),
+		children(tagAndOr, pk(0), zero, pk(1)),
+	} {
+		tree := children(tagWsh, inner)
+		if !treeTypeChecks(tree) {
+			t.Fatal("fixture must type check")
+		}
+		if s := policyShape(tree); s.Complete {
+			t.Errorf("impossible path advertised: %+v", s)
+		}
+	}
+}
