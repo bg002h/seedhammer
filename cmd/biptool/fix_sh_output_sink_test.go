@@ -111,6 +111,9 @@ func TestFixShBiptoolFullDiskExit(t *testing.T) {
 	for _, v := range fixShVerbs(t) {
 		t.Run(v.name, func(t *testing.T) {
 			full, err := os.OpenFile("/dev/full", os.O_WRONLY, 0)
+			if os.IsNotExist(err) {
+				t.Skip("/dev/full unavailable")
+			}
 			if err != nil {
 				t.Fatalf("open /dev/full: %v", err)
 			}
@@ -164,6 +167,9 @@ func TestFixShBiptoolSeedFailedWriteNoWarning(t *testing.T) {
 		t.Fatal(err)
 	}
 	full, err := os.OpenFile("/dev/full", os.O_WRONLY, 0)
+	if os.IsNotExist(err) {
+		t.Skip("/dev/full unavailable")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
