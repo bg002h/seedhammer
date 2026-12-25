@@ -320,7 +320,8 @@ func TestKitarchPlaintextSecretLoadAnywayLoadsAndWarns(t *testing.T) {
 	}
 	click(&ctx.Router, Button3) // the digest matched
 	c, ok := pumpUntil(frame, "Payload Warnings", 64)
-	if !ok || !uiContains(c, "A SECRET is stored unencrypted in flash.") ||
+	flat := strings.ReplaceAll(strings.ToLower(c), " ", "")
+	if !ok || strings.Index(flat, "asecretisstored") >= strings.Index(flat, "refugiumbuild:") || !uiContains(c, "A SECRET is stored unencrypted in flash.") ||
 		!uiContains(c, "Refugium build: secrets travel only in the Sealed Payload") {
 		quit()
 		t.Fatalf("want F1 then the 14f line after LOAD ANYWAY; got %q", c)
