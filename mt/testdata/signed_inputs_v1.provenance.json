@@ -12,10 +12,10 @@
   "repo": "mnemonic-engrave",
   "remote": "git@github.com:bg002h/mnemonic-engrave.git",
   "path": "crates/me-cli/tests/vectors/signed_inputs_v1.json",
-  "commit": "19930d6697beba5878c8847594443b251905e0e2",
-  "file_commit": "19930d6697beba5878c8847594443b251905e0e2",
-  "sha256": "351e6e5553215c2dd44c10e04e818177a5e612ecd5411cbf980b1d849a1c7c61",
-  "vectors": 11,
+  "commit": "cd7e94ce6956169ab5ebb78921c61e88b2b9c767",
+  "file_commit": "cd7e94ce6956169ab5ebb78921c61e88b2b9c767",
+  "sha256": "84e439a81ffc7bd68ccfbe8319f3464739ee88d94a7ccb2c7f6ddd59b993564b",
+  "vectors": 15,
   "recorded_at": "2026-12-25",
   "commit_branch": "fix/deep-read-1225"
 }

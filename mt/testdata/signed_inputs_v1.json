@@ -77,6 +77,39 @@
    "txid": "ced40aff8a8fbaecd9670da6c89429df37b75f4adcd024c4f19d652bda16f70b",
    "hex": "02000000025a0750b8ca4c5f43572f589e631dbe2d57bbce1aab8f42296222a5ed88e4da6c000000006a47304402205719205b20e4b1baae226268b9a3fe02e4235a0a685f0eecef294b9bf0d322d702201a4dc05e0fb24b9e5767b7d08cb7f8caa89163f8dcbe2075eae5f23d81d970d10121033171c5f58a4504363dba2ca6cb7d6275f743bc8dada02dffef75912eaeeacf13fdffffff3be22f284fe659de8cfaf58b35ac4b787ae50e063b7ec67ac25b64bc978f26450000000017160014952b295eafc7e82c3b4ab050d9bb0adf7c9bd2a4fdffffff01605d0a540200000016001442007ee5ce162cfe3c01cfff56a260008d6b2a5600000000",
    "node_reject_reason": "non-mandatory-script-verify-flag (Witness program hash mismatch)"
+  },
+  {
+   "name": "bare_multisig",
+   "unsigned_inputs": [],
+   "txid": "fb137d04e8d1614abf8110e3990cd8101f6e92f3411b589eab4d6e8f786a91e6",
+   "hex": "02000000010bed2b23fab98c109d0721b175fe8c74e73b02cd572e7ee231a45353cb3b15f100000000910047304402207b0d44682f120b66eaaa892dca86f608817f081367b0bdb36dae5a3d4665ff580220290cdde7523a5ce2cd8f544a678bc44c16b7e9937af855554c9390589ddcb6ce0147304402207b5571af9034d15b1a2f23f245aa31208eb8b680f318d8182e0c66b8951656b902205c72f670d990706e9b48d73176d1545b7f30677476ae1d82dff466883599d30201fdffffff01606b042a0100000016001442007ee5ce162cfe3c01cfff56a260008d6b2a5600000000"
+  },
+  {
+   "name": "bare_multisig_no_keys",
+   "unsigned_inputs": [
+    0
+   ],
+   "txid": "1d0cb008879d4052483d7253e9942fe47fc3b6afa72140ab7b9711c411211cea",
+   "hex": "02000000010bed2b23fab98c109d0721b175fe8c74e73b02cd572e7ee231a45353cb3b15f100000000020000fdffffff01606b042a0100000016001442007ee5ce162cfe3c01cfff56a260008d6b2a5600000000",
+   "node_reject_reason": "mandatory-script-verify-flag-failed (Operation not valid with the current stack size)"
+  },
+  {
+   "name": "p2pkh_script_sig_of_empty_pushes",
+   "unsigned_inputs": [
+    0
+   ],
+   "txid": "c48b5a3b1466499a4bc5e3c7468896d3d740c460bab756b409fcc8b21dc72958",
+   "hex": "0200000001d7642c50f8346794ace8ef84377ad71ff1ca2d46dc8087067214161f7df5631900000000020000fdffffff01606b042a0100000016001442007ee5ce162cfe3c01cfff56a260008d6b2a5600000000",
+   "node_reject_reason": "mandatory-script-verify-flag-failed (Script failed an OP_EQUALVERIFY operation)"
+  },
+  {
+   "name": "p2wpkh_witness_of_empty_items",
+   "unsigned_inputs": [
+    0
+   ],
+   "txid": "36851246e787f07e5447619082208fb8c38986156d49ffed41d93ed31d307049",
+   "hex": "02000000000101701f35016ceb5f349027704718805c6cda6e2af4991e1316c2da0aef4f13837d0000000000fdffffff01606b042a0100000016001442007ee5ce162cfe3c01cfff56a260008d6b2a5602000000000000",
+   "node_reject_reason": "non-mandatory-script-verify-flag (Script failed an OP_EQUALVERIFY operation)"
   }
  ]
 }

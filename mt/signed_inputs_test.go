@@ -87,7 +87,7 @@ func TestEveryKindOfSignedInputIsTaken(t *testing.T) {
 			t.Errorf("%s: a node accepted it, but unsigned inputs %v", r.Name, tx.UnsignedInputs)
 		}
 	}
-	const want = "p2pkh p2sh_multisig p2wpkh p2wsh p2sh_p2wpkh p2sh_p2wsh taproot_key_path taproot_script_path"
+	const want = "p2pkh p2sh_multisig p2wpkh p2wsh p2sh_p2wpkh p2sh_p2wsh taproot_key_path taproot_script_path bare_multisig"
 	if got := strings.Join(taken, " "); got != want {
 		t.Errorf("signed kinds %q, want %q", got, want)
 	}
@@ -96,7 +96,7 @@ func TestEveryKindOfSignedInputIsTaken(t *testing.T) {
 func TestNestedSegwitInputWithoutWitnessIsUnsigned(t *testing.T) {
 	var stripped []string
 	for _, r := range signedRows(t) {
-		if len(r.UnsignedInputs) == 0 {
+		if !strings.HasSuffix(r.Name, "_witness_removed") {
 			continue
 		}
 		stripped = append(stripped, r.Name)
@@ -149,6 +149,66 @@ func TestHalfSignedMultisigInputIsUnsigned(t *testing.T) {
 				t.Errorf("no row %s_%s", kind, row)
 			}
 		}
+	}
+}
+
+// oneInput is one input, one output, the given scriptSig (with its length byte)
+// and, for a segwit transaction, the given witness stack (with its count).
+func oneInput(t *testing.T, scriptSig, witness string) []byte {
+	t.Helper()
+	marker := ""
+	if witness != "" {
+		marker = "0001"
+	}
+	return unhexT(t, "02000000"+marker+"01"+strings.Repeat("11", 32)+"00000000"+scriptSig+
+		"fdffffff01e803000000000000160014"+strings.Repeat("22", 20)+witness+"00000000")
+}
+
+// onlyEmptyItems is one, two and three items, every one empty: nothing in them
+// can be a signature, whatever the script.
+var onlyEmptyItems = []string{"0100", "020000", "03000000"}
+
+func wantUnsigned(t *testing.T, name string, raw []byte, want []int) {
+	t.Helper()
+	tx, err := ParseTx(raw)
+	if err != nil {
+		t.Errorf("%s: %v", name, err)
+		return
+	}
+	if !slices.Equal(tx.UnsignedInputs, want) {
+		t.Errorf("%s: unsigned inputs %v, want %v", name, tx.UnsignedInputs, want)
+	}
+}
+
+func TestScriptSigOfOnlyEmptyItemsIsUnsigned(t *testing.T) {
+	for _, s := range onlyEmptyItems {
+		wantUnsigned(t, s, oneInput(t, s, ""), []int{0})
+	}
+	// THE CONTROL: one item with a byte in it is left as it was.
+	wantUnsigned(t, "control", oneInput(t, "020151", ""), nil)
+}
+
+func TestWitnessOfOnlyEmptyItemsIsUnsigned(t *testing.T) {
+	for _, w := range onlyEmptyItems {
+		wantUnsigned(t, w, oneInput(t, "00", w), []int{0})
+	}
+	wantUnsigned(t, "control", oneInput(t, "00", "010151"), nil)
+}
+
+// Bare multisig as the signer writes it with no key, and signed inputs with
+// every item replaced by an empty one. The node refused each.
+func TestVectorOfOnlyEmptyItemsIsUnsigned(t *testing.T) {
+	var seen []string
+	for _, r := range signedRows(t) {
+		if len(r.UnsignedInputs) == 0 || strings.HasSuffix(r.Name, "_witness_removed") {
+			continue
+		}
+		seen = append(seen, r.Name)
+		wantUnsigned(t, r.Name, unhexT(t, r.Hex), r.UnsignedInputs)
+	}
+	const want = "bare_multisig_no_keys p2pkh_script_sig_of_empty_pushes p2wpkh_witness_of_empty_items"
+	if got := strings.Join(seen, " "); got != want {
+		t.Errorf("rows %q, want %q", got, want)
 	}
 }
 

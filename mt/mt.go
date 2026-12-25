@@ -156,10 +156,10 @@ type Tx struct {
 	SegWit      bool
 	// EveryInputSigned: every input carries a signature, that is at least one
 	// witness item, or a non-empty scriptSig that is more than a nested segwit
-	// redeem script (isNestedSegwitPush), and not a multisig script with fewer
-	// signatures than it asks for (stackItems.unsignedMultisig). False means
-	// the transaction cannot be broadcast. True is not a proof that it can: no
-	// signature is verified.
+	// redeem script (isNestedSegwitPush); not only empty items; and not a
+	// multisig script with fewer signatures than it asks for
+	// (stackItems.unsigned). False means the transaction cannot be broadcast.
+	// True is not a proof that it can: no signature is verified.
 	//
 	// (G-P3.2) This is the ONLY thing separating a signature-stripped
 	// transaction from the honest one it came from: stripping the witness is
@@ -359,18 +359,24 @@ func (s *stackItems) push(item []byte) {
 	s.last = item
 }
 
-// unsignedMultisig reports a multisig script with fewer items before it, empty
-// ones not counted, than the signatures it asks for. Bitcoin Core writes this
-// for a multisig input it has too few keys for ("complete": false), with an
-// empty item where a signature is missing. A spend of such a script has exactly
-// `k` signatures and an empty dummy (BIP-147), so this refuses no signed input.
-// Not so for other scripts: an empty item may choose a timelock.
-func (s *stackItems) unsignedMultisig() bool {
-	return s.before < multisigThreshold(s.last)
+// unsigned reports the stack of an input that is not fully signed, in one of
+// two shapes. Mirrors sysw::tx's `Items::is_unsigned`.
+//
+//   - No item has a byte in it, so nothing in it can be a signature, whatever
+//     the script (bare multisig with no key: the script is not in the input,
+//     and the signer writes empty items only).
+//   - A multisig script with fewer items before it, empty ones not counted,
+//     than the signatures it asks for. Bitcoin Core writes this for a multisig
+//     input it has too few keys for ("complete": false), with an empty item
+//     where a signature is missing. A spend of such a script has exactly `k`
+//     signatures and an empty dummy (BIP-147), so this refuses no signed input.
+//     Not so for other scripts: an empty item may choose a timelock.
+func (s *stackItems) unsigned() bool {
+	return (s.before == 0 && len(s.last) == 0) || s.before < multisigThreshold(s.last)
 }
 
-// isUnsignedP2SHMultisig is unsignedMultisig of a scriptSig that only pushes.
-func isUnsignedP2SHMultisig(scriptSig []byte) bool {
+// isUnsignedPushes is stackItems.unsigned of a scriptSig that only pushes.
+func isUnsignedPushes(scriptSig []byte) bool {
 	var items stackItems
 	for rest := scriptSig; len(rest) > 0; {
 		op := rest[0]
@@ -391,7 +397,7 @@ func isUnsignedP2SHMultisig(scriptSig []byte) bool {
 		items.push(rest[:n])
 		rest = rest[n:]
 	}
-	return items.unsignedMultisig()
+	return items.unsigned()
 }
 
 // ParseTx structurally parses one serialized Bitcoin transaction and computes
@@ -442,7 +448,7 @@ func ParseTx(raw []byte) (Tx, error) {
 			return Tx{}, errNotATransaction
 		}
 		scriptSig := p.buf[p.pos-n : p.pos]
-		signed[i] = n > 0 && !isNestedSegwitPush(scriptSig) && !isUnsignedP2SHMultisig(scriptSig)
+		signed[i] = n > 0 && !isNestedSegwitPush(scriptSig) && !isUnsignedPushes(scriptSig)
 		if _, err := p.take(4); err != nil { // sequence
 			return Tx{}, errNotATransaction
 		}
@@ -476,7 +482,7 @@ func ParseTx(raw []byte) (Tx, error) {
 			}
 			if items > 0 {
 				anyWitness = true
-				if !stack.unsignedMultisig() {
+				if !stack.unsigned() {
 					signed[i] = true
 				}
 			}
