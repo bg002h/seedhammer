@@ -40,8 +40,9 @@ type composerState struct {
 	bound composerBound
 
 	// asksHeight is set while the list comes from a template that leaves a
-	// block height to the person (decaying-multisig). It turns on
-	// composerEarliestHeight's rule; a list a person built has none.
+	// block height to the person (decaying-multisig). It turns on the rules of
+	// composerNotCounted and composerEarliestHeight; a list a person built has
+	// none.
 	asksHeight bool
 
 	// lastPath is the number ("Path N") of the path that the template asks a
@@ -49,8 +50,8 @@ type composerState struct {
 	// the list, once it was removed (composerLastPath).
 	lastPath int
 
-	// heightsConfirmed holds every height the person confirmed while the payload
-	// gave none, with what it was confirmed beside (composerHeightConfirmation).
+	// heightsConfirmed holds every height the person confirmed for the last path,
+	// with the keys it was confirmed for (composerHeightConfirmation).
 	// NOTHING IS DELETED: a yes that no longer fits the list is never matched.
 	heightsConfirmed map[string]struct{}
 

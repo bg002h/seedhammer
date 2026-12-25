@@ -2,8 +2,6 @@ package gui
 
 import (
 	"fmt"
-	"slices"
-	"strings"
 
 	"seedhammer.com/md"
 )
@@ -126,30 +124,35 @@ func composerAsksHeightOf(st *composerState, idx int) bool {
 	return st.asksHeight && idx == composerLastPath(st)
 }
 
+// composerNotCounted is why path idx may not carry l, or "". In a wallet that
+// came from decaying-multisig every path carries only a lock that the payload
+// lets the device count: a wait always, a date beside a time, a block height
+// beside a height. So the order of the paths is always known.
+func composerNotCounted(st *composerState, idx int, l *md.Lock) string {
+	if _, ok := composerOpens(l, st.bound); ok || !st.asksHeight {
+		return ""
+	}
+	return composerCopyNotCounted(idx+1, composerAsksHeightOf(st, idx), l.Kind)
+}
+
 // composerEarliestHeight is the rule for the height that decaying-multisig
 // asks for: the first block height path idx may carry, or false when nothing
 // bounds it. The path must open at least a day after every other path opens for
-// a coin that arrives at the payload's height. Without that height only the
-// other paths' own heights bound it.
+// a coin that arrives at the payload's height. Without that height it takes none
+// (composerNotCounted). The block can be past composerHeightCeiling; then there
+// is none to name.
 func composerEarliestHeight(st *composerState, idx int) (uint64, bool) {
-	if !composerAsksHeightOf(st, idx) {
+	if !composerAsksHeightOf(st, idx) || !st.bound.hasHeight {
 		return 0, false
 	}
-	var latest uint64 // the block at which the last of the other paths opens
-	bounded := false
+	var latest uint64 // seconds from the payload until the last of the others opens
 	for i, p := range st.list.Paths {
-		switch {
-		case i == idx:
-		case st.bound.hasHeight:
+		if i != idx {
 			opens, _ := composerOpens(p.Lock, st.bound) // a height comes with a time
-			latest = max(latest, uint64(st.bound.height)+(opens+599)/600)
-			bounded = true
-		case p.Lock != nil && p.Lock.Kind == md.LockAfterHeight:
-			latest = max(latest, uint64(p.Lock.Value))
-			bounded = true
+			latest = max(latest, opens)
 		}
 	}
-	return latest + composerBlocksPerDay, bounded
+	return uint64(st.bound.height) + (latest+599)/600 + composerBlocksPerDay, len(st.list.Paths) > 1
 }
 
 // composerLastPath is the index of the path whose lock the template left to the
@@ -164,7 +167,8 @@ func composerLastPath(st *composerState) int {
 // composerLastPathQuestion is what Done asks when the person gave the last path
 // no lock, a wait or a date, or "" when there is nothing to ask: the path opens
 // at least a day after every other one, as composerEarliestHeight wants of a
-// height. A height is held to that rule and never asked about here.
+// height. A height is held to that rule and never asked about here. Done has
+// refused every lock that cannot be counted before (composerTemplateRefusal).
 func composerLastPathQuestion(st *composerState) string {
 	last := composerLastPath(st)
 	if !st.asksHeight || last < 0 {
@@ -174,45 +178,25 @@ func composerLastPathQuestion(st *composerState) string {
 	if p.Lock != nil && p.Lock.Kind == md.LockAfterHeight {
 		return ""
 	}
-	opens, known := composerOpens(p.Lock, st.bound)
-	unsure := false
+	opens, _ := composerOpens(p.Lock, st.bound)
 	for i, other := range st.list.Paths {
-		if i == last {
-			continue
-		}
-		// A lock that cannot be counted opens now at the soonest.
-		after, ok := composerOpens(other.Lock, st.bound)
-		if !ok {
-			after = 0
-		}
-		if known && opens < after+composerBlocksPerDay*600 {
+		if after, _ := composerOpens(other.Lock, st.bound); i != last && opens < after+composerBlocksPerDay*600 {
 			return composerCopyLastPathEarly(last+1, p)
 		}
-		unsure = unsure || !known || !ok
-	}
-	if unsure {
-		return composerCopyLastPathUnchecked(last+1, p)
 	}
 	return ""
 }
 
 // composerHeightConfirmation is what a yes to the height l of path idx was
-// given to: that height, beside the locks of the other paths. Without a height
-// in the payload the yes is all that holds the two together, so it is void once
-// another path's lock changes.
+// given to: that height, and who spends from it on. The yes is void once the
+// path has other keys. The other paths' locks are no part of it, because
+// composerEarliestHeight compares them.
 func composerHeightConfirmation(st *composerState, idx int, l md.Lock) string {
-	others := make([]string, 0, len(st.list.Paths))
-	for i, p := range st.list.Paths {
-		switch {
-		case i == idx:
-		case p.Lock == nil:
-			others = append(others, "none")
-		default:
-			others = append(others, fmt.Sprintf("%d:%d", p.Lock.Kind, p.Lock.Value))
-		}
+	keys := st.list.Paths[idx].Keys
+	if keys == nil {
+		return fmt.Sprintf("%d without a key", l.Value)
 	}
-	slices.Sort(others) // moving a path changes no wait
-	return fmt.Sprintf("%d after %s", l.Value, strings.Join(others, " "))
+	return fmt.Sprintf("%d for %d of %d", l.Value, keys.K, keys.N)
 }
 
 // composerTemplateRefusal says why the list still cannot be cut because of what
@@ -220,16 +204,20 @@ func composerHeightConfirmation(st *composerState, idx int, l md.Lock) string {
 // composerCompose, which every address and every plate comes from.
 func composerTemplateRefusal(st *composerState) string {
 	for i, p := range st.list.Paths {
-		if composerHeightMissing(p) {
+		if body := composerNotCounted(st, i, p.Lock); body != "" {
+			return body
+		}
+		earliest, bounded := composerEarliestHeight(st, i)
+		bounded = bounded && p.Lock != nil && p.Lock.Kind == md.LockAfterHeight
+		switch {
+		case bounded && earliest > composerHeightCeiling:
+			return composerCopyRefuseNoHeightLateEnough(i + 1)
+		case composerHeightMissing(p):
 			return composerCopyRefuseNoHeight(i + 1)
-		}
-		if composerIsExampleHash(p.Hash) {
+		case composerIsExampleHash(p.Hash):
 			return composerCopyRefuseExampleHash(i + 1)
-		}
-		if p.Lock != nil && p.Lock.Kind == md.LockAfterHeight {
-			if earliest, ok := composerEarliestHeight(st, i); ok && uint64(p.Lock.Value) < earliest {
-				return composerCopyRefuseHeightOrder(i+1, p.Lock.Value, earliest)
-			}
+		case bounded && uint64(p.Lock.Value) < earliest:
+			return composerCopyRefuseHeightOrder(i+1, p.Lock.Value, earliest)
 		}
 	}
 	return ""

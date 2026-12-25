@@ -595,6 +595,34 @@ func composerCopyRefuseNoHeight(path int) string {
 		"After a date or height, A block height, and type it.", path, path)
 }
 
+// composerCopyNotCounted: a lock of a decaying-multisig wallet that the payload
+// gives nothing to count from (composerNotCounted). The lock menu says it, and
+// Done. `last` is whether path is the one that must open after all the others.
+func composerCopyNotCounted(path int, last bool, kind md.LockKind) string {
+	what := "block height"
+	if kind == md.LockAfterTime {
+		what = "date"
+	}
+	order := fmt.Sprintf("the last path opens after Path %d", path)
+	if last {
+		order = fmt.Sprintf("Path %d opens after the other paths", path)
+	}
+	return fmt.Sprintf("This device has no current %s, so it cannot tell whether %s. "+
+		"Open Path %d, then Time lock, and choose a wait.", what, order, path)
+}
+
+// composerCopyRefuseNoHeightLateEnough and composerCopyNoHeightLateEnough say, at
+// Done and under the digits of the height pad, that the block that would be
+// right is past composerHeightCeiling. They name no block: none can be typed.
+func composerCopyRefuseNoHeightLateEnough(path int) string {
+	return fmt.Sprintf("No block height is late enough for Path %d to open after the "+
+		"other paths. Choose shorter locks on the other paths.", path)
+}
+
+func composerCopyNoHeightLateEnough() string {
+	return "No block height is late enough.\nChoose shorter locks on the other paths."
+}
+
 // composerCopyRefuseHeightOrder is the pad's refusal at Done, for a list whose
 // other paths were changed after the height was typed.
 func composerCopyRefuseHeightOrder(path int, height uint32, earliest uint64) string {
@@ -649,13 +677,6 @@ func composerSpendsSince(p md.SpendPath) string {
 func composerCopyLastPathEarly(path int, p md.SpendPath) string {
 	return fmt.Sprintf("Path %d can open before another path, or on the same day. ", path) +
 		composerSpendsSince(p)
-}
-
-// composerCopyLastPathUnchecked is asked there when the payload gives nothing to
-// compare the locks with.
-func composerCopyLastPathUnchecked(path int, p md.SpendPath) string {
-	return fmt.Sprintf("This device cannot check that Path %d opens after the other paths. "+
-		"It must. ", path) + composerSpendsSince(p)
 }
 
 func composerCopyRefuseSlotCap() string {

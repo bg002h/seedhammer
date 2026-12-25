@@ -2,7 +2,7 @@ package gui
 
 import (
 	"bytes"
-	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 
@@ -119,7 +119,7 @@ func TestComposerTemplateExampleHashIsRefusedAtDone(t *testing.T) {
 func TestComposerDecayingTemplateAsksForItsHeight(t *testing.T) {
 	for script, name := range []string{"tr", "wsh"} {
 		t.Run(name, func(t *testing.T) {
-			w := newTemplateWalk(t)
+			w := newTemplateWalk(t, composerRecord("now:", "1798156800,981000"))
 			if got := w.start(script, templateRowDecaying); !uiContains(got, "Path 3: 1 key + block (type a height)") {
 				t.Fatalf("the row does not say that a height must be typed.\nFrame: %q", got)
 			}
@@ -130,8 +130,8 @@ func TestComposerDecayingTemplateAsksForItsHeight(t *testing.T) {
 
 			w.typeHeight(2, "1200000")
 			w.take(0)
-			// No payload height: the sentence stands beside the height, and Back
-			// takes the height away again.
+			// The sentence stands beside the height, and Back takes the height away
+			// again.
 			w.at("Block 1200000")
 			got := w.at("ONE key alone")
 			for _, want := range []string{"for every coin, old or new", "after the other paths"} {
@@ -299,43 +299,83 @@ func TestComposerHeightRuleAtItsBorder(t *testing.T) {
 	if got := composerTemplateRefusal(st); got != "" {
 		t.Errorf("a list the person built is held to the template's rule: %q", got)
 	}
-	st = heightRuleState(981000, 1000000)
-	st.bound.hasHeight = false
-	if got := composerTemplateRefusal(st); got != "" {
-		t.Errorf("a payload without a height bounds one: %q", got)
+	// The payload can change after the height was typed: Done refuses it then, and
+	// so does everything that an address or a plate comes from.
+	st = heightRuleState(981000, 1007424)
+	composerSizeAssignments(st)
+	if _, err := composerTemplateChunksFor(st); err != nil || composerTemplateRefusal(st) != "" {
+		t.Errorf("a height on the border is refused: %v %q", err, composerTemplateRefusal(st))
 	}
-	// Another path's height holds the last path's back and not the other way,
-	// with a payload height and without one.
-	for _, hasHeight := range []bool{true, false} {
-		for _, tc := range []struct {
-			other, last uint32
-			refused     bool
-		}{
-			{1100000, 1007424, true}, {1100000, 1100143, true}, {1100000, 1100144, false}, {981001, 1007424, false},
-		} {
-			st := heightRuleState(981000, tc.last)
-			st.bound.hasHeight = hasHeight
-			st.lastPath = 3
-			st.list.Paths = append(st.list.Paths, md.SpendPath{Keys: composerPresetKeys(1, 1), Lock: composerPresetAfter(tc.other)})
-			if got := composerTemplateRefusal(st); (got != "") != tc.refused {
-				t.Errorf("payload height %v, last path at %d beside a path at %d: %q", hasHeight, tc.last, tc.other, got)
-			}
-			if earliest, ok := composerEarliestHeight(st, 3); ok {
-				t.Errorf("a path that is not the last is held to block %d", earliest)
-			}
+	st.bound.height, st.bound.hasHeight = 0, false
+	if got := composerTemplateRefusal(st); got != notCounted(3, true, "block height") {
+		t.Errorf("a height that nothing counts: %q", got)
+	}
+	if _, err := composerTemplateChunksFor(st); err == nil {
+		t.Error("a height that nothing counts is composed")
+	}
+	if earliest, ok := composerEarliestHeight(st, 2); ok {
+		t.Errorf("without a payload height block %d is named", earliest)
+	}
+
+	// Another path's height holds the last path's back and not the other way.
+	for _, tc := range []struct {
+		other, last uint32
+		refused     bool
+	}{
+		{1100000, 1007424, true}, {1100000, 1100143, true}, {1100000, 1100144, false}, {981001, 1007424, false},
+	} {
+		st := heightRuleState(981000, tc.last)
+		st.lastPath = 3
+		st.list.Paths = append(st.list.Paths, md.SpendPath{Keys: composerPresetKeys(1, 1), Lock: composerPresetAfter(tc.other)})
+		if got := composerTemplateRefusal(st); (got != "") != tc.refused {
+			t.Errorf("last path at %d beside a path at %d: %q", tc.last, tc.other, got)
+		}
+		if earliest, ok := composerEarliestHeight(st, 3); ok {
+			t.Errorf("a path that is not the last is held to block %d", earliest)
+		}
+	}
+
+	// The last block that a lock can name is taken, and past it none is named.
+	for _, tc := range []struct {
+		tip, height uint32
+		want        string
+	}{
+		{composerHeightCeiling - 26424, composerHeightCeiling, ""},
+		{composerHeightCeiling - 26423, composerHeightCeiling, composerCopyRefuseNoHeightLateEnough(3)},
+		{composerHeightCeiling - 26423, 0, composerCopyRefuseNoHeightLateEnough(3)},
+		{composerHeightCeiling - 26424, 0, composerCopyRefuseNoHeight(3)},
+	} {
+		if got := composerTemplateRefusal(heightRuleState(tc.tip, tc.height)); got != tc.want {
+			t.Errorf("height %d at payload height %d: %q, want %q", tc.height, tc.tip, got, tc.want)
 		}
 	}
 }
 
-// lastPathAnswer names what composerLastPathQuestion says for st.
+// TestComposerHeightYesIsForItsKeys: the yes to a height is for how many keys
+// sign, of how many, or for a path without keys.
+func TestComposerHeightYesIsForItsKeys(t *testing.T) {
+	var yes []string
+	for _, keys := range []*md.KeySet{nil, composerPresetKeys(1, 1), composerPresetKeys(1, 2), composerPresetKeys(2, 2), composerPresetKeys(2, 3)} {
+		st := heightRuleState(981000, 1007424)
+		st.list.Paths[2].Keys = keys
+		got := composerHeightConfirmation(st, 2, *st.list.Paths[2].Lock)
+		if slices.Contains(yes, got) {
+			t.Errorf("%q is also the yes for other keys than %+v", got, keys)
+		}
+		yes = append(yes, got)
+	}
+}
+
+// lastPathAnswer names what Done says for st about a last path without a height.
 func lastPathAnswer(st *composerState) string {
+	if strings.Contains(composerTemplateRefusal(st), "so it cannot tell whether") {
+		return "not counted"
+	}
 	switch q := composerLastPathQuestion(st); {
 	case q == "":
 		return "nothing"
 	case strings.Contains(q, lastPathAsk):
 		return "early"
-	case strings.Contains(q, "cannot check"):
-		return "unchecked"
 	default:
 		return q
 	}
@@ -343,7 +383,8 @@ func lastPathAnswer(st *composerState) string {
 
 // TestComposerLastPathRuleAtItsBorder: a wait or a date of the last path is
 // asked about up to one day after the last of the other paths, like a height,
-// and what the payload gives no height or time for is said to be unchecked.
+// and what the payload gives no height or time for is refused, on the last path
+// and beside it.
 func TestComposerLastPathRuleAtItsBorder(t *testing.T) {
 	const now, tip = 1798156800, 981000
 	lock := func(k md.LockKind, v uint32) *md.Lock { return &md.Lock{Kind: k, Value: v} }
@@ -359,7 +400,7 @@ func TestComposerLastPathRuleAtItsBorder(t *testing.T) {
 	}{
 		{"no lock", full, nil, blocks(26280), "early"},
 		{"no lock on either", full, nil, nil, "early"},
-		{"no lock, no payload, other at a date", composerBound{}, nil, date(now), "early"},
+		{"no lock, no payload, other at a date", composerBound{}, nil, date(now), "not counted"},
 		{"wait, 1 before", full, blocks(26423), blocks(26280), "early"},
 		{"wait, on it", full, blocks(26424), blocks(26280), "nothing"},
 		{"wait, on it, no payload", composerBound{}, blocks(26424), blocks(26280), "nothing"},
@@ -369,17 +410,17 @@ func TestComposerLastPathRuleAtItsBorder(t *testing.T) {
 		{"date, 1 s before", full, date(now + 15854399), blocks(26280), "early"},
 		{"date, on it", full, date(now + 15854400), blocks(26280), "nothing"},
 		{"date, on it, payload without a height", timeOnly, date(now + 15854400), blocks(26280), "nothing"},
-		{"date, no payload", composerBound{}, date(now + 15854400), blocks(26280), "unchecked"},
+		{"date, no payload", composerBound{}, date(now + 15854400), blocks(26280), "not counted"},
 		{"date in the past", full, date(now - 1), nil, "early"},
 		{"wait beside a unit of 512 s, 1 before", full, blocks(144), units(1), "early"},
 		{"wait beside a unit of 512 s, on it", full, blocks(145), units(1), "nothing"},
 		{"wait beside a date, 1 before", full, blocks(1583), date(now + 864000), "early"},
 		{"wait beside a date, on it", full, blocks(1584), date(now + 864000), "nothing"},
-		{"wait beside a date, no payload", composerBound{}, blocks(1584), date(now + 864000), "unchecked"},
-		{"wait beside a date, no payload, less than a day", composerBound{}, blocks(143), date(now + 864000), "early"},
+		{"wait beside a date, no payload", composerBound{}, blocks(1584), date(now + 864000), "not counted"},
+		{"wait beside a date, no payload, less than a day", composerBound{}, blocks(143), date(now + 864000), "not counted"},
 		{"wait beside a height, 1 before", full, blocks(1583), height(tip + 1440), "early"},
 		{"wait beside a height, on it", full, blocks(1584), height(tip + 1440), "nothing"},
-		{"wait beside a height, payload without one", timeOnly, blocks(1584), height(tip + 1440), "unchecked"},
+		{"wait beside a height, payload without one", timeOnly, blocks(1584), height(tip + 1440), "not counted"},
 		{"a height is not asked about", full, height(tip), blocks(26280), "nothing"},
 	} {
 		st := heightRuleState(tip, 1)
@@ -407,154 +448,16 @@ func TestComposerLastPathQuestionFits(t *testing.T) {
 	ctx := NewContext(newPlatform())
 	for _, keys := range []*md.KeySet{nil, composerPresetKeys(1, 1), composerPresetKeys(8, 9)} {
 		for _, l := range []*md.Lock{nil, composerPresetOlder(65535), {Kind: md.LockOlderUnits, Value: 65535}, {Kind: md.LockAfterTime, Value: composerDateCeilingUnix}} {
-			for _, lead := range []string{composerCopyLastPathEarly(8, md.SpendPath{Keys: keys, Lock: l}), composerCopyLastPathUnchecked(8, md.SpendPath{Keys: keys, Lock: l})} {
-				_, shown, _ := composerPickPageLayout(ctx, &descriptorTheme, sh2DisplaySize, lead, composerLastPathRows, 0)
-				if shown != composerPickRowBase+len(composerLastPathRows) {
-					t.Errorf("%d lines of the page are drawn for %q", shown, lead)
-				}
+			lead := composerCopyLastPathEarly(8, md.SpendPath{Keys: keys, Lock: l})
+			_, shown, _ := composerPickPageLayout(ctx, &descriptorTheme, sh2DisplaySize, lead, composerLastPathRows, 0)
+			if shown != composerPickRowBase+len(composerLastPathRows) {
+				t.Errorf("%d lines of the page are drawn for %q", shown, lead)
 			}
 		}
 		echo := composerLockEcho(md.Lock{Kind: md.LockAfterHeight, Value: 499999999}, composerBound{height: 499999999, hasHeight: true})
 		echo = append(echo, composerCopyHeightOneKey(keys))
 		if _, shown, _ := composerPageLines(ctx, &descriptorTheme, sh2DisplaySize, echo, 0, -1); shown != len(echo) {
 			t.Errorf("%d of %d lines next to a height are on its first page", shown, len(echo))
-		}
-	}
-}
-
-// packedNow is one moment the payload may have been packed at.
-type packedNow struct{ seconds, height int64 }
-
-// opensAt is the time on the clock at which a coin that arrives at n can be
-// spent under l.
-func (n packedNow) opensAt(l *md.Lock) int64 {
-	if l == nil {
-		return n.seconds
-	}
-	switch v := int64(l.Value); l.Kind {
-	case md.LockOlderBlocks:
-		return n.seconds + 600*v
-	case md.LockOlderUnits:
-		return n.seconds + 512*v
-	case md.LockAfterTime:
-		return max(n.seconds, v)
-	default:
-		return max(n.seconds, n.seconds+600*(v-n.height))
-	}
-}
-
-// TestComposerHeightRuleAgainstASecondCalculation: 500 random sets, every path
-// with any of the four kinds of lock or none, under payloads with a height and a
-// time, a time alone, or neither. The second calculation puts each path on the
-// clock and compares the times; where the payload is silent it does so for many
-// moments, and only an answer that holds at all of them is one.
-func TestComposerHeightRuleAgainstASecondCalculation(t *testing.T) {
-	const day = 24 * 60 * 60
-	rnd := rand.New(rand.NewPCG(20261225, 2))
-	seen := map[string]int{}
-	for n := range 500 {
-		tip := 900000 + rnd.Uint32N(200000)
-		st := heightRuleState(tip, 1)
-		from := packedNow{int64(st.bound.seconds), int64(tip)}
-		random := func(kinds int) *md.Lock {
-			switch rnd.IntN(kinds) {
-			case 0:
-				return &md.Lock{Kind: md.LockOlderBlocks, Value: 1 + rnd.Uint32N(65535)}
-			case 1:
-				return &md.Lock{Kind: md.LockOlderUnits, Value: 1 + rnd.Uint32N(65535)}
-			case 2:
-				return &md.Lock{Kind: md.LockAfterTime, Value: st.bound.seconds + rnd.Uint32N(40000000)}
-			case 3:
-				return &md.Lock{Kind: md.LockAfterHeight, Value: tip + 1 + rnd.Uint32N(80000)}
-			}
-			return nil
-		}
-		paths := st.list.Paths
-		paths[0].Lock, paths[1].Lock, paths[2].Lock = random(5), random(5), random(5)
-		if last := paths[2].Lock; last != nil && n%2 == 0 { // near the border, where the two could part
-			var border int64 // seconds from now
-			for _, p := range paths[:2] {
-				border = max(border, from.opensAt(p.Lock)-from.seconds+day)
-			}
-			near := func(from, unit, most int64) uint32 {
-				return uint32(min(max(from+border/unit-1+rnd.Int64N(4), 1), most))
-			}
-			switch last.Kind {
-			case md.LockOlderBlocks:
-				last.Value = near(0, 600, 65535)
-			case md.LockOlderUnits:
-				last.Value = near(0, 512, 65535)
-			case md.LockAfterTime:
-				last.Value = near(from.seconds, 1, 1<<31-1)
-			case md.LockAfterHeight:
-				last.Value = near(from.height, 600, 499999999)
-			}
-		}
-		nows := []packedNow{from}
-		switch rnd.IntN(4) {
-		case 0:
-			st.bound = composerBound{}
-		case 1:
-			st.bound.height, st.bound.hasHeight = 0, false
-		}
-		if !st.bound.hasHeight {
-			nows = nil
-			for _, h := range []int64{0, from.height, from.height + 40000, from.height + 90000, 499999999} {
-				if st.bound.hasBound {
-					nows = append(nows, packedNow{from.seconds, h})
-					continue
-				}
-				for _, s := range []int64{int64(composerDateFloorUnix), from.seconds, from.seconds + 20000000, from.seconds + 90000000} {
-					nows = append(nows, packedNow{s, h})
-				}
-			}
-		}
-
-		// The last path at a height is refused beside a later path. Without a
-		// payload height only another height is known to be later.
-		refused := false
-		isHeight := func(l *md.Lock) bool { return l != nil && l.Kind == md.LockAfterHeight }
-		for _, other := range paths[:2] {
-			if isHeight(paths[2].Lock) && (st.bound.hasHeight || isHeight(other.Lock)) {
-				refused = refused || from.opensAt(paths[2].Lock) < from.opensAt(other.Lock)+day
-			}
-		}
-		// The last path of another kind is early at some of the moments, or all.
-		some, all := false, true
-		for _, now := range nows {
-			last := now.opensAt(paths[2].Lock)
-			early := last < now.opensAt(paths[0].Lock)+day || last < now.opensAt(paths[1].Lock)+day
-			some, all = some || early, all && early
-		}
-		want := "nothing"
-		switch {
-		case isHeight(paths[2].Lock):
-		case all && !(paths[2].Lock != nil && paths[2].Lock.Kind == md.LockAfterTime && !st.bound.hasBound):
-			want = "early"
-		case some: // a date with no time to count from is never more than this
-			want = "unchecked"
-		}
-
-		what := []string{composerPathLine(paths[0], 0), composerPathLine(paths[1], 1), composerPathLine(paths[2], 2)}
-		if got := composerTemplateRefusal(st) != ""; got != refused {
-			t.Errorf("set %d: refused = %v, the second calculation says %v\n%+v %q", n, got, refused, st.bound, what)
-		}
-		if got := lastPathAnswer(st); got != want {
-			t.Errorf("set %d: Done asks %q, the second calculation says %q\n%+v %q", n, got, want, st.bound, what)
-		}
-		switch {
-		case refused:
-			seen["refused"]++
-		case isHeight(paths[2].Lock):
-			seen["height taken"]++
-		default:
-			seen[want]++
-		}
-	}
-	t.Logf("%v", seen)
-	for _, k := range []string{"refused", "height taken", "nothing", "early", "unchecked"} {
-		if seen[k] < 25 {
-			t.Errorf("%d of 500 sets are %q; the sets no longer test every answer", seen[k], k)
 		}
 	}
 }

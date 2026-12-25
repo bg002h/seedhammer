@@ -259,6 +259,15 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 		if !ok {
 			return false
 		}
+		// SAID BEFORE THE PAD, not under its digits: no digits would be right.
+		kind := md.LockAfterTime
+		if absSel == 1 {
+			kind = md.LockAfterHeight
+		}
+		if body := composerNotCounted(st, idx, &md.Lock{Kind: kind}); body != "" {
+			showError(ctx, th, "Time lock", body)
+			return false
+		}
 		if absSel == 0 {
 			frag, ok := composerDigitEntry(ctx, th, title, "Date as YYYYMMDD", 8, func(s string) (string, bool) {
 				line, ok := composerDateBandEcho(s)
@@ -272,7 +281,10 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 			frag, ok := composerDigitEntry(ctx, th, title, "Block height", 9, func(s string) (string, bool) {
 				line, ok := composerHeightBandEcho(s)
 				l := composerHeightLock(s)
-				if earliest, bounded := composerEarliestHeight(st, idx); ok && bounded && uint64(l.Value) < earliest {
+				switch earliest, bounded := composerEarliestHeight(st, idx); {
+				case bounded && earliest > composerHeightCeiling:
+					return composerCopyNoHeightLateEnough(), false
+				case ok && bounded && uint64(l.Value) < earliest:
 					return composerCopyHeightTooEarly(earliest), false
 				}
 				return composerBoundEcho(st.bound, l, line, ok)
@@ -310,9 +322,8 @@ func composerLockConfirm(ctx *Context, th *Colors, st *composerState, idx int, l
 	if !composerReadScreen(ctx, th, composerLockTitle(idx), echo) {
 		return false
 	}
-	if template && !st.bound.hasHeight {
-		// Nothing here can check the height against the other paths, so what it
-		// was confirmed beside is kept for Done.
+	if template {
+		// Kept for Done, which asks again once other keys spend on the path.
 		if st.heightsConfirmed == nil {
 			st.heightsConfirmed = make(map[string]struct{})
 		}
@@ -322,9 +333,9 @@ func composerLockConfirm(ctx *Context, th *Colors, st *composerState, idx int, l
 }
 
 // composerLastPathStep asks at Done what only the person can answer for a
-// template's last path: a height that was confirmed beside other waits than the
-// list has now, and a path that can open before another one. It is false when
-// the person goes back to the paths.
+// template's last path: a height that was confirmed for other keys than the path
+// has now, and a path that can open before another one. It is false when the
+// person goes back to the paths.
 func composerLastPathStep(ctx *Context, th *Colors, st *composerState) bool {
 	if !st.asksHeight {
 		return true
@@ -333,7 +344,7 @@ func composerLastPathStep(ctx *Context, th *Colors, st *composerState) bool {
 	if last < 0 {
 		return true
 	}
-	if l := st.list.Paths[last].Lock; !st.bound.hasHeight && l != nil && l.Kind == md.LockAfterHeight {
+	if l := st.list.Paths[last].Lock; l != nil && l.Kind == md.LockAfterHeight {
 		if _, ok := st.heightsConfirmed[composerHeightConfirmation(st, last, *l)]; !ok &&
 			!composerLockConfirm(ctx, th, st, last, *l) {
 			return false
@@ -466,9 +477,12 @@ func composerDateBandEcho(s string) (string, bool) {
 	return composerCopyLockEchoDate(y, m, d), true
 }
 
+// composerHeightCeiling is the last block height a lock can name (§4c).
+const composerHeightCeiling = 499_999_999
+
 func composerHeightBandEcho(s string) (string, bool) {
 	n, err := strconv.ParseUint(s, 10, 64)
-	if err != nil || n < 1 || n > 499_999_999 {
+	if err != nil || n < 1 || n > composerHeightCeiling {
 		return "1 to 499999999", false
 	}
 	return composerCopyLockEchoHeight(uint32(n)), true

@@ -140,6 +140,14 @@ func composerCopyTable() []composerCopyRow {
 			"Path 1 has the template's example hash. Nobody has its preimage, so that path could never be spent. Open Path 1, then Hash lock, and set your own hash."},
 		{"composerCopyRefuseNoHeight", "8m", composerCopyRefuseNoHeight(3),
 			"Path 3 needs a block height. Open Path 3, then Time lock, After a date or height, A block height, and type it."},
+		{"composerCopyNotCounted", "8m", composerCopyNotCounted(3, true, md.LockAfterHeight),
+			"This device has no current block height, so it cannot tell whether Path 3 opens after the other paths. Open Path 3, then Time lock, and choose a wait."},
+		{"composerCopyNotCounted", "8m", composerCopyNotCounted(1, false, md.LockAfterTime),
+			"This device has no current date, so it cannot tell whether the last path opens after Path 1. Open Path 1, then Time lock, and choose a wait."},
+		{"composerCopyRefuseNoHeightLateEnough", "8m", composerCopyRefuseNoHeightLateEnough(3),
+			"No block height is late enough for Path 3 to open after the other paths. Choose shorter locks on the other paths."},
+		{"composerCopyNoHeightLateEnough", "8o", composerCopyNoHeightLateEnough(),
+			"No block height is late enough. Choose shorter locks on the other paths."},
 		{"composerCopyRefuseHeightOrder", "8m", composerCopyRefuseHeightOrder(3, 1000000, 1007424),
 			"Path 3 opens at block 1000000. It must open after the other paths: at block 1007424 or later. Open Path 3, then Time lock, and type a later height."},
 		{"composerCopyHeightTooEarly", "8o", composerCopyHeightTooEarly(1007424),
@@ -148,8 +156,6 @@ func composerCopyTable() []composerCopyRow {
 			"At that block this path opens for ONE key alone, for every coin, old or new. The block must lie after the other paths open."},
 		{"composerCopyLastPathEarly", "8c", composerCopyLastPathEarly(3, md.SpendPath{Keys: composerPresetKeys(1, 1)}),
 			"Path 3 can open before another path, or on the same day. On it, ONE key alone can spend at any time. Keep it?"},
-		{"composerCopyLastPathUnchecked", "8c", composerCopyLastPathUnchecked(3, md.SpendPath{Keys: composerPresetKeys(2, 3), Lock: composerPresetOlder(1)}),
-			"This device cannot check that Path 3 opens after the other paths. It must. On it, 2 of its 3 keys can spend 1 block after a coin arrives. Keep it?"},
 		{"composerCopyBelowBoundDate", "8o", composerCopyBelowBoundDate(),
 			"That is before this payload was packed. Choose a later date."},
 		{"composerCopyBelowBoundHeight", "8o", composerCopyBelowBoundHeight(),
@@ -516,10 +522,11 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 101 SINCE that flow says when no md1 holds the preimage under any kind.
 	// 106 SINCE the composer asks for what a template cannot bring: a hash of
 	// the person's own, and a block height after the other paths.
-	// 108 SINCE Done asks about a template's last path that can open too early,
-	// and about one that the payload gives nothing to check with.
-	if declared != 108 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 108 -- "+
+	// 107 SINCE Done asks about a template's last path that can open too early.
+	// 110 SINCE that template refuses a lock that the payload gives nothing to
+	// count from, and says when no block height is late enough.
+	if declared != 110 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 110 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }
