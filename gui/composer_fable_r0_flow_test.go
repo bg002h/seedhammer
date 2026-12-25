@@ -862,7 +862,7 @@ func TestFableKeyThenSeedThenBackReachesThePlannerAsShown(t *testing.T) {
 		if got, ok = pumpUntil(frame, "Key mapping", 24); !ok {
 			t.Fatalf("no mapping review.\nLast frame: %q", got)
 		}
-		for _, want := range []string{"@0: 73c5da0a m/48'/0'/0'/2'", "@1: 73c5da0a m/48'/0'/1'/2'"} {
+		for _, want := range []string{"@0: 73c5da0a m/48h/0h/0h/2h", "@1: 73c5da0a m/48h/0h/1h/2h"} {
 			if !uiContains(got, want) {
 				t.Errorf("mapping review lacks %q: %q", want, got)
 			}

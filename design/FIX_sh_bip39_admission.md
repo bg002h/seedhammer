@@ -89,6 +89,7 @@ copy blindly):
 1. Add `validLength(n int) bool` above `Valid`, comment citing BIP-39's ENT range and this FIX.
 2. `Valid`: replace `len(m)%3 != 0` (and the stale "Panics in splitMnemonic" comment) with `!validLength(len(m))`;
    doc comment per R3.
+   Before splitting the mnemonic, reject each Word outside [0, NumWords) to keep its bits out of adjacent words.
 3. `LastWordCandidates`: guard and doc comment per R3.
 4. `Parse`: after the `unknown word` check, R1's check. Because `ClosestWord` returns the first word in sorted order
    carrying the prefix, the token is ambiguous exactly when it is not that word's full label and the next word
@@ -106,6 +107,7 @@ Source files this FIX changes (for build ordering against other sh rows): `bip39
 New (test function names are the TRACE row names), in the probe diff:
 - bip39/fix_sh_bip39_admission_test.go (helper `fixShPhrase(n, first)` builds a checksum-valid n-word phrase with
   `FixChecksum`, so 3-, 6- and 9-word fixtures pass the checksum and only R3 refuses them):
+  - `TestFixShBip39ValidRefusesOutOfRangeWord`: a valid control passes, an out-of-range word returns false without panic.
   - `TestFixShBip39AmbiguousPrefixRefused` (R1): `abs`/`ABS` + 10 `abandon` + `bargain` refused with
     `bip39: parse: ambiguous word: "abs"` / `"ABS"`; controls `absent`, `absorb` spelled out parse.
   - `TestFixShBip39EveryPrefixNamesExactlyOneWord` (R1, R2): every distinct prefix of 3+ letters of every word

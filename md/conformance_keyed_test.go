@@ -326,6 +326,9 @@ func assertDescriptorsAgree(t *testing.T, name string, rec keyedConformanceRecor
 		if err != nil {
 			t.Fatalf("keys[@%d] %q: %v", k.Index, k.Xpub, err)
 		}
+		if _, exists := recByIndex[k.Index]; exists {
+			t.Fatalf("%s: repeated keys index %d", name, k.Index)
+		}
 		recByIndex[k.Index] = parsed.material
 	}
 	if len(recByIndex) == 0 {

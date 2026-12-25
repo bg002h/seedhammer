@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"github.com/btcsuite/btcd/chaincfg/v2"
 	"testing"
 
 	"seedhammer.com/address"
@@ -201,5 +202,22 @@ func TestDescriptorConfirmAddressAffordanceUnsupported(t *testing.T) {
 	}
 	if !sawConfirm {
 		t.Fatal("confirm screen did not keep rendering after inert Button2")
+	}
+}
+
+func TestDescriptorTestNetworkLabel(t *testing.T) {
+	for _, test := range []bool{false, true} {
+		d := loadTestDesc(t, descWPKH)
+		if test {
+			d.Keys[0].Network = &chaincfg.TestNet3Params
+		}
+		ds := &DescriptorScreen{Descriptor: d}
+		ctx := NewContext(newPlatform())
+		frame, quit := runUI(ctx, func() { ds.Confirm(ctx, &descriptorTheme) })
+		content, _ := frame()
+		quit()
+		if !uiContains(content, "Singlesig") || uiContains(content, "(testnet)") != test {
+			t.Errorf("wrong descriptor network label, test=%v", test)
+		}
 	}
 }

@@ -191,8 +191,6 @@ func substitutionFor(set []string, err error) string {
 	return legendSubstitution(setIsComplete(set))
 }
 
-
-
 // txNothingToEngrave is R11' as one function, so the two situations cannot
 // drift into one sentence again.
 //

@@ -122,6 +122,12 @@ func multisigRestoreLines(md1 []string, tpl md.Template, keys []md.ExpandedKey) 
 	lines = append(lines, "Descriptor:")
 	lines = append(lines, chunkString(desc.Encode(), 20)...)
 	lines = append(lines, "First receive:", recv0, "First change:", change0)
+	for _, key := range desc.Keys {
+		if key.MasterFingerprint == 0 {
+			lines = append(lines, "Origins missing", "Keep key plates for", "signing paths.")
+			break
+		}
+	}
 	return lines, true, nil
 }
 
@@ -178,7 +184,7 @@ func multisigRestoreDocFlow(ctx *Context, th *Colors, md1 []string, tpl md.Templ
 func firstChange(at func() (string, error)) (string, error) {
 	a, err := at()
 	if errors.Is(err, address.ErrNoChangeChain) {
-		return "none (no change chain)", nil
+		return noChangeChainValue, nil
 	}
 	return a, err
 }

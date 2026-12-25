@@ -253,8 +253,8 @@ export async function run({ shotURL = "http://127.0.0.1:8732", measure = false }
   if (!measure) await shot("k08-typed.png");
 
   // The field shows what is typed (a seed keyboard, FIX_seed_visible).
-  const revealed = squash(window.shScreen());
-  if (!revealed.includes(squash(TEXT))) {
+  const visibleText = squash(window.shScreen());
+  if (!visibleText.includes(squash(TEXT))) {
     throw new Error(
       `the typed field does not read ${JSON.stringify(TEXT)}; screen reads ` +
       JSON.stringify(window.shScreen()));

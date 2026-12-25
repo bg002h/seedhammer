@@ -103,6 +103,15 @@ func passphraseQRCode(plate Passphrase) (*qr.Code, error) {
 }
 
 func EngravePassphrase(params engrave.Params, plate Passphrase) (engrave.Engraving, error) {
+	// Only the derived footer renders a wallet tie. Typed metadata never
+	// acquires derived status just because a tie was supplied.
+	valid := func(s string) bool {
+		_, err := passphrase.ValidateFingerprint(s)
+		return len(s) == passphrase.FingerprintLen && err == nil
+	}
+	if (plate.SeedFP != "" && !valid(plate.SeedFP)) || (plate.CombinedFP != "" && !valid(plate.CombinedFP)) || (plate.Derived && !valid(plate.WalletTie)) {
+		return nil, passphrase.ErrBadFingerprint
+	}
 	var qrc *engrave.ConstantQRCmd
 	if plate.QR {
 		code, err := passphraseQRCode(plate)

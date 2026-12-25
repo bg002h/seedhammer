@@ -151,3 +151,18 @@ func mustNew(t *testing.T, s string) codex32.String {
 	}
 	return c
 }
+
+func TestTitleRejectsOtherHRP(t *testing.T) {
+	for _, hrp := range []string{"xx", "ms"} {
+		s, err := codex32.NewSeed(hrp, 0, "entr", 's', make([]byte, 17))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := codex32.New(s.String()); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := ms1Letter([]byte(s.String())); ok != (hrp == "ms") {
+			t.Errorf("unexpected title eligibility for %s", hrp)
+		}
+	}
+}

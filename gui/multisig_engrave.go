@@ -51,7 +51,7 @@ func multisigEngraveCardsMulti(ms1s []string, mk1s [][]string, md1 []string) []b
 		kind:    cardMD1,
 		label:   "md1 descriptor",
 		strings: append([]string(nil), md1...),
-		summary: "wallet policy descriptor",
+		summary: engravePolicySummary(md1),
 	})
 	return cards
 }
@@ -65,4 +65,11 @@ func numberedLabel(base string, i, n int) string {
 		return base
 	}
 	return fmt.Sprintf("%s %d of %d", base, i+1, n)
+}
+
+func engravePolicySummary(chunks []string) string {
+	if md1IsKeyless(chunks) {
+		return "wallet policy template (keys separate)"
+	}
+	return "wallet policy descriptor"
 }

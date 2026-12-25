@@ -235,7 +235,7 @@ var seedQREntropyHook func([]byte)
 //     wordlist indices only, so no other language can reach here;
 //   - unless plate.Seed is a plain English encoding of m.Entropy() (see
 //     MS1EncodesEnglishSeed);
-//   - with ErrSeedQRMismatch, if the QR's digits read back do not give the
+//   - with ErrSeedQRMismatch, if the digits checked before QR encoding do not give the
 //     entropy decoded from plate.Seed;
 //   - if plate.MasterFingerprint is non-zero, unless it equals the words' own
 //     master fingerprint with no passphrase. Zero means no fingerprint row;

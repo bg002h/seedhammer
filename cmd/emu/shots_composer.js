@@ -973,10 +973,10 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
   // fixture fires ON PURPOSE (§2). It is not a defect in the run.
   const mapping = await readAllPages(shotURL, "c09-mapping-p");
   taken.push(...mapping.names);
-  must(mapping.joined, "@0: 73c5da0a m/48'/0'/0'/2'", "the mapping's slot @0");
-  must(mapping.joined, "@1: 73c5da0a m/48'/0'/1'/2'", "the mapping's slot @1");
+  must(mapping.joined, "@0: 73c5da0a m/48h/0h/0h/2h", "the mapping's slot @0");
+  must(mapping.joined, "@1: 73c5da0a m/48h/0h/1h/2h", "the mapping's slot @1");
   // THE DEVICE SEATS @2 AT B'S OWN ACCOUNT 0', not at md's lowest-free 2'.
-  must(mapping.joined, "@2: b8688df1 m/48'/0'/0'/2'", "the mapping's slot @2");
+  must(mapping.joined, "@2: b8688df1 m/48h/0h/0h/2h", "the mapping's slot @2");
   must(mapping.joined, "This device cannot confirm a key was derived at the origin it declares.",
     "the mapping's honesty line");
   must(mapping.joined, "SAME SEED, SAME PATH", "§8g's same-seed heading");

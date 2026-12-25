@@ -238,3 +238,28 @@ func TestNoMultipathHasNoChangeChain(t *testing.T) {
 		}
 	}
 }
+
+func TestEmptyAddressDescriptor(t *testing.T) {
+	d := &bip380.Descriptor{Type: bip380.Singlesig, Script: bip380.P2WPKH}
+	if _, err := Change(d, 0); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("empty change: %v", err)
+	}
+	if _, err := Receive(d, 0); !errors.Is(err, ErrUnsupported) {
+		t.Errorf("empty receive: %v", err)
+	}
+	if Supported(d) {
+		t.Error("empty descriptor supported")
+	}
+}
+func TestAddressPathShape(t *testing.T) {
+	for _, path := range []string{"/*/*", "/<0;1>/<0;1>/*", "/*/0", "/0/*", "/<0;1>/*", "/*"} {
+		d, err := nonstandard.OutputDescriptor([]byte("wpkh(" + xpubs[0] + path + ")"))
+		if err != nil {
+			t.Fatal(path, err)
+		}
+		want := path == "/0/*" || path == "/<0;1>/*" || path == "/*"
+		if Supported(d) != want {
+			t.Errorf("path %s want supported=%v", path, want)
+		}
+	}
+}

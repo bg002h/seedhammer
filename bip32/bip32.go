@@ -73,6 +73,9 @@ func ParsePathElement(p string) (uint32, error) {
 		offset = hdkeychain.HardenedKeyStart
 		digits = p[:len(p)-1]
 	}
+	if strings.HasPrefix(digits, "+") || strings.HasPrefix(digits, "-") {
+		return 0, fmt.Errorf("bip32: invalid path element: %q", p)
+	}
 	idx, err := strconv.ParseInt(digits, 10, 64)
 	if err != nil {
 		return 0, fmt.Errorf("bip32: invalid path element: %q", p)

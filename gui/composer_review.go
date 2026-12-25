@@ -254,7 +254,10 @@ func composerOriginWarning(st *composerState, i int) string {
 	if !off {
 		return ""
 	}
-	return composerCopyNotExpectedPath(uint8(i), composerOriginText(a.origin), composerOriginText(want))
+	if st.list.Wrapper == md.ComposeSh {
+		return fmt.Sprintf("LEGACY PATH\nSlot @%d says %s. This differs from the device default %s. Keep the declared path for recovery.", i, composerDisplayOrigin(a.origin), composerDisplayOrigin(want))
+	}
+	return composerCopyNotExpectedPath(uint8(i), composerDisplayOrigin(a.origin), composerDisplayOrigin(want))
 }
 
 // composerMappingLines is the review body: slot, fingerprint, origin VERBATIM,
@@ -270,7 +273,7 @@ func composerMappingLines(st *composerState) []string {
 		if a.fpPresent {
 			fp = fmt.Sprintf("%x", a.fingerprint)
 		}
-		lines = append(lines, fmt.Sprintf("@%d: %s %s", i, fp, composerOriginText(a.origin)))
+		lines = append(lines, fmt.Sprintf("@%d: %s %s", i, fp, composerDisplayOrigin(a.origin)))
 	}
 	// F-217, said plainly. The xpub's DEPTH and its LAST component are checked
 	// against the declared path; the account and every interior component are
@@ -319,4 +322,9 @@ func composerMappingReview(ctx *Context, th *Colors, st *composerState) bool {
 		return false
 	}
 	return composerReadScreen(ctx, th, "Key mapping", composerMappingLines(st))
+}
+
+// Match the wallet tie screen without changing the path serialized on key cards.
+func composerDisplayOrigin(path []md.PathComponent) string {
+	return strings.ReplaceAll(composerOriginText(path), "'", "h")
 }

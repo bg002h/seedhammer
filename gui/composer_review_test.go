@@ -133,7 +133,7 @@ func TestComposerMappingLinesPrintOriginsVerbatimAndSayWhatIsNotChecked(t *testi
 	joined := strings.Join(composerMappingLines(st), "\n")
 	for _, want := range []string{
 		"@0", "@1", "73c5da0a",
-		"48'/0'/0'/2'", "48'/0'/1'/2'",
+		"48h/0h/0h/2h", "48h/0h/1h/2h",
 		"cannot confirm",
 	} {
 		if !strings.Contains(joined, want) {

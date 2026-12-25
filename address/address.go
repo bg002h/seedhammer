@@ -21,7 +21,10 @@ import (
 // has a multipath (range) step has no change chain, and Change refuses it with
 // ErrNoChangeChain rather than deriving the receive address again.
 func Change(desc *bip380.Descriptor, index uint32) (string, error) {
-	if len(desc.Keys) > 0 && !HasChangeChain(desc.Keys) {
+	if desc == nil || len(desc.Keys) == 0 {
+		return "", ErrUnsupported
+	}
+	if !HasChangeChain(desc.Keys) {
 		return "", ErrNoChangeChain
 	}
 	return addressAt(desc, index, true)
@@ -57,14 +60,13 @@ func Receive(desc *bip380.Descriptor, index uint32) (string, error) {
 
 func Supported(desc *bip380.Descriptor) bool {
 	_, err := Receive(desc, 0)
-	return !errors.Is(err, errUnsupported)
+	return !errors.Is(err, errUnsupported) && !errors.Is(err, ErrUnsupported)
 }
 
 var errUnsupported = errors.New("unsupported descriptor")
 
 // Errors returned by Find. ErrUnsupported is the exported counterpart to the
-// internal errUnsupported, returned for a keyless descriptor (which addressAt
-// would otherwise panic on).
+// internal errUnsupported, returned for a keyless descriptor.
 var (
 	ErrUnsupported      = errors.New("address: unsupported descriptor")
 	ErrAddrUnparseable  = errors.New("address: candidate is not a valid address")
@@ -126,6 +128,9 @@ func Find(desc *bip380.Descriptor, candidate string, gap uint32) (chain int, ind
 }
 
 func addressAt(desc *bip380.Descriptor, index uint32, change bool) (string, error) {
+	if desc == nil || len(desc.Keys) == 0 {
+		return "", ErrUnsupported
+	}
 	var addr address.Address
 	var network *chaincfg.Params
 	switch desc.Type {
@@ -344,7 +349,18 @@ func derivePubKey(k bip380.Key, index uint32, change bool) (*secp256k1.PublicKey
 	children := effectiveChildren(k)
 	// A pre-scan, so this error wins over a later element's plain error. A hardened step below an
 	// extended public key cannot be derived (BIP-32 CKDpub has no hardened case).
-	for _, c := range children {
+	seenRange := false
+	for i, c := range children {
+		// BIP380 permits only a final wildcard. BIP389 permits one tuple.
+		if c.Type == bip380.WildcardDerivation && i != len(children)-1 {
+			return nil, fmt.Errorf("nonfinal wildcard: %w", errUnsupported)
+		}
+		if c.Type == bip380.RangeDerivation {
+			if seenRange {
+				return nil, fmt.Errorf("multiple range steps: %w", errUnsupported)
+			}
+			seenRange = true
+		}
 		if c.Hardened {
 			return nil, fmt.Errorf("hardened use-site path element: %w", errUnsupported)
 		}

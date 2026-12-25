@@ -213,3 +213,12 @@ func TestSupplyFlowRefusesOneKeyAtTwoSlots(t *testing.T) {
 		t.Fatalf("a seed is asked for a wallet that this device refuses: %q", c)
 	}
 }
+
+func TestSupplyNoMatchStopsBeforeEngraving(t *testing.T) {
+	for _, full := range []bool{false, true} {
+		slots, cards, err := supplyEngraveTail(nil, "", nil, nil, nil, nil, nil, full)
+		if err != errSupplyNoMatchedSlot || len(slots)+len(cards) != 0 {
+			t.Errorf("no match: got %v, want no slots or plates", err)
+		}
+	}
+}

@@ -33,10 +33,14 @@ func QR(m bip39.Mnemonic) []byte {
 }
 
 // CompactQR encodes a bip39 mnemonic into the CompactSeedQR format.
+// It returns nil for a valid mnemonic other than 12 or 24 words.
 // It panics if m is invalid.
 func CompactQR(m bip39.Mnemonic) []byte {
 	if !m.Valid() {
 		panic("invalid mnemonic")
+	}
+	if len(m) != 12 && len(m) != 24 {
+		return nil
 	}
 	return m.Entropy()
 }

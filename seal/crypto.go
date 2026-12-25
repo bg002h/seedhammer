@@ -52,6 +52,9 @@ var (
 //
 // iterations ALWAYS comes from the header — never a constant, or vector B fails.
 func DeriveKey(passphrase string, salt []byte, iterations int) []byte {
+	if iterations < 1 {
+		return nil
+	}
 	d := NewDeriver([]byte(passphrase), salt, iterations)
 	defer d.Wipe()
 	// One call: Step never runs past total, so the largest legal iteration

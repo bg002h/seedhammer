@@ -337,7 +337,7 @@ func TestVersioningRepeatNotReadAgain(t *testing.T) {
 		g.offer(mdmkText(s))
 	}
 	last := records[len(records)-1]
-	if n := testing.AllocsPerRun(3, func() { g.offer(mdmkText(last)) }); n > 100 {
+	if n := testing.AllocsPerRun(3, func() { g.scan(mdmkText(last)) }); n > 100 {
 		t.Errorf("%v allocations for a repeated string, want at most 100", n)
 	}
 }
@@ -358,5 +358,14 @@ func TestVersioningManySetsAdvice(t *testing.T) {
 	}
 	if len(g.cards) != 1 || !slices.Equal(g.cards[0].strings, good) {
 		t.Errorf("%d cards after the strings of one card, want that card", len(g.cards))
+	}
+}
+
+func TestNonChunkDoesNotRestartZeroSet(t *testing.T) {
+	id := bundleSetID{clsChunkedMK1, 0}
+	g := bundleGatherer{mkGiven: map[uint32][]string{0: {"held"}}, overLimit: map[bundleSetID]bool{id: true}}
+	g.scan(mdmkText("not a chunk"))
+	if !g.overLimit[id] || !slices.Equal(g.mkGiven[0], []string{"held"}) {
+		t.Fatal("unrelated scan reset zero set")
 	}
 }

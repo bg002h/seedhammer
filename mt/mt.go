@@ -51,18 +51,18 @@ const (
 
 // Decode/reassembly error sentinels.
 var (
-	errEmptyInput      = errors.New("mt: empty input")
-	errNotMT1          = errors.New("mt: not a BCH-valid mt1 string")
-	errMixedSets       = errors.New("mt: chunk_set_id mismatch within the set")
-	errCountMismatch   = errors.New("mt: chunk count disagrees between chunks")
-	errAmbiguousChunk  = errors.New("mt: two different payloads for one chunk index")
-	errUnevenChunks    = errors.New("mt: non-final chunks differ in length")
-	errTxidBinding     = errors.New("mt: chunk_set_id does not match the transaction's txid")
+	errEmptyInput     = errors.New("mt: empty input")
+	errNotMT1         = errors.New("mt: not a BCH-valid mt1 string")
+	errMixedSets      = errors.New("mt: chunk_set_id mismatch within the set")
+	errCountMismatch  = errors.New("mt: chunk count disagrees between chunks")
+	errAmbiguousChunk = errors.New("mt: two different payloads for one chunk index")
+	errUnevenChunks   = errors.New("mt: non-final chunks differ in length")
+	errTxidBinding    = errors.New("mt: chunk_set_id does not match the transaction's txid")
 	// ErrUnsignedInputs is EXPORTED because the caller must be able to tell
 	// this failure from the others: it is the only one where the bytes are a
 	// real transaction with the right txid, so it earns its own legend
 	// substitution rather than "DOES NOT DECODE", which would be false.
-	ErrUnsignedInputs = errors.New("mt: an input carries neither a scriptSig nor a witness")
+	ErrUnsignedInputs  = errors.New("mt: an input carries neither a scriptSig nor a witness")
 	errNotATransaction = errors.New("mt: reassembled bytes are not one serialized transaction")
 )
 
@@ -414,11 +414,11 @@ func ParseTx(raw []byte) (Tx, error) {
 		rev[31-i] = b
 	}
 	return Tx{
-		Raw:         raw,
-		TxidDisplay: hex.EncodeToString(rev),
-		Inputs:      nIn,
-		Outputs:     nOut,
-		SegWit:      segwit,
+		Raw:              raw,
+		TxidDisplay:      hex.EncodeToString(rev),
+		Inputs:           nIn,
+		Outputs:          nOut,
+		SegWit:           segwit,
 		EveryInputSigned: len(unsigned) == 0,
 		UnsignedInputs:   unsigned,
 	}, nil

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -21,9 +22,7 @@ import (
 // FIXTURES. The plan reads `me sysw pack` blobs for the load-time rows; these
 // rows build the UNSEALED container in Go (sysw.Header.Encode "exists for
 // tests") and TestKitFixturePackerMatchesMe pins that packer byte for byte
-// against containers `me` did write (chain-codex32, chain-text). For kit-2of3
-// and kit-with-ms1, me at engrave 73209a1e writes the same bytes (architect
-// 1122-late); their chain_payloads entries come with SH-5's me-packed kit blob.
+// against containers `me` did write, including both kit cases below.
 
 // kitVectorFile is the vendored S1 vectors, kit section.
 func kitVectorRecords(t *testing.T, name string) []string {
@@ -76,13 +75,19 @@ func plaintextRegion(t *testing.T, records ...string) sysw.Reader {
 }
 
 func TestKitFixturePackerMatchesMe(t *testing.T) {
-	for _, name := range []string{"chain-codex32", "chain-text"} {
+	for _, name := range []string{"chain-codex32", "chain-text", "kit-2of3", "kit-with-ms1"} {
 		p := chainPayloadNamed(t, name)
+		if name == "kit-2of3" && !slices.Equal(p.Records, kitVectorRecords(t, name)) {
+			t.Fatal("packed kit differs from the two-of-three vector")
+		}
+		if name == "kit-with-ms1" && !slices.Equal(p.Records, kitWithMs1(t)) {
+			t.Fatal("packed mixed kit differs from the menu fixture")
+		}
 		want, err := hex.DecodeString(p.Blob)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := plaintextContainer(p.Records...); string(got) != string(want[:len(got)]) || len(got) != p.Bytes {
+		if got := plaintextContainer(p.Records...); len(got) != p.Bytes || len(want) < len(got) || string(got) != string(want[:len(got)]) {
 			t.Errorf("%s: the Go packer differs from the me-packed container", name)
 		}
 	}

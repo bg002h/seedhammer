@@ -300,6 +300,11 @@ func TestPassphraseQRLayoutFits(t *testing.T) {
 		}
 	}
 	l := passphraseLayoutFor(params, p, passphraseDim(t, p))
+	// Preserve the measured lower bound pending a plate-layout decision.
+	pitch := params.StrokeWidth * passphraseQRScale
+	if gap := l.qrY - l.textY - l.blockH; gap < 2*pitch {
+		t.Errorf("text-to-QR gap %d, want at least two modules of %d", gap, pitch)
+	}
 	if l.rows != 5 || l.rowLen != passphraseRowLenQR {
 		t.Errorf("QR layout is %d rows x %d, want 5 x %d", l.rows, l.rowLen, passphraseRowLenQR)
 	}
@@ -950,6 +955,19 @@ func TestPassphraseQRIgnoresFingerprints(t *testing.T) {
 			t.Errorf("%s: %d of %d QR modules differ from the passphrase-only code -- "+
 				"the fingerprints are reaching the QR, which must carry the passphrase alone",
 				tc.name, diff, base.Size*base.Size)
+		}
+	}
+}
+
+func TestPlateMetadataBeforeLayout(t *testing.T) {
+	for _, p := range []Passphrase{
+		{SeedFP: "0"}, {CombinedFP: "0011223G"}, {SeedFP: "11 223344"},
+		{Derived: true}, {Derived: true, WalletTie: "0000"},
+	} {
+		p.Font = constant.Font
+		p.Passphrase = "example"
+		if eng, err := EngravePassphrase(params, p); err == nil || eng != nil {
+			t.Error("malformed metadata reached engraving")
 		}
 	}
 }

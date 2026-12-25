@@ -174,6 +174,13 @@ Unchanged and still green: `cmd/controller/bughunt_sh2_39_test.go` (writeOTPValu
 
 ## 6. RED and GREEN rows (go1.26.4 at `~/.local/go/bin`, `GOTOOLCHAIN=local CGO_ENABLED=0`, GOTMPDIR outside the worktree)
 
+The probe and line numbers below preserve the original run before review.
+Use commit `65717c5` for the reviewed implementation. In that revision the
+literal, call and positive-control checks are at lines 219, 222 and 176
+of `gui/refugium_build_test.go` respectively.
+
+Line numbers in the recorded output are from the pre-fold snapshot. Locate assertions by test name in current builds.
+
 The command throughout (CI's `go test ./...` restricted to the rows):
 `go test ./gui/ -run '^(TestDebugCommandLockBootIsUnknownInTheDefaultBuild|TestDefaultBuildCarriesNoLockBootCommand|TestDebugCommandQAProgramCharacterization|TestDebugCommandUnknownCharacterization|TestRefugiumFileSetsCarryNoForbiddenLiteralOrCall|TestRefugiumPairsAreWellFormed)$' -count=1 -v`
 
@@ -213,7 +220,9 @@ builds with CI's flags and `./scripts/refugium-elf-check.sh default.elf refugium
 
 - mnemonic-engrave (separate change, PR track there; not in this PR): `design/RUNBOOK_custom_boot_key.md:234-237`,
   old: `> **Never send the NFC `lock-boot` debug command to this unit.** It is the` / `> factory provisioning path (`gui/gui.go:1626` → `LockBoot()`). It cannot waste` / `> a boot-key slot — `AddBootKey` returns the existing slot on an exact match —` / `> but it burns white-label OTP rows for no benefit.`
-  new: `> **Never send the NFC `lock-boot` debug command to this unit.** On SeedHammer's retail firmware it is the` / `> factory provisioning path (`LockBoot()`); the fork's builds, default and Refugium, carry no such command` / `> (seedhammer `design/FIX_lockboot_default_remove.md`). On retail firmware it cannot waste` / `> a boot-key slot — `AddBootKey` returns the existing slot on an exact match —` / `> but it burns white-label OTP rows for no benefit.`
+  The current warning must distinguish older default firmware (which can
+  execute the command) from builds after removal and from the Refugium
+  build (which already excluded it). Never send it, even for a matching key.
   `RUNBOOK_custom_boot_key.md:32-34` (§0, "Retail units are sealed at the factory by an NFC-delivered `lock-boot`")
   describes retail firmware and stays true: unchanged.
 - mnemonic-engrave `design/FOLLOWUPS.md` L984-990 (the free-text hazard note) stays true: `command: ` still dispatches

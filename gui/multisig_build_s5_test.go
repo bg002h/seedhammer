@@ -721,3 +721,14 @@ func TestDepthZeroCosignerCardIsNamedRefusal(t *testing.T) {
 			"face, so the line does not draw:\n%s", msg)
 	}
 }
+
+func TestMalformedOriginNamesSlot(t *testing.T) {
+	card := dupTestCard(t, 1)
+	card.Path = "m/not-a-path"
+	x, fp := dupTestSelf(t, fixtureMasterC)
+	p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}}
+	out, _, err := assembleBuildPolicy(p, selfKeyAt(0, x, fp, multisigSharedOrigin()), []mk.Card{card})
+	if out != nil || err == nil || !strings.Contains(err.Error(), "slot @1") || strings.Contains(err.Error(), card.Path) {
+		t.Fatal("malformed origin needs a slot-specific refusal without echo")
+	}
+}

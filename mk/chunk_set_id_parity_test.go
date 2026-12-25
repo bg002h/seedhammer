@@ -15,7 +15,7 @@ import (
 //
 //	mnemonic-key/crates/mk-codec/src/test_vectors/csid_ext_v0.1.json
 //
-// (family_token "mk-codec 0.5", schema 1). This replaces the prior
+// (family_token "mk-codec 0.6", schema 1). This replaces the prior
 // hand-transcribed literal table (go-mk-vector-corpus-ingestion followup,
 // the F-425 "vendored seam" pattern): the test now reads the ACTUAL Rust
 // corpus bytes instead of a manual copy that could silently drift if the

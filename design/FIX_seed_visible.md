@@ -248,6 +248,8 @@ the readout.
 
 ## 6. RED and GREEN rows (go1.26.4 at `~/.local/go/bin`, `GOTOOLCHAIN=local CGO_ENABLED=0`, GOTMPDIR outside the worktree)
 
+For a new shard run set both `TMPDIR` and `GOTMPDIR` to the same writable directory outside the worktree (see the spill-path check below). The heading records the original toolchain. The Nix shell also passed with Go 1.26.3.
+
 Command: `go test ./gui/ -run '^TestSeedVisible' -count=1 -v`.
 
 - **RED on c311dcd plus `gui/seed_visible_test.go` only**, rc=1 (4 FAIL, 6 PASS):

@@ -29,7 +29,7 @@ var (
 	// errUnlockChecksum is §10.2 step 6: the words are not a valid BIP-39
 	// mnemonic, so NO KDF is run. Distinct from a tag failure because the
 	// operator's next action differs -- retype, versus suspect the payload.
-	errUnlockChecksum = errors.New("unlock: passphrase is not checksum-valid")
+	errUnlockChecksum = errors.New("unlock: word sequence is not checksum-valid")
 	// errUnlockCancelled is the operator leaving, at any point.
 	errUnlockCancelled = errors.New("unlock: cancelled")
 )
@@ -199,7 +199,7 @@ func unlockPassphraseFlow(ctx *Context, th *Colors, pwForm byte) (bip39.Mnemonic
 	return nil, false
 }
 
-// passphraseBytes builds §8.1's normalised form -- twelve lowercase words,
+// passphraseBytes builds §8.1's normalised form -- lowercase words,
 // single-space separated, no trailing space -- into a buffer the CALLER owns
 // and can zero.
 //
@@ -209,8 +209,8 @@ func unlockPassphraseFlow(ctx *Context, th *Colors, pwForm byte) (bip39.Mnemonic
 //
 // The capacity is fixed so append never regrows: a regrow would leave a stale
 // copy of the first half of the passphrase in an orphaned array that nothing
-// can reach to wipe. Twelve words of at most eight letters plus eleven
-// separators is 107 bytes.
+// can reach to wipe. Both the twelve-word and 6–12-word forms fit:
+// at most 12 eight-letter words plus 11 separators, or 107 bytes.
 func passphraseBytes(m bip39.Mnemonic) []byte {
 	b := make([]byte, 0, 128)
 	for i, w := range m {

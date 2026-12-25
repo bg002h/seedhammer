@@ -73,10 +73,9 @@ CLI builds the payloads they read:
   QR plates.
 
 These formats back up arbitrary wallet descriptors across multiple plates. The
-`ms1` *secret* string is never accepted over NFC — it is hand-typed on the
-air-gapped device via the CODEX32 flow above, or delivered encrypted in a
-payload; over NFC only the public `md1`/`mk1` strings (and `mt1` transaction
-strings) are pushed and engraved.
+standard NFC scanner can also accept a valid `ms1` seed string. For secret
+material, prefer hand entry on the device or an encrypted payload. The
+Refugium build disables NFC.
 
 > **Flashing a fork on retail hardware — read the warning first.** This is
 > **untested by humans in meat space and almost entirely AI generated.** You are

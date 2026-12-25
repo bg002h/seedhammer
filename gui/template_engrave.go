@@ -241,7 +241,7 @@ func complexScriptFamily(tmpl md.Template, tapDepth int) string {
 // templateWarningLines are the loud opt-in warning shown before a template
 // engrave (S4 mockup), in every program. They are
 // load-bearing consent strings (asserted by the flow tests). `more` follows the
-// three sentences every template needs, for what is true of one program only.
+// four sentences every template needs, for what is true of one program only.
 func templateWarningLines(more ...string) []string {
 	lines := []string{
 		"TEMPLATE-ONLY md1 (advanced)",
@@ -249,6 +249,7 @@ func templateWarningLines(more ...string) []string {
 		"Keep every key card with it.",
 		// Broken by hand: a centred line wider than 374 px runs under the
 		// navigation buttons.
+		"For mnemonic restore keep the seed.",
 		"Note the first two receive addresses\nfrom your wallet app, to check a restore.",
 	}
 	lines = append(lines, more...)

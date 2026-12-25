@@ -411,7 +411,8 @@ func walletPolicyAddressLines(md1 []string, tpl md.Template, keys []md.ExpandedK
 
 // noChangeChainLine is what the consent screens print in place of the change
 // addresses for a policy with no change chain.
-const noChangeChainLine = "Change: none (no change chain)"
+const noChangeChainValue = "none (no change chain)"
+const noChangeChainLine = "Change: " + noChangeChainValue
 
 // addressProofLines is the consent screens' address proof: addrProofPerChain
 // receive addresses, then as many change addresses, as "<Chain> <i>:" / address

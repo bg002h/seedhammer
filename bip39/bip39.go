@@ -190,6 +190,10 @@ func LastWordCandidates(prefix Mnemonic) []Word {
 	}
 	m := make(Mnemonic, len(prefix))
 	copy(m, prefix)
+	defer clear(m)
+	if seedWorkHook != nil {
+		seedWorkHook(m, nil, nil)
+	}
 	var cands []Word
 	for w := Word(0); w < NumWords; w++ {
 		m[len(m)-1] = w
@@ -275,6 +279,9 @@ func ChecksumWord(entropy []byte) Word {
 	return w % Word(len(index))
 }
 
+// seedWorkHook lets tests retain scratch storage across return. Nil on device.
+var seedWorkHook func(Mnemonic, []byte, []byte)
+
 // MnemonicSeed derives the BIP-39 seed. The passphrase is NFKD-normalised by
 // golang.org/x/text/unicode/norm, whose Unicode version (15.0.0 in x/text
 // v0.37.0, see norm.Version) is older than the Rust primary's
@@ -283,14 +290,33 @@ func ChecksumWord(entropy []byte) Word {
 // seed than the Rust tools do. BIP-39 pins no Unicode version
 // (design/FIX_sec_sh_passphrase_nfkd.md, R1).
 func MnemonicSeed(m Mnemonic, password string) []byte {
-	var sentence []byte
+	// Allocate once so no partial sentence is abandoned during growth.
+	size := len(m)
+	for _, w := range m {
+		size += len(LabelFor(w))
+	}
+	sentence := make([]byte, 0, size)
 	for i, w := range m {
-		sentence = append(sentence, bytes.ToLower([]byte(LabelFor(w)))...)
+		// BIP-39 English labels are ASCII.
+		label := LabelFor(w)
+		for j := 0; j < len(label); j++ {
+			b := label[j]
+			if b >= 'A' && b <= 'Z' {
+				b += 'a' - 'A'
+			}
+			sentence = append(sentence, b)
+		}
 		if i < len(m)-1 {
 			sentence = append(sentence, ' ')
 		}
 	}
-	return pbkdf2.Key(sentence, seedSalt(password), 2048, 64, sha512.New)
+	defer clear(sentence)
+	salt := seedSalt(password)
+	defer clear(salt)
+	if seedWorkHook != nil {
+		seedWorkHook(nil, sentence, salt)
+	}
+	return pbkdf2.Key(sentence, salt, 2048, 64, sha512.New)
 }
 
 // seedSalt returns "mnemonic" followed by the NFKD form of password, as
@@ -310,28 +336,63 @@ func seedSalt(password string) []byte {
 // appendNFKD appends the NFKD form of s to dst without the Stream-Safe Text
 // Format (UAX #15 s.13) U+034F insertion that norm applies after 30
 // non-starters: each rune is decomposed alone (no single decomposition reaches
-// 30 non-starters), then each run of non-starters is stably sorted by CCC once, when the run ends (sorting after every mark is quadratic).
+// 30 non-starters), then each run of non-starters is stably sorted by CCC once,
+// when the run ends (sorting after every mark is quadratic).
 // Invalid UTF-8 bytes pass through unchanged as starters.
 func appendNFKD(dst []byte, s string) []byte {
-	start := len(dst) // start of the current run of non-starters
-	flush := func() {
-		run := []rune(string(dst[start:]))
-		sort.SliceStable(run, func(a, b int) bool {
-			return norm.NFD.PropertiesString(string(run[a])).CCC() < norm.NFD.PropertiesString(string(run[b])).CCC()
-		})
-		dst = append(dst[:start], string(run)...)
+	// dst is exclusively owned by seedSalt. Erase the old prefix on growth.
+	reserve := func(n int) {
+		if cap(dst)-len(dst) < n {
+			next := make([]byte, len(dst), 2*cap(dst)+n)
+			copy(next, dst)
+			clear(dst)
+			dst = next
+		}
 	}
+	start := len(dst)
+	flush := func() {
+		if start == len(dst) {
+			return
+		}
+		run := make([]rune, 0, utf8.RuneCount(dst[start:]))
+		for b := dst[start:]; len(b) > 0; {
+			r, n := utf8.DecodeRune(b)
+			run = append(run, r)
+			b = b[n:]
+		}
+		ccc := func(r rune) uint8 {
+			var b [utf8.UTFMax]byte
+			n := utf8.EncodeRune(b[:], r)
+			c := norm.NFD.Properties(b[:n]).CCC()
+			clear(b[:])
+			return c
+		}
+		sort.SliceStable(run, func(a, b int) bool { return ccc(run[a]) < ccc(run[b]) })
+		dst = dst[:start]
+		for _, r := range run {
+			dst = utf8.AppendRune(dst, r)
+		}
+		clear(run)
+	}
+	var scratch [norm.MaxTransformChunkSize]byte
+	defer clear(scratch[:])
 	for i := 0; i < len(s); {
 		r, n := utf8.DecodeRuneInString(s[i:])
 		if r == utf8.RuneError && n == 1 {
 			flush()
+			reserve(1)
 			dst = append(dst, s[i])
 			i++
 			start = len(dst)
 			continue
 		}
-		for _, d := range norm.NFKD.String(s[i : i+n]) {
-			if norm.NFD.PropertiesString(string(d)).CCC() == 0 {
+		piece := norm.NFKD.AppendString(scratch[:0], s[i:i+n])
+		for b := piece; len(b) > 0; {
+			d, size := utf8.DecodeRune(b)
+			starter := norm.NFD.Properties(b).CCC() == 0
+			b = b[size:]
+			reserve(size)
+			if starter {
 				flush()
 				dst = utf8.AppendRune(dst, d)
 				start = len(dst)
@@ -339,6 +400,7 @@ func appendNFKD(dst []byte, s string) []byte {
 			}
 			dst = utf8.AppendRune(dst, d)
 		}
+		clear(piece)
 		i += n
 	}
 	flush()
@@ -375,8 +437,8 @@ func New(entropy []byte) Mnemonic {
 }
 
 // parseWordsHook hands over Parse's and ParseMnemonic's accumulator at the
-// moment it is ALLOCATED, so a test holds the same backing array through every exit and can read it
-// afterwards. nil in production.
+// moment it is ALLOCATED, so a test holds the same backing array through every
+// exit and can read it afterwards. nil in production.
 //
 // It exists because the array is otherwise unreachable on exactly the paths
 // that matter: Parse returns nil on all three ERROR exits, so there is no

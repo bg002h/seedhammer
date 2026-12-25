@@ -478,3 +478,11 @@ func TestAdmitSectionRefusesAPreimagePlateAsUnknown(t *testing.T) {
 	// MUTATION: drop `!codex32.IsPreimage(c)` from Classify -> admitted as
 	// codex32-secret, err == nil, this test fails on the first check.
 }
+
+func TestExemptTitleStillCountsForRefusal(t *testing.T) {
+	_, err := admitSection([][]byte{[]byte("text:41"), []byte(sealPreimagePlate)}, SectionEncrypted, true)
+	var refusal *RecordNotPermittedError
+	if !errors.As(err, &refusal) || refusal.Index != 1 {
+		t.Fatalf("want refusal at index 1 after title, got %v", err)
+	}
+}

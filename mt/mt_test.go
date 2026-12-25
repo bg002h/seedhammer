@@ -252,14 +252,14 @@ func TestASegwitMarkerWithNoWitnessDataIsRefused(t *testing.T) {
 	for i := 0; i < 32; i++ {
 		b = append(b, 0x11) // prevout txid
 	}
-	b = append(b, 0, 0, 0, 0)          // prevout vout
-	b = append(b, 0x01, 0x51)          // a NON-EMPTY scriptSig
+	b = append(b, 0, 0, 0, 0)             // prevout vout
+	b = append(b, 0x01, 0x51)             // a NON-EMPTY scriptSig
 	b = append(b, 0xff, 0xff, 0xff, 0xff) // sequence
-	b = append(b, 0x01)                // 1 output
+	b = append(b, 0x01)                   // 1 output
 	b = append(b, 0x10, 0x27, 0, 0, 0, 0, 0, 0)
-	b = append(b, 0x01, 0x51)          // scriptPubKey
-	b = append(b, 0x00)                // THE DEFECT: witness stack, zero items
-	b = append(b, 0, 0, 0, 0)          // locktime
+	b = append(b, 0x01, 0x51) // scriptPubKey
+	b = append(b, 0x00)       // THE DEFECT: witness stack, zero items
+	b = append(b, 0, 0, 0, 0) // locktime
 
 	if _, err := ParseTx(b); err == nil {
 		t.Fatal("a segwit marker with no witness data must be refused: " +

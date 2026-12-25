@@ -26,7 +26,7 @@ The mnemonic sentence needs no normalization: every word comes from `LabelFor` o
   (`golang.org/x/text/unicode/norm`, via the helper `appendNFKD`, §4.2). Equivalent spellings (canonical: U+00E9 vs `e`+U+0301; compatibility:
   U+FB01 vs `fi`) derive one seed, equal to an independent NFKD computation. This includes runs of more than 30
   non-starters: x/text's Stream-Safe U+034F insertion is not part of NFKD and is not applied (`appendNFKD`). Unicode
-  version: x/text v0.37.0 `norm.Version` is 15.0.0 (the Rust primary's `unicode-normalization` 0.1.25 is 17.0); a
+  version: Go and TinyGo toolchain selection matters. Under go1.27 x/text v0.37.0 selects Unicode 17.0.0. Before go1.27 x/text v0.37.0 `norm.Version` is 15.0.0 (the Rust primary's `unicode-normalization` 0.1.25 is 17.0); a
   character assigned after 15.0 passes through unnormalized, so a passphrase using one can derive a different seed from
   an implementation on a newer Unicode. BIP-39 pins no version and this cannot be closed here.
 - **R2 (ASCII unchanged).** A passphrase whose bytes are all below 0x80 is its own NFKD form: the salt is the exact
@@ -155,7 +155,7 @@ Command: `CGO_ENABLED=0 go test -count=1 -v -run 'TestFixSecShPassphraseNfkd' ./
 | TestFixSecShPassphraseNfkdAsciiUnchanged | PASS (control) | PASS |
 | TestFixSecShPassphraseNfkdInvalidUTF8 | FAIL: mixed `MnemonicSeed("\xffcafé") = ff9373f48020e609...` (latin1 matches) | PASS |
 | TestFixSecShPassphraseNfkdLongCombiningRun | FAIL at base, and FAIL with plain `norm.NFKD.AppendString` (U+034F inserted; seed differs from Python) | PASS with `appendNFKD` |
-| TestFixSecShPassphraseNfkdLongRunFast | FAIL on the helper of 7a7f66d (sort after every mark): no result within 20 s; passes only with the sort-once body | PASS (about 21 ms) |
+| TestFixSecShPassphraseNfkdLongRunFast | FAIL on the helper of 7a7f66d (sort after every mark): no result within 20 s; passes only with the sort-once body | PASS (about 21 ms on the original run, machine-dependent; the 20 s timeout is the test) |
 
 Mutations seen on the probe: `norm.NFD` instead of `norm.NFKD` fails Compatibility; `norm.NFKC` fails
 ComposedEqualsDecomposed and InvalidUTF8.

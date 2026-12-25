@@ -88,7 +88,7 @@ func (r *Reader) Write(buf []byte) (int, error) {
 	}
 	for {
 		if err := r.loadBlock(); err != nil {
-			return 0, err
+			return bytes, err
 		}
 		n := min(int(r.header.PayloadSize()-r.idx), len(buf))
 		var err error

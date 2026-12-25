@@ -479,3 +479,26 @@ func TestParseAccumulatorIsPopulatedBeforeTheErrorExit(t *testing.T) {
 			nonZero, len(got))
 	}
 }
+
+func TestSeedWorkCleared(t *testing.T) {
+	m := New(make([]byte, 16))
+	original := slices.Clone(m)
+	var words Mnemonic
+	var phrase, salt []byte
+	seedWorkHook = func(w Mnemonic, p, s []byte) {
+		if w != nil {
+			words = w
+		} else {
+			phrase, salt = p, s
+		}
+	}
+	defer func() { seedWorkHook = nil }()
+	LastWordCandidates(m)
+	MnemonicSeed(m, "test")
+	if len(words) != len(m) || len(phrase) == 0 || len(salt) == 0 || !slices.Equal(original, m) {
+		t.Fatal("missing scratch or modified input")
+	}
+	if !slices.Equal(words, make(Mnemonic, len(m))) || !bytes.Equal(phrase, make([]byte, len(phrase))) || !bytes.Equal(salt, make([]byte, len(salt))) {
+		t.Fatal("seed scratch survived return")
+	}
+}

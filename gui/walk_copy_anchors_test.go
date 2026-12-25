@@ -186,9 +186,9 @@ var notComposerCopy = map[string]string{
 	// changes, and the walk's own corpus constants are what gate that.
 	"73c5da0a m/48h/0h/0h/2h":                 "payload/fixture-derived data",
 	"73c5da0a m/48h/0h/1h/2h":                 "payload/fixture-derived data",
-	"@0: 73c5da0a m/48'/0'/0'/2'":             "payload/fixture-derived data",
-	"@1: 73c5da0a m/48'/0'/1'/2'":             "payload/fixture-derived data",
-	"@2: b8688df1 m/48'/0'/0'/2'":             "payload/fixture-derived data",
+	"@0: 73c5da0a m/48h/0h/0h/2h":             "payload/fixture-derived data",
+	"@1: 73c5da0a m/48h/0h/1h/2h":             "payload/fixture-derived data",
+	"@2: b8688df1 m/48h/0h/0h/2h":             "payload/fixture-derived data",
 	"Slot @0 expects a key at m/48h/0h/0h/2h": "payload/fixture-derived data",
 	"Slot @0 expects a key at m/48h/0h/0h/3h": "payload/fixture-derived data",
 	"Slot @0, Path 1 key 1 of 2":              "payload/fixture-derived data",

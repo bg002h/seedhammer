@@ -141,8 +141,8 @@ func composerPreimagePlateRows(m hashlockMaterial) ([]string, []hashlockPlateCho
 // A PHRASE IS MASKED AND NOT REVEALED HERE (§5.3 item 7). The lead prints
 // `phrase: <n> characters` and the method and shows no character at all. The
 // shipped reveal affordance is `{label: "show", action: ppReveal}`
-// (gui/passphrase_keyboard.go:141) -- a KEY ON A KEYBOARD GRID that LATCHES
-// (k.revealed = !k.revealed, :221) -- and neither a pick screen nor a paged
+// (gui/passphrase_keyboard.go) -- a KEY ON A KEYBOARD GRID that LATCHES
+// (k.revealed = !k.revealed in commit) -- and neither a pick screen nor a paged
 // confirm has a key grid to put it on. NO NEW CONTROL IS INVENTED for a screen
 // with no spare input. It applies to BOTH provenances: a payload-delivered
 // phrase is a secret the operator never typed, may not own, and did not ask to

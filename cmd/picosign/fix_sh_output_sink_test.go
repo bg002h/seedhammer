@@ -119,6 +119,9 @@ func TestFixShPicosignFullDiskExit(t *testing.T) {
 	for _, sub := range []string{"hash", "extract"} {
 		t.Run(sub, func(t *testing.T) {
 			full, err := os.OpenFile("/dev/full", os.O_WRONLY, 0)
+			if os.IsNotExist(err) {
+				t.Skip("/dev/full unavailable")
+			}
 			if err != nil {
 				t.Fatalf("open /dev/full: %v", err)
 			}

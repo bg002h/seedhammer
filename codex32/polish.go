@@ -6,6 +6,7 @@ package codex32
 import (
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // Exported codex32 total-length bounds (BIP-93 / firmware gate). A valid string
@@ -161,11 +162,11 @@ func ConsistentShares(shares []String) error {
 		switch {
 		case len(shares[0].s) != len(share.s):
 			return errMismatchedLength
-		case s0.hrp != p.hrp:
+		case !strings.EqualFold(s0.hrp, p.hrp):
 			return errMismatchedHRP
 		case s0.threshold != p.threshold:
 			return errMismatchedThreshold
-		case s0.id != p.id:
+		case !strings.EqualFold(s0.id, p.id):
 			return errMismatchedID
 		}
 	}

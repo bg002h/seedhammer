@@ -11,10 +11,15 @@ func TestRunVerifyResult(t *testing.T) {
 	cases := []struct{ name, cand, want string }{
 		{"match receive", "bc1qkwl5qpx6k93cqmnygn6kgucgka8q3z4kur2nm8", "Receive"},
 		{"not found", "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "Not found"},
+		{"receive only", "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", "Not found in the first 20 receive addresses."},
 		{"invalid", "not-an-address", "Invalid"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			desc := desc
+			if c.name == "receive only" {
+				desc = loadTestDesc(t, "wpkh("+tvXpub+"/*)")
+			}
 			ctx := NewContext(newPlatform())
 			frame, quit := runUI(ctx, func() { runVerify(ctx, &descriptorTheme, desc, c.cand) })
 			defer quit() // abandons the result loop; do NOT click Back per-frame (it would dismiss before the result renders — R0-C1)

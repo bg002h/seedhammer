@@ -266,3 +266,43 @@ func TestPolicyShapeRefusesADisjunctionInsideABranch(t *testing.T) {
 		}
 	}
 }
+
+func TestDeadConjunctWithKeyIsIncomplete(t *testing.T) {
+	children := func(t tag, nodes ...node) node {
+		return node{tag: t, body: childrenBody{children: nodes}}
+	}
+	pk := func(i uint8) node {
+		return children(tagCheck, node{tag: tagPkK, body: keyArgBody{index: i}})
+	}
+	zero := node{tag: tagFalse, body: emptyBody{}}
+	for _, inner := range []node{
+		children(tagOrD, pk(0), children(tagAndV, children(tagVerify, pk(1)), zero)),
+		children(tagAndOr, pk(0), zero, pk(1)),
+	} {
+		tree := children(tagWsh, inner)
+		if !treeTypeChecks(tree) {
+			t.Fatal("fixture must type check")
+		}
+		if s := policyShape(tree); s.Complete {
+			t.Errorf("impossible path advertised: %+v", s)
+		}
+	}
+}
+
+func TestPlainMultiCountsDistinctSlots(t *testing.T) {
+	for _, tag := range []tag{tagMulti, tagSortedMulti} {
+		for _, slots := range [][]uint8{{0, 0, 1}, {0, 1, 2}, {2, 1, 0}} {
+			b, ok := branchOf(node{tag: tag, body: multiKeysBody{k: 2, indices: slots}}, 0, false)
+			if !ok {
+				t.Fatal("missing branch")
+			}
+			if slots[0] == slots[1] {
+				if b.Keys != 2 || b.K != 0 || b.N != 0 || b.Sorted {
+					t.Errorf("repeated slot advertised as independent: %+v", b)
+				}
+			} else if b.Keys != 3 || b.K != 2 || b.N != 3 || b.Sorted != (tag == tagSortedMulti) {
+				t.Errorf("lost distinct slots: %+v", b)
+			}
+		}
+	}
+}

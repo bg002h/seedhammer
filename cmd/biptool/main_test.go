@@ -306,3 +306,17 @@ func execErr(stdin []byte, cmd string) ([]byte, error) {
 	err := run(stdout, bytes.NewReader(stdin), strings.Split(cmd, " "))
 	return stdout.Bytes(), err
 }
+
+func TestRandEarlyEOF(t *testing.T) {
+	old, n := rand.Reader, *randLen
+	defer func() { rand.Reader, *randLen = old, n }()
+	*randLen = 16
+	for _, size := range []int{0, 15, 16, 17} {
+		rand.Reader = bytes.NewReader(make([]byte, size))
+		var out bytes.Buffer
+		err := genRand(&out)
+		if (size < 16) != (err != nil) || out.Len() != min(size, 16) {
+			t.Errorf("input %d: wrote %d, err %v", size, out.Len(), err)
+		}
+	}
+}

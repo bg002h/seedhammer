@@ -1,6 +1,9 @@
 package codex32
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 const (
 	surplusA   = "ms13casha320zyxwvutsrqpnmlkjhgfedca2a8d0zehn8a0t"
@@ -122,5 +125,27 @@ func TestFixShCodex32RepeatedTargetIndex(t *testing.T) {
 	got, err = Interpolate(surplusSet(t, surplusA, surplusS1), 'S')
 	if err != nil || got.String() != surplusS1 {
 		t.Errorf("A S1 -> S: %q, %v", got.String(), err)
+	}
+}
+
+func TestShareCasePerString(t *testing.T) {
+	for _, set := range [][]String{
+		surplusSet(t, surplusA, strings.ToUpper(surplusC), surplusD),
+		surplusSet(t, strings.ToUpper(surplusA), surplusC, surplusD),
+	} {
+		if err := ConsistentShares(set); err != nil {
+			t.Error(err)
+		}
+		got, err := Interpolate(set, 'S')
+		if err != nil || !strings.EqualFold(got.String(), surplusS) {
+			t.Errorf("CASH fixture mismatch: %v", err)
+		}
+	}
+	repeated := surplusSet(t, surplusA, strings.ToUpper(surplusA), surplusD)
+	if ConsistentShares(repeated) != errRepeatedIndex {
+		t.Error("index must be distinct irrespective of spelling")
+	}
+	if _, err := Interpolate(repeated, 'S'); err != errRepeatedIndex {
+		t.Error("duplicate accepted or misdiagnosed")
 	}
 }

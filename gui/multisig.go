@@ -52,7 +52,7 @@ const multisigSeedInNoSlotText = "This seed is not a cosigner of the supplied po
 // multisigKeylessSupplyText is Supply policy's refusal of a key-less md1. It
 // names the program that takes such a card with its key cards.
 const multisigKeylessSupplyText = "This policy card has no keys, so a seed cannot be checked against it. " +
-	"Supply the card with its keys. To engrave this card and its key cards without a seed, use Wallet Policy."
+	"Engrave Multisig needs keys inside the policy card. For separate key cards use Wallet Policy."
 
 // md1IsKeyless reports whether md1 decodes to a policy that carries no key.
 func md1IsKeyless(md1 []string) bool {

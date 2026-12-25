@@ -148,7 +148,7 @@ func TestCutEndingDuringTheParkStartsAFreshWindow(t *testing.T) {
 				return
 			}
 			// armed() is TRUE for a job that has not started (only
-			// engraveRunning and engraveStopping disarm), so this arms at t=0
+			// engraveRunning disarms), so this arms at t=0
 			// and Start() below disarms on the next frame. The edge that
 			// matters is the third one: disarmed -> armed at the cut's end,
 			// while the loop is parked to the 3:00 idle deadline and the
