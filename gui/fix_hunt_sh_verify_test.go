@@ -36,6 +36,7 @@ func fixHuntMiscut(ms1 string, n int) string {
 }
 
 type fixHuntSingleSig struct {
+	wantRefusal       string
 	engraved, present bundle.Bundle
 	withPassphrase    bool // what the caller says of the engrave
 	template          bool
@@ -95,6 +96,9 @@ func (v fixHuntSingleSig) run(t *testing.T) (screen string, rec verifyRecord, ag
 		c, ok := frame()
 		if !ok {
 			break
+		}
+		if v.wantRefusal != "" && uiContains(c, v.wantRefusal) {
+			return c, rec, again
 		}
 		if uiContains(c, "Verify OK") || uiContains(c, "Verify Failed") || uiContains(c, verifyMiscutTitle) {
 			screen = c
@@ -257,5 +261,17 @@ func fixHuntMultisigMiscut(t *testing.T, stopEarly bool) {
 	}
 	if res != want || rec.pass != nil || !rec.adverse {
 		t.Errorf("result %v, pass %v, adverse %v", res, rec.pass, rec.adverse)
+	}
+}
+
+func TestSingleSigVerifyUnreadVersion(t *testing.T) {
+	skipUnderRefugium(t, refugiumSkipVerify)
+	b := fixHuntBundle(t, "")
+	r := vrRow(t, "ms1", "ms1-version-1-length-33")
+	screen, rec, _ := fixHuntSingleSig{
+		engraved: b, present: b, ms1: r.Strings[0], wantRefusal: r.Sentence,
+	}.run(t)
+	if !uiContains(screen, r.Sentence) || rec.pass != nil {
+		t.Fatal("missing version refusal or a false verification")
 	}
 }
