@@ -340,25 +340,59 @@ func seedSalt(password string) []byte {
 // when the run ends (sorting after every mark is quadratic).
 // Invalid UTF-8 bytes pass through unchanged as starters.
 func appendNFKD(dst []byte, s string) []byte {
-	start := len(dst) // start of the current run of non-starters
-	flush := func() {
-		run := []rune(string(dst[start:]))
-		sort.SliceStable(run, func(a, b int) bool {
-			return norm.NFD.PropertiesString(string(run[a])).CCC() < norm.NFD.PropertiesString(string(run[b])).CCC()
-		})
-		dst = append(dst[:start], string(run)...)
+	// dst is exclusively owned by seedSalt. Erase the old prefix on growth.
+	reserve := func(n int) {
+		if cap(dst)-len(dst) < n {
+			next := make([]byte, len(dst), 2*cap(dst)+n)
+			copy(next, dst)
+			clear(dst)
+			dst = next
+		}
 	}
+	start := len(dst)
+	flush := func() {
+		if start == len(dst) {
+			return
+		}
+		run := make([]rune, 0, utf8.RuneCount(dst[start:]))
+		for b := dst[start:]; len(b) > 0; {
+			r, n := utf8.DecodeRune(b)
+			run = append(run, r)
+			b = b[n:]
+		}
+		ccc := func(r rune) uint8 {
+			var b [utf8.UTFMax]byte
+			n := utf8.EncodeRune(b[:], r)
+			c := norm.NFD.Properties(b[:n]).CCC()
+			clear(b[:])
+			return c
+		}
+		sort.SliceStable(run, func(a, b int) bool { return ccc(run[a]) < ccc(run[b]) })
+		dst = dst[:start]
+		for _, r := range run {
+			dst = utf8.AppendRune(dst, r)
+		}
+		clear(run)
+	}
+	var scratch [norm.MaxTransformChunkSize]byte
+	defer clear(scratch[:])
 	for i := 0; i < len(s); {
 		r, n := utf8.DecodeRuneInString(s[i:])
 		if r == utf8.RuneError && n == 1 {
 			flush()
+			reserve(1)
 			dst = append(dst, s[i])
 			i++
 			start = len(dst)
 			continue
 		}
-		for _, d := range norm.NFKD.String(s[i : i+n]) {
-			if norm.NFD.PropertiesString(string(d)).CCC() == 0 {
+		piece := norm.NFKD.AppendString(scratch[:0], s[i:i+n])
+		for b := piece; len(b) > 0; {
+			d, size := utf8.DecodeRune(b)
+			starter := norm.NFD.Properties(b).CCC() == 0
+			b = b[size:]
+			reserve(size)
+			if starter {
 				flush()
 				dst = utf8.AppendRune(dst, d)
 				start = len(dst)
@@ -366,6 +400,7 @@ func appendNFKD(dst []byte, s string) []byte {
 			}
 			dst = utf8.AppendRune(dst, d)
 		}
+		clear(piece)
 		i += n
 	}
 	flush()

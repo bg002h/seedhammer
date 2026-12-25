@@ -26,7 +26,7 @@ The mnemonic sentence needs no normalization: every word comes from `LabelFor` o
   (`golang.org/x/text/unicode/norm`, via the helper `appendNFKD`, §4.2). Equivalent spellings (canonical: U+00E9 vs `e`+U+0301; compatibility:
   U+FB01 vs `fi`) derive one seed, equal to an independent NFKD computation. This includes runs of more than 30
   non-starters: x/text's Stream-Safe U+034F insertion is not part of NFKD and is not applied (`appendNFKD`). Unicode
-  version: x/text v0.37.0 `norm.Version` is 15.0.0 (the Rust primary's `unicode-normalization` 0.1.25 is 17.0); a
+  version: Go and TinyGo toolchain selection matters. Under go1.27 x/text v0.37.0 selects Unicode 17.0.0. Before go1.27 x/text v0.37.0 `norm.Version` is 15.0.0 (the Rust primary's `unicode-normalization` 0.1.25 is 17.0); a
   character assigned after 15.0 passes through unnormalized, so a passphrase using one can derive a different seed from
   an implementation on a newer Unicode. BIP-39 pins no version and this cannot be closed here.
 - **R2 (ASCII unchanged).** A passphrase whose bytes are all below 0x80 is its own NFKD form: the salt is the exact
