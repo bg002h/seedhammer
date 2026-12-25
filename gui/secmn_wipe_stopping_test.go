@@ -46,12 +46,17 @@ func TestSecmnWipeArmsWhileEngraverStopping(t *testing.T) {
 				stopAt = time.Now()
 				stoppingSeen = job.Status().State == engraveStopping
 				armedWhileStopping = g.armed()
+				if !armedWhileStopping {
+					t.Error("armed() is false while the engraver is stopping: a hung stop holds the idle wipe off for ever")
+				}
 			}
 		}
+		var wipedAt time.Time
 		sessions := 0
 		flow := func(ctx *Context, version string) {
 			sessions++
 			if sessions > 1 {
+				wipedAt = time.Now()
 				ctx.Done = true
 				return
 			}
@@ -72,14 +77,14 @@ func TestSecmnWipeArmsWhileEngraverStopping(t *testing.T) {
 		if !stoppingSeen {
 			t.Fatal("INCONCLUSIVE: the job was not in engraveStopping after Stop()")
 		}
-		if !armedWhileStopping {
-			t.Error("armed() is false while the engraver is stopping: a hung stop holds the idle wipe off for ever")
-		}
 		if warnAt.IsZero() {
 			t.Fatal("the §10.2.4 warning never appeared for a hung stop")
 		}
 		got := warnAt.Sub(stopAt)
 		const tol = 5 * time.Second
+		if d, want := wipedAt.Sub(stopAt), idleTimeout+wipeWarningDelay; d < want-tol || d > want+tol {
+			t.Errorf("new session started %v after stop, want ~%v", d, want)
+		}
 		if got < idleTimeout-tol || got > idleTimeout+tol {
 			t.Errorf("the warning appeared %v after the stop, want ~%v", got, idleTimeout)
 		}
