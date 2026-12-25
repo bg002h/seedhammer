@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"seedhammer.com/font/constant"
+	"seedhammer.com/seal"
 )
 
 // GUARD (written green): the 59 plate titles of S1b 14.4 pass through
@@ -26,6 +27,9 @@ func TestSealedPlateTitlesSurviveTitleString(t *testing.T) {
 		t.Fatalf("generated %d titles, want 59", len(titles))
 	}
 	for _, ti := range titles {
+		if !seal.IsTitle(ti) {
+			t.Errorf("seal rejects generated plate title %q", ti)
+		}
 		if got := TitleString(constant.Font, ti); got != ti {
 			t.Errorf("TitleString(%q) = %q, want it unchanged", ti, got)
 		}
