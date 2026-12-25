@@ -3,6 +3,7 @@ package gui
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"seedhammer.com/bip380"
 	"seedhammer.com/md"
@@ -86,7 +87,7 @@ func cardsWalletRefusal(cards []bundleCard) string {
 			continue
 		}
 		if templateIsKeyless(keys) {
-			seated, text := seatedCardKeys(c.strings, cards)
+			seated, text := seatedCardKeys(c.strings, keys, cards)
 			if text != "" {
 				return text
 			}
@@ -104,8 +105,9 @@ func cardsWalletRefusal(cards []bundleCard) string {
 // seatedCardKeys seats the key cards of a key-less policy as Wallet Policy does,
 // and gives the sentence of a seating that it refuses. cards may hold the key
 // cards of other wallets: only those that name this policy are seated. When they
-// are not all there, there are no keys and no sentence.
-func seatedCardKeys(md1 []string, cards []bundleCard) ([]md.ExpandedKey, string) {
+// are not all there, the keys are those of the cards that are, so that one key
+// at two slots is still refused. slots are the policy's keys without them.
+func seatedCardKeys(md1 []string, slots []md.ExpandedKey, cards []bundleCard) ([]md.ExpandedKey, string) {
 	stub, err := md.FormAwareStubChunks(md1)
 	if err != nil {
 		return nil, ""
@@ -125,11 +127,33 @@ func seatedCardKeys(md1 []string, cards []bundleCard) ([]md.ExpandedKey, string)
 	keys, err := seatKeyCards(md1, own)
 	switch {
 	case errors.Is(err, errSeatSlotUnfilled):
-		return nil, ""
+		return presentCardKeys(slots, own), ""
 	case err != nil:
 		return nil, seatRefusalMessage(err).Error()
 	}
 	return keys, ""
+}
+
+// presentCardKeys fills each slot that one of cards matches. The cards have been
+// through seatKeyCards, which refuses two keys for one slot.
+func presentCardKeys(slots []md.ExpandedKey, cards []mk.Card) []md.ExpandedKey {
+	keys := slices.Clone(slots)
+	for i := range keys {
+		for _, c := range cards {
+			if ok, err := slotMatchesCard(keys[i], c); err != nil || !ok {
+				continue
+			}
+			cc, pk, _, err := decodeXpubBytes(c.Xpub)
+			if err != nil {
+				continue
+			}
+			copy(keys[i].Xpub[:32], cc[:])
+			copy(keys[i].Xpub[32:], pk[:])
+			keys[i].XpubPresent = true
+			break
+		}
+	}
+	return keys
 }
 
 // descriptorRefusalText is the sentence for a refusal, or "" for the ones that

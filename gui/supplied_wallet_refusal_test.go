@@ -3,6 +3,8 @@ package gui
 import (
 	"testing"
 
+	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
+	"seedhammer.com/bip32"
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
 )
@@ -107,7 +109,12 @@ func TestSuppliedWalletRefusedOnEveryRoad(t *testing.T) {
 // card, so the plate list is asked from a card that is not the wallet card.
 func TestSuppliedTemplateWithKeyCardsRefusedOnEveryRoad(t *testing.T) {
 	tmpl, keyCards, _ := seatFixture(t)
-	strs := func(cards []mk.Card) []string {
+	// Four slots, so that one can be left without a card while two hold one key.
+	tmpl4, keyCards4, _ := seatFixtureFor(t, "keyed_compose_preset_kofn_recovery")
+	for i := range keyCards4 {
+		keyCards4[i].Xpub = xpubAtPath(t, keyCards4[i].Xpub, keyCards4[i].Path)
+	}
+	strsOf := func(tmpl []string, cards []mk.Card) []string {
 		var out []string
 		for _, c := range cards {
 			s, err := mk.Encode(c)
@@ -118,6 +125,9 @@ func TestSuppliedTemplateWithKeyCardsRefusedOnEveryRoad(t *testing.T) {
 		}
 		return append(out, tmpl...)
 	}
+	strs := func(cards []mk.Card) []string { return strsOf(tmpl, cards) }
+	twice4 := append([]mk.Card(nil), keyCards4...)
+	twice4[1].Xpub = twice4[0].Xpub
 	twice := append([]mk.Card(nil), keyCards...)
 	twice[1].Xpub = twice[0].Xpub
 	mr1 := kitVectorRecords(t, "kit-single")
@@ -145,6 +155,8 @@ func TestSuppliedTemplateWithKeyCardsRefusedOnEveryRoad(t *testing.T) {
 		{"good", strs(keyCards), ""},
 		{"key cards not all there", strs(twice[:1]), ""},
 		{"one key on two cards", strs(twice), "hold the same key"},
+		{"four slots, one card missing", strsOf(tmpl4, keyCards4[:3]), ""},
+		{"one key on two cards, a slot without a card", strsOf(tmpl4, twice4[:3]), "hold the same key"},
 	} {
 		for _, r := range roads {
 			t.Run(w.name+"/"+r.name, func(t *testing.T) {
@@ -171,4 +183,22 @@ func TestSuppliedTemplateWithKeyCardsRefusedOnEveryRoad(t *testing.T) {
 			})
 		}
 	}
+}
+
+// xpubAtPath is xpub with the depth and child number of path, as mk.Encode asks.
+func xpubAtPath(t *testing.T, xpub, path string) string {
+	t.Helper()
+	k, err := hdkeychain.NewKeyFromString(xpub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := bip32.ParsePath(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pk, err := k.ECPubKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return hdkeychain.NewExtendedKey(k.Version(), pk.SerializeCompressed(), k.ChainCode(), []byte{0, 0, 0, 0}, uint8(len(p)), p[len(p)-1], false).String()
 }
