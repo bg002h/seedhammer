@@ -120,7 +120,7 @@ func TestTestNetworkPlateMark(t *testing.T) {
 		})
 		t.Run(network.name+"/account xpub", func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				got := firstTwo(t, func(ctx *Context) { multiPlateEngrave(ctx, &descriptorTheme, leg.MK1) })
+				got := firstTwo(t, func(ctx *Context) { multiPlateEngrave(ctx, &descriptorTheme, leg.MK1, "") })
 				want(t, got, [2]string{network.bundle, ""}, [2]string{network.bundle, ""})
 			})
 		})

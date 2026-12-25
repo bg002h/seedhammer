@@ -113,6 +113,10 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 				showError(ctx, th, unlockTitle, err.Error())
 				continue
 			}
+			if text := unlockWalletRefusal(plates); text != "" {
+				showError(ctx, th, unlockTitle, text)
+				continue
+			}
 			if !asked {
 				var goOn bool
 				if marked, goOn = testNetworkListGate(ctx, th, unlockTitle, unlockCardStrings(plates)); !goOn {
@@ -210,6 +214,12 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 // list is asked: a fault of the content shows only in the complete set.
 func unlockUnread(plates []unlockPlate, i int) error {
 	return sysw.MDMKUnread(unlockCardStrings(plates))[i]
+}
+
+// unlockWalletRefusal is cardsWalletRefusal for all the whole cards of the list:
+// a key-less policy is judged with its key cards, whichever plate is chosen.
+func unlockWalletRefusal(plates []unlockPlate) string {
+	return cardsWalletRefusal(completeCards(unlockCardStrings(plates)...))
 }
 
 // unlockCardStrings are the list's md1 and mk1 strings, each at its plate's

@@ -876,6 +876,7 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 	}()
 
 	var legs []verifyLeg
+	var miscut []ms1Miscut // the ms1 plates that were typed with corrected letters
 	// correctable records that the operator was shown a screen NAMING A REMEDY
 	// they can act on, as opposed to walking out (B3).
 	//
@@ -923,6 +924,7 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 		var reMnemonic bip39.Mnemonic
 		passphrase := ""
 		ms1Readback := ""
+		ms1Corrected := 0
 		var fresh []int
 		// Built ONCE per leg so that stepping back onto it remembers the selection
 		// the operator made. A Back that forgets the answer to the step it returns
@@ -1065,7 +1067,7 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 					break legSteps
 				}
 
-				s, ok, rejected := multisigVerifyMS1Entry(ctx, th)
+				s, corrected, ok, rejected := multisigVerifyMS1Entry(ctx, th)
 				if !ok {
 					// BREAK, NOT RETURN. On the FIRST seed this reaches the silent
 					// abandon below, which is the shipped behaviour. On the SECOND or
@@ -1098,7 +1100,7 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 					legState = legStepPassphrase
 					continue
 				}
-				ms1Readback = s
+				ms1Readback, ms1Corrected = s, corrected
 				break legSteps
 			}
 		}
@@ -1119,6 +1121,9 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 			}
 			legs = append(legs, verifyLeg{Slot: s, B: b, MS1Readback: ms1Readback})
 			covered[s] = true
+		}
+		if ms1Corrected > 0 {
+			miscut = append(miscut, ms1Miscut{slots: fresh, letters: ms1Corrected})
 		}
 		if len(legs) >= len(expectedSlots) {
 			break
@@ -1186,6 +1191,10 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 			showError(ctx, th, "Verify Failed", multisigVerifyFailureText(err)+csidNote)
 			return verifyFailed
 		}
+		if len(miscut) > 0 {
+			rec.adverse = true
+			showError(ctx, th, verifyMiscutTitle, verifyMiscutBody(miscut)+csidNote)
+		}
 		checked := make([]int, 0, len(legs))
 		for _, l := range legs {
 			checked = append(checked, l.Slot)
@@ -1209,6 +1218,12 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 		// provenance distinction inside it is one nothing on the document consumes.
 		rec.adverse = true
 		showError(ctx, th, "Verify Failed", multisigVerifyFailureText(err)+csidNote)
+		return verifyFailed
+	}
+	if len(miscut) > 0 {
+		// ADVERSE: everything agrees, but only after a correction.
+		rec.adverse = true
+		showError(ctx, th, verifyMiscutTitle, verifyMiscutBody(miscut)+csidNote)
 		return verifyFailed
 	}
 	// THE SUCCESS RETURN, AND THE ONLY PLACE A PASS IS RECORDED. `full` is the
@@ -1238,24 +1253,26 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 // second is a state the caller should re-offer the verify for, and returning one
 // bool for both is what made the caller treat a correctable mistake on the first
 // seed as walking out.
-func multisigVerifyMS1Entry(ctx *Context, th *Colors) (canonical string, ok, rejected bool) {
-	obj, ok := inputCodex32Flow(ctx, th, "Type ms1")
+//
+// `corrected` is the number of letters that the device corrected in it.
+func multisigVerifyMS1Entry(ctx *Context, th *Colors) (canonical string, corrected int, ok, rejected bool) {
+	obj, corrected, ok := inputCodex32FlowCorrected(ctx, th, "Type ms1")
 	if !ok {
 		// Back: no screen was shown, so there is nothing to correct.
-		return "", false, false
+		return "", 0, false, false
 	}
 	s, isStr := obj.(codex32.String)
 	if !isStr {
 		showError(ctx, th, "Verify Bundle", "That isn't an ms1 secret share.")
-		return "", false, true
+		return "", 0, false, true
 	}
 	_, _, ent, err := codex32.DecodeMS1(s)
 	if err != nil {
 		showError(ctx, th, "Verify Bundle", unreadCardOr(err, "That isn't a valid ms1 secret share."))
-		return "", false, true
+		return "", 0, false, true
 	}
 	wipeBytes(ent)
-	return s.String(), true, false
+	return s.String(), corrected, true, false
 }
 
 // multisigVerifyOKMessage is the success notice, SCOPED TO WHAT WAS CHECKED.

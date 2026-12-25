@@ -850,6 +850,18 @@ type Plate struct {
 var plateTextSeq uint64
 
 func engraveSeed(params engrave.Params, m bip39.Mnemonic, mfp uint32) (Plate, error) {
+	return engraveSeedTitled(params, m, mfp, "")
+}
+
+// seedPlateHook is a test-only seam on each words plate laid out. nil in
+// production.
+var seedPlateHook func(title string, mfp uint32)
+
+// engraveSeedTitled is engraveSeed with a line under the words.
+func engraveSeedTitled(params engrave.Params, m bip39.Mnemonic, mfp uint32, title string) (Plate, error) {
+	if seedPlateHook != nil {
+		seedPlateHook(title, mfp)
+	}
 	qrc, err := qr.Encode(string(seedqr.QR(m)), qr.M)
 	if err != nil {
 		return Plate{}, err
@@ -859,6 +871,7 @@ func engraveSeed(params engrave.Params, m bip39.Mnemonic, mfp uint32) (Plate, er
 		words[i] = bip39.LabelFor(w)
 	}
 	seedDesc := backup.Seed{
+		Title:             title,
 		Mnemonic:          words,
 		ShortestWord:      bip39.ShortestWord,
 		LongestWord:       bip39.LongestWord,
@@ -922,6 +935,18 @@ func passphraseFlow(ctx *Context, th *Colors) (string, bool) {
 // SPEC 4.3 can catch, because there is no card to cross-check a new-seed slot
 // against.
 func passphraseFlowTitled(ctx *Context, th *Colors, title string) (string, bool) {
+	return passphraseKeypad(ctx, th, title, false, false)
+}
+
+// passphraseNewFlowTitled is the keypad where the passphrase goes into a plate
+// or card: it refuses a space at either end (ppEdgeSpaceRefusal). The steps
+// that only read an existing passphrase use passphraseFlow. record says that
+// the program also takes a pass: record, which the refusal then names.
+func passphraseNewFlowTitled(ctx *Context, th *Colors, title string, record bool) (string, bool) {
+	return passphraseKeypad(ctx, th, title, true, record)
+}
+
+func passphraseKeypad(ctx *Context, th *Colors, title string, making, record bool) (string, bool) {
 	kbd := NewPassphraseKeyboard(ctx)
 	backBtn := &Clickable{Button: Button1}
 	okBtn := &Clickable{Button: Button3}
@@ -932,6 +957,12 @@ func passphraseFlowTitled(ctx *Context, th *Colors, title string) (string, bool)
 			return "", false
 		}
 		if okBtn.Clicked(ctx) {
+			if making {
+				if msg := ppEdgeSpaceRefusal(kbd.Fragment, record); msg != "" {
+					showError(ctx, th, "Passphrase", msg)
+					continue
+				}
+			}
 			return kbd.Fragment, true
 		}
 		dims := ctx.Platform.DisplaySize()
@@ -1269,11 +1300,21 @@ func inputWordsFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic, selected 
 }
 
 func inputCodex32Flow(ctx *Context, th *Colors, title string) (any, bool) {
+	obj, _, ok := inputCodex32FlowCorrected(ctx, th, title)
+	return obj, ok
+}
+
+// inputCodex32FlowCorrected is inputCodex32Flow for a caller that checks a plate:
+// it also reports how many letters of the accepted string are the device's
+// correction and not what the holder typed.
+func inputCodex32FlowCorrected(ctx *Context, th *Colors, title string) (any, int, bool) {
 	kbd := newCodex32Keyboard(ctx)
 	backBtn := &Clickable{Button: Button1}
 	okBtn := &Clickable{Button: Button3} // OK when valid; "Fix?" when invalid-in-window
+	var corrected []int                  // positions; one that is typed again drops out
 	for !ctx.Done {
 		for kbd.Update(ctx) {
+			corrected = slices.DeleteFunc(corrected, func(p int) bool { return p >= len(kbd.Fragment) })
 		}
 		frag := kbd.Fragment
 		parsed, perr := codex32.ParsePrefix(frag)
@@ -1287,7 +1328,7 @@ func inputCodex32Flow(ctx *Context, th *Colors, title string) (any, bool) {
 		// act on it as OK when valid, or as "Fix?" when invalid-in-window.
 		clicked3 := okBtn.Clicked(ctx)
 		if valid && clicked3 {
-			return obj, true
+			return obj, len(corrected), true
 		}
 		if !valid && inWin && clicked3 {
 			res, ok := codex32.Correct(frag)
@@ -1295,6 +1336,11 @@ func inputCodex32Flow(ctx *Context, th *Colors, title string) (any, bool) {
 				showError(ctx, th, "No correction", "No fix within 4 changes - check your typing")
 			} else if confirmCorrectionFlow(ctx, th, res, strings.ToLower(parsed.HRP)) {
 				kbd.Fragment = res.Corrected // accept; next frame re-validates → OK
+				for _, e := range res.Edits {
+					if !slices.Contains(corrected, e.Pos) {
+						corrected = append(corrected, e.Pos)
+					}
+				}
 			}
 			continue
 		}
@@ -1360,7 +1406,7 @@ func inputCodex32Flow(ctx *Context, th *Colors, title string) (any, bool) {
 		frameOps = append(frameOps, nav, titleOp, op.Color(&ctx.B, th.Background))
 		ctx.Frame(op.Layer(frameOps...))
 	}
-	return nil, false
+	return nil, 0, false
 }
 
 func inputSLIP39Flow(ctx *Context, th *Colors, mnemonic slip39words.Mnemonic, selected int, title string) bool {
@@ -2605,12 +2651,8 @@ func engraveObjectFlow(ctx *Context, th *Colors, obj any) bool {
 	case codex32.String:
 		return engraveCodex32(ctx, th, scan)
 	case *bip380.Descriptor:
-		// The scan door asks the payload door's use-site conjunct (sweep-1122 EN-Q7); a refused descriptor reads as
-		// "Unknown format", as sysw makes it ClassUnknown.
-		if !sysw.UseSitesOK(scan) {
-			return false
-		}
-		descriptorFlow(ctx, th, scan)
+		descriptorScanFlow(ctx, th, scan)
+		return descriptorScanRead(scan)
 	case mdmkText:
 		mdmkFlow(ctx, th, scan)
 	case mtText:
@@ -2815,6 +2857,11 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 		showError(ctx, th, "Engrave", err.Error())
 		return
 	}
+	// A string that is a whole wallet card is asked what every road asks.
+	if text := cardsWalletRefusal(completeCards(str)); text != "" {
+		showError(ctx, th, "Engrave", text)
+		return
+	}
 	test, mark := slices.Contains(cardTest, true), ""
 	if test {
 		mark = testNetworkTitle
@@ -2903,33 +2950,42 @@ func backupWalletFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic) {
 				answered = true
 				break
 			}
-			pass, answered = passphraseFlow(ctx, th) // Back on the keyboard: ask again
+			pass, answered = passphraseNewFlowTitled(ctx, th, "Enter Passphrase", false) // Back on the keyboard: ask again
 		}
 		if !answered {
 			continue // Back on the question -> re-Confirm
 		}
+		note := ""
 		if pass != "" {
 			passFp, err := masterFingerprintFor(mnemonic, &chaincfg.MainNetParams, pass)
 			if err != nil {
 				showSeedError(ctx, th, ss, mnemonic, err)
 				continue
 			}
-			fpChoice := &ChoiceScreen{
-				Title: "Engrave fingerprint",
-				Choices: []string{
-					"No passphrase " + fmt.Sprintf("%.8X", mfp), // index 0 = safer default
-					"Passphrase " + fmt.Sprintf("%.8X", passFp),
-				},
+			chosen := false
+			for !chosen {
+				fpChoice := &ChoiceScreen{
+					Title: "Engrave fingerprint",
+					Choices: []string{
+						"No passphrase " + fmt.Sprintf("%.8X", mfp), // index 0 = safer default
+						"Passphrase " + fmt.Sprintf("%.8X", passFp),
+					},
+				}
+				sel, ok := fpChoice.Choose(ctx, th)
+				if !ok {
+					break
+				}
+				if sel == 0 {
+					chosen = true
+				} else if note, chosen = passphraseNoteChoice(ctx, th, passphraseNoteWordsLead); chosen {
+					mfp = passFp // Back on the note question: the fingerprints again
+				}
 			}
-			sel, ok := fpChoice.Choose(ctx, th)
-			if !ok {
+			if !chosen {
 				continue // Back from fp choice -> re-Confirm
 			}
-			if sel == 1 {
-				mfp = passFp
-			}
 		}
-		plate, err := engraveSeed(ctx.Platform.EngraverParams(), mnemonic, mfp)
+		plate, err := engraveSeedTitled(ctx.Platform.EngraverParams(), mnemonic, mfp, note)
 		if err != nil {
 			showSeedError(ctx, th, ss, mnemonic, err)
 			continue
@@ -2993,8 +3049,12 @@ func backupSeedStringFlow(ctx *Context, th *Colors, s backup.SeedString) bool {
 }
 
 func descriptorFlow(ctx *Context, th *Colors, desc *bip380.Descriptor) {
+	// The plate says the path that the addresses use: a program that restores
+	// from a text without one reads another wallet (hunt-w-me F2).
+	desc, added := address.WithPaths(desc)
 	ds := &DescriptorScreen{
 		Descriptor: desc,
+		pathAdded:  added,
 	}
 	for {
 		plate, ok := ds.Confirm(ctx, th)
@@ -3339,7 +3399,11 @@ type DescriptorScreen struct {
 	Descriptor *bip380.Descriptor
 	// testNetworkAccepted: the operator went on past the test-network warning.
 	testNetworkAccepted bool
+	// pathAdded: a key named no path, and Descriptor says the one added.
+	pathAdded bool
 }
+
+const descriptorPathAdded = "Path added: a key had none, so the plate says /<0;1>/* there."
 
 func (s *DescriptorScreen) Confirm(ctx *Context, th *Colors) (Plate, bool) {
 	showErr := func(errScreen *ErrorScreen) {
@@ -3468,6 +3532,11 @@ func (s *DescriptorScreen) Draw(ctx *Context, th *Colors, dims image.Point) op.O
 	if reused {
 		bodytxt.Add(&ctx.B, bodyst, body.Dx(), th.Text, composerCopyDescriptorRepeatsAKey())
 		bodytxt.Add(&ctx.B, bodyst, body.Dx(), th.Text, composerCopyNoAddressesDuplicateKeys())
+		bodytxt.Y += infoSpacing
+	}
+	// Above the scanned Title, for the same reason.
+	if s.pathAdded {
+		bodytxt.Add(&ctx.B, bodyst, body.Dx(), th.Text, descriptorPathAdded)
 		bodytxt.Y += infoSpacing
 	}
 

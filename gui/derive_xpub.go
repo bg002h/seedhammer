@@ -471,13 +471,22 @@ func deriveXpubFlow(ctx *Context, th *Colors) {
 			continue // Back -> re-pick the path
 		}
 
+		// A key of the wallet WITH a passphrase: the words' own plate or a
+		// restore from the words does not lead to it (F-205, second half).
+		note := ""
+		if passphrase != "" {
+			if note, ok = passphraseNoteChoice(ctx, th, passphraseNoteKeyLead); !ok {
+				continue // Back -> re-pick the path
+			}
+		}
+
 		// Mandatory, operator-acknowledged stub-0 warning (§2.4).
 		if !stubZeroWarning(ctx, th) {
 			continue // Back -> re-pick the path
 		}
 
 		// Multi-plate engrave sequencing with a defined set-level abort.
-		multiPlateEngrave(ctx, th, strs)
+		multiPlateEngrave(ctx, th, strs, note)
 		return
 	}
 }
@@ -577,19 +586,20 @@ func stubZeroWarning(ctx *Context, th *Colors) bool {
 // N"), engraving each in turn (§2.6). Set-level abort (R0-I3): a partial set
 // cannot be reassembled, so backing out mid-sequence shows a clear "incomplete,
 // discard and start over" warning rather than silently exiting as if done. No
-// completed-backup state is recorded for a partial set.
-func multiPlateEngrave(ctx *Context, th *Colors, strs []string) {
+// completed-backup state is recorded for a partial set. note is the title of
+// every plate, or "" for none.
+func multiPlateEngrave(ctx *Context, th *Colors, strs []string, note string) {
 	test, goOn := testNetworkGate(ctx, th, "Account Xpub", []bundleCard{{kind: cardMK1, strings: strs}})
 	if !goOn {
 		return // nothing is cut yet, so no abort warning
 	}
-	mark := ""
+	title, footer := note, ""
 	if test[0] {
-		mark = testNetworkTitle
+		title, footer = testNetworkMark(title, footer)
 	}
 	total := len(strs)
 	for i, s := range strs {
-		labels, plates, err := validateMdmk(ctx.Platform, s, mark, "")
+		labels, plates, err := validateMdmk(ctx.Platform, s, title, footer)
 		if err != nil || len(plates) == 0 {
 			showError(ctx, th, "Account Xpub", "This key card doesn't fit a plate.")
 			return

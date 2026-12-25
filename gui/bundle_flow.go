@@ -57,9 +57,15 @@ func bundleFlow(ctx *Context, th *Colors) {
 		if !ok {
 			return // Back / empty bundle.
 		}
+		// The gather cannot drop one card, so a refused wallet ends the program.
+		if text := cardsWalletRefusal(cards); text != "" {
+			showError(ctx, th, "Engrave Bundle", text)
+			return
+		}
 		// device-csid-warning Contract 3: notice modal at gather set completion.
 		showBundleCSIDMismatchNotices(ctx, th, "Engrave Bundle", cards)
-		if !bundleReviewFlow(ctx, th, cards) {
+		chosen, ok := bundleChooseCards(ctx, th, "Engrave Bundle", cards)
+		if !ok {
 			// SUPERSEDED 2026-08-19. This used to read: "The gather flow starts a
 			// fresh accumulator; the operator re-scans (mirrors single-card flows,
 			// which also don't persist a half-built set across Back)." That was a
@@ -69,6 +75,7 @@ func bundleFlow(ctx *Context, th *Colors) {
 			gathered = cards
 			continue
 		}
+		cards = chosen
 		bundleEngrave(ctx, th, "Engrave Bundle", cards, "", "")
 		return
 	}
@@ -395,14 +402,29 @@ func bundleDoneDecision(g *bundleGatherer) bundleDoneOutcome {
 // bundleReviewFlow shows the accumulated bundle (count + per-card type +
 // verified summary) and lets the operator Confirm (Button3 → true) or Back
 // (Button1 → false, resume adding). Read-only; every listed card is already
-// integrity-verified (I-1).
-func bundleReviewFlow(ctx *Context, th *Colors, cards []bundleCard) bool {
-	lines := []string{fmt.Sprintf("%d cards verified:", len(cards))}
+// integrity-verified (I-1). The cards that foreign marks (foreignKeyCards; nil
+// for none) are not counted and are listed apart.
+func bundleReviewFlow(ctx *Context, th *Colors, cards []bundleCard, foreign []bool) bool {
+	var lines, others []string
+	verified := 0
 	for i, c := range cards {
-		lines = append(lines, fmt.Sprintf("%d. %s OK%s", i+1, c.label, csidMarker(c)))
+		var summary []string
 		if c.summary != "" {
-			lines = append(lines, chunkString(c.summary, 24)...)
+			summary = chunkString(c.summary, 24)
 		}
+		if foreign != nil && foreign[i] {
+			others = append(others, fmt.Sprintf("%d. %s%s", i+1, c.label, csidMarker(c)))
+			others = append(others, summary...)
+			continue
+		}
+		verified++
+		lines = append(lines, fmt.Sprintf("%d. %s OK%s", i+1, c.label, csidMarker(c)))
+		lines = append(lines, summary...)
+	}
+	lines = append([]string{fmt.Sprintf("%d cards verified:", verified)}, lines...)
+	if len(others) > 0 {
+		lines = append(lines, "NOT of this wallet policy:")
+		lines = append(lines, others...)
 	}
 
 	backBtn := &Clickable{Button: Button1}
@@ -987,6 +1009,10 @@ func kitListFlow(ctx *Context, th *Colors) {
 	for !ctx.Done {
 		v := kitCards(ctx.sysw)
 		if !v.eligible {
+			return
+		}
+		if text := cardsWalletRefusal(v.cards); text != "" {
+			showError(ctx, th, "Engrave Kit", text)
 			return
 		}
 		plan := kitPlatePlan(ctx.Platform.EngraverParams(), v.cards)

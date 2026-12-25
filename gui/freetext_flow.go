@@ -1439,6 +1439,45 @@ var freetextPlateHook func(f backup.Fitted)
 // green until this hook existed.
 var freetextEngraveHook func(p Plate)
 
+// ftMissingRune returns an error naming the first character of text that the
+// face of its block has no glyph for, counting characters from 1 with each
+// newline as one. It returns nil when every character can be engraved.
+func ftMissingRune(plan *ftPlan, text string) error {
+	pos := 0
+	// The blocks joined by '\n' are the text (see ftPlan.Blocks).
+	for _, b := range plan.Blocks(text) {
+		for _, r := range b.Text {
+			pos++
+			if r == '\n' {
+				continue
+			}
+			if _, _, ok := b.Face.Decode(r); !ok {
+				return fmt.Errorf("character %d (%U) is not in the plate font", pos, r)
+			}
+		}
+		pos++ // the '\n' between this block and the next
+	}
+	return nil
+}
+
+// ftRefuseRecord refuses a text: record with a character the text screen cannot
+// draw: anything but printable ASCII and a newline. Shown there, "café" reads
+// "caf", and a backspace would remove what the operator cannot see (F-706). It
+// reports whether it refused, and names the first such character, counted from
+// 1 with a newline as one.
+func ftRefuseRecord(ctx *Context, th *Colors, text string) bool {
+	pos := 0
+	for _, r := range text {
+		pos++
+		if r != '\n' && (r < 0x20 || r > 0x7E) {
+			showError(ctx, th, "Text", fmt.Sprintf(
+				"Character %d (%U) of the record cannot be engraved, so the record was not used. Change the record.", pos, r))
+			return true
+		}
+	}
+	return false
+}
+
 // ftBuildPlate turns the fitted composition into an engravable plate.
 //
 // ONE call to FitBlocks yields the size, the lines, the FACE OF EVERY LINE and
@@ -1448,6 +1487,9 @@ var freetextEngraveHook func(p Plate)
 // so the fit path and the build path cannot disagree about what a scanner will
 // return or about which face any row is cut in.
 func ftBuildPlate(params engrave.Params, plan *ftPlan, text, title, footer string, useQR bool, size float32, passes int) (Plate, error) {
+	if err := ftMissingRune(plan, text); err != nil {
+		return Plate{}, err
+	}
 	fitted, err := ftFitAt(params, plan.Blocks(text), title, footer, useQR, size)
 	if err != nil {
 		return Plate{}, err
@@ -1509,6 +1551,10 @@ func engraveTextFlowFrom(ctx *Context, th *Colors, body string, src syswSource) 
 				src = srcPayload
 			}
 		}
+	}
+	// Refused here, before anything can be edited or engraved.
+	if ftRefuseRecord(ctx, th, text) {
+		return
 	}
 	// F3, at the screen where the record ENTERS the program (§3.2). Typed entry
 	// gets nothing -- syswSourceAccept returns true without drawing.

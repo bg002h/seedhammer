@@ -241,6 +241,22 @@ func effectiveChildren(k bip380.Key) []bip380.Derivation {
 	return k.Children
 }
 
+// WithPaths returns desc with defaultChildren written out on every key that
+// names no path, so that its text says the path its addresses use, and reports
+// whether any key named none. desc itself is not changed.
+func WithPaths(desc *bip380.Descriptor) (*bip380.Descriptor, bool) {
+	bare := func(k bip380.Key) bool { return len(k.Children) == 0 }
+	if !slices.ContainsFunc(desc.Keys, bare) {
+		return desc, false
+	}
+	full := *desc
+	full.Keys = slices.Clone(desc.Keys)
+	for i, k := range full.Keys {
+		full.Keys[i].Children = slices.Clone(effectiveChildren(k))
+	}
+	return &full, true
+}
+
 // resolveChild mirrors derivePubKey's switch EXACTLY: the id it would derive at
 // this element for this chain, and whether the element is the trailing wildcard
 // (whose id is the address index and so is equal for equal indices).

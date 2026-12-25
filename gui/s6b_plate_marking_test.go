@@ -108,7 +108,7 @@ func TestOnlySingleSigMarksPlates(t *testing.T) {
 		// mark is "" or, on a test network, testNetworkTitle (TestTestNetworkPlateMark).
 		"gui.go":              `validateMdmk(ctx.Platform, str, mark, "")`,                    // mdmkFlow -- not decidable from a scanned string
 		"unlock_platelist.go": `validateMdmk(ctx.Platform, str, mark, "")`,                    // scanned record
-		"derive_xpub.go":      `validateMdmk(ctx.Platform, s, mark, "")`,                      // F-205's flow, R-B
+		"derive_xpub.go":      `title, footer := note, ""`,                                    // F-205's flow: only the holder's answer (TestFixHuntShKeyCardAsksForThePassphraseNote)
 		"multisig.go":         `bundleEngrave(ctx, th, "Engrave Multisig", cardsOut, "", "")`, // R-B
 		"multisig_build.go":   `bundleEngrave(ctx, th, "Build Policy", cardsOut, "", "")`,     // R-B
 		"bundle_flow.go":      `bundleEngrave(ctx, th, "Engrave Bundle", cards, "", "")`,      // scanned, no derivation

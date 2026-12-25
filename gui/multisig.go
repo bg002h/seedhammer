@@ -130,7 +130,7 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 	// (2) Decode + full-policy gate (I-3).
 	tpl, keys, err := md.ExpandWalletPolicyChunks(suppliedMd1)
 	if err != nil {
-		showError(ctx, th, "Engrave Multisig", "Couldn't decode the supplied wallet policy.")
+		showError(ctx, th, "Engrave Multisig", unreadCardOr(err, "Couldn't decode the supplied wallet policy."))
 		return
 	}
 	if !allSlotsHaveXpub(keys) {
@@ -139,6 +139,11 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 			msg = multisigKeylessSupplyText
 		}
 		showError(ctx, th, "Engrave Multisig", msg)
+		return
+	}
+	// Before the seed: the restore document at the end is too late to say it.
+	if text := suppliedWalletRefusal(tpl, keys); text != "" {
+		showError(ctx, th, "Engrave Multisig", text)
 		return
 	}
 	// tpl/keys are threaded into the restore doc below (t6b-M2) so the policy is

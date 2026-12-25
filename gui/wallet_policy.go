@@ -153,10 +153,11 @@ func walletPolicyFlow(ctx *Context, th *Colors) {
 		if !confirmReviewScreen(ctx, th, title, lines) {
 			continue // Back → re-gather, cards intact.
 		}
-		if !bundleReviewFlow(ctx, th, cards) {
+		chosen, ok := bundleChooseCards(ctx, th, title, cards)
+		if !ok {
 			continue
 		}
-		bundleEngrave(ctx, th, title, cards, "", "")
+		bundleEngrave(ctx, th, title, chosen, "", "")
 		return
 	}
 }
@@ -192,7 +193,7 @@ func walletPolicyMd1(cards []bundleCard) ([]string, bool) {
 func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error) {
 	tpl, keys, err := md.ExpandWalletPolicyChunks(md1)
 	if err != nil {
-		return nil, errors.New("Couldn't decode the supplied wallet policy.")
+		return nil, errors.New(unreadCardOr(err, "Couldn't decode the supplied wallet policy."))
 	}
 
 	// D3's first half: a KEYLESS template plus gathered mk1 key cards is a
@@ -262,10 +263,8 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error
 	//
 	// Refused rather than warned about, matching the build flow and the host.
 	// A warning on a consent screen is a thing to tap past.
-	if a, b, dup := md.DuplicateKeySlots(keys); dup {
-		return nil, fmt.Errorf(
-			"Slots @%d and @%d hold the same key. This policy names %d cosigners "+
-				"but one of them holds two seats.", a, b, tpl.N)
+	if text := duplicateSeatText(tpl, keys); text != "" {
+		return nil, errors.New(text)
 	}
 
 	// SPEC §7a.3's ENGRAVE HALF: a keyed taproot policy whose key-path kind
@@ -274,6 +273,10 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error
 	// engraves without an address on purpose, and this is not that.
 	if len(keys) > 0 && md1KeyPathUnknown(tpl) {
 		return nil, errors.New("This firmware cannot derive this policy's taproot key path, so it cannot prove the addresses.")
+	}
+	// The whole admission of a scanned wallet (sh-consent-restore-descriptor-not-admitted).
+	if text := md1WalletRefusal(tpl, keys); text != "" {
+		return nil, errors.New(text)
 	}
 	lines = append(lines, md1Summary(tpl)...)
 	lines = append(lines, walletPolicyAddressLines(md1, tpl, keys)...)

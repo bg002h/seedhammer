@@ -169,9 +169,11 @@ func TestS6bModalFitSweep(t *testing.T) {
 		},
 		{
 			"F3's 'engraved with a passphrase, none typed' arm (gui/singlesig_verify.go)",
-			"The read-back bundle does NOT match the seed. " +
-				"This set was engraved WITH a passphrase, and none was typed just now. Add " +
-				"the passphrase and try again before you doubt the plates.",
+			"The read-back bundle does NOT match the seed. " + singleSigVerifySkippedBody,
+		},
+		{
+			"another set's plates, and the passphrase question skipped (gui/singlesig_verify.go)",
+			singleSigVerifyForeignPlatesBody + " " + singleSigVerifySkippedBody,
 		},
 		{
 			"F-204 'no passphrase' arm (gui/singlesig_verify.go)",

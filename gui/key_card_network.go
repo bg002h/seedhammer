@@ -127,15 +127,19 @@ func keyCardsNetworkError(keys []md.ExpandedKey, cards, own []mk.Card) error {
 func ownKeyCards(stub [4]byte, keys []md.ExpandedKey, cards []mk.Card) []mk.Card {
 	var own []mk.Card
 	for _, c := range cards {
-		cc, pk, _, err := decodeXpubBytes(c.Xpub)
-		holds := err == nil && slices.ContainsFunc(keys, func(k md.ExpandedKey) bool {
-			return k.XpubPresent && [32]byte(k.Xpub[:32]) == cc && [33]byte(k.Xpub[32:]) == pk
-		})
-		if holds || hasStub(c.Stubs, stub) {
+		if holdsKeyOf(keys, c) || hasStub(c.Stubs, stub) {
 			own = append(own, c)
 		}
 	}
 	return own
+}
+
+// holdsKeyOf reports whether c's key is the key of one of the slots.
+func holdsKeyOf(keys []md.ExpandedKey, c mk.Card) bool {
+	cc, pk, _, err := decodeXpubBytes(c.Xpub)
+	return err == nil && slices.ContainsFunc(keys, func(k md.ExpandedKey) bool {
+		return k.XpubPresent && [32]byte(k.Xpub[:32]) == cc && [33]byte(k.Xpub[32:]) == pk
+	})
 }
 
 // md1Stub is md.FormAwareStubChunks for either form of an md1 card.
@@ -151,14 +155,18 @@ func md1Stub(strs []string) ([4]byte, error) {
 // md1Keys expands an md1 card in either form a card can have: a chunk set, or
 // one standalone string.
 func md1Keys(strs []string) ([]md.ExpandedKey, error) {
+	_, keys, err := md1Expand(strs)
+	return keys, err
+}
+
+// md1Expand expands a whole md1 card, chunked or not.
+func md1Expand(strs []string) (md.Template, []md.ExpandedKey, error) {
 	if len(strs) == 1 {
 		if h, err := md.ParseChunkHeader(strs[0]); err == nil && !h.Chunked {
-			_, keys, err := md.ExpandWalletPolicyString(strs[0])
-			return keys, err
+			return md.ExpandWalletPolicyString(strs[0])
 		}
 	}
-	_, keys, err := md.ExpandWalletPolicyChunks(strs)
-	return keys, err
+	return md.ExpandWalletPolicyChunks(strs)
 }
 
 // testNetworkCards reports, card by card, which of an engrave run's cards are for

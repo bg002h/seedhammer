@@ -81,6 +81,12 @@ func multisigRestoreLines(md1 []string, tpl md.Template, keys []md.ExpandedKey) 
 		lines = append(lines, "Addresses unavailable for this policy shape.")
 		return lines, false, nil
 	}
+	// The whole admission of a scanned wallet (sh-consent-restore-descriptor-not-admitted):
+	// no descriptor and no address of a wallet that it refuses.
+	if text := md1WalletRefusal(tpl, keys); text != "" {
+		lines = append([]string{"Wallet policy (read-only):"}, chunkString(desc4Display(tpl), 20)...)
+		return append(lines, "Addresses unavailable: "+text), false, nil
+	}
 	recv0, err := address.Receive(desc, 0)
 	if err != nil {
 		return nil, false, err

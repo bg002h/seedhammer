@@ -290,7 +290,7 @@ func engraveSingleSigFlow(ctx *Context, th *Colors) {
 		if !ok || sel != 0 {
 			break
 		}
-		if !singleSigVerifyFn(ctx, th, full, template, passphrase != "", &rec) {
+		if !singleSigVerifyFn(ctx, th, full, template, passphrase != "", b, &rec) {
 			break
 		}
 		// multisigVerifyRetryLead (gui/multisig_verify.go) is now drawn by

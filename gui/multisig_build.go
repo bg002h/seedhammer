@@ -1502,13 +1502,9 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 	// until step (4) of buildMultisigPolicyFlow and the delivered hazard is
 	// self-vs-card.
 	//
-	// SCOPE, said plainly because "sole md1 producer" reads wider than it is:
-	// this does NOT check an md1 the operator SUPPLIES. supplyMultisigPolicyFlow
-	// engraves a descriptor someone else authored, repeated keys and all, and
-	// that is §4.1's scoping rather than a gap — the device is not the author
-	// there, and refusing another coordinator's policy at engrave time would be
-	// this device overruling a wallet it did not create. Every md1 the DEVICE
-	// mints passes here; not every md1 the device engraves.
+	// SCOPE: this checks what the DEVICE assembles. An md1 made elsewhere is
+	// refused for the same fault by suppliedWalletRefusal
+	// (gui/descriptor_scan_door.go), on every road that engraves one.
 	//
 	// It also runs BEFORE buildReviewFlow, which is the point: a duplicate must
 	// never reach the review screen. With fp-presence Omit (the default) that

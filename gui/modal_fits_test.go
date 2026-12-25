@@ -392,6 +392,17 @@ func TestModalsThisBlockTouchesAreDrawnInFull(t *testing.T) {
 		{"H6 §5.3, the preimage-plate refusal", composerCopyPreimagePlateRefusal()},
 		{"H6 §5.2, the Hashlock plates flow's own abort", composerCopyHashlockPlatesNotCut()},
 		{"H6 §5.2, the empty-payload refusal", composerCopyHashlockPlatesEmpty()},
+		{"H6 §5.2, no mk1 stub from the payload's md1", composerCopyHashlockPlatesNoStub()},
+		{"H6 §5.2, no md1 holds the preimage", composerCopyHashlockPlatesNotInPolicy(md.KindRipemd160)},
+		{"verify, three ms1 plates with corrected letters", verifyMiscutBody([]ms1Miscut{
+			{slots: []int{0, 1, 2}, letters: 4}, {slots: []int{3, 4, 5}, letters: 4}, {slots: []int{6, 7, 8}, letters: 4}})},
+		{"wallet card, any other refusal", descriptorRefusedOther},
+		{"scan door, too many keys", descriptorRefusedKeyCount(21, 20)},
+		{"scan door, two networks", descriptorRefusedNetworks},
+		{"scan door, a fingerprint with no path", descriptorRefusedOrigin(20)},
+		{"scan door, one key twice", descriptorRefusedDuplicate(19, 20)},
+		{"scan door, one origin and two keys", descriptorRefusedOriginClash},
+		{"md1 card, too many keys", (&md.MultisigKeyCountError{Keys: 32, Max: 20}).Error()},
 		{"H6 §8.8, the Password-program notice", composerCopyHashlockPhraseNotPassphrase()},
 		{"H6 §9, the ms1-shaped warning on errorScreenBody", composerCopyHashlockLooksLikeMS1()},
 	} {

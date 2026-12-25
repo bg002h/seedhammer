@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"seedhammer.com/codex32"
@@ -53,9 +54,9 @@ func hashlockPlatesRecords(s *syswSession) []hashlockPlatesRecord {
 	if s == nil || !s.loaded {
 		return nil
 	}
-	// F-573: computed ONCE for the loop -- the payload's own hash: records are
-	// what say which kind a kind-agnostic preimage is for.
-	digests := composerPayloadDigests(s)
+	// F-573: computed ONCE for the loop -- the payload's own hash: records, and
+	// after them its md1, say which kind a kind-agnostic preimage is for.
+	digests, policy := composerPayloadDigests(s), hashlockPlatesPolicyLocks(s)
 	var out []hashlockPlatesRecord
 	pre, ph := 0, 0
 	for _, r := range s.records {
@@ -76,10 +77,10 @@ func hashlockPlatesRecords(s *syswSession) []hashlockPlatesRecord {
 			out = append(out, hashlockPlatesRecord{
 				// F-573: an ms1 preimage plate record carries X and no kind --
 				// and it does not need to, because a preimage is kind-agnostic.
-				// The payload's own `hash:` records say which kind this one is
-				// for; assuming sha256 assigned the WRONG kind to three of four.
+				// The payload says which kind this one is for; assuming
+				// sha256 assigned the WRONG kind to three of four.
 				pos: pre, preimage: x, derived: true,
-				digest: hashlockLockOf(hashlockKindFromPayload(&x, digests), &x),
+				digest: hashlockPlatesLock(&x, digests, policy),
 			})
 		case sysw.ClassPhrase:
 			rec, err := sysw.ParsePhraseRecord(r.body)
@@ -146,10 +147,8 @@ func hashlockPlatesDerive(ctx *Context, th *Colors, recs []hashlockPlatesRecord,
 	recs[i].preimage = x
 	// F-535: this flow derives from a phrase: record, whose grammar carries a
 	// METHOD (how X was derived) and no hash kind at all. The kind therefore
-	// comes from the payload's own `hash:` records, not from an assumption --
-	// see hashlockKindFromPayload.
-	recs[i].digest = hashlockLockOf(
-		hashlockKindFromPayload(&x, composerPayloadDigests(ctx.sysw)), &x)
+	// comes from the payload, not from an assumption.
+	recs[i].digest = hashlockPlatesLock(&x, composerPayloadDigests(ctx.sysw), hashlockPlatesPolicyLocks(ctx.sysw))
 	recs[i].derived = true
 	return true
 }
@@ -178,6 +177,40 @@ func hashlockPlatesPolicy(s *syswSession) []string {
 	return chunks
 }
 
+// hashlockPlatesPolicyLocks is every hashlock of every whole md1 card in the
+// payload.
+func hashlockPlatesPolicyLocks(s *syswSession) []*md.HashLock {
+	if s == nil || !s.loaded {
+		return nil
+	}
+	var out []*md.HashLock
+	for _, card := range sysw.MDMKCards(hashlockPlatesPolicy(s)) {
+		if locks, err := md.HashLocksChunks(card); err == nil {
+			out = append(out, locks...)
+		}
+	}
+	return out
+}
+
+// hashlockPlatesLock is the lock that a plate of preimage x names. The payload's
+// hash: records say the kind; when none is of x, its md1 does
+// (sh-hashlock-plate-kind-without-hash-record). With neither it is sha256, and
+// the flow says so when there is an md1.
+func hashlockPlatesLock(x *[32]byte, hashes, policy []*md.HashLock) *md.HashLock {
+	if hashlockHoldsAnyKind(x, hashes) {
+		return hashlockLockOf(hashlockKindFromPayload(x, hashes), x)
+	}
+	return hashlockLockOf(hashlockKindFromPayload(x, policy), x)
+}
+
+// hashlockHoldsAnyKind reports whether locks holds a digest of x under any of
+// the four kinds.
+func hashlockHoldsAnyKind(x *[32]byte, locks []*md.HashLock) bool {
+	return slices.ContainsFunc(composerHashKinds[:], func(k md.HashKind) bool {
+		return slices.ContainsFunc(locks, hashlockLockOf(k, x).Equal)
+	})
+}
+
 // hashlockPlatesUnread is the sentence for the payload's md1 when this release
 // does not read it, or "".
 func hashlockPlatesUnread(s *syswSession) string {
@@ -197,16 +230,20 @@ func hashlockPlatesUnread(s *syswSession) string {
 //
 // IT COMES FROM AN md1 RECORD IN THE SAME PAYLOAD, and there is no other
 // source: no payload record carries an id, so a preimage or phrase record alone
-// cannot name the policy it belongs to. When the payload holds no md1, the
-// field is OMITTED rather than filled with a placeholder -- a wrong stub on a
-// plate is worse than none, because it names a policy the plate does not
-// unlock.
-func hashlockPlatesStub(s *syswSession) (stub string, isPolicy bool) {
+// cannot name the policy it belongs to. When the payload's md1 is not exactly
+// one policy that holds THIS plate's lock (kind and digest), the field is
+// OMITTED rather than filled with a placeholder -- a wrong stub on a plate is
+// worse than none, because it names a policy the plate does not unlock.
+func hashlockPlatesStub(s *syswSession, lock *md.HashLock) (stub string, isPolicy bool) {
 	if s == nil || !s.loaded {
 		return "", false
 	}
 	chunks := hashlockPlatesPolicy(s)
 	if len(chunks) == 0 {
+		return "", false
+	}
+	locks, err := md.HashLocksChunks(chunks)
+	if err != nil || !slices.ContainsFunc(locks, lock.Equal) {
 		return "", false
 	}
 	b, err := md.FormAwareStubChunks(chunks)
@@ -239,7 +276,7 @@ func hashlockPlatesMatch(s *syswSession, digest *md.HashLock) int {
 // in plain text with no digest, no path and no payload position, and it is the
 // worst artifact this stage can cut.
 func hashlockPlatesLocator(s *syswSession, r hashlockPlatesRecord) []string {
-	stub, isPolicy := hashlockPlatesStub(s)
+	stub, isPolicy := hashlockPlatesStub(s, r.digest)
 	return hashlockPlateLocator(0, r.digest, stub, isPolicy, hashlockPlatesMatch(s, r.digest))
 }
 
@@ -270,8 +307,9 @@ func composerHashlockPlatesFlow(ctx *Context, th *Colors) {
 	}
 	// The plates' mk1 stub comes from the payload's md1 and is left out when
 	// that card is not read (R49): say why, once, before the list.
-	if text := hashlockPlatesUnread(ctx.sysw); text != "" {
-		showError(ctx, th, "Hashlock plates", text)
+	unread := hashlockPlatesUnread(ctx.sysw)
+	if unread != "" {
+		showError(ctx, th, "Hashlock plates", unread)
 	}
 	for !ctx.Done {
 		sel, ok := composerPickScreen(ctx, th, "Hashlock plates",
@@ -285,6 +323,19 @@ func composerHashlockPlatesFlow(ctx *Context, th *Colors) {
 			continue
 		}
 		r := recs[sel]
+		// The payload holds md1 and this plate takes no stub from it: say so,
+		// unless the card was already named as unread. When no md1 that was
+		// read holds this preimage, the kind on the plate is not the wallet's
+		// word either, and that is always said.
+		if len(hashlockPlatesPolicy(ctx.sysw)) > 0 {
+			stub, _ := hashlockPlatesStub(ctx.sysw, r.digest)
+			switch {
+			case !hashlockHoldsAnyKind(&r.preimage, hashlockPlatesPolicyLocks(ctx.sysw)):
+				showError(ctx, th, "Hashlock plates", composerCopyHashlockPlatesNotInPolicy(r.digest.Kind()))
+			case stub == "" && unread == "":
+				showError(ctx, th, "Hashlock plates", composerCopyHashlockPlatesNoStub())
+			}
+		}
 		m := hashlockPlatesMaterial(r)
 		choice := hashlockPlatesFormPick(ctx, th, r, m)
 		if choice == hashlockPlateDecline {

@@ -222,7 +222,7 @@ func TestMultiPlateEngravePlateTitles(t *testing.T) {
 	}
 	ctx := NewContext(newPlatform())
 	frame, quit := runUI(ctx, func() {
-		multiPlateEngrave(ctx, &descriptorTheme, strs)
+		multiPlateEngrave(ctx, &descriptorTheme, strs, "")
 	})
 	defer quit()
 	// Plate 1 of N variant picker is shown.

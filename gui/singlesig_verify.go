@@ -1,6 +1,8 @@
 package gui
 
 import (
+	"slices"
+
 	"github.com/btcsuite/btcd/chaincfg/v2"
 	"seedhammer.com/bundle"
 	"seedhammer.com/codex32"
@@ -57,6 +59,17 @@ func verifySingleSig(derived bundle.Bundle, ms1Readback string, mk1, md1 []strin
 	return bundle.Verify(d, readback)
 }
 
+const (
+	singleSigVerifyNoPlatesBody = "This run's plates did not reach the verify, so there is nothing to check the plates against."
+	// singleSigVerifyForeignPlatesBody is multisigVerifyForeignPolicyBody for a
+	// set of one mk1 and one md1.
+	singleSigVerifyForeignPlatesBody = "The plates read back are NOT the plates this run engraved: at least one is from " +
+		"another set or another wallet. Present the mk1 and the md1 this run cut."
+	// singleSigVerifySkippedBody names the question that was skipped.
+	singleSigVerifySkippedBody = "You chose Skip at \"Add a BIP-39 passphrase?\", and this set was engraved WITH a " +
+		"passphrase. Verify again and add it."
+)
+
 // singleSigVerifyFlow drives the on-device verify-bundle. full reports whether
 // an ms1 was engraved (and so must be hand-typed for the verify). It re-types +
 // re-derives the seed (the comparator baseline is re-derived internally, NOT
@@ -79,21 +92,28 @@ func verifySingleSig(derived bundle.Bundle, ms1Readback string, mk1, md1 []strin
 // what's in their hand" -- as the return value, so `engraveSingleSigFlow` can
 // wrap the offer in the same escapable retry loop.
 //
-// ELEVEN EXITS, ALL OF THEM RETURNS NOW. TWO OF THE ELEVEN ARE ADVERSE
-// (return true: an accounting failure or a disagreeing comparator, both
-// states the operator can fix by re-presenting plates or retyping) and eight
-// write NEITHER bit and return false (a Back, a refusal, a re-derivation that
-// never got as far as reading a plate -- nothing about the steel was
-// observed, so recording a check there would be a false statement about this
-// device's own behaviour, and retrying would mean asking to re-answer a
-// question the operator already declined). The eleventh is the success
-// return: also false (nothing left to retry), and the ONLY site that writes
-// rec.pass.
+// ALL EXITS ARE RETURNS NOW. FOUR ARE ADVERSE (return true: an accounting
+// failure, plates of another set, a disagreeing comparator, or an ms1 that
+// needed a correction, all states the operator can fix by re-presenting
+// plates, retyping or cutting a plate again). The success return is false
+// (nothing left to retry), and the ONLY site that writes rec.pass. Every
+// other exit writes NEITHER bit and returns false (a Back, a refusal, a
+// re-derivation that never got as far as reading a plate -- nothing about the
+// steel was observed, so recording a check there would be a false statement
+// about this device's own behaviour, and retrying would mean asking to
+// re-answer a question the operator already declined).
 //
 // NO EXIT NAMES A verifyStatus. An exit that assigns a status has already lost
 // the mode, and the mode is exactly what the pass line must not lose; the cell
 // is derived once, downstream, from the two booleans.
-func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithPassphrase bool, rec *verifyRecord) bool {
+//
+// `engraved` IS WHAT THIS RUN CUT, its MK1 and MD1 (the MS1 is not read), and
+// the readback must equal both. Without it the plates were compared only with a
+// bundle derived from what is typed here, so an older set of the same words
+// passed as this run's (12-24 hunt, F1): engrave with a passphrase, present the
+// set without it, press Skip. multisigVerifyFlow asks the same of its md1; here
+// the mk1 is asked too, because a template md1 is the same for every key.
+func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithPassphrase bool, engraved bundle.Bundle, rec *verifyRecord) bool {
 	// A NIL RECORD IS DISCARDED, NOT DEREFERENCED -- multisigVerifyFlow's reason.
 	if rec == nil {
 		rec = &verifyRecord{}
@@ -105,6 +125,12 @@ func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithP
 	// weakest true thing.
 	if refugiumProfile {
 		showError(ctx, th, "Verify Bundle", verifyReadbackUnavailable)
+		return false
+	}
+	// A missing half would make the identity check below refuse every plate.
+	// No caller loses it today.
+	if len(engraved.MK1) == 0 || len(engraved.MD1) == 0 {
+		showError(ctx, th, "Verify Bundle", singleSigVerifyNoPlatesBody)
 		return false
 	}
 	// Re-type the seed (fresh residency) and re-derive deterministically.
@@ -184,14 +210,28 @@ func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithP
 		showError(ctx, th, "Verify Bundle", "Need one key card (mk1) and one descriptor (md1) read back.")
 		return true
 	}
+	skipped := engravedWithPassphrase && passphrase == ""
+	// THE PLATES' IDENTITY, before the ms1 is asked for: exact chunk equality,
+	// for multisigVerifyFlow's reason.
+	if !slices.Equal(mk1, engraved.MK1) || !slices.Equal(md1, engraved.MD1) {
+		rec.adverse = true
+		body := singleSigVerifyForeignPlatesBody
+		if skipped {
+			body += " " + singleSigVerifySkippedBody
+		}
+		showError(ctx, th, "Verify Failed", body+csidNote)
+		return true
+	}
 
 	// Hand-type the SECRET ms1 (full mode only; never NFC). Watch-only omits it.
 	ms1Readback := ""
+	ms1Corrected := 0
 	if full {
-		obj, ok := inputCodex32Flow(ctx, th, "Type ms1")
+		obj, corrected, ok := inputCodex32FlowCorrected(ctx, th, "Type ms1")
 		if !ok {
 			return false
 		}
+		ms1Corrected = corrected
 		s, isStr := obj.(codex32.String)
 		if !isStr {
 			showError(ctx, th, "Verify Bundle", "That isn't an ms1 secret share.")
@@ -241,13 +281,18 @@ func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithP
 			showError(ctx, th, "Verify Failed", "The read-back bundle does NOT match the seed. "+
 				"Check the passphrase before you doubt the plates: one wrong character "+
 				"derives a different wallet."+csidNote)
-		case engravedWithPassphrase:
+		case skipped:
 			showError(ctx, th, "Verify Failed", "The read-back bundle does NOT match the seed. "+
-				"This set was engraved WITH a passphrase, and none was typed just now. Add "+
-				"the passphrase and try again before you doubt the plates."+csidNote)
+				singleSigVerifySkippedBody+csidNote)
 		default:
 			showError(ctx, th, "Verify Failed", "The read-back bundle does NOT match the seed. Check the engraved plates."+csidNote)
 		}
+		return true
+	}
+	if ms1Corrected > 0 {
+		// ADVERSE, AND RETRYABLE: everything agrees, but only after a correction.
+		rec.adverse = true
+		showError(ctx, th, verifyMiscutTitle, verifyMiscutBody([]ms1Miscut{{letters: ms1Corrected}})+csidNote)
 		return true
 	}
 	showNotice(ctx, th, "Verify OK", "The engraved bundle matches the seed."+csidNote)

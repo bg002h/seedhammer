@@ -175,7 +175,7 @@ func TestBundleReviewFlowListsCards(t *testing.T) {
 	// Confirm path.
 	ctx := NewContext(newPlatform())
 	var ok bool
-	frame, quit := runUI(ctx, func() { ok = bundleReviewFlow(ctx, &descriptorTheme, cards) })
+	frame, quit := runUI(ctx, func() { ok = bundleReviewFlow(ctx, &descriptorTheme, cards, nil) })
 	if c, found := pumpUntil(frame, "Bundle", 32); !found {
 		t.Fatalf("review screen title not shown; got %q", c)
 	}
@@ -194,7 +194,7 @@ func TestBundleReviewFlowListsCards(t *testing.T) {
 	// Back path.
 	ctx2 := NewContext(newPlatform())
 	var ok2 bool
-	frame2, quit2 := runUI(ctx2, func() { ok2 = bundleReviewFlow(ctx2, &descriptorTheme, cards) })
+	frame2, quit2 := runUI(ctx2, func() { ok2 = bundleReviewFlow(ctx2, &descriptorTheme, cards, nil) })
 	defer quit2()
 	pumpUntil(frame2, "Bundle", 16)
 	click(&ctx2.Router, Button1)

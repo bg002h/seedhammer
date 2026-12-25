@@ -195,51 +195,21 @@ func TestSupplyDuplicateSlotVerifiesItsOwnOutput(t *testing.T) {
 	}
 }
 
-// TestSupplyFlowAnnouncesTheCollapseBeforeTheFirstCut is §0.1 clause 3: the
-// assumption is announced on the confirmation surface itself, upstream of steel.
-//
-// Two screens are asserted, and they carry different weight. The CENSUS note is
-// the load-bearing one -- it is derived from the tail's own return, so it cannot
-// claim a collapse that did not happen or miss one that did. The earlier
-// multi-slot notice is the explanation, and it must stop asserting a DIFFERENT
-// key per slot, which is false for this policy.
-func TestSupplyFlowAnnouncesTheCollapseBeforeTheFirstCut(t *testing.T) {
-	md1 := s5DuplicateSlotMd1(t)
-	_, _, slots := s5DupSlotPremise(t, md1)
-
-	d := s5DriveSupply(t, md1, fixtureMasterB, true /* full */)
-	t.Logf("multi-slot notice: %q", d.announce)
-	t.Logf("census screen: %q", d.census)
-	t.Logf("first engrave screen: %q", d.engrave)
-
-	if !uiContains(d.census, "hold only 1 distinct key between them") {
-		t.Errorf("the census does not announce the collapse. The operator is about to cut "+
-			"FEWER plates than this policy's %d matched slots suggest, and clause 3 puts "+
-			"that on the confirmation surface itself, not in scrollback:\n%q",
-			len(slots), d.census)
+// TestSupplyFlowRefusesOneKeyAtTwoSlots: the flow no longer reaches the collapse
+// that the rows above pin on the tail. Wallet Policy refuses the same card, and
+// md does not support a wallet that BIP-388 forbids.
+func TestSupplyFlowRefusesOneKeyAtTwoSlots(t *testing.T) {
+	p := newPlatform()
+	p.display = sh2DisplaySize
+	ctx := NewContext(p)
+	ctx.syswBundleSeeds = s5DuplicateSlotMd1(t)
+	frame, quit := runUI(ctx, func() { supplyMultisigPolicyFlow(ctx, &descriptorTheme) })
+	defer quit()
+	if c, ok := pumpUntil(frame, "md1 descriptors: 1", 64); !ok {
+		t.Fatalf("the card was not taken: %q", c)
 	}
-	if !uiContains(d.census, "mk1 key") {
-		t.Errorf("the census names no key plate at all:\n%q", d.census)
-	}
-	if uiContains(d.census, "mk1 key 2 of 2") {
-		t.Errorf("the census still numbers TWO key plates for one distinct key:\n%q", d.census)
-	}
-	if d.announce == "" {
-		t.Fatal("a seed matched at two slots produced no notice at all")
-	}
-	if uiContains(d.announce, "DIFFERENT key") {
-		t.Errorf("the multi-slot notice still asserts that each slot holds a DIFFERENT "+
-			"key:\n%q\nBoth slots of this policy declare the SAME key at the SAME key "+
-			"path. This is the claims-a-shape-the-code-does-not-have defect the F-188 "+
-			"commit message calls the tell", d.announce)
-	}
-	if !uiContains(d.announce, "SAME key") {
-		t.Errorf("the multi-slot notice does not say what is actually true of this "+
-			"policy:\n%q", d.announce)
-	}
-	// AND THE CARD SET, as the engrave counter states it: ms1 + one mk1 + md1.
-	if !uiContains(d.engrave, "Card 1 of 3") {
-		t.Errorf("the engrave set is not ms1 + 1 mk1 + md1. The first plate announces %q, "+
-			"want \"Card 1 of 3\"", d.engrave)
+	click(&ctx.Router, Button3)
+	if c, ok := pumpUntil(frame, "hold the same key", 64); !ok || uiContains(c, "Choose number of words") {
+		t.Fatalf("a seed is asked for a wallet that this device refuses: %q", c)
 	}
 }

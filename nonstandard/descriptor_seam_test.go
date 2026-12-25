@@ -39,7 +39,7 @@ import (
 // The package is `nonstandard_test` (EXTERNAL) deliberately: once §5.2's
 // classifier arm lands, `sysw` imports `nonstandard`, and an internal test
 // importing `sysw` for the sysw_class column would be an import cycle.
-const seamVectorsSHA256 = "31d817f6b6d9cca5f5ff670727fb50b3e93af0a86b427c33bbbef21ae9e97af0"
+const seamVectorsSHA256 = "37205c13aa2105a497c8a920986324d86db9b88b73c7a609f101f8a0483bd69a"
 
 const seamVectorsPath = "testdata/descriptor_seam_vectors.json"
 
