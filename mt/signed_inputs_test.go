@@ -23,6 +23,9 @@ type signedRow struct {
 	UnsignedInputs []int  `json:"unsigned_inputs"`
 	TxID           string `json:"txid"`
 	Hex            string `json:"hex"`
+	// MtRefused is the input mt encode refused the transaction for; only the
+	// files of gen-tx-signed-mix.py record it.
+	MtRefused *int `json:"mt_refused_input"`
 }
 
 // signedRows reads the vendored file of one row a kind.
@@ -149,6 +152,44 @@ func TestHalfSignedMultisigInputIsUnsigned(t *testing.T) {
 				t.Errorf("no row %s_%s", kind, row)
 			}
 		}
+	}
+}
+
+// The random comparison, kept: transactions of mixed input kinds with inputs
+// left short or damaged. A regtest node judged every input, and mt encode every
+// transaction when the file was made; the Rust primary reads the same file.
+func TestRandomTransactionsAgreeWithBitcoinCoreAndMt(t *testing.T) {
+	rows := vectorRows(t, "testdata/signed_random_v1.json", "testdata/signed_random_v1.provenance.json")
+	if len(rows) != 160 {
+		t.Fatalf("%d rows, want 160", len(rows))
+	}
+	signed := 0
+	for _, r := range rows {
+		tx, err := ParseTx(unhexT(t, r.Hex))
+		if err != nil {
+			t.Errorf("%s: %v", r.Name, err)
+			continue
+		}
+		if tx.TxidDisplay != r.TxID {
+			t.Errorf("%s: txid %s, node says %s", r.Name, tx.TxidDisplay, r.TxID)
+		}
+		if !slices.Equal(tx.UnsignedInputs, r.UnsignedInputs) {
+			t.Errorf("%s: unsigned inputs %v, want %v", r.Name, tx.UnsignedInputs, r.UnsignedInputs)
+		}
+		// What mt encode said: it refuses exactly the unsigned ones, and names
+		// one of their unsigned inputs.
+		switch {
+		case r.MtRefused == nil && len(r.UnsignedInputs) != 0:
+			t.Errorf("%s: mt took it", r.Name)
+		case r.MtRefused != nil && !slices.Contains(r.UnsignedInputs, *r.MtRefused):
+			t.Errorf("%s: mt names input %d", r.Name, *r.MtRefused)
+		}
+		if len(r.UnsignedInputs) == 0 {
+			signed++
+		}
+	}
+	if signed != 77 {
+		t.Errorf("%d signed rows, want 77", signed)
 	}
 }
 
