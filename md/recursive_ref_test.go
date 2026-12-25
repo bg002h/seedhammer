@@ -352,7 +352,7 @@ func branchOfRec(n node, depth int, orBSecond bool) (Branch, bool) {
 	br.Keys = len(keys)
 	// A bare threshold-over-keys, possibly wrapped: report k-of-N and whether
 	// it was the sorted spelling.
-	if k, nkeys, sorted, ok := plainMulti(n); ok {
+	if k, nkeys, sorted, ok := plainMulti(n); ok && nkeys == len(keys) {
 		br.K, br.N, br.Sorted = k, nkeys, sorted
 	} else if k, nkeys, sorted, ok := soleMultiRec(n); ok && nkeys == br.Keys {
 		// A THRESHOLD BEHIND A LOCK OR A HASH IS STILL A THRESHOLD (fable
