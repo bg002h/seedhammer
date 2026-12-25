@@ -179,6 +179,8 @@ Use commit `65717c5` for the reviewed implementation. In that revision the
 literal, call and positive-control checks are at lines 219, 222 and 176
 of `gui/refugium_build_test.go` respectively.
 
+Line numbers in the recorded output are from the pre-fold snapshot. Locate assertions by test name in current builds.
+
 The command throughout (CI's `go test ./...` restricted to the rows):
 `go test ./gui/ -run '^(TestDebugCommandLockBootIsUnknownInTheDefaultBuild|TestDefaultBuildCarriesNoLockBootCommand|TestDebugCommandQAProgramCharacterization|TestDebugCommandUnknownCharacterization|TestRefugiumFileSetsCarryNoForbiddenLiteralOrCall|TestRefugiumPairsAreWellFormed)$' -count=1 -v`
 
