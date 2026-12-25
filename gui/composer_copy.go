@@ -861,7 +861,7 @@ func composerCopySameXpub(a, b uint8) string {
 // ─── H2: hashlock phrase route (SPEC_hashlock_H2_device §4) ──────────────────
 
 func composerCopyHashlockNoPayloadLead() string {
-	return "No hash record in the payload. Type a phrase below, or make one with " +
+	return "No readable hash record in the payload. Type a phrase below, or make one with " +
 		"ms hashlock on the host."
 }
 

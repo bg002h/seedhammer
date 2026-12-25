@@ -194,7 +194,7 @@ func composerCopyTable() []composerCopyRow {
 		{"composerCopySameOriginFewFingerprints", "8v", composerCopySameOriginFewFingerprints(),
 			"Two keys declare the same origin and not both carry a fingerprint. This template could not be restored. Use cards or records with fingerprints."},
 		{"composerCopyHashlockNoPayloadLead", "H2-3", composerCopyHashlockNoPayloadLead(),
-			"No hash record in the payload. Type a phrase below, or make one with ms hashlock on the host."},
+			"No readable hash record in the payload. Type a phrase below, or make one with ms hashlock on the host."},
 		{"composerCopyHashlockPhraseLead", "H2-4.2", composerCopyHashlockPhraseLead(),
 			"This screen does that hashing for you. Use a phrase you have never used anywhere else."},
 		{"composerCopyHashlockRefusal", "H2-4.2", composerCopyHashlockRefusal(hashlock.ErrMS1Shaped),
