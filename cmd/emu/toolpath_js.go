@@ -34,7 +34,7 @@ import "syscall/js"
 // The two counts exist so an EMPTY census can be told apart from a BROKEN one -- announced=0 on a walk that reached an engrave
 // screen means the hook is not wired, which otherwise reads exactly like "no
 // plates were cut" and would pass a gate that tested nothing. It is cumulative
-// for the session and has no reset: reload the page. See engraved.go for why
+// for the session and resets at device restart. See engraved.go for why
 // hanging one on reset() would be a trap.
 //
 // planSeq is separate from plan so the page can poll cheaply. A full seed plate

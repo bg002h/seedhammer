@@ -36,7 +36,7 @@
 // §10.2.2's early clear of the decrypted record.
 //
 // SECRETS: the census keeps every engraved string, ms1 included,
-// for the page's life, and no firmware wipe reaches it. That is accepted: this
+// for the session, and no firmware wipe reaches it. That is accepted: this
 // is a test harness whose page can read the whole wasm
 // heap anyway. Never load a real seed into the emulator.
 
@@ -111,11 +111,11 @@ func (r *engravedRecorder) PlateEngraved(id uint64) {
 // plate by plate, and a set that arrives in the wrong order is a different
 // restore than the one the walk asked for.
 //
-// It is CUMULATIVE for the session and has no reset, deliberately. The obvious
+// It is CUMULATIVE for the session and resets only at reboot. The obvious
 // place to hang one -- shToolpath.reset() -- is called by beginPlate on every
 // new plate (plate.go), so a census that reset with it would be wiped by the
 // second plate of any bundle and report one string where twelve were cut.
-// Reload the page to start a fresh walk.
+// Restart the device to start a fresh walk.
 func (r *engravedRecorder) Strings() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -156,4 +156,12 @@ func (r *engravedRecorder) StringsJSON() string {
 		return `{"error":"engraved census could not be marshalled: ` + err.Error() + `"}`
 	}
 	return string(b)
+}
+func (r *engravedRecorder) reset() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	clear(r.candidates)
+	clear(r.engraved)
+	r.engraved = nil
+	r.unknown = 0
 }

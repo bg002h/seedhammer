@@ -128,3 +128,14 @@ func TestEngravedCensusJSONDistinguishesEmptyFromBroken(t *testing.T) {
 		t.Errorf("empty census serialised as %q, want a literal empty array", r.StringsJSON())
 	}
 }
+
+func TestCensusReset(t *testing.T) {
+	r := newEngravedRecorder()
+	r.PlateText([]uint64{1}, "fixture")
+	r.PlateEngraved(1)
+	r.PlateEngraved(2)
+	r.reset()
+	if len(r.engraved) != 0 || len(r.candidates) != 0 || r.unknown != 0 {
+		t.Fatal("previous session survived restart")
+	}
+}
