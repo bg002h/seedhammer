@@ -281,7 +281,7 @@ func templateWarningLines(more ...string) []string {
 		"Keep every key card with it.",
 		// Broken by hand: a centred line wider than 374 px runs under the
 		// navigation buttons.
-		"For mnemonic restore keep the seed\nand one receive address or wallet ID.",
+		"For mnemonic restore keep the seed\nand note one receive address.",
 	}
 	lines = append(lines, more...)
 	return append(lines, "Omits keys.")

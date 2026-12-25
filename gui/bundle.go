@@ -494,7 +494,8 @@ func (g *bundleGatherer) offerChunkedMK1(csid uint32, str string) bundleOfferSta
 		g.cards = append(g.cards, bc)
 		return bundleCardComplete
 	case gatherDup:
-		return bundleDuplicate
+		// Same index: a repeat, or another card's chunk under this set ID.
+		return g.completedOffer(sub.set, str)
 	default: // gatherForeign / gatherIgnored — should not occur for a csid-keyed sub.
 		return bundleDropped
 	}
@@ -533,13 +534,15 @@ func (g *bundleGatherer) offerChunkedMD1(csid uint32, str string) bundleOfferSta
 		})
 		return bundleCardComplete
 	case gatherDup:
-		return bundleDuplicate
+		return g.completedOffer(sub.set, str)
 	default:
 		return bundleDropped
 	}
 }
 
-// A set ID alone does not prove that this chunk was captured.
+// completedOffer answers a chunk whose place in its set is already taken, in a
+// whole set or in one still being read. A set ID alone does not prove that this
+// chunk was captured.
 func (g *bundleGatherer) completedOffer(set map[int]string, str string) bundleOfferStatus {
 	for _, held := range set {
 		if strings.EqualFold(held, str) {

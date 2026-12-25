@@ -297,7 +297,7 @@ func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithP
 	}
 	message := "The engraved bundle matches the seed."
 	if !full {
-		message = "Watch-only plates match the seed. The seed plate was not checked."
+		message = "Watch-only plates match the seed. This set has no seed plate."
 	}
 	showNotice(ctx, th, "Verify OK", message+csidNote)
 	// THE SUCCESS EXIT. `rec.pass` is written ONLY here, and nowhere else in

@@ -357,8 +357,12 @@ func TestDecayingPresetHonorsPackedHeight(t *testing.T) {
 				}
 			}
 			click(&ctx.Router, Button3)
-			_, refused := pumpUntil(frame, "Time lock", 24)
+			screen, refused := pumpUntil(frame, "Time lock", 24)
 			if height > 1000000 {
+				// The picker takes no height, so it must not ask for one.
+				if uiContains(screen, "Choose a later") || !uiContains(screen, "Pick another template") {
+					t.Errorf("the refusal does not say what can be done here: %q", screen)
+				}
 				if !refused || len(st.list.Paths) != 0 {
 					t.Errorf("past preset not refused at %d, paths %d", height, len(st.list.Paths))
 				}

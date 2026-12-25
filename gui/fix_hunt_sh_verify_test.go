@@ -145,7 +145,7 @@ func TestFixHuntShSingleSigVerifyIsOfThisRun(t *testing.T) {
 	}
 	t.Run("this run's plates", func(t *testing.T) {
 		screen, rec, _ := fixHuntSingleSig{engraved: bare, present: bare}.run(t)
-		if !uiContains(screen, "Verify OK") || rec.pass == nil || rec.adverse {
+		if !uiContains(screen, "Verify OK") || !uiContains(screen, "This set has no seed plate") || rec.pass == nil || rec.adverse {
 			t.Errorf("%q, %+v", screen, rec)
 		}
 	})

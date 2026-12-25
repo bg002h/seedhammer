@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"strings"
 	"testing"
 
 	"seedhammer.com/codex32"
@@ -333,6 +334,36 @@ func TestCompletedSetDifferentChunk(t *testing.T) {
 		}
 		if set[0] != "first" || set[1] != "second" || len(set) != 2 {
 			t.Error("changed completed set")
+		}
+	}
+}
+
+// The same rule while the set is still being read: a chunk of another card at a
+// place already held is not a repeat, and it is not taken.
+func TestIncompleteSetDifferentChunk(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		first string
+		other []string
+	}{
+		{"md1", vrRow(t, "md1", "md1-ok-seven-leaves").Strings[0], vrStrayMD1[:1]},
+		{"mk1", vrRow(t, "mk1", "mk1-ok-set").Strings[0], []string{vrTwinReserved[0], vrTwinVersion[0]}},
+	} {
+		for _, other := range tc.other {
+			g := &bundleGatherer{}
+			if got := g.scan(mdmkText(tc.first)); got != bundleChunkProgress {
+				t.Fatalf("%s: first chunk: %v", tc.name, got)
+			}
+			have := g.have
+			if got := g.scan(mdmkText(other)); got != bundleSameID {
+				t.Errorf("%s: a different chunk gave %v, want %v", tc.name, got, bundleSameID)
+			}
+			if got := g.scan(mdmkText(strings.ToUpper(tc.first))); got != bundleDuplicate {
+				t.Errorf("%s: the same chunk again gave %v, want %v", tc.name, got, bundleDuplicate)
+			}
+			if g.have != have || len(g.cards) != 0 {
+				t.Errorf("%s: the refused chunk changed the set", tc.name)
+			}
 		}
 	}
 }
