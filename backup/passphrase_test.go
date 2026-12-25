@@ -300,6 +300,11 @@ func TestPassphraseQRLayoutFits(t *testing.T) {
 		}
 	}
 	l := passphraseLayoutFor(params, p, passphraseDim(t, p))
+	// Preserve the measured lower bound pending a plate-layout decision.
+	pitch := params.StrokeWidth * passphraseQRScale
+	if gap := l.qrY - l.textY - l.blockH; gap < 2*pitch {
+		t.Errorf("text-to-QR gap %d, want at least two modules of %d", gap, pitch)
+	}
 	if l.rows != 5 || l.rowLen != passphraseRowLenQR {
 		t.Errorf("QR layout is %d rows x %d, want 5 x %d", l.rows, l.rowLen, passphraseRowLenQR)
 	}
