@@ -91,6 +91,33 @@ var ErrScriptUnsupported = errors.New("md: script fragment not supported for emi
 type emitEnv struct {
 	keys map[uint8][]byte
 	tap  bool
+	// sortedKeys, when set, gives the keys of one sortedmulti or sortedmulti_a
+	// in place of `keys`. The wallet tie takes them at another index
+	// (wallet_tie.go); no address does.
+	sortedKeys func(indices []uint8) map[uint8][]byte
+}
+
+// multiKeys are the keys of a multisig fragment in script order.
+func (e emitEnv) multiKeys(tg tag, indices []uint8) ([][]byte, bool) {
+	sorted := tg == tagSortedMulti || tg == tagSortedMultiA
+	keys := e.keys
+	if sorted && e.sortedKeys != nil {
+		keys = e.sortedKeys(indices)
+	}
+	ks := make([][]byte, 0, len(indices))
+	for _, i := range indices {
+		k, ok := keys[i]
+		if !ok {
+			return nil, false
+		}
+		ks = append(ks, k)
+	}
+	// The DERIVED keys are sorted, so the order depends on the address index: it
+	// cannot be precomputed from the template.
+	if sorted {
+		sortByteSlices(ks)
+	}
+	return ks, true
 }
 
 // EmitWitnessScriptChunks decodes an md1 chunk set and emits the segwit-v0
@@ -514,16 +541,9 @@ func emitStep(n node, e emitEnv, out *[]byte) ([]emitItem, error) {
 		if !ok {
 			return nil, ErrScriptUnsupported
 		}
-		ks := make([][]byte, 0, len(b.indices))
-		for _, i := range b.indices {
-			k, ok := e.keys[i]
-			if !ok {
-				return nil, ErrScriptUnsupported
-			}
-			ks = append(ks, k)
-		}
-		if n.tag == tagSortedMulti {
-			sortByteSlices(ks)
+		ks, ok := e.multiKeys(n.tag, b.indices)
+		if !ok {
+			return nil, ErrScriptUnsupported
 		}
 		pushNumber(out, uint32(b.k))
 		for _, k := range ks {
@@ -547,18 +567,9 @@ func emitStep(n node, e emitEnv, out *[]byte) ([]emitItem, error) {
 		if !ok {
 			return nil, ErrScriptUnsupported
 		}
-		ks := make([][]byte, 0, len(b.indices))
-		for _, i := range b.indices {
-			k, ok := e.keys[i]
-			if !ok {
-				return nil, ErrScriptUnsupported
-			}
-			ks = append(ks, k)
-		}
-		// sortedmulti_a sorts the DERIVED keys, so the order depends on the
-		// address index — it cannot be precomputed from the template.
-		if n.tag == tagSortedMultiA {
-			sortByteSlices(ks)
+		ks, ok := e.multiKeys(n.tag, b.indices)
+		if !ok {
+			return nil, ErrScriptUnsupported
 		}
 		for i, k := range ks {
 			pushData(out, k)

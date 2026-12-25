@@ -184,6 +184,15 @@ func TaprootScriptPathAddress(
 	leaves []LeafScript,
 	network *chaincfg.Params,
 ) (address.Address, error) {
+	out, err := TaprootOutputKey(internal, leaves)
+	if err != nil {
+		return nil, err
+	}
+	return address.NewAddressTaproot(schnorr.SerializePubKey(out), network)
+}
+
+// TaprootOutputKey is the output key that such an address is the text of.
+func TaprootOutputKey(internal *secp256k1.PublicKey, leaves []LeafScript) (*secp256k1.PublicKey, error) {
 	if len(leaves) == 0 {
 		return nil, errors.New("address: taproot script path with no leaves")
 	}
@@ -191,8 +200,7 @@ func TaprootScriptPathAddress(
 	if err != nil {
 		return nil, err
 	}
-	out := txscript.ComputeTaprootOutputKey(internal, root[:])
-	return address.NewAddressTaproot(schnorr.SerializePubKey(out), network)
+	return txscript.ComputeTaprootOutputKey(internal, root[:]), nil
 }
 
 // tapTreeRoot rebuilds the tree from (depth, script) pairs and returns its root

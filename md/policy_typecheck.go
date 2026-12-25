@@ -146,7 +146,12 @@ const (
 // treeTypeChecks reports whether tree converts to valid miniscript in its own
 // context (Rust policy_type_checks). See the file comment for exactly what it
 // checks and where each rule is quoted from.
-func treeTypeChecks(tree node) bool {
+func treeTypeChecks(tree node) bool { return treeConverts(tree, true) }
+
+// treeConverts is treeTypeChecks with the satisfaction limits (group 6) asked
+// for or not. Without them it is node_to_descriptor alone, the check that a
+// wallet has a script at all (wallet_tie.go).
+func treeConverts(tree node, limits bool) bool {
 	switch tree.tag {
 	case tagPkh, tagWpkh:
 		_, ok := tree.body.(keyArgBody)
@@ -156,7 +161,7 @@ func treeTypeChecks(tree node) bool {
 		if !ok {
 			return false
 		}
-		return wshInnerTypeChecks(inner)
+		return wshInnerTypeChecks(inner, limits)
 	case tagSh:
 		inner, ok := soleChild(tree)
 		if !ok {
@@ -165,7 +170,7 @@ func treeTypeChecks(tree node) bool {
 		switch inner.tag {
 		case tagWsh:
 			if g, ok := soleChild(inner); ok {
-				return wshInnerTypeChecks(g)
+				return wshInnerTypeChecks(g, limits)
 			}
 		case tagWpkh:
 			if _, ok := inner.body.(keyArgBody); ok {
@@ -173,13 +178,13 @@ func treeTypeChecks(tree node) bool {
 			}
 		case tagSortedMulti:
 			if b, ok := inner.body.(multiKeysBody); ok {
-				return msSortedMultiRootOK(b, ctxLegacy)
+				return msSortedMultiRootOK(b, ctxLegacy, limits)
 			}
 		}
 		// sh_inner_to_descriptor's `_` arm: everything else (including a
 		// malformed wsh/wpkh/sortedmulti body) is a Legacy miniscript.
 		t, ok := msNode(inner, ctxLegacy)
-		return ok && msScriptOK(t, ctxLegacy)
+		return ok && msScriptOK(t, ctxLegacy, limits)
 	case tagTr:
 		b, ok := tree.body.(trBody)
 		if !ok {
@@ -188,7 +193,7 @@ func treeTypeChecks(tree node) bool {
 		if b.tree == nil {
 			return true
 		}
-		return tapTreeTypeChecks(*b.tree, 0)
+		return tapTreeTypeChecks(*b.tree, 0, limits)
 	}
 	return false
 }
@@ -196,34 +201,37 @@ func treeTypeChecks(tree node) bool {
 // msSortedMultiRootOK is Descriptor::new_*_sortedmulti (threshold only) and
 // then tree_type_checks' script_ok on the unchecked Miniscript::sortedmulti,
 // whose check_local_validity also runs the global checks.
-func msSortedMultiRootOK(b multiKeysBody, ctx msCtx) bool {
+func msSortedMultiRootOK(b multiKeysBody, ctx msCtx, limits bool) bool {
 	k, n := int(b.k), len(b.indices)
 	if !msThresholdOK(k, n, msMaxPubkeysPerMultisig) {
 		return false
 	}
 	t := msMultiType(k, n)
-	return msGlobalOK(t, tagSortedMulti, ctx) && msScriptOK(t, ctx)
+	return msGlobalOK(t, tagSortedMulti, ctx) && msScriptOK(t, ctx, limits)
 }
 
 // wshInnerTypeChecks is wsh_inner_to_descriptor plus script_ok: a sole
 // sortedmulti, or a Segwitv0 miniscript.
-func wshInnerTypeChecks(inner node) bool {
+func wshInnerTypeChecks(inner node, limits bool) bool {
 	if inner.tag == tagSortedMulti {
 		if b, ok := inner.body.(multiKeysBody); ok {
-			return msSortedMultiRootOK(b, ctxSegwitv0)
+			return msSortedMultiRootOK(b, ctxSegwitv0, limits)
 		}
 	}
 	t, ok := msNode(inner, ctxSegwitv0)
-	return ok && msScriptOK(t, ctxSegwitv0)
+	return ok && msScriptOK(t, ctxSegwitv0, limits)
 }
 
 // msScriptOK is tree_type_checks' script_ok on a script root that from_ast
 // already admitted: top_level_type_check (B) and within_resource_limits
 // (Ctx::check_local_validity; its global half already held at from_ast, or
 // is run by the caller for an unchecked sortedmulti).
-func msScriptOK(t msType, ctx msCtx) bool {
+func msScriptOK(t msType, ctx msCtx, limits bool) bool {
 	if t.corr.base != msB {
 		return false
+	}
+	if !limits {
+		return true
 	}
 	sat := t.ext.sat
 	switch ctx {
@@ -249,7 +257,7 @@ func msScriptOK(t msType, ctx msCtx) bool {
 
 // tapTreeTypeChecks is tree_to_taptree plus script_ok per leaf. depth counts
 // the TapTree nodes above n. Iterative, like msNode (review r2 I-1).
-func tapTreeTypeChecks(root node, depth int) bool {
+func tapTreeTypeChecks(root node, depth int, limits bool) bool {
 	type item struct {
 		n     node
 		depth int
@@ -267,7 +275,7 @@ func tapTreeTypeChecks(root node, depth int) bool {
 			work = append(work, item{b.children[1], it.depth + 1}, item{b.children[0], it.depth + 1})
 			continue
 		}
-		if !tapLeafTypeChecks(n, it.depth) {
+		if !tapLeafTypeChecks(n, it.depth, limits) {
 			return false
 		}
 	}
@@ -275,7 +283,7 @@ func tapTreeTypeChecks(root node, depth int) bool {
 }
 
 // tapLeafTypeChecks is one leaf of tree_to_taptree plus script_ok.
-func tapLeafTypeChecks(n node, depth int) bool {
+func tapLeafTypeChecks(n node, depth int, limits bool) bool {
 	// TapTree::combine refuses a child leaf already at depth > 127, so a leaf
 	// may sit at most 128 TapTree nodes deep.
 	if depth > msTaprootControlMaxNodes {
@@ -288,10 +296,10 @@ func tapLeafTypeChecks(n node, depth int) bool {
 		}
 		// Miniscript::<_, Tap>::from_ast(SortedMultiA): typed B, size checked.
 		t := msLeafMultiA(int(b.k), len(b.indices))
-		return msGlobalOK(t, tagSortedMultiA, ctxTap) && msScriptOK(t, ctxTap)
+		return msGlobalOK(t, tagSortedMultiA, ctxTap) && msScriptOK(t, ctxTap, limits)
 	}
 	t, ok := msNode(n, ctxTap)
-	return ok && msScriptOK(t, ctxTap)
+	return ok && msScriptOK(t, ctxTap, limits)
 }
 
 // msThresholdOK is Threshold::new's validate_k_n: 1 <= k <= n, and n <= max
