@@ -151,6 +151,7 @@ func walletPolicyFlow(ctx *Context, th *Colors) {
 			showError(ctx, th, title, err.Error())
 			continue
 		}
+		showExampleHashNotices(ctx, th, cards)
 		if !walletPolicyConsentScreen(ctx, th, title, lines) {
 			continue // Back → re-gather, cards intact.
 		}

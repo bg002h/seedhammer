@@ -116,7 +116,9 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 			// All the whole cards of the list: a key-less policy is judged with
 			// its key cards, whichever plate is chosen.
 			if !asked {
-				if !checkRunGate(ctx, th, unlockTitle, completeCards(unlockCardStrings(plates)...)) {
+				cards := completeCards(unlockCardStrings(plates)...)
+				showExampleHashNotices(ctx, th, cards)
+				if !checkRunGate(ctx, th, unlockTitle, cards) {
 					continue
 				}
 				var goOn bool

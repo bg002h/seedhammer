@@ -150,6 +150,7 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 		showError(ctx, th, "Engrave Multisig", text)
 		return
 	}
+	showExampleHashNotices(ctx, th, cards)
 	// tpl/keys are threaded into the restore doc below (t6b-M2) so the policy is
 	// decoded exactly once.
 

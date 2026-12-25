@@ -2870,6 +2870,7 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 		return
 	}
 	// A string that is a whole wallet card is asked what every road asks.
+	showExampleHashNotices(ctx, th, completeCards(str))
 	if !checkRunGate(ctx, th, "Engrave", completeCards(str)) {
 		return
 	}

@@ -58,6 +58,7 @@ func bundleFlow(ctx *Context, th *Colors) {
 		if !ok {
 			return // Back / empty bundle.
 		}
+		showExampleHashNotices(ctx, th, cards)
 		// The gather cannot drop one card, so a refused wallet ends the program.
 		if !checkRunGate(ctx, th, "Engrave Bundle", cards) {
 			return
@@ -983,8 +984,11 @@ func kitListFlow(ctx *Context, th *Colors) {
 		if !v.eligible {
 			return
 		}
-		if !checked && !checkRunGate(ctx, th, "Engrave Kit", v.cards) {
-			return
+		if !checked {
+			showExampleHashNotices(ctx, th, v.cards)
+			if !checkRunGate(ctx, th, "Engrave Kit", v.cards) {
+				return
+			}
 		}
 		checked = true // the kit's cards stay the same while the list is open
 		plan := kitPlatePlan(ctx.Platform.EngraverParams(), v.cards)
