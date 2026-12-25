@@ -167,8 +167,8 @@ func newPPKeyboard(ctx *Context, newline, settings, seed bool) *PassphraseKeyboa
 		}
 		if newline {
 			// APPENDED, never inserted: passphrase_keyboard_test.go:200 asserts
-			// the reveal key (on a keyboard that has one) is at index 2, and that assertion is worth more
-			// than the key ordering.
+			// the reveal key (on a keyboard that has one) is at index 2.
+			// Preserve that binding.
 			//
 			// Labelled "nl". NOT "\u21b5": measured, that rune is 0px wide in
 			// ctx.Styles.keyboard, which leaves an 8px tap target a synthetic
@@ -177,7 +177,7 @@ func newPPKeyboard(ctx *Context, newline, settings, seed bool) *PassphraseKeyboa
 		}
 		if settings {
 			// APPENDED for the same reason newline is: the reveal key's index
-			// (on a keyboard that has one) is asserted, and that assertion is worth more than the key order.
+			// (on a keyboard that has one) is pinned by tests.
 			fr = append(fr, ppKey{action: ppSettings})
 		}
 		for i := range fr {
