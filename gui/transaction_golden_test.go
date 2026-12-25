@@ -127,4 +127,3 @@ func TestTransactionPlateGoldens(t *testing.T) {
 		})
 	}
 }
-

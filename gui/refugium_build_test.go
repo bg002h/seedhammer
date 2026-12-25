@@ -118,6 +118,10 @@ func readSourceFacts(t *testing.T, files []string) sourceFacts {
 						f.literals[v] = append(f.literals[v], name)
 					}
 				}
+			case *ast.Ident:
+				if n.Name == "writeOTPValues" {
+					f.refs[n.Name] = append(f.refs[n.Name], name)
+				}
 			case *ast.SelectorExpr:
 				f.refs[n.Sel.Name] = append(f.refs[n.Sel.Name], name)
 			case *ast.CallExpr:
@@ -187,6 +191,9 @@ func TestRefugiumFileSetsCarryNoForbiddenLiteralOrCall(t *testing.T) {
 			t.Errorf("POSITIVE CONTROL: no default-build file calls %s, "+
 				"so its absence from the Refugium build proves nothing", call)
 		}
+		if files := refugium.refs[call]; len(files) > 0 {
+			t.Errorf("the Refugium build refers to %s, in %v", call, files)
+		}
 		if files := refugium.calls[call]; len(files) > 0 {
 			t.Errorf("the Refugium build calls %s, in %v", call, files)
 		}
@@ -217,6 +224,32 @@ func TestDefaultBuildCarriesNoLockBootCommand(t *testing.T) {
 	}
 	if hits := def.literalHits("lock-boot"); len(hits) > 0 {
 		t.Errorf("the default build carries a string literal containing %q, in %v", "lock-boot", hits)
+	}
+	// A literal reflection lookup and direct OTP calls or function values
+	// need not leave any symbol after inlining. Pin the dormant writer's
+	// declaration and existing uses, including their counts in each file.
+	if hits := def.literals["LockBoot"]; len(hits) != 0 {
+		t.Errorf("literal LockBoot lookup in %v", hits)
+	}
+	for _, name := range refugiumForbiddenCalls {
+		want := map[string]int{}
+		switch name {
+		case "writeOTPValues":
+			want["lockboot_values.go"] = 1
+			want["lockboot_default.go"] = 1
+		case "EnableSecureBoot":
+			want["lockboot_default.go"] = 1
+		case "WriteWhiteLabelString", "WriteWhiteLabelAddr", "AddBootKey":
+			want["lockboot_values.go"] = 1
+		}
+		for _, file := range def.refs[name] {
+			want[file]--
+		}
+		for file, delta := range want {
+			if delta != 0 {
+				t.Errorf("unexpected reference count for %s in %s (expected minus actual = %d)", name, file, delta)
+			}
+		}
 	}
 	if files := def.calls["LockBoot"]; len(files) > 0 {
 		t.Errorf("the default build calls LockBoot, in %v", files)

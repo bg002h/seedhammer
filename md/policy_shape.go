@@ -418,7 +418,7 @@ func branchOf(n node, depth int, orBSecond bool) (Branch, bool) {
 	br.Keys = len(keys)
 	// A bare threshold-over-keys, possibly wrapped: report k-of-N and whether
 	// it was the sorted spelling.
-	if k, nkeys, sorted, ok := plainMulti(n); ok {
+	if k, nkeys, sorted, ok := plainMulti(n); ok && nkeys == br.Keys {
 		br.K, br.N, br.Sorted = k, nkeys, sorted
 	} else if k, nkeys, sorted, ok := soleMulti(n); ok && nkeys == br.Keys {
 		// A THRESHOLD BEHIND A LOCK OR A HASH IS STILL A THRESHOLD (fable
@@ -661,6 +661,15 @@ func collectNode(n node, br *Branch, keys map[uint8]struct{}) ([]node, bool) {
 		b, ok := n.body.(childrenBody)
 		if !ok {
 			return nil, false
+		}
+		// A required false conjunct also kills the synthetic X-and-Y
+		// path of andor(X,Y,Z). Optional zero alternatives stay valid.
+		if n.tag == tagAndV || n.tag == tagAndB {
+			for _, child := range b.children {
+				if child.tag == tagFalse {
+					return nil, false
+				}
+			}
 		}
 		return b.children, true
 	default:

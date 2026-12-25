@@ -1,4 +1,4 @@
-# FIX: the Refugium build refuses a systemwide payload holding a secret outside a sealed section
+# FIX: the Refugium build refuses by default a systemwide payload holding a secret outside a sealed section
 
 **Small track** (one Opus review round). Class: other (not a funds path). Grade I, three rows, one defect:
 `kitarch-a-s1-sysw-plaintext-secret`, `kitarch-b-s1-plaintext-secret-admitted` (seedhammer half),
@@ -77,7 +77,7 @@ Second, the override screen, a `ChoiceScreen`:
 Both texts are confirmed (agent-reports/architect-sh19-q3-override.md Q1); "without it" stays. The lead's last sentence was "It stays unencrypted in flash until a new payload is written." until the review fold (coordinator agent-reports/architect-sh19-review-qs.md Q2): `me sysw pack` without `--region` writes only the container, and a shorter one leaves the old records in flash (mnemonic-engrave `crates/me-cli/src/sysw/overwrite.rs:8-10`); the new sentence uses the UNLOAD result's "Wipe it from the host." (`gui/sysw_unload.go:178`). Measured with `widget.Labelw` at 480 px: both leads are two lines, 450x44, inside the 44 px lead band.
 
 No other text changes. No exit code (device UI). The §14f line, F1's line and KEEP / UNLOAD are unchanged and still
-shown for sealed payloads (R5) and for unconfirmed-only plaintext payloads (R3).
+shown for sealed payloads (R5) and for unconfirmed-only plaintext payloads (R3), and after LOAD ANYWAY (R8).
 
 ## 4. Code changes (builder applies; reference implementation: `design/FIX_sec-sh-sysw-plaintext-refuse-probe.diff` (127cf04 to the refusal, already built as sh#19, head 19c8dd18) plus `design/FIX_sec-sh-sysw-plaintext-refuse-override.diff` (19c8dd18 to the override))
 

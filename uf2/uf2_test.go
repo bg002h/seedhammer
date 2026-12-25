@@ -64,3 +64,13 @@ func (s *seekableBuffer) Write(b []byte) (int, error) {
 	s.idx += n
 	return n, nil
 }
+
+func TestWriteReportsProgressAtBadNextHeader(t *testing.T) {
+	w := &seekableBuffer{data: slices.Clone(twoBlocksUF2)}
+	w.data[blockSize] ^= 1
+	r := NewReader(w, FamilyRP2350ARMSigned)
+	n, err := r.Write(make([]byte, 500))
+	if err == nil || n != 256 {
+		t.Fatalf("wrote %d, %v; want first 256 payload bytes and error", n, err)
+	}
+}

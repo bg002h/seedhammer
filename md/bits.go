@@ -31,11 +31,10 @@
 // every vendored case; md/policy_shape_props_test.go enumerates the thresh
 // allowlist.
 //
-// Known lags, each with a follow-up: a pathless card of a shape with no
+// Known lags: a pathless card of a shape with no
 // canonical origin, which md partial-decodes and this package refuses (F-166);
 // md-codec's compose `--unspendable` selection and SPEC §6's kind-1 mint
-// refusals (F-654); policy_shape's 0.48.0 "duplicate-index multi reports no
-// k-of-n" in its bare spelling (plainMulti still reports one). NOT AUDITED
+// refusals (F-654). NOT AUDITED
 // against this port: the rest of 0.48.0-0.48.7 (among them 0.48.5's thresh
 // older() BIP-68 check, origin/multipath values above 2^29-1, non-ASCII
 // aliasing, and 0.48.6's out-of-order slot numbering at mint). The

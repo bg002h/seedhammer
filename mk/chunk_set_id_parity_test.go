@@ -15,7 +15,7 @@ import (
 //
 //	mnemonic-key/crates/mk-codec/src/test_vectors/csid_ext_v0.1.json
 //
-// (family_token "mk-codec 0.5", schema 1). This replaces the prior
+// (family_token "mk-codec 0.6 at 113d8b6", schema 1). This replaces the prior
 // hand-transcribed literal table (go-mk-vector-corpus-ingestion followup,
 // the F-425 "vendored seam" pattern): the test now reads the ACTUAL Rust
 // corpus bytes instead of a manual copy that could silently drift if the
@@ -33,7 +33,7 @@ var csidCorpusJSON []byte
 // `sha256sum mk/testdata/csid_ext_v0.1.json`). Any edit to the vendored
 // file -- accidental or otherwise -- that isn't paired with updating this
 // constant fails csidVendoredCorpusSHA256 below.
-const csidCorpusSHA256 = "88bbe056e85dde694353475e774a78a00defe75cb8694654c4be1d2467ad68f9"
+const csidCorpusSHA256 = "3d3d12efabaf00c48401c33469813641a6f942e0b23124b5f6075e529b3d0500"
 
 // csidCorpusRow mirrors the fields of the Rust corpus's row schema that
 // this test needs. Other fields present in the JSON (declared_csid,

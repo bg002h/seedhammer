@@ -195,3 +195,14 @@ func TestOpenRejectsASealedSectionShorterThanTheTag(t *testing.T) {
 		t.Error("a sealed section shorter than the tag must be refused")
 	}
 }
+
+func TestDeriveKeyIterationFloor(t *testing.T) {
+	for _, n := range []int{-1, 0} {
+		if DeriveKey("test", []byte("salt"), n) != nil {
+			t.Fatalf("iteration count %d returned a key", n)
+		}
+	}
+	if len(DeriveKey("test", []byte("salt"), 1)) != 32 {
+		t.Fatal("one iteration must still return a complete key")
+	}
+}

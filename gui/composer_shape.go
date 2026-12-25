@@ -477,7 +477,7 @@ func composerAddPathKeylessRefusal(list md.PathList, idx int) (string, bool) {
 // composerAddPath appends a path and runs the §8a confirm when the operator
 // makes it key-less.
 func composerAddPath(ctx *Context, th *Colors, st *composerState) {
-	if len(st.list.Paths) >= md.ComposeMaxPaths {
+	if !composerCanAddPath(st.list) {
 		// Unreachable from the list, which stops offering the row at the cap.
 		// Kept as a bound rather than a screen: a refusal with no §8 home is
 		// copy no gate covers (§11).
@@ -655,7 +655,7 @@ func composerShapeFlow(ctx *Context, th *Colors, st *composerState) bool {
 		for i, p := range st.list.Paths {
 			rows = append(rows, composerPathLine(p, i))
 		}
-		if len(st.list.Paths) < md.ComposeMaxPaths {
+		if composerCanAddPath(st.list) {
 			// §4e rules the path cap "at the picker (the picker does not offer
 			// the value)". Refusing it afterwards needed an ad-hoc string that
 			// is in no §8 table, so neither the glyph gate nor the modal-fits
@@ -749,4 +749,8 @@ func composerMoveUp(st *composerState, idx int) bool {
 	st.list.Paths[idx-1], st.list.Paths[idx] = st.list.Paths[idx], st.list.Paths[idx-1]
 	composerDiscardAssignments(st)
 	return true
+}
+
+func composerCanAddPath(list md.PathList) bool {
+	return len(list.Paths) < md.ComposeMaxPaths && (!list.Wrapper.IsLegacy() || len(list.Paths) == 0)
 }

@@ -217,15 +217,17 @@ func TestRefugiumSealedMS1WipePoints(t *testing.T) {
 	}
 	// V2-A through the real session: each hook fires twice (A16, then P).
 	a := v2Vector(t, "V2-A")
-	var n int
-	unlockSeedQREntropyHook = func([]byte) { n++ }
-	t.Cleanup(func() { unlockSeedQREntropyHook = nil })
+	var sizes []int
+	unlockSeedQREntropyHook = func(ent []byte) { sizes = append(sizes, len(ent)) }
+	unlockSeedQRWordsHook = func(m bip39.Mnemonic) { sizes = append(sizes, len(m)) }
+	t.Cleanup(func() { unlockSeedQREntropyHook, unlockSeedQRWordsHook = nil, nil })
 	for i := 0; i < 2; i++ {
 		cutPlan(t, unlockedV2(t, a.blob(t), a.Password), i)
 	}
-	if n != 2 {
-		t.Errorf("two cuts fired the entropy hook %d times, want 2", n)
+	if len(sizes) != 4 || sizes[0] != 16 || sizes[1] != 12 || sizes[2] != 32 || sizes[3] != 24 {
+		t.Errorf("entropy/word lengths %v, want 16 12 32 24", sizes)
 	}
+
 }
 
 // SH-4 fold r1 (review s1 M2, secret): the eligibility pre-check decodes the

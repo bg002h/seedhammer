@@ -140,6 +140,22 @@ func TestUnlockNWordEntry(t *testing.T) {
 		t.Errorf("V2-B ran the KDF %d times, want 1", kc.calls)
 	}
 
+	// A complete but invalid V2-C passphrase cannot normally pass the
+	// last-word picker. Inject it at entry and leave the picker with Back.
+	t.Run("V2-C invalid checksum", func(t *testing.T) {
+		counter := installKDFCounter(t)
+		bad := wordsMnemonic(t, fieldsOf(b.Passphrase))
+		unlockPassphraseWordsHook = func(m bip39.Mnemonic) { copy(m, bad) }
+		t.Cleanup(func() { unlockPassphraseWordsHook = nil })
+		check := newUnlockHarness(t, payloadReaderFrom(t, v2Vector(t, "V2-C").blob(t)))
+		check.toPassphrase(true)
+		check.tapNav(Button1)
+		check.reach(128, "Not a valid passphrase, check the words.")
+		if counter.calls != 0 {
+			t.Fatal("invalid checksum reached the deriver")
+		}
+	})
+
 	// V2-A: six slots; entry ends at slot 6 with no `done`, and the KDF starts.
 	a := v2Vector(t, "V2-A")
 	kc = installKDFCounter(t)

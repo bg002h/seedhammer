@@ -1,5 +1,7 @@
 package codex32
 
+// Reference: mnemonic-secret 8c60da1, crates/ms-codec/src/consts.rs TAG_ENTR.
+//
 // EncodeMS1 encodes BIP-39 entropy as an m-format ms1 secret string — the
 // net-new inverse of DecodeMS1 (the fork shipped only the decode side). It is
 // the exact recipe NewSeed("ms", 0, "entr", 's', [0x00‖entropy]) (T6a-1, C4):

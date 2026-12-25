@@ -25,3 +25,16 @@ func TestInvalidPathElementKeepsHardenedMarker(t *testing.T) {
 		}
 	}
 }
+
+func TestPathElementUnsignedDigits(t *testing.T) {
+	for _, in := range []string{"-0", "+1", "-0h", "+1'"} {
+		if _, err := ParsePathElement(in); err == nil {
+			t.Errorf("accepted signed step %q", in)
+		}
+	}
+	for in, want := range map[string]uint32{"0": 0, "1": 1, "0h": 1 << 31, "1'": 1<<31 + 1, "007": 7} {
+		if got, err := ParsePathElement(in); err != nil || got != want {
+			t.Errorf("step %q got %d, %v", in, got, err)
+		}
+	}
+}

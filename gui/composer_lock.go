@@ -329,6 +329,9 @@ func composerBlocksBandEcho(s string) (string, bool) {
 		return "1 to 65535 blocks", false
 	}
 	n, err := strconv.ParseUint(s, 10, 32)
+	if err == nil && n == 0 {
+		return "1 to 65535 blocks", false
+	}
 	if err != nil || n < 1 || n > 65535 {
 		return composerCopyRelativeCeiling(), false
 	}
@@ -340,6 +343,9 @@ func composerDaysBandEcho(s string) (string, bool) {
 		return "1 to 388 days", false
 	}
 	n, err := strconv.ParseUint(s, 10, 32)
+	if err == nil && n == 0 {
+		return "1 to 388 days", false
+	}
 	if err != nil || n < 1 || n > 388 {
 		return composerCopyRelativeCeiling(), false
 	}

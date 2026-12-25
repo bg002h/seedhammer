@@ -76,6 +76,7 @@ ABSENT_LITERALS = [
 ]
 ABSENT_SYMBOLS = [
     "seedhammer.com/driver/otp.writeECC",
+    "seedhammer.com/driver/otp.writeECCRow",
     "seedhammer.com/driver/otp.writeOrRow",
 ]
 # The REVERSE control: the profile's own notices, present only in the Refugium

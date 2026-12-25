@@ -107,3 +107,11 @@ func TestSingleStringCardIsNotACodecFailure(t *testing.T) {
 		t.Logf("truncated set: %s", res.Error)
 	})
 }
+
+// Public receive-only vector from gui/no_change_chain_test.go.
+func TestReceiveOnlyProbe(t *testing.T) {
+	got := probe(caseIn{Chunks: []string{"md1pn9hvqcq9pfdsssjjtvyyw2qgwqzshs3eutks2h83w6pg2uzfwaqcl9pvz58pmltjs9tjrt3hcg6qlku7qs", "md1pn9hvqc9papgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vusrcawyc8mjkn", "md1pn9hvqc26e20ur0anz7jwkzae8efejcxy50llpx82qfmryv7l68w6hzragnj3g5qrl85ze4ev3vm7pap4wk", "md1pn9hvqc058yacpa3hqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwxruftlp0f3cjmx"}, Indices: []uint32{0, 1}})
+	if !got.OK || len(got.Change) != 0 || len(got.Receive) != 2 || got.Receive[0] != "bc1qmj9hd2t99ps58taef3dhl8snj25j9khrlnsnxx65pjzryudtm8yqr3ezme" || got.Receive[1] != "bc1qzhc2al5ww40n2twz2nkaw2v6ar7qlsfl28pegj8ncr28jhmxx46qlm2dz6" {
+		t.Errorf("receive-only probe lost chain: %s", got.Error)
+	}
+}

@@ -361,7 +361,7 @@ func scanSeedFlow(ctx *Context, th *Colors) (bip39.Mnemonic, bool) {
 				// "unrecognized" would send them cleaning the reader.
 				msg = "That tag is not a seed."
 			case scan.Status == scanUnknownFormat:
-				msg = "Unrecognized tag."
+				msg = "Cannot read this tag as a seed. Check the card and format."
 			case scan.Status == scanFailed:
 				msg = "Scan failed - try again."
 			}
@@ -434,6 +434,10 @@ func deriveXpubFlow(ctx *Context, th *Colors) {
 		}
 		// NOT passphraseFlow: see syswPassphraseFlow.
 		if pass, ok := syswPassphraseFlow(ctx, th); ok {
+			if pass == "" {
+				showNotice(ctx, th, "No passphrase", "The passphrase was empty. Choose Skip to use no passphrase, or Add passphrase to enter one.")
+				continue
+			}
 			passphrase = pass
 			break
 		}

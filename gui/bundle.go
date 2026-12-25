@@ -207,6 +207,7 @@ const (
 	bundleChunkProgress                             // a chunk added; card still incomplete
 	bundleCardComplete                              // a chunked card completed + verified
 	bundleDuplicate                                 // a chunk/card already captured
+	bundleSameID
 	// bundleUnsupportedMD1Version: a well-formed md1 at a wire version this
 	// firmware does not read (SPEC §6a) -- NOT bundleDropped, whose message is
 	// false about it.
@@ -220,9 +221,11 @@ const (
 // standalone md1 cards are appended directly (they have a zero-value csid that
 // would otherwise collide, R0-C1).
 type bundleGatherer struct {
-	mkSets map[uint32]*mk1Gatherer // reuse UNCHANGED
-	mdSets map[uint32]*md1Gatherer // reuse UNCHANGED
-	cards  []bundleCard            // completed + verified, in completion order
+	// Only sets over the choice limit need a restart on the next hand scan.
+	overLimit map[bundleSetID]bool
+	mkSets    map[uint32]*mk1Gatherer // reuse UNCHANGED
+	mdSets    map[uint32]*md1Gatherer // reuse UNCHANGED
+	cards     []bundleCard            // completed + verified, in completion order
 	// refusedMD1Version: the wire version the last bundleUnsupportedMD1Version
 	// card declared, for the operator message.
 	refusedMD1Version uint8
@@ -276,6 +279,11 @@ func (g *bundleGatherer) offer(obj any) bundleOfferStatus {
 	}
 }
 
+type bundleSetID struct {
+	class scanClass
+	id    uint32
+}
+
 // checkSet asks of every chunk offered so far for this set id, str included,
 // whether one is only in cards this release does not read. Such a string is left
 // out of the gather, and the status names its fault; the others are gathered
@@ -308,6 +316,16 @@ func (g *bundleGatherer) checkSet(cls scanClass, csid uint32, str string) (bundl
 	var read, ofWhole []string
 	bad := false
 	unread, whole := sysw.MDMKRead(all)
+	id := bundleSetID{cls, csid}
+	var many *sysw.ManySetsError
+	if len(unread) > 0 && errors.As(unread[0], &many) {
+		if g.overLimit == nil {
+			g.overLimit = make(map[bundleSetID]bool)
+		}
+		g.overLimit[id] = true
+	} else {
+		delete(g.overLimit, id)
+	}
 	for i, err := range unread {
 		s := all[i]
 		// The gather has no list to refuse: a string of a good card is read.
@@ -372,8 +390,9 @@ func (g *bundleGatherer) scan(obj any) bundleOfferStatus {
 	if cls == clsChunkedMD1 {
 		given = g.mdGiven
 	}
-	var many *sysw.ManySetsError
-	if unread := sysw.MDMKUnread(given[csid]); len(unread) > 0 && errors.As(unread[0], &many) {
+	id := bundleSetID{cls, csid}
+	if g.overLimit[id] {
+		delete(g.overLimit, id)
 		for _, s := range given[csid] {
 			delete(g.named, s)
 		}
@@ -430,7 +449,7 @@ func (g *bundleGatherer) hasStandaloneMD1(str string) bool {
 // gate (mk.Decode) and appends a verified cardMK1.
 func (g *bundleGatherer) offerChunkedMK1(csid uint32, str string) bundleOfferStatus {
 	if g.cardCompleteMK(csid) {
-		return bundleDuplicate
+		return g.completedOffer(g.mkSets[csid].set, str)
 	}
 	if g.mkSets == nil {
 		g.mkSets = map[uint32]*mk1Gatherer{}
@@ -475,7 +494,8 @@ func (g *bundleGatherer) offerChunkedMK1(csid uint32, str string) bundleOfferSta
 		g.cards = append(g.cards, bc)
 		return bundleCardComplete
 	case gatherDup:
-		return bundleDuplicate
+		// Same index: a repeat, or another card's chunk under this set ID.
+		return g.completedOffer(sub.set, str)
 	default: // gatherForeign / gatherIgnored — should not occur for a csid-keyed sub.
 		return bundleDropped
 	}
@@ -484,7 +504,7 @@ func (g *bundleGatherer) offerChunkedMK1(csid uint32, str string) bundleOfferSta
 // offerChunkedMD1 mirrors offerChunkedMK1 for md1, gating on md.DecodeChunks.
 func (g *bundleGatherer) offerChunkedMD1(csid uint32, str string) bundleOfferStatus {
 	if g.cardCompleteMD(csid) {
-		return bundleDuplicate
+		return g.completedOffer(g.mdSets[csid].set, str)
 	}
 	if g.mdSets == nil {
 		g.mdSets = map[uint32]*md1Gatherer{}
@@ -514,10 +534,22 @@ func (g *bundleGatherer) offerChunkedMD1(csid uint32, str string) bundleOfferSta
 		})
 		return bundleCardComplete
 	case gatherDup:
-		return bundleDuplicate
+		return g.completedOffer(sub.set, str)
 	default:
 		return bundleDropped
 	}
+}
+
+// completedOffer answers a chunk whose place in its set is already taken, in a
+// whole set or in one still being read. A set ID alone does not prove that this
+// chunk was captured.
+func (g *bundleGatherer) completedOffer(set map[int]string, str string) bundleOfferStatus {
+	for _, held := range set {
+		if strings.EqualFold(held, str) {
+			return bundleDuplicate
+		}
+	}
+	return bundleSameID
 }
 
 // cardCompleteMK reports whether a chunked mk1 card of this csid has already

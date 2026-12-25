@@ -65,8 +65,9 @@ type syswSession struct {
 }
 
 type syswRecord struct {
-	class sysw.Class
-	body  string
+	publicSection bool // public bytes remain clear even in a sealed container
+	class         sysw.Class
+	body          string
 
 	// unconfirmed is `[mdmk-decode]` (§12.6) for a ClassMDMK record — the
 	// payload does not contain the complete card set this record belongs to,
@@ -118,9 +119,10 @@ func (s *syswSession) load(p *sysw.Payload, identity [32]byte, sealed, cliffAbov
 	}
 	for i, r := range all {
 		s.records = append(s.records, syswRecord{
-			class:       sysw.Classify(r),
-			body:        r,
-			unconfirmed: unconfirmed[i],
+			publicSection: i < len(p.Public),
+			class:         sysw.Classify(r),
+			body:          r,
+			unconfirmed:   unconfirmed[i],
 		})
 	}
 }

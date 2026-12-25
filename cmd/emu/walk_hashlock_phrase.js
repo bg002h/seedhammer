@@ -100,11 +100,8 @@
 // a moved key mistypes the phrase and trial 1 misses its digest.
 // window.shTargets() is no help here: it hit-tests only the CENTRE COLUMN, and
 // on the 10-key `qwertyuiop` row x=240 lands in the 8 px gap BETWEEN two keys,
-// so that row is missing from its output entirely. The phrase screen has no
-// usable readout either -- hashlockPhraseFlow gives the keyboard a MaxHeight
-// that leaves no room for one, so PassphraseKeyboard.Layout clamps it away and
-// there is no reveal key (a seed
-// keyboard, design/FIX_seed_visible.md).
+// so that row is missing from its output entirely. SV-SH-01 reads the
+// visible phrase from the keyboard readout. There is no reveal key.
 //
 // So the grid was measured by TAPPING: x swept in 4 px steps across each row
 // with the n/100 counter as the oracle (a tap that increments it hit a key; one
@@ -530,7 +527,7 @@ export async function run() {
   await chooseRow(1, "EXPERIMENTAL", "A hash, no keys");
   await hold(CONFIRM);                                     // §8a key-less consent
   const which = await waitFor("Type a hashlock phrase");
-  must(which, "No hash record in the payload", "the no-payload lead (§4.1)");
+  must(which, "No readable hash record in the payload", "the no-payload lead (§4.1)");
   must(which, "ms hashlock on the host", "the no-payload lead names the host route");
 
   // ── 1. the anchor row, SHA-256 ────────────────────────────────────────────

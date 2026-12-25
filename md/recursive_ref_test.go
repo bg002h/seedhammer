@@ -8,8 +8,10 @@ import btcaddr "github.com/btcsuite/btcd/address/v2"
 // Test-only: iterative_equiv_test.go holds the iterative versions to these,
 // result for result and error for error. Only the names changed (a Rec
 // suffix); keep the bodies as they were, so the comparison stays against the
-// code that shipped. One change since: md1 has one wire version, so no walk
-// takes a version and the kind bit always follows is_nums = 1.
+// code that shipped. Two exceptions since: md1 has one wire version, so no walk
+// takes a version and the kind bit always follows is_nums = 1. The other
+// is MD-09: a mandatory false conjunct cannot be a spending path. The
+// recursive oracle checks that rule separately, without calling collectNode.
 
 func readNodeDepthRec(r *bitReader, kiw uint8, depth uint8) (node, error) {
 	if depth >= maxDecodeDepth {
@@ -350,7 +352,7 @@ func branchOfRec(n node, depth int, orBSecond bool) (Branch, bool) {
 	br.Keys = len(keys)
 	// A bare threshold-over-keys, possibly wrapped: report k-of-N and whether
 	// it was the sorted spelling.
-	if k, nkeys, sorted, ok := plainMulti(n); ok {
+	if k, nkeys, sorted, ok := plainMulti(n); ok && nkeys == len(keys) {
 		br.K, br.N, br.Sorted = k, nkeys, sorted
 	} else if k, nkeys, sorted, ok := soleMultiRec(n); ok && nkeys == br.Keys {
 		// A THRESHOLD BEHIND A LOCK OR A HASH IS STILL A THRESHOLD (fable
@@ -546,6 +548,9 @@ func collectRec(n node, br *Branch, keys map[uint8]struct{}) bool {
 			return false
 		}
 		for _, c := range b.children {
+			if c.tag == tagFalse && (n.tag == tagAndB || n.tag == tagAndV) {
+				return false
+			}
 			if !collectRec(c, br, keys) {
 				return false
 			}

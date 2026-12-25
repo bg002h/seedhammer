@@ -259,8 +259,7 @@ func TestKitarchSealedPayloadWithASecretInItsPublicSectionIsRefused(t *testing.T
 		}
 		if uiContains(c, fmt.Sprintf(plaintextSecretRefusalFmt, 2)) {
 			// Q3 override: LOAD ANYWAY on a sealed payload's public-section
-			// secret loads it, with the 14f line alone (no F1: the header is
-			// sealed) and then KEEP / UNLOAD.
+			// secret must still warn about plaintext, then KEEP / UNLOAD.
 			click(&ctx.Router, Button3)
 			if c, ok := pumpUntil(frame, plaintextSecretOverrideLead, 64); !ok {
 				t.Fatalf("no override screen; got %q", c)
@@ -273,8 +272,8 @@ func TestKitarchSealedPayloadWithASecretInItsPublicSectionIsRefused(t *testing.T
 			click(&ctx.Router, Button3)
 			c, ok := pumpUntil(frame, "Payload Warnings", 64)
 			if !ok || !uiContains(c, "Refugium build: secrets travel only in the Sealed Payload") ||
-				uiContains(c, "A SECRET is stored unencrypted in flash.") {
-				t.Fatalf("want the 14f line alone after LOAD ANYWAY; got %q", c)
+				!uiContains(c, "A SECRET is stored unencrypted in flash.") {
+				t.Fatalf("want both F1 and the 14f line after LOAD ANYWAY; got %q", c)
 			}
 			click(&ctx.Router, Button3)
 			if c, ok := pumpUntil(frame, "Keep this payload loaded?", 32); !ok {
@@ -320,7 +319,8 @@ func TestKitarchPlaintextSecretLoadAnywayLoadsAndWarns(t *testing.T) {
 	}
 	click(&ctx.Router, Button3) // the digest matched
 	c, ok := pumpUntil(frame, "Payload Warnings", 64)
-	if !ok || !uiContains(c, "A SECRET is stored unencrypted in flash.") ||
+	flat := strings.ReplaceAll(strings.ToLower(c), " ", "")
+	if !ok || strings.Index(flat, "asecretisstored") >= strings.Index(flat, "refugiumbuild:") || !uiContains(c, "A SECRET is stored unencrypted in flash.") ||
 		!uiContains(c, "Refugium build: secrets travel only in the Sealed Payload") {
 		quit()
 		t.Fatalf("want F1 then the 14f line after LOAD ANYWAY; got %q", c)
@@ -428,5 +428,47 @@ func TestKitarchPlaintextSecretOverrideLabelOrder(t *testing.T) {
 	a, b := strings.Index(flat, "donotload"), strings.Index(flat, "loadanyway")
 	if a < 0 || b < 0 || a > b {
 		t.Errorf("want DO NOT LOAD before LOAD ANYWAY (row 0 first); indexes %d, %d in %q", a, b, c)
+	}
+}
+
+func TestBootPlaintextOverrideReachesDigest(t *testing.T) {
+	first, ctx, _, frame, quit := plaintextSecretLoad(t, true, "text:48656c6c6f", plaintextSecretTestMnemonic)
+	defer quit()
+	if !uiContains(first, fmt.Sprintf(plaintextSecretRefusalFmt, 2)) {
+		t.Fatal("boot skipped the plaintext refusal")
+	}
+	click(&ctx.Router, Button3)
+	if _, ok := pumpUntil(frame, plaintextSecretOverrideLead, 64); !ok {
+		t.Fatal("boot skipped the override choice")
+	}
+	click(&ctx.Router, Down, Button3)
+	if _, ok := pumpUntil(frame, "Compare this against", 64); !ok {
+		t.Fatal("boot LOAD ANYWAY skipped the digest")
+	}
+}
+
+func TestRefugiumKitRefusedAfterOverride(t *testing.T) {
+	ctx := NewContext(kitPlatform(plaintextRegion(t, kitWithMs1(t)...)))
+	frame, drawer, quit := runUITouch(ctx, func() { syswPayloadMenu(ctx, &descriptorTheme) })
+	defer quit()
+	for _, step := range []struct {
+		want     string
+		override bool
+	}{
+		{"Secret", false}, {plaintextSecretOverrideLead, true}, {"Compare this against", false}, {"Payload Warnings", false}, {"Keep this payload loaded?", false}, {"Kit Refused", false},
+	} {
+		if c, ok := pumpUntil(frame, step.want, 64); !ok || uiContains(c, "ENGRAVE KIT") {
+			t.Fatalf("want %s, got %q", step.want, c)
+		}
+		if step.override {
+			click(&ctx.Router, Down, Button3)
+		} else if step.want == "Compare this against" || step.want == "Payload Warnings" {
+			tapNavSlot(t, ctx, drawer(), Button3)
+		} else {
+			click(&ctx.Router, Button3)
+		}
+	}
+	if c, ok := pumpUntil(frame, "It holds", 32); !ok || uiContains(c, "ENGRAVE KIT") {
+		t.Fatalf("expected ordinary menu: %q", c)
 	}
 }

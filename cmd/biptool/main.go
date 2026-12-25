@@ -229,7 +229,7 @@ func derive(stdout io.Writer, stdin io.Reader) error {
 		}
 		entLen := (n*11 - n/3) / 8
 		if len(seed) == 0 {
-			return errors.New("derive: no seed provided")
+			return errors.New("derive: an extended key does not contain the original seed. To derive new words from a private extended key, specify a BIP-85 path such as -path m/83696968h/39h/0h/12h/0h with -words 12")
 		}
 		if len(seed) < entLen || (len(path) == 0 && len(seed) != entLen) {
 			return fmt.Errorf("derive: seed is %d bytes; -words %d needs exactly %d bytes", len(seed), n, entLen)
@@ -400,7 +400,10 @@ func genRand(stdout io.Writer) error {
 	if n < 16 {
 		return errors.New("rand: length must be at least 16")
 	}
-	_, err := io.Copy(outputWriter{stdout}, io.LimitReader(rand.Reader, int64(n)))
+	written, err := io.Copy(outputWriter{stdout}, io.LimitReader(rand.Reader, int64(n)))
+	if err == nil && written != int64(n) {
+		return io.ErrUnexpectedEOF
+	}
 	return err
 }
 

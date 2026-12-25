@@ -144,6 +144,8 @@ func runVerify(ctx *Context, th *Colors, desc *bip380.Descriptor, candidate stri
 		body = "Address is for a different network."
 	case err != nil:
 		body = "Can't verify this address."
+	case !found && !address.HasChangeChain(desc.Keys):
+		body = "Not found in the first 20 receive addresses."
 	case !found:
 		body = "Not found in the first 20 receive or change addresses."
 	default:

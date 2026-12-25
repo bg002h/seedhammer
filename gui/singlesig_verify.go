@@ -285,7 +285,7 @@ func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithP
 			showError(ctx, th, "Verify Failed", "The read-back bundle does NOT match the seed. "+
 				singleSigVerifySkippedBody+csidNote)
 		default:
-			showError(ctx, th, "Verify Failed", "The read-back bundle does NOT match the seed. Check the engraved plates."+csidNote)
+			showError(ctx, th, "Verify Failed", "The read-back bundle does NOT match the seed. Check the seed, wallet type, path and plates."+csidNote)
 		}
 		return true
 	}
@@ -295,7 +295,11 @@ func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithP
 		showError(ctx, th, verifyMiscutTitle, verifyMiscutBody([]ms1Miscut{{letters: ms1Corrected}})+csidNote)
 		return true
 	}
-	showNotice(ctx, th, "Verify OK", "The engraved bundle matches the seed."+csidNote)
+	message := "The engraved bundle matches the seed."
+	if !full {
+		message = "Watch-only plates match the seed. This set has no seed plate."
+	}
+	showNotice(ctx, th, "Verify OK", message+csidNote)
 	// THE SUCCESS EXIT. `rec.pass` is written ONLY here, and nowhere else in
 	// the function.
 	//

@@ -350,7 +350,7 @@ func buildPassphraseInventoryLines(seeds []seedPassphraseFact, passphrasePlateCu
 	if passphrasePlateCut {
 		lines = []string{
 			"A BIP-39 passphrase WAS used. It is not on these plates: this device " +
-				"also cut a separate passphrase plate, engraved this run.",
+				"also cut a separate passphrase plate, engraved this run. Without it, these plates do not reach the money.",
 			"That passphrase plate is not one of the plates listed above and is not " +
 				"counted in this backup. Keep it somewhere separate, and make sure " +
 				"whoever needs this backup can also get it.",

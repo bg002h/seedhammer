@@ -38,7 +38,7 @@ func singleSigEngraveCards(b bundle.Bundle, full bool) []bundleCard {
 			kind:    cardMD1,
 			label:   "md1 descriptor",
 			strings: append([]string(nil), b.MD1...),
-			summary: "wallet policy descriptor",
+			summary: engravePolicySummary(b.MD1),
 		},
 	)
 	return cards

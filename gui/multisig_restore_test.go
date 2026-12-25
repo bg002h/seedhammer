@@ -65,3 +65,20 @@ func TestMultisigRestoreLines(t *testing.T) {
 	})
 
 }
+
+func TestRestoreNamesMissingOrigins(t *testing.T) {
+	chunks := suppliedMultisigMd1(t)
+	tpl, keys, err := md.ExpandWalletPolicyChunks(chunks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys[0].Fingerprint = [4]byte{}
+	keys[0].FingerprintPresent = false
+	lines, ok, err := multisigRestoreLines(chunks, tpl, keys)
+	if err != nil || !ok {
+		t.Fatalf("missing addresses: %v", err)
+	}
+	if !strings.Contains(strings.Join(lines, " "), "Origins missing") {
+		t.Fatal("no warning for a descriptor missing signing origins")
+	}
+}

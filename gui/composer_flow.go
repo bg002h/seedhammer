@@ -203,7 +203,10 @@ func composerFlow(ctx *Context, th *Colors) {
 // with the keep row moves no slot at all. A warning that fires when nothing
 // is at stake is one the operator learns to tap through.
 func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bool) bool {
+	const composerPresetBelowBoundBody = "This template's time lock is before this payload was packed.\n" +
+		"Pick another template, or choose \"" + composerPresetBlankRow + "\"."
 	w := st.list.Wrapper
+pick:
 	for !ctx.Done {
 		if !fromPaths {
 			var ok bool
@@ -224,6 +227,23 @@ func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bo
 		next := st.list
 		next.Wrapper = w
 		if replace {
+			// Check before discarding any paths or seats. Presets bypass the lock pad.
+			for _, path := range list.Paths {
+				if path.Lock == nil {
+					continue
+				}
+				if composerLockBelowBound(*path.Lock, st.bound) != "" {
+					// No date or height can be typed on this screen, so the lock
+					// pad's advice does not apply.
+					showError(ctx, th, "Time lock", composerPresetBelowBoundBody)
+					fromPaths = true
+					continue pick
+				}
+				if !composerLockAccept(ctx, th, *path.Lock, st.bound) {
+					fromPaths = true
+					continue pick
+				}
+			}
 			next = list
 		} else if err := composerWrapperRefusal(st.list, w); err != nil {
 			// Asked when the paths are KEPT, not when the script is picked: a
@@ -520,6 +540,10 @@ func composerEngraveStep(ctx *Context, th *Colors, st *composerState, template, 
 	// Ordering removes the window in which the md1 plates exist and the preimage
 	// does not. The ms1 secret cards keep their place at the head of `cards`
 	// above, so the whole run is secrets-then-preimages-then-policy.
+	test, goOn := testNetworkGate(ctx, th, "Wallet Policy", cards)
+	if !goOn {
+		return false
+	}
 	accepted := composerAcceptedPreimagePlates(plates)
 	cut := 0
 	for _, p := range accepted {
@@ -546,8 +570,8 @@ func composerEngraveStep(ctx *Context, th *Colors, st *composerState, template, 
 	composerNotePlateCut("policy")
 	// §10.3: PREIMAGE REQUIRED on the md1 AND the mk1 key cards, never a
 	// cardMS1 -- bundlePlateMark's own exclusion, unchanged.
-	done := bundleEngrave(ctx, th, "Wallet Policy", cards,
-		composerPreimageMarkTitle(st), "") == bundleEngraveDone
+	done := bundleEngraveAfterGate(ctx, th, "Wallet Policy", cards,
+		composerPreimageMarkTitle(st), "", test) == bundleEngraveDone
 	if !done && cut > 0 {
 		return composerAbortPreimageCut(ctx, th)
 	}

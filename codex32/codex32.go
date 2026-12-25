@@ -211,13 +211,13 @@ func Interpolate(shares []String, index rune) (String, error) {
 		if len(shares[0].s) != len(share.s) {
 			return String{}, errMismatchedLength
 		}
-		if s0Parts.hrp != parts.hrp {
+		if !strings.EqualFold(s0Parts.hrp, parts.hrp) {
 			return String{}, errMismatchedHRP
 		}
 		if s0Parts.threshold != parts.threshold {
 			return String{}, errMismatchedThreshold
 		}
-		if s0Parts.id != parts.id {
+		if !strings.EqualFold(s0Parts.id, parts.id) {
 			return String{}, errMismatchedID
 		}
 		indices[i] = parts.shareIdx

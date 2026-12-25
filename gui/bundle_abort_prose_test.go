@@ -154,6 +154,7 @@ func TestAbortWarningPromisesOnlyWhatTheDeviceCanDo(t *testing.T) {
 // the coupling that went missing the first time.
 func TestBundleEngraveHasNoResumeMechanism(t *testing.T) {
 	body := funcBody(t, "bundle_flow.go", "func bundleEngrave(")
+	body += funcBody(t, "bundle_flow.go", "func bundleEngraveAfterGate(")
 	if !strings.Contains(body, "bundlePlatePlan(") {
 		t.Fatalf("funcBody did not capture bundleEngrave; got %d bytes", len(body))
 	}
@@ -238,6 +239,7 @@ func TestBundleSetCarriesASecret(t *testing.T) {
 // the title is a PARAMETER rather than a rename.
 func TestMs1ReminderIsTitledForTheProgramThatShowedIt(t *testing.T) {
 	body := funcBody(t, "bundle_flow.go", "func bundleEngrave(")
+	body += funcBody(t, "bundle_flow.go", "func bundleEngraveAfterGate(")
 	if strings.Contains(body, `"Engrave Bundle"`) {
 		t.Error(`bundleEngrave still hard-codes "Engrave Bundle", so on the Build path ` +
 			"the end-of-engrave reminder names the wrong program")
@@ -245,6 +247,10 @@ func TestMs1ReminderIsTitledForTheProgramThatShowedIt(t *testing.T) {
 	// Non-vacuous: the slice must actually contain the function.
 	if !strings.Contains(body, "bundlePlatePlan") {
 		t.Fatalf("funcBody did not capture bundleEngrave; got %d bytes", len(body))
+	}
+
+	if !strings.Contains(readGuiFile(t, "composer_flow.go"), `bundleEngraveAfterGate(ctx, th, "Wallet Policy"`) {
+		t.Error("composer must pass its own program title after the network gate")
 	}
 
 	// And every production caller passes its OWN program's name. Asserted on the

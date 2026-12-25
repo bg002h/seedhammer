@@ -211,3 +211,34 @@ func TestPassphraseBackMultisigVerify(t *testing.T) {
 		backFromQuestion(t, ctx, frame, "Word 1 of 12") // the seed step
 	})
 }
+
+func TestEmptyPassphraseNeedsExplicitSkip(t *testing.T) {
+	for name, flow := range map[string]func(*Context, *Colors){"xpub": deriveXpubFlow, "bip85": bip85DeriveFlow} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				ctx := NewContext(typedPPPlatform())
+				frame, quit := runUI(ctx, func() { flow(ctx, &descriptorTheme) })
+				defer quit()
+				typedPPSeed(ctx, frame)
+				if _, ok := pumpUntil(frame, ppQuestion, 240); !ok {
+					t.Fatal("missing passphrase question")
+				}
+				click(&ctx.Router, Down)
+				frame()
+				click(&ctx.Router, Button3)
+				if _, ok := pumpUntil(frame, "Enter Passphrase", 16); !ok {
+					t.Fatal("missing keyboard")
+				}
+				frame()
+				click(&ctx.Router, Button3)
+				if c, ok := pumpUntil(frame, "No passphrase", 16); !ok {
+					t.Fatalf("empty input advanced: %q", c)
+				}
+				click(&ctx.Router, Button3)
+				if _, ok := pumpUntil(frame, ppQuestion, 16); !ok {
+					t.Fatal("missing explicit choice")
+				}
+			})
+		})
+	}
+}

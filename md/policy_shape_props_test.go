@@ -351,3 +351,10 @@ func TestTypeRuleCases(t *testing.T) {
 		})
 	}
 }
+
+func TestRootZeroLeftArmIsNotASpendingBranch(t *testing.T) {
+	s := policyShape(tpWsh(tpPair(tagOrI, tpEmpty(tagFalse), tpKey(tagPkK, 0))))
+	if !s.Complete || len(s.Branches) != 1 || s.Branches[0].Keys != 1 {
+		t.Fatalf("or_i(0,pk) should show only the live key branch: %+v", s)
+	}
+}

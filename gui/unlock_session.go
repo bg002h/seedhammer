@@ -124,6 +124,8 @@ func unlockSecretSession(ctx *Context, th *Colors, p *seal.Payload) {
 		// indexed by k, the position among the IsSecret records, and never by
 		// i, the position in p.Secret (an md1/mk1 card can sit before a seed).
 		title := ""
+		// Seal check 9 guarantees len(p.Titles) == len(at) when titles exist.
+		// A short list cannot reach this fallback through a verified payload.
 		if p.Titles != nil && k < len(p.Titles) {
 			title = p.Titles[k]
 		}

@@ -19,7 +19,8 @@ func TestBundleGatherFeedback(t *testing.T) {
 		{bundleChunkProgress, ""},                  // progress shows via the tally, not a message
 		{bundleCardComplete, "added"},
 		{bundleAddedSingleMD1, "added"},
-		{bundleDuplicate, "already"},
+		{bundleSameID, "not added"},
+		{bundleDuplicate, "already captured that input"},
 	}
 	for _, c := range cases {
 		got := s.feedback(c.status)
@@ -51,7 +52,7 @@ func TestGatherScreenNeverSaysScanWithoutAReader(t *testing.T) {
 	every := []bundleOfferStatus{
 		bundleDropped, bundleRefusedMs1, bundleRefusedSingleMK1,
 		bundleAddedSingleMD1, bundleChunkProgress, bundleCardComplete,
-		bundleDuplicate,
+		bundleDuplicate, bundleSameID,
 	}
 	t.Run("no reader", func(t *testing.T) {
 		s := &bundleGatherScreen{g: &bundleGatherer{}, hasReader: false}

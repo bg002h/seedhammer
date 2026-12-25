@@ -169,8 +169,8 @@ func TestTheUnsignedReviewScreenSaysWhatIsWrongAndWhichInput(t *testing.T) {
 		"UNSIGNED TRANSACTION",
 		"Input 0",
 		"CANNOT be",
-		"same one",       // the txid is the same one a signed version would have
-		cands[0].subst,   // the legend that will replace the operator's
+		"same one",     // the txid is the same one a signed version would have
+		cands[0].subst, // the legend that will replace the operator's
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("the screen never says %q:\n%s", want, joined)

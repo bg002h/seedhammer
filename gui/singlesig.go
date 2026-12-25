@@ -300,7 +300,7 @@ func engraveSingleSigFlow(ctx *Context, th *Colors) {
 	}
 
 	// PASSPHRASE PLATE OFFER (S6b spec 2.6, R2/R5/R6/R7). After the verify
-	// offer (a plate is offered only for a set already known good) and
+	// offer, even if verification was skipped or unsuccessful, and
 	// before restoreDocFlow (the document must be able to report whether
 	// one was cut). mnemonic is still LIVE here: this function's top-level
 	// scrub defer, registered right after seedEntryFlow returns, only fires
