@@ -184,7 +184,7 @@ func multisigRestoreDocFlow(ctx *Context, th *Colors, md1 []string, tpl md.Templ
 func firstChange(at func() (string, error)) (string, error) {
 	a, err := at()
 	if errors.Is(err, address.ErrNoChangeChain) {
-		return "none (no change chain)", nil
+		return noChangeChainValue, nil
 	}
 	return a, err
 }
