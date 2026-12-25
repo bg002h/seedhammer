@@ -518,7 +518,7 @@ func composerCopyNothingChecked() string {
 // wallet, which is where the keys are.
 func composerCopyNothingCheckedKeyless() string {
 	return "Nothing outside this device has checked this template. It has no keys, " +
-		"so it has no addresses. On your computer, run md inspect on its md1 " +
+		"so it has no addresses. On your computer, use a current md and run md inspect on its md1 " +
 		"strings and compare the Template-ID. Before you fund the wallet, restore " +
 		"it with its key cards and compare a receive address."
 }

@@ -121,7 +121,7 @@ func composerCopyTable() []composerCopyRow {
 		{"composerCopyNothingChecked", "8l", composerCopyNothingChecked(),
 			"Nothing outside this device has checked this policy. Before you fund it, restore these plates in your coordinator and compare your own first receive address."},
 		{"composerCopyNothingCheckedKeyless", "8l", composerCopyNothingCheckedKeyless(),
-			"Nothing outside this device has checked this template. It has no keys, so it has no addresses. On your computer, run md inspect on its md1 strings and compare the Template-ID. Before you fund the wallet, restore it with its key cards and compare a receive address."},
+			"Nothing outside this device has checked this template. It has no keys, so it has no addresses. On your computer, use a current md and run md inspect on its md1 strings and compare the Template-ID. Before you fund the wallet, restore it with its key cards and compare a receive address."},
 		{"composerCopyRefuseNoKeyedPath", "8m", composerCopyRefuseNoKeyedPath(),
 			"Every wallet needs at least one path with a key."},
 		{"composerCopyRefuseLockOnly", "8m", composerCopyRefuseLockOnly(),
