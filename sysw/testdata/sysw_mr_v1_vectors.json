@@ -469,14 +469,14 @@
    "records": [
     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
-    "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
-    "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz",
-    "mk1qpk4mtpqqsqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgxn4qsa8a092r3u5",
-    "mk1qpk4mtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqt2a43l5uzaxkxagmr8mjvg",
-    "mk1qpumhjpqqsqm3vrdepsaye8flcpue0vssqygrqyqsqyg9qyqsqyqgdv8eaqv3sh2w8clkrlywgwep524ryw7ry0788h3c62lht8yc97zuj0f",
-    "mk1qpumhjppc04r2g49rl4x2hdcldcwqnqrrvluur9spfxscytkjlks79u7kthvjxwkyqys68vx5w63mssz6hp7dmedq5uythh2tplszm8et",
-    "mk1qprduapqqsqm3vrdeqjycfn6lcpue0vssqygrqyqsqyg8qyqsqyqgdv8elctket6rgys0yye8c7dv4af8qkj7qs3z23g6gx4fsrynsykuq9w",
-    "mk1qprduappkn4ru8adws2dxu4resk0njszjqtw5dgm3pwcutcdh4rn3rxq3tfher5dannc78wk3l29gzkzu8qpk7wk0qea037ljtsn276h8",
+    "mk1pp8dtwpqpcqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsghvczjp0cypz7rvl",
+    "mk1pp8dtwpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekrk4hfwq9698yjqf0zk5qlf",
+    "mk1ppxjvtpqpcqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgwuht42s7962kpd4",
+    "mk1ppxjvtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqrfx9hpctd5g9ypxsmrcrvy",
+    "mk1ppmhmdpqpcqm3vrdepsaye8flcpue0vssqygrqyqsqyg9qyqsqyqgdv8eaqv3sh2w8clkrlywgwep524ryw7ry0788h3cqaxst5fn4uy0944",
+    "mk1ppmhmdppc04r2g49rl4x2hdcldcwqnqrrvluur9spfxscytkjlks79u7kthvjxwkyqys68vx5w63mssz6hpamaklyygzzfv2qhhmy59hd",
+    "mk1ppy6lqpqpcqm3vrdeqjycfn6lcpue0vssqygrqyqsqyg8qyqsqyqgdv8elctket6rgys0yye8c7dv4af8qkj7qs3z23g6zqu2kself5a9vep",
+    "mk1ppy6lqppkn4ru8adws2dxu4resk0njszjqtw5dgm3pwcutcdh4rn3rxq3tfher5dannc78wk3l29gzkzu8qzd0stusuxgp6f5cwj9gksz",
     "md1plkalsgq9r874anyywql6hkvs3cel40veprj3l40veprjuqqcycdq3zs4ydpcr4cecyuz",
     "md1plkalsgyw9yu2jv6tmvqpxw0qp3zq4pk6ujyxey5x6np6fjwnjgnpx0gwkqamag6xa2s4"
    ],
@@ -493,26 +493,26 @@
     {
      "kind": "mk1",
      "strings": 2,
-     "begins": "mk1qppc9",
-     "ends": "0uvz"
+     "begins": "mk1pp8dt",
+     "ends": "5qlf"
     },
     {
      "kind": "mk1",
      "strings": 2,
-     "begins": "mk1qpk4m",
-     "ends": "mjvg"
+     "begins": "mk1ppxjv",
+     "ends": "crvy"
     },
     {
      "kind": "mk1",
      "strings": 2,
-     "begins": "mk1qpumh",
-     "ends": "m8et"
+     "begins": "mk1ppmhm",
+     "ends": "59hd"
     },
     {
      "kind": "mk1",
      "strings": 2,
-     "begins": "mk1qprdu",
-     "ends": "76h8"
+     "begins": "mk1ppy6l",
+     "ends": "gksz"
     },
     {
      "kind": "md1",
@@ -562,7 +562,7 @@
    "records": [
     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
-    "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6"
+    "mk1pp8dtwpqpcqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsghvczjp0cypz7rvl"
    ],
    "kit": "refused",
    "reason": "KIT_UNCONFIRMED_MDMK",
@@ -577,16 +577,16 @@
    "records": [
     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
-    "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
-    "mk1qpk4mtpqqsqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgxn4qsa8a092r3u5",
-    "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz",
-    "mk1qpk4mtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqt2a43l5uzaxkxagmr8mjvg"
+    "mk1pp8dtwpqpcqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsghvczjp0cypz7rvl",
+    "mk1ppxjvtpqpcqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgwuht42s7962kpd4",
+    "mk1pp8dtwpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekrk4hfwq9698yjqf0zk5qlf",
+    "mk1ppxjvtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqrfx9hpctd5g9ypxsmrcrvy"
    ],
    "kit": "refused",
    "reason": "CARD_SPLIT",
    "detail": {
     "kind": "mk1",
-    "begins": "mk1qppc9",
+    "begins": "mk1pp8dt",
     "record": 3
    },
    "cards": null,
@@ -610,14 +610,14 @@
    "name": "kit-missing",
    "records": [
     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
-    "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
-    "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz",
-    "mk1qpk4mtpqqsqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgxn4qsa8a092r3u5",
-    "mk1qpk4mtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqt2a43l5uzaxkxagmr8mjvg",
-    "mk1qpumhjpqqsqm3vrdepsaye8flcpue0vssqygrqyqsqyg9qyqsqyqgdv8eaqv3sh2w8clkrlywgwep524ryw7ry0788h3c62lht8yc97zuj0f",
-    "mk1qpumhjppc04r2g49rl4x2hdcldcwqnqrrvluur9spfxscytkjlks79u7kthvjxwkyqys68vx5w63mssz6hp7dmedq5uythh2tplszm8et",
-    "mk1qprduapqqsqm3vrdeqjycfn6lcpue0vssqygrqyqsqyg8qyqsqyqgdv8elctket6rgys0yye8c7dv4af8qkj7qs3z23g6gx4fsrynsykuq9w",
-    "mk1qprduappkn4ru8adws2dxu4resk0njszjqtw5dgm3pwcutcdh4rn3rxq3tfher5dannc78wk3l29gzkzu8qpk7wk0qea037ljtsn276h8"
+    "mk1pp8dtwpqpcqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsghvczjp0cypz7rvl",
+    "mk1pp8dtwpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekrk4hfwq9698yjqf0zk5qlf",
+    "mk1ppxjvtpqpcqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgwuht42s7962kpd4",
+    "mk1ppxjvtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqrfx9hpctd5g9ypxsmrcrvy",
+    "mk1ppmhmdpqpcqm3vrdepsaye8flcpue0vssqygrqyqsqyg9qyqsqyqgdv8eaqv3sh2w8clkrlywgwep524ryw7ry0788h3cqaxst5fn4uy0944",
+    "mk1ppmhmdppc04r2g49rl4x2hdcldcwqnqrrvluur9spfxscytkjlks79u7kthvjxwkyqys68vx5w63mssz6hpamaklyygzzfv2qhhmy59hd",
+    "mk1ppy6lqpqpcqm3vrdeqjycfn6lcpue0vssqygrqyqsqyg8qyqsqyqgdv8elctket6rgys0yye8c7dv4af8qkj7qs3z23g6zqu2kself5a9vep",
+    "mk1ppy6lqppkn4ru8adws2dxu4resk0njszjqtw5dgm3pwcutcdh4rn3rxq3tfher5dannc78wk3l29gzkzu8qzd0stusuxgp6f5cwj9gksz"
    ],
    "kit": "refused",
    "reason": "SET_MISSING",
@@ -634,12 +634,12 @@
    "records": [
     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
-    "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
-    "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz",
+    "mk1pp8dtwpqpcqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsghvczjp0cypz7rvl",
+    "mk1pp8dtwpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekrk4hfwq9698yjqf0zk5qlf",
     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
-    "mk1qpk4mtpqqsqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgxn4qsa8a092r3u5",
-    "mk1qpk4mtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqt2a43l5uzaxkxagmr8mjvg"
+    "mk1ppxjvtpqpcqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgwuht42s7962kpd4",
+    "mk1ppxjvtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqrfx9hpctd5g9ypxsmrcrvy"
    ],
    "kit": "eligible",
    "reason": null,
@@ -654,8 +654,8 @@
     {
      "kind": "mk1",
      "strings": 2,
-     "begins": "mk1qppc9",
-     "ends": "0uvz"
+     "begins": "mk1pp8dt",
+     "ends": "5qlf"
     },
     {
      "kind": "mr1",
@@ -666,8 +666,8 @@
     {
      "kind": "mk1",
      "strings": 2,
-     "begins": "mk1qpk4m",
-     "ends": "mjvg"
+     "begins": "mk1ppxjv",
+     "ends": "crvy"
     }
    ],
    "why": "S4's owner-heir payload: the card, mk1 plate 0, the card again, mk1 plate 1; two complete copies of a card are two cards (\u00a714c runs)"
@@ -677,12 +677,12 @@
    "records": [
     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
-    "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
-    "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz",
+    "mk1pp8dtwpqpcqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsghvczjp0cypz7rvl",
+    "mk1pp8dtwpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekrk4hfwq9698yjqf0zk5qlf",
     "mr1patplsgqy9qzz9u34gvgqrq78l27ejqyrpqqxpxrgyg5r3f8z5jfe9leuut50yt6",
     "mr1patplsgxd9akqqn88sqc3q2smdwfzrvj2rdfsaye8feyfsn85q23xp4fssusk7h",
-    "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
-    "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz"
+    "mk1pp8dtwpqpcqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsghvczjp0cypz7rvl",
+    "mk1pp8dtwpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekrk4hfwq9698yjqf0zk5qlf"
    ],
    "kit": "eligible",
    "reason": null,
@@ -697,8 +697,8 @@
     {
      "kind": "mk1",
      "strings": 2,
-     "begins": "mk1qppc9",
-     "ends": "0uvz"
+     "begins": "mk1pp8dt",
+     "ends": "5qlf"
     },
     {
      "kind": "mr1",
@@ -709,8 +709,8 @@
     {
      "kind": "mk1",
      "strings": 2,
-     "begins": "mk1qppc9",
-     "ends": "0uvz"
+     "begins": "mk1pp8dt",
+     "ends": "5qlf"
     }
    ],
    "why": "the same seat's mk1 plate in two kits: the md1/mk1 groups are runs too (\u00a714d), so both copies confirm (me 0.13.0 does not yet: it reads one over-full group, unconfirmed)"
@@ -718,14 +718,14 @@
   {
    "name": "no-mr1",
    "records": [
-    "mk1qppc9xpqqsqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsgymuz8nr44036mz6",
-    "mk1qppc9xpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekquzn8cc0xlmt426fyx0uvz",
-    "mk1qpk4mtpqqsqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgxn4qsa8a092r3u5",
-    "mk1qpk4mtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqt2a43l5uzaxkxagmr8mjvg",
-    "mk1qpumhjpqqsqm3vrdepsaye8flcpue0vssqygrqyqsqyg9qyqsqyqgdv8eaqv3sh2w8clkrlywgwep524ryw7ry0788h3c62lht8yc97zuj0f",
-    "mk1qpumhjppc04r2g49rl4x2hdcldcwqnqrrvluur9spfxscytkjlks79u7kthvjxwkyqys68vx5w63mssz6hp7dmedq5uythh2tplszm8et",
-    "mk1qprduapqqsqm3vrdeqjycfn6lcpue0vssqygrqyqsqyg8qyqsqyqgdv8elctket6rgys0yye8c7dv4af8qkj7qs3z23g6gx4fsrynsykuq9w",
-    "mk1qprduappkn4ru8adws2dxu4resk0njszjqtw5dgm3pwcutcdh4rn3rxq3tfher5dannc78wk3l29gzkzu8qpk7wk0qea037ljtsn276h8"
+    "mk1pp8dtwpqpcqm3vrdep2rd4eylcpue0vssqygrqyqsqygpqyqsqyqgdv8eag9v5c296qfpc56e6xc4ed689t8w76l8hpsghvczjp0cypz7rvl",
+    "mk1pp8dtwpplucp0dtenpf4xrp3mw9xprqrg9euqv046sd377nklhzwuf0rsq04pxqr0ncmucqczcdwnac6uekrk4hfwq9698yjqf0zk5qlf",
+    "mk1ppxjvtpqpcqm3vrdeqxey5x6lcpue0vssqygrqyqsqygrqyqsqyqgdv8eaq3fjne26pjwjyhtpdpu2pnuy2qjvpakcqrgwuht42s7962kpd4",
+    "mk1ppxjvtppmtf325qnac9cxy99x2zqgdszpve25uz55thheer40jw8rn9ask8xpnkvscsvj3hf7g5ws29nmyqrfx9hpctd5g9ypxsmrcrvy",
+    "mk1ppmhmdpqpcqm3vrdepsaye8flcpue0vssqygrqyqsqyg9qyqsqyqgdv8eaqv3sh2w8clkrlywgwep524ryw7ry0788h3cqaxst5fn4uy0944",
+    "mk1ppmhmdppc04r2g49rl4x2hdcldcwqnqrrvluur9spfxscytkjlks79u7kthvjxwkyqys68vx5w63mssz6hpamaklyygzzfv2qhhmy59hd",
+    "mk1ppy6lqpqpcqm3vrdeqjycfn6lcpue0vssqygrqyqsqyg8qyqsqyqgdv8elctket6rgys0yye8c7dv4af8qkj7qs3z23g6zqu2kself5a9vep",
+    "mk1ppy6lqppkn4ru8adws2dxu4resk0njszjqtw5dgm3pwcutcdh4rn3rxq3tfher5dannc78wk3l29gzkzu8qzd0stusuxgp6f5cwj9gksz"
    ],
    "kit": "none",
    "reason": null,

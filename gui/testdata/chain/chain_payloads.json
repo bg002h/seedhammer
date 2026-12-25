@@ -181,15 +181,15 @@
     },
     {
       "name": "chain-mdmk",
-      "note": "ClassMDMK: cmd/emu/sysw_cards_payload.bin itself -- four cosigner cards (9 mk1 chunks) plus master A's mnemonic. The SAME bytes cmd/emu/walk_trace_a.js loads, read by path so the two cannot drift.",
+      "note": "ClassMDMK: cmd/emu/sysw_cards_payload.bin itself -- four cosigner cards (8 mk1 chunks) plus master A's mnemonic. The SAME bytes cmd/emu/walk_trace_a.js loads, read by path so the two cannot drift.",
       "command": [
         "go run ./cmd/buildpayloadcards | me sysw pack --no-passphrase --in - --out cmd/emu/sysw_cards_payload.bin"
       ],
       "records": [],
       "file": "../../../cmd/emu/sysw_cards_payload.bin",
-      "bytes": 978,
-      "sha256": "224466a07765da809002f779372ca62401b72339e91e4bca35b3449a9cb919c5",
-      "digest": "2527 1e58 3f3e aa03 ae18 f359 c72b 76e3"
+      "bytes": 921,
+      "sha256": "9080331905be9e5eaf73d7b367e128e00c1cbc35f6cecf59da5916e36b3897f6",
+      "digest": "22bb 7788 f204 5f1d fc1a 1677 beed 305c"
     }
   ]
 }
