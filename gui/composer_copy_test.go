@@ -146,6 +146,10 @@ func composerCopyTable() []composerCopyRow {
 			"This must open after the other paths. Type block 1007424 or later."},
 		{"composerCopyHeightOneKey", "8c", composerCopyHeightOneKey(composerPresetKeys(1, 1)),
 			"At that block this path opens for ONE key alone, for every coin, old or new. The block must lie after the other paths open."},
+		{"composerCopyLastPathEarly", "8c", composerCopyLastPathEarly(3, md.SpendPath{Keys: composerPresetKeys(1, 1)}),
+			"Path 3 can open before another path, or on the same day. On it, ONE key alone can spend at any time. Keep it?"},
+		{"composerCopyLastPathUnchecked", "8c", composerCopyLastPathUnchecked(3, md.SpendPath{Keys: composerPresetKeys(2, 3), Lock: composerPresetOlder(1)}),
+			"This device cannot check that Path 3 opens after the other paths. It must. On it, 2 of its 3 keys can spend 1 block after a coin arrives. Keep it?"},
 		{"composerCopyBelowBoundDate", "8o", composerCopyBelowBoundDate(),
 			"That is before this payload was packed. Choose a later date."},
 		{"composerCopyBelowBoundHeight", "8o", composerCopyBelowBoundHeight(),
@@ -512,8 +516,10 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 101 SINCE that flow says when no md1 holds the preimage under any kind.
 	// 106 SINCE the composer asks for what a template cannot bring: a hash of
 	// the person's own, and a block height after the other paths.
-	if declared != 106 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 106 -- "+
+	// 108 SINCE Done asks about a template's last path that can open too early,
+	// and about one that the payload gives nothing to check with.
+	if declared != 108 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 108 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }

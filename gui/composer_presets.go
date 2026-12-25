@@ -1,6 +1,12 @@
 package gui
 
-import "seedhammer.com/md"
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"seedhammer.com/md"
+)
 
 // The six named archetypes of SPEC_wallet_policy_composer.md §4d, as
 // md.PathList shapes the operator can start from instead of a blank list.
@@ -91,6 +97,28 @@ func composerHeightMissing(p md.SpendPath) bool {
 // on this device is shown with.
 const composerBlocksPerDay = 144
 
+// composerOpens is how many seconds after the payload was packed a path with
+// lock l opens for a coin that arrives at that moment, at 600 seconds a block.
+// It is false for a date or height that the payload gives nothing to count
+// from.
+func composerOpens(l *md.Lock, b composerBound) (uint64, bool) {
+	if l == nil {
+		return 0, true
+	}
+	v := l.Value
+	switch l.Kind {
+	case md.LockOlderBlocks:
+		return uint64(v) * 600, true
+	case md.LockOlderUnits:
+		return uint64(v) * 512, true
+	case md.LockAfterTime:
+		return uint64(v - min(v, b.seconds)), b.hasBound
+	case md.LockAfterHeight:
+		return uint64(v-min(v, b.height)) * 600, b.hasHeight
+	}
+	return 0, false
+}
+
 // composerEarliestHeight is the rule for the height that decaying-multisig
 // asks for: the first block height path idx may carry, or false when nothing
 // bounds it. The path must open at least a day after every other path opens for
@@ -107,22 +135,73 @@ func composerEarliestHeight(st *composerState, idx int) (uint64, bool) {
 			continue
 		}
 		others = true
-		if p.Lock == nil {
-			continue
-		}
-		v := uint64(p.Lock.Value)
-		switch p.Lock.Kind {
-		case md.LockOlderBlocks:
-			wait = max(wait, v)
-		case md.LockOlderUnits:
-			wait = max(wait, (v*512+599)/600)
-		case md.LockAfterTime:
-			if from := uint64(st.bound.seconds); v > from {
-				wait = max(wait, (v-from+599)/600)
-			}
-		}
+		opens, _ := composerOpens(p.Lock, st.bound) // a height comes with a time
+		wait = max(wait, (opens+599)/600)
 	}
 	return uint64(st.bound.height) + wait + composerBlocksPerDay, others
+}
+
+// composerLastPath is the index of the path whose lock the template left to the
+// person, or of the list's last path once that one was removed.
+func composerLastPath(st *composerState) int {
+	if st.lastPath > 0 {
+		return st.lastPath - 1
+	}
+	return len(st.list.Paths) - 1
+}
+
+// composerLastPathQuestion is what Done asks when the person gave the last path
+// no lock, a wait or a date, or "" when there is nothing to ask: the path opens
+// at least a day after every other one, as composerEarliestHeight wants of a
+// height. A height is held to that rule and never asked about here.
+func composerLastPathQuestion(st *composerState) string {
+	last := composerLastPath(st)
+	if !st.asksHeight || last < 0 {
+		return ""
+	}
+	p := st.list.Paths[last]
+	if p.Lock != nil && p.Lock.Kind == md.LockAfterHeight {
+		return ""
+	}
+	opens, known := composerOpens(p.Lock, st.bound)
+	unsure := false
+	for i, other := range st.list.Paths {
+		if i == last {
+			continue
+		}
+		// A lock that cannot be counted opens now at the soonest.
+		after, ok := composerOpens(other.Lock, st.bound)
+		if !ok {
+			after = 0
+		}
+		if known && opens < after+composerBlocksPerDay*600 {
+			return composerCopyLastPathEarly(last+1, p)
+		}
+		unsure = unsure || !known || !ok
+	}
+	if unsure {
+		return composerCopyLastPathUnchecked(last+1, p)
+	}
+	return ""
+}
+
+// composerHeightConfirmation is what a yes to the height l of path idx was
+// given to: that height, beside the locks of the other paths. Without a height
+// in the payload the yes is all that holds the two together, so it is void once
+// another path's lock changes.
+func composerHeightConfirmation(st *composerState, idx int, l md.Lock) string {
+	others := make([]string, 0, len(st.list.Paths))
+	for i, p := range st.list.Paths {
+		switch {
+		case i == idx:
+		case p.Lock == nil:
+			others = append(others, "none")
+		default:
+			others = append(others, fmt.Sprintf("%d:%d", p.Lock.Kind, p.Lock.Value))
+		}
+	}
+	slices.Sort(others) // moving a path changes no wait
+	return fmt.Sprintf("%d after %s", l.Value, strings.Join(others, " "))
 }
 
 // composerTemplateRefusal says why the list still cannot be cut because of what

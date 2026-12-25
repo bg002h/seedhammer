@@ -608,18 +608,54 @@ func composerCopyHeightTooEarly(earliest uint64) string {
 	return fmt.Sprintf("This must open after the other paths.\nType block %d or later.", earliest)
 }
 
-// composerCopyHeightOneKey stands next to the typed height when the payload
-// gives none to check it against.
-func composerCopyHeightOneKey(keys *md.KeySet) string {
-	who := "ONE key alone"
+// composerWhoSpends says how many keys spend on a path once it is open.
+func composerWhoSpends(keys *md.KeySet) string {
 	switch {
 	case keys == nil:
-		who = "anyone who has the preimage"
+		return "anyone who has the preimage"
 	case keys.K > 1:
-		who = fmt.Sprintf("%d of its %d keys", keys.K, keys.N)
+		return fmt.Sprintf("%d of its %d keys", keys.K, keys.N)
 	}
-	return "At that block this path opens for " + who + ", for every coin, old or new. " +
+	return "ONE key alone"
+}
+
+// composerCopyHeightOneKey stands next to the typed height of a template's last
+// path.
+func composerCopyHeightOneKey(keys *md.KeySet) string {
+	return "At that block this path opens for " + composerWhoSpends(keys) + ", for every coin, old or new. " +
 		"The block must lie after the other paths open."
+}
+
+// composerSpendsSince says who can spend on a template's last path that opens at
+// no block height, and since when.
+func composerSpendsSince(p md.SpendPath) string {
+	since := "at any time"
+	if p.Lock != nil {
+		n := p.Lock.Value
+		switch p.Lock.Kind {
+		case md.LockOlderBlocks:
+			since = plateWord(int(n), "block", "blocks") + " after a coin arrives"
+		case md.LockOlderUnits:
+			since = plateWord(int(composerUnitsToDays(n)), "day", "days") + " after a coin arrives"
+		default:
+			since = "from " + composerLockShort(*p.Lock) + " on"
+		}
+	}
+	return "On it, " + composerWhoSpends(p.Keys) + " can spend " + since + ". Keep it?"
+}
+
+// composerCopyLastPathEarly is asked at Done, above "Go back" and "Yes, keep
+// it": the last path was given a lock that opens it before another path.
+func composerCopyLastPathEarly(path int, p md.SpendPath) string {
+	return fmt.Sprintf("Path %d can open before another path, or on the same day. ", path) +
+		composerSpendsSince(p)
+}
+
+// composerCopyLastPathUnchecked is asked there when the payload gives nothing to
+// compare the locks with.
+func composerCopyLastPathUnchecked(path int, p md.SpendPath) string {
+	return fmt.Sprintf("This device cannot check that Path %d opens after the other paths. "+
+		"It must. ", path) + composerSpendsSince(p)
 }
 
 func composerCopyRefuseSlotCap() string {

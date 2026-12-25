@@ -44,6 +44,16 @@ type composerState struct {
 	// composerEarliestHeight's rule; a list a person built has none.
 	asksHeight bool
 
+	// lastPath is the number ("Path N") of the path that the template asks a
+	// height for. It follows that path when it is moved, and is 0, for the end of
+	// the list, once it was removed (composerLastPath).
+	lastPath int
+
+	// heightsConfirmed holds every height the person confirmed while the payload
+	// gave none, with what it was confirmed beside (composerHeightConfirmation).
+	// NOTHING IS DELETED: a yes that no longer fits the list is never matched.
+	heightsConfirmed map[string]struct{}
+
 	// phraseDigests is the set of digests THIS COMPOSITION derived from a
 	// phrase typed on the device (H5 §2, F-480). Done's §8h form names the
 	// phrase and its method as the backup exactly when a path CURRENTLY carries

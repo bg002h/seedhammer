@@ -617,6 +617,12 @@ func composerPathEdit(ctx *Context, th *Colors, st *composerState, idx int) {
 			}
 			composerApplyShapeEdit(st, func() {
 				st.list.Paths = append(st.list.Paths[:idx], st.list.Paths[idx+1:]...)
+				switch {
+				case idx+1 == st.lastPath:
+					st.lastPath = 0
+				case idx+1 < st.lastPath:
+					st.lastPath--
+				}
 			})
 			return
 		case 4:
@@ -715,6 +721,9 @@ func composerShapeFlow(ctx *Context, th *Colors, st *composerState) bool {
 				composerShowRefusal(ctx, th, "Spend paths", err)
 				continue
 			}
+			if !composerLastPathStep(ctx, th, st) {
+				continue
+			}
 			if !composerKeyOrderStep(ctx, th, st) {
 				continue
 			}
@@ -751,6 +760,12 @@ func composerMoveUp(st *composerState, idx int) bool {
 		return false
 	}
 	st.list.Paths[idx-1], st.list.Paths[idx] = st.list.Paths[idx], st.list.Paths[idx-1]
+	switch st.lastPath { // a path's number is its index plus one
+	case idx + 1:
+		st.lastPath = idx
+	case idx:
+		st.lastPath = idx + 1
+	}
 	composerDiscardAssignments(st)
 	return true
 }

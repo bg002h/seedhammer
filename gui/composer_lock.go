@@ -196,7 +196,7 @@ func composerLockAccept(ctx *Context, th *Colors, l md.Lock, b composerBound) bo
 
 // composerLockEdit is §6b's kind, unit, digits, echo.
 func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool {
-	title := fmt.Sprintf("Path %d lock", idx+1)
+	title := composerLockTitle(idx)
 	kindCS := &ChoiceScreen{
 		Title:   title,
 		Lead:    "What kind of time lock?",
@@ -290,18 +290,65 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 	// THE ECHO IS A CONFIRM, not a notice: §6b's "kind, unit, digits, echo"
 	// ends with the operator reading it back, and Back here discards the lock
 	// rather than storing an operand nobody agreed to.
-	echo := composerLockEcho(lock, st.bound)
-	if st.asksHeight && lock.Kind == md.LockAfterHeight && !st.bound.hasHeight {
-		// Nothing here can check the height against the other paths, so the
-		// person is told what it does, next to it, and confirms it.
-		echo = slices.Insert(echo, 1, composerCopyHeightOneKey(st.list.Paths[idx].Keys))
-	}
-	if !composerReadScreen(ctx, th, title, echo) {
+	if !composerLockConfirm(ctx, th, st, idx, lock) {
 		return false
 	}
 	st.list.Paths[idx].Lock = &lock
 	return true
 }
+
+func composerLockTitle(idx int) string { return fmt.Sprintf("Path %d lock", idx+1) }
+
+// composerLockConfirm reads lock back for path idx and is false on Back. The
+// height that a template asks for has what the path does next to it.
+func composerLockConfirm(ctx *Context, th *Colors, st *composerState, idx int, lock md.Lock) bool {
+	echo := composerLockEcho(lock, st.bound)
+	template := st.asksHeight && lock.Kind == md.LockAfterHeight
+	if template {
+		echo = slices.Insert(echo, 1, composerCopyHeightOneKey(st.list.Paths[idx].Keys))
+	}
+	if !composerReadScreen(ctx, th, composerLockTitle(idx), echo) {
+		return false
+	}
+	if template && !st.bound.hasHeight {
+		// Nothing here can check the height against the other paths, so what it
+		// was confirmed beside is kept for Done.
+		if st.heightsConfirmed == nil {
+			st.heightsConfirmed = make(map[string]struct{})
+		}
+		st.heightsConfirmed[composerHeightConfirmation(st, idx, lock)] = struct{}{}
+	}
+	return true
+}
+
+// composerLastPathStep asks at Done what only the person can answer for a
+// template's last path: a height that was confirmed beside other waits than the
+// list has now, and a path that can open before another one. It is false when
+// the person goes back to the paths.
+func composerLastPathStep(ctx *Context, th *Colors, st *composerState) bool {
+	if !st.asksHeight {
+		return true
+	}
+	for i, p := range st.list.Paths {
+		if st.bound.hasHeight || p.Lock == nil || p.Lock.Kind != md.LockAfterHeight {
+			continue
+		}
+		if _, ok := st.heightsConfirmed[composerHeightConfirmation(st, i, *p.Lock)]; !ok &&
+			!composerLockConfirm(ctx, th, st, i, *p.Lock) {
+			return false
+		}
+	}
+	question := composerLastPathQuestion(st)
+	if question == "" {
+		return true
+	}
+	sel, ok := composerPickScreen(ctx, th, composerLockTitle(composerLastPath(st)), question, composerLastPathRows)
+	return ok && sel == 1
+}
+
+// composerLastPathRows opens on the way back, so a second press of the button
+// that chose Done does not answer yes.
+var composerLastPathRows = []string{"Go back", "Yes, keep it"}
 
 // composerDateLock and composerHeightLock are the locks a fragment of the two
 // absolute pads means, once its band has accepted it.
