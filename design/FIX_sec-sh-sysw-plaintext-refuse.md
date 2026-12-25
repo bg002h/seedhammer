@@ -1,4 +1,4 @@
-# FIX: the Refugium build refuses a systemwide payload holding a secret outside a sealed section
+# FIX: the Refugium build refuses by default a systemwide payload holding a secret outside a sealed section
 
 **Small track** (one Opus review round). Class: other (not a funds path). Grade I, three rows, one defect:
 `kitarch-a-s1-sysw-plaintext-secret`, `kitarch-b-s1-plaintext-secret-admitted` (seedhammer half),
