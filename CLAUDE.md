@@ -14,6 +14,10 @@ Our public-domain (Unlicense) fork of the SeedHammer II firmware. `main` tracks 
 
 ## Release
 
+Before releasing any fork image, run `scripts/check-fork-image.sh <image.uf2>`
+from the mnemonic-engrave checkout with its pinned picotool on PATH. Check
+each image separately. A refusal or an unavailable check blocks release.
+
 Before tagging any fork release other than an alpha, run
 `ME_WT=<mnemonic-engrave master checkout> <that checkout>/scripts/plan-gate-fork-refugium-kit.sh release`;
 a non-zero exit blocks the tag.
