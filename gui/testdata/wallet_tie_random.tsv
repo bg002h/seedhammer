@@ -1,0 +1,602 @@
+# What md 0.28.0-dev says of the sets of TestWalletTieRandomSets, seed 20261225. Made by scripts/wallet-tie-random.sh.
+# kind, first card, verdict, cards naming the wallet, cards naming another, tie, two cards of different wallets, why refused, first address
+right	f16ea	V1	5	0	573ab2af	false		tb1qtaqlrjwj642pgm4tytj4nnnedk55za5wkqssvghd78n9rg9qun6qz6d9ne
+untied	09ac8	V3	0	0		false		tb1qshkcmq3mymz9y5gsnenzec0ukawxx23h2wu27m02fypqjjzlcuhqwyps8s
+some untied	4baaf	V1	1	0	d096468c	false		tb1qz7p7ztja4hkukykrrk4hmeuwxh4t7gzdlm6q6t8fvucq0wxhhjds642wlt
+several ties	0ab37	V1	5	1	381425d5	false		tb1p49z3py8s99fe9mzac8axuhea29rmssp90tk8xqm2q26etafh7y6shsz23s
+names another	471f8	V2	0	0		false		
+one names another	7e7ef	V1	2	1	31df06ea	false		tb1p0u4jclv44eflsztyf00v3230tzd6h9llzjyk7jmyzjkauvdpgcdsxzh224
+missing	6b219	refused	0	0		true	does not seat	
+swapped	08207	V2	0	0		false		
+foreign	15a6e	V2	0	0		false		
+foreign untied	a3510	V2	0	0		false		
+foreign, all untied	4b0e1	V3	0	0		false		tb1qcgx2fgzm6z8lv397k89gj7gaf2h6s6qvx0zepncszsj28x74rw0smlw2ds
+foreign, names this wallet	5161d	V2	0	0		false		
+second wallet	5646f	V1	4	0	e33cc336	false		bc1q432ahallshmvfd36q6vz4hgw62p9thdnqdfsem9h3ld2lgzfxslqpzq027
+doubled	8c488	refused	0	0		false	too many cards	tb1p0gk5w8u0zc5l3vxh3xy3r9vym6tt7smycr4rd5dc990f9lpactuqv6a9ly
+one too many	e3c60	refused	0	0		false	one origin, two keys	
+right	a583a	V1	2	0	be265907	false		tb1q0fw5yzdnmse45xza3w38yra0zc06pxumy05r3jlgtkqhw29qhx8qyy2mnu
+untied	0f6d8	V3	0	0		false		bc1qjfcsmx4x2j5dnsgs7gq7vkw7qe86m2rfgfhl4mysxka2zg9r4v5ql434gx
+some untied	2db1a	V1	2	0	4d3c6225	false		bc1qu79g7fvjgx294hw4xynclnxhy9ve2yqrw0wfwytt0ktveq72jjzqlxxgp3
+several ties	1a6ac	V1	2	0	dd4e6bf8	false		bc1qqky79zhc64lzn65q64f4y5vg4hfyxruhkwl2xuanyd3kd4wce8zq5qq68l
+names another	afb2e	V2	0	0		false		
+one names another	45fd3	V1	3	1	8de0b51f	false		tb1q780kl4l7u5d7cu55mk5klgxv0j96hy96w76qk4vzkk3ape66h88q9zqpjh
+missing	dc1bb	refused	0	0		false	does not seat	
+swapped	1cf78	V2	0	0		false		
+foreign	6d401	V1	1	3	5af01493	false		bc1qk6w2g96uc77kk7kqeqzc0szmrd6x5rjm3ffqf8gmgcv8vpwywqusvjhlvq
+foreign untied	2bf14	V2	0	0		false		
+foreign, all untied	6273c	V3	0	0		false		tb1qy5rml6zqjqxz5gcnaaua7vr7zhcvengknsttu4uwnpn9mnlewejsqp5k5r
+foreign, names this wallet	ab98c	V2	0	0		false		
+second wallet	f7214	V1	4	0	c2cc1f90	false		bc1qltyvxp8mvzdplck08mcjvswwfv03ra84fw5rv9l9g3z9qksp0zdse4gg5y
+doubled	98a9f	refused	0	0		false	one key twice	tb1q7587je0qad7h0zqxawsz0rayav8nhry5f476pnj23ry5rrhjajnqk687tx
+one too many	41394	refused	0	0		false	one origin, two keys	
+right	dd1d9	V1	4	0	e19c1425	false		tb1pe0vsxdyte9k2sr8dtmqw0qae60uv4ak0qsqsmcsnn3hpttusewjqqzdykr
+untied	2a135	V3	0	0		false		tb1qyt6al5mrnjrhp4yjd7cvrfjlu49gy85kqhhdmj074slnu8kdevlqjsfpwc
+some untied	46463	V1	2	0	e03a6392	false		tb1q9tl9l37qsmm0zxqf5lzmm0chyh5c28acsauh6q750ylhalv2wyesjvjdc0
+several ties	c2dac	V1	5	1	40d7cb0f	false		tb1p96dtf92zc7gtm9t9xrkh6sexl372fkj6mwwp0wxhxqpk3hghh46q465gfw
+names another	29123	V2	0	0		false		
+one names another	1d6b2	V1	5	1	f7dfb075	false		bc1qet6509ej2rxm62sksvne03hsre5h2824j7u3lvss33ck3v06z0rquctm94
+missing	5917b	refused	0	0		false	does not seat	
+swapped	f86c3	V2	0	0		false		
+foreign	6a2d1	V1	1	4	5aace60c	false		tb1qdap9smt68y40h5w4a45z0mucdczdgxtgtwpx8jsdrep9cqjuqqyq4vl077
+foreign untied	dca98	V2	0	0		false		
+foreign, all untied	fea23	V3	0	0		false		tb1pjp0fqak05g79ar3f4k7nmshzn00ysm7c2hqfk5devsqgksxms84s827f4t
+foreign, names this wallet	e5cb4	V2	0	0		false		
+second wallet	7e5c4	V1	5	0	38e257a2	false		tb1qkwa0720qktcl2vkd5vsuderp6pw3fe85xejt9wdtl4fucq5hh9xsswl90q
+doubled	fc38b	refused	0	0		false	too many cards	tb1qyhjjmaauz3q6cdsfgjg4e0pjlk7yp9047wc3k4sfxrhf7pqsek3q9zq5n4
+one too many	64693	refused	0	0		false	one origin, two keys	
+right	2f27d	V1	3	0	aa818ae3	false		bc1p4g33q0f6q79e7u6lnzxkx8mh0tmudxvdmdgw4prjsct52wy5nhrs03xjmc
+untied	210bf	V3	0	0		false		tb1q560g9e5jl58kufffy5prerd3e3lzudgcv77hrxn4v7heur8z026q0ad0z3
+some untied	e6d67	V1	3	0	efd564f7	false		bc1pnersxdkfen3wtetz0gxkw25p0q3h6d0a3ylm5k683xxuhsqf0sgqyqvdzj
+several ties	df932	V1	4	1	10b1efd1	false		tb1qrsp4d5fwxvslt7sf72s58ky350nxeuq96t98eu2mtxm0c3msjussq2skrc
+names another	fddbc	V2	0	0		false		
+one names another	b1ca7	V1	2	1	d6b623d1	false		tb1pyxayms4djjj6sw8uj75n8ww83rull0ylpega4778lktkrskkzrfs2m6uyv
+missing	e5f77	refused	0	0		false	does not seat	
+swapped	84a37	V2	0	0		false		
+foreign	1accf	V1	1	2	cd2e89b0	false		tb1q0hruh7xslmp0e0edf3rq9dw6yw67030zyqxjyt6ur3tjmq547waq3t70zf
+foreign untied	81ea9	V2	0	0		false		
+foreign, all untied	da5b4	V3	0	0		false		tb1q8ler3hl7gqmruzead0dcecagdpqw8zztylckf8x45cgvynwrw0uqc0rg6h
+foreign, names this wallet	e7bf4	V2	0	0		false		
+second wallet	1ff35	V1	6	0	4912ee96	false		bc1pfyd8m6jl9xtjzm776pyn7nun3hrxrq560g4evkayfqqzp3weasnsdlljg9
+doubled	ff784	refused	0	0		false	too many cards	tb1pv7uvgw5cc32n755qp8v8uuguwueh4lgm9367tm0wyl5kp0p0w62qzdjrl5
+one too many	829b1	refused	0	0		false	one origin, two keys	
+right	4e2bf	V1	4	0	383d58ad	false		tb1qycdqym05wp4rc83lg7zwp8sf58gptuljvv939qdx0h2v7uevtxds7nm6hy
+untied	653f1	V3	0	0		false		tb1qrqhurca5vdw9ddt5hqa80nrvze2mct7ywj5vgcfa9t3quzn00dqqjtsktk
+some untied	d70d7	V1	2	0	d7c386b6	false		bc1qyzskjps0dzd6emec0rzrjw2zawewsm8r5syt6aq3uw89sxk4xuxsxv89zv
+several ties	7a873	V1	2	1	b131221a	false		tb1p7hdpja2dqtrszj5c2dlx3l5jdugqc30ex4cug9mnvjfq2tzdtudsmz75r8
+names another	1fb30	V2	0	0		false		
+one names another	710bc	V1	4	1	b2283c32	false		bc1qeadw6k507mrkc4gyk887jre25v7zm0eqf5975058l4ysqe4mtsaq98lkhw
+missing	a447f	refused	0	0		true	does not seat	
+swapped	21e69	V2	0	0		false		
+foreign	448d9	V2	0	0		false		
+foreign untied	4bcac	V2	0	0		false		
+foreign, all untied	a1109	V3	0	0		false		tb1qxrgzdupkaase67pc478ncrcv5zyrn2ajlxf09x64uaz8gfycedws2xdt7g
+foreign, names this wallet	64253	V2	0	0		false		
+second wallet	7ddc1	V1	3	0	9bde5644	false		tb1q8lnhy6eckguegf34w3yln8dgpzr63hrtnx276nvcg5py2xvwwddqdyznt0
+doubled	83083	refused	0	0		false	one key twice	tb1qe0mmesz7rhue0232yjuz76pztlehnpfh7yurmcnyx5x48tvpppususft6m
+one too many	29afa	refused	0	0		false	one origin, two keys	
+right	70cba	V1	4	0	5ace46fd	false		tb1q0euzxsm7w0y0fcsxsav2609tgess7da6u0lp3qymn50hqdnpcwkswg3lzx
+untied	aa32f	V3	0	0		false		tb1qc796wh338jdulcmzcrxpgrlklmryfh80c8sjz20l6njwvqyhvdmqssxf8m
+some untied	874f5	V1	1	0	ff145604	false		tb1p5yzv4ajv86zcvk5ztzhzy4gmrk0mrf44x7nh2mm0vr8pwsl0y6ksgyryy4
+several ties	16220	V1	4	1	088174aa	false		tb1qxd5m2spwqswxsjl7kjt4azukcdsy2fj80f5ppegajmgjmldu45rs278qms
+names another	dbb3d	V2	0	0		false		
+one names another	91e2d	V1	2	1	7705dd83	false		tb1p3acn9tx5vfrh2dlww59kf5hlk8z2q59ppyug7u64nnfkssr9fm0s43myf3
+missing	be975	refused	0	0		false	does not seat	
+swapped	3a8d6	V2	0	0		false		
+foreign	de11b	V2	0	0		false		
+foreign untied	a83c1	V3	0	0		false		tb1p5hhkvlxhncy4qwttzy9dv0axvramaqraty5lgdnkkl6ydetmuqcswlye0j
+foreign, all untied	e6c4f	V3	0	0		false		tb1p4qspku3wz58ryvskdwed48gju94mezq6u4mx6z6taqdhtxcgxxqs5g4p8e
+foreign, names this wallet	89af4	V2	0	0		false		
+second wallet	885f2	V1	2	0	1754d7ad	false		tb1pxwslgtjqtuutd9sazayzlrrghlqpz50yt4zqaufvzhadfkt76prs74amw2
+doubled	1832a	refused	0	0		false	one key twice	bc1qlatlzyqcdgrrp2jtlufahrnq3n0sk6g78j6284gzdq5j583yzlsqafm9z9
+one too many	559b0	refused	0	0		false	too many cards	
+right	1ab5b	V1	1	0	db7cb14b	false		tb1plraft3q329dvg2q9m5uqcs0jsnhthpltd7u4w4yq6zgqh7ypxs9s3axk89
+untied	1b9d2	V3	0	0		false		tb1p9wrt3ycqflf3sare03ralp8l4y6v440stylklqaqjsnxwgpg78es4r98uv
+some untied	88d25	V1	3	0	9459f30e	false		tb1q99vqpxvw290pn59r8ukv3r7u2c7sayy6x3mf5npapwjn7zz7j8cshy505v
+several ties	5f6ee	V1	3	1	48f04185	false		bc1qfstqd7hsepvn5djk0yuvrms43dl5f8468cukeuxm48n95jfw8fpsyuhd3v
+names another	e5ae1	V2	0	0		false		
+one names another	04af3	V1	5	1	fa889911	false		tb1q9y6g8wlg3zndwkdhnlk2e0dzqsesutlxrfzd067xczhqw6gfkwzs6nvmcg
+missing	a0246	refused	0	0		false	does not seat	
+swapped	278bd	V2	0	0		false		
+foreign	ca143	V1	1	4	3693209d	false		tb1q4a8jejf5ed8l2zg9rvy83ljzyg68420ra5d98a2lzkd270lph2cqyaga70
+foreign untied	715b4	V2	0	0		false		
+foreign, all untied	ce181	V3	0	0		false		tb1p8e5efkfj5m9sv5a7eghcruuyjr69hwxxs2endzd8uy9srwujgkyqpt2v8h
+foreign, names this wallet	676e5	V2	0	0		false		
+second wallet	c9ca3	V1	4	0	729890b4	false		tb1qu7vmsac27x4h6l7wak9vyeu62crr4ds94q9c59p5yyh0farac74s0k2n7t
+doubled	a98c6	refused	0	0		false	too many cards	tb1p9ln7qys0w9gnvyxg5usg508dmpqflv7htclx2tufqq8yu8pcvykqu7a8cy
+one too many	3827d	refused	0	0		false	too many cards	
+right	95519	V1	3	0	3664a149	false		tb1quvwv3at39qfsq3h346tv0ekcjplg3guej6lxr7tpfuevm5h0sd4qz2h0ua
+untied	cfec7	V3	0	0		false		tb1pm8mqcn9jya70repuxwt7nzpl0wgraqy687xxf6kyy2xc5h7j2a7sufnf7x
+some untied	573ef	V3	0	0		false		tb1qj0y9kxvrcazx6xs788qlaq8mchwswwcs3j33hqw0xhpmvddu0ddqn4wzx7
+several ties	31348	V1	3	1	6b150bb9	false		tb1pnjh6jj58nv9yt3ss2rku4fts9ep26ugrtepdxja220cxczknzlmqw7g6ym
+names another	7daf1	V2	0	0		false		
+one names another	0b7e0	V1	2	1	5e6c74b6	false		tb1ql9vdzk52xrum09uz8k5s85muaq4gdwqsdwh6zyfrrpse8p3m0zysy6gjzh
+missing	36a3f	refused	0	0		true	does not seat	
+swapped	88bd4	V2	0	0		false		
+foreign	74995	V2	0	0		false		
+foreign untied	b31ef	V2	0	0		false		
+foreign, all untied	a8202	V3	0	0		false		tb1qu7jcmxth970m030ehs9cpa2cghk0vls26jz4kyev9vmpmy5ycylq4pcgkx
+foreign, names this wallet	73101	V2	0	0		false		
+second wallet	8d16a	V1	3	0	c64065a9	false		tb1q2a95n9y6nkfdrzsw46wyyjywppunu52r43ks6uz7fgs2phfm0anq9urr3u
+doubled	995c0	refused	0	0		false	too many cards	tb1qlfqmsdj8jcthr595xffxysrr03kl2de54z3v896yks77ertvddxqjyr3w4
+one too many	d5a12	refused	0	0		false	one origin, two keys	
+right	51878	V1	6	0	972d59dd	false		tb1qul78y3nw2vfddw7c76wpglzms3rf3d2mh8r0rv9rajqers5rs8lsv53zvd
+untied	cf244	V3	0	0		false		tb1pu4y9dtcmpsadfjqv8g6sjwhq7nwhz9296vx0ukxjd25fm830x6dqsjg4aj
+some untied	3cc6b	V1	2	0	d59738b6	false		2NCqTXzx7Z85Wx2V1TuuWsdiR24ed2geJ78
+several ties	76b47	V1	4	1	488fd3ff	false		tb1q3ftt5m87h2f5nypvtt08d738rzcrw6cn42q69fh2p2ur2cskryqs75vres
+names another	be7a8	V2	0	0		false		
+one names another	6a7c4	V1	1	1	7290e7e8	false		tb1qs5m9seq2hkcxe7t0w37man507yeq9qlxeqvzxt2c5cd520rfmszq2hwmg2
+missing	f4dd5	refused	0	0		false	does not seat	
+swapped	6b23d	V2	0	0		false		
+foreign	208b5	V2	0	0		false		
+foreign untied	e3a7b	V2	0	0		false		
+foreign, all untied	ad66a	V3	0	0		false		tb1qmh6r4q00mnuvjk36txy6kw4a27dcuwtl55vqztzxerqvswwm6fgqx7q6ks
+foreign, names this wallet	87e06	V2	0	0		false		
+second wallet	79aa3	V1	3	0	4c575182	false		tb1pe93mvekphz9dkazj3ej0zu4jrypjjzytyln400z5t6gvkd94naesh9tyc8
+doubled	b7d0b	refused	0	0		false	too many cards	tb1qsgzdulgrzn3p0vuwzgmwj23hnquzj3vr5a5ea3t3nrnh6tee42nqqsr9d2
+one too many	c3f99	refused	0	0		false	one origin, two keys	
+right	ceb60	V1	3	0	9843b7e4	false		tb1phszehl3gpjpxp5wx02e8wlr6acqky9scmmqtslpncmyaqlge9csqealqkx
+untied	889a1	V3	0	0		false		tb1patwrh7lp3e6ftvzny6szj6f0dk3ls9gredf63ktd36n2cm4pqeqsuqgl9y
+some untied	59df2	V3	0	0		false		tb1qgs0q0d7qrsw4hla55p9p80xj44xfkypul0rjathywm79sql78l5qhcvuh9
+several ties	b68dd	V1	2	0	0a902799	false		3NHH24oq2gKNr5KLxU9gCQte9XZzQcrFGg
+names another	7e8d9	V2	0	0		false		
+one names another	c1e72	V1	3	1	1f5ad666	false		bc1q7fyzft2zr92k7quz6vdza5fnre5nhdzcj4urwkzfymgh3xrqqvns2g6cnh
+missing	2e435	refused	0	0		false	does not seat	
+swapped	67e35	V2	0	0		false		
+foreign	a3f66	V2	0	0		false		
+foreign untied	582a1	V2	0	0		false		
+foreign, all untied	34776	V3	0	0		false		bc1qn6zldmfu03kcwkyf5lxg7q7222mnjks39ze7t8m5a6luue54txesy0ahtl
+foreign, names this wallet	78f19	V2	0	0		false		
+second wallet	f61e4	V1	2	0	cdf9c947	false		tb1qxq9c757444kewy050mhtts82rnjajuyx8w8mkcyqjeder868dvwqfef545
+doubled	26126	refused	0	0		false	too many cards	tb1pgk7sj7qlz3kgkze9wzmfxqtz3gprlam96d3q325huy60ckpwjv3qdaqngc
+one too many	637b0	refused	0	0		false	one origin, two keys	
+right	44bd8	V1	6	0	0068736c	false		bc1p5m70e89ea37m9kw6t22he2pme8sejaqsx9h9gpl0g4w0mr4nhmkqndrcw8
+untied	069c2	V3	0	0		false		tb1q3fv8wdh8954pads89cz8udp32zxuyndlkt0p5f2s33vku0s8kexqkhflhn
+some untied	a129f	V3	0	0		false		tb1qm75pt58etn23dppn90zzsszq8n2thwmur8avk03fdf92h88v8vzsuj0p77
+several ties	7bea2	V1	3	3	330a0e03	false		tb1pm707myjg4edngp8z8hp065upsmkvnv30tyj053rfr6hd5ekwljksyzxypp
+names another	1e10b	V2	0	0		false		
+one names another	30648	V1	4	1	d1db5667	false		bc1qkf0n553yqmcxx3643x85nmhrxrqn7vugsyk5e597htusu5f74nrq5tgx4l
+missing	5f077	refused	0	0		false	does not seat	
+swapped	5e2b2	V2	0	0		false		
+foreign	71ced	V2	0	0		false		
+foreign untied	d7dfc	V3	0	0		false		tb1pmy903nmlad2lxlu37c228adgh564up6qm7ngddw8m8u6wa63wmesdnw3ll
+foreign, all untied	3b4f8	V3	0	0		false		tb1qw2y7u9qxnx5477avmaj4ej9ph87gjcng384hym6ua4d6hrmn5sxqx7ajdx
+foreign, names this wallet	538eb	V2	0	0		false		
+second wallet	8f874	V1	3	0	f8efdb91	false		tb1p2acec0pkws39xrf0ggjme840h0rfs580x83p8tacxmqeq8un5r6qg4a5ny
+doubled	085fc	refused	0	0		false	too many cards	tb1q7mccu9pgsysjnt4wmc34eg7kpqznrtvmgk7lghggnnmvss42j8rsdt26xy
+one too many	39f72	refused	0	0		false	too many cards	
+right	56bc4	V1	2	0	7cfec911	false		tb1qvrj0z37t84l8hzaw938pxv8a7lxyfven5s6cyv2u6x9njzcuh69q77fa7d
+untied	61a12	V3	0	0		false		tb1qg8qjsuzkqwshaqmetrwajee3zq26xq92cpwxexuz4ykhunmtrqcqrwr3c2
+some untied	1be10	V3	0	0		false		tb1qxg6mkk732d4w45a33kc3rueq3dlgr5uctwjc96d8tvpgwvn9sp4qhaxdd5
+several ties	3416b	V1	4	2	dcebf3c5	false		bc1p8qqv6kwavyd6mpl8t6wv3zkxznz92lvddjzcgtfevvuxeeg7kmcs3044cd
+names another	b769e	V2	0	0		false		
+one names another	2813f	V1	1	1	32624127	false		tb1p9qqfazscpvwu6zmwxvdl3qqyn8vzp6eda60wqmgczpsaa3yv36msjpvu7r
+missing	5b999	refused	0	0		false	does not seat	
+swapped	229e8	V2	0	0		false		
+foreign	b637b	V2	0	0		false		
+foreign untied	e6ec8	V3	0	0		false		tb1qmm2456wc2kk3fe7uaqe4re3ghua4cgg5udrag2gc0mywjpyqv7eqr62l0c
+foreign, all untied	2618c	V3	0	0		false		bc1q8g3nzexs753rnjdpawve3eat3tgl2w69ue93pd8m5akamtk6cdkstnt24n
+foreign, names this wallet	c08a6	V2	0	0		false		
+second wallet	513fd	V1	3	0	9ae3487a	false		tb1qw22n68nsvekf8n94wku7ah07jllnn8kyg3m5y98q3zjjezmx2vdqdf5frt
+doubled	dca53	refused	0	0		false	too many cards	bc1q22xx6zge9h306zej3kqls30mm57ek84d3zek6asumcpa502dzq7saqw8py
+one too many	4086a	refused	0	0		false	one origin, two keys	
+right	ac324	V1	4	0	2cab9670	false		tb1q2fvha930ll5qrnl45mnnnv38a5wk93gshlhrcyytatdjz5c7sw3q7lckau
+untied	883cc	V3	0	0		false		tb1qqtka32un9ptf7h8t303j05ygyzwlq8jd9u0t7e8jjq8der7j452svp8qwh
+some untied	a7e9e	V3	0	0		false		tb1qkj7ncq2d9g8llwsaah03xl7r0cwyhmknu7hzptm4uwf8xhk20m4st8l5d6
+several ties	28307	V2	0	0		false		
+names another	79c72	V2	0	0		false		
+one names another	1a68f	V1	1	1	ffd68f8e	false		tb1pe369de64n69nxgx0cwucf2maret8nh7v4drp0kwpsw4szyfyxuwqvwf4s0
+missing	09211	refused	0	0		true	does not seat	
+swapped	8bf72	V1	2	0	ee35f2dd	false		tb1qmvqczexhumec23kmqthyqyeyyk3uns57jrknt9lh803kflhff5rsg4gxnl
+foreign	575a5	V2	0	0		false		
+foreign untied	f6133	V2	0	0		false		
+foreign, all untied	1441a	V3	0	0		false		tb1qyqqfsufh8vqyt28vtw427yrvjsfgy4jxzal9s4ze6juerq8gzkjqvyatm7
+foreign, names this wallet	8f82c	V2	0	0		false		
+second wallet	836d8	V1	6	0	63d6d6bd	false		tb1q9lwp0f6u8j8rqnseng2eydar0pwaxz9nxgcj5q47mzt2p9kmvuks8vk0te
+doubled	cae5e	refused	0	0		false	too many cards	tb1q9r0f5kj3h5g6e8c53yq7yq0g9cnhgxkpgq945yksq38qxa4xhx6s2rslk7
+one too many	a87ac	refused	0	0		false	one origin, two keys	
+right	dae1f	V1	1	0	a2d0f73a	false		tb1p5lw6xwuqvc3n5c2rk6y669mkt95sy9sudsw8ca0d54608lqnxvrsttcvxj
+untied	3b916	V3	0	0		false		tb1qdktw3ewj4scgevhuvs3ms57lyjnesh7rzwqk3k2m3f974gx5nc2s7atqth
+some untied	0908f	V1	2	0	7876b7d1	false		tb1pjwcxtv5mt67nrquxxjmttjvm5plv38wvgmck7eu53sdk50ll8n0q28hpnd
+several ties	c1e0d	V1	1	1	e5b99cf6	false		tb1p8z2yjl72hh2gtqgfsycfuwtk320t7r5r8dszhhtghfp5gwcpr5xsqr4m34
+names another	87f24	V2	0	0		false		
+one names another	acad4	V1	1	1	9a2133fd	false		tb1qhsukjqutycylw7xwxvr82tx60uwhtdwdjjdy9d7hu45pd05q88tqkqna5a
+missing	3bc59	refused	0	0		true	does not seat	
+swapped	9b162	V2	0	0		false		
+foreign	000aa	V2	0	0		false		
+foreign untied	b45bf	V2	0	0		false		
+foreign, all untied	0c621	V3	0	0		false		tb1q6z5mn594lt7lwrwy4kuqyy50d3rjq8c264v3pt8t7utpl56xs7jsrhqcp2
+foreign, names this wallet	69b05	V2	0	0		false		
+second wallet	ff8ab	V1	3	0	3d1ad58f	false		bc1pc5hy7e6qxufnle4puz8uqgvy8l0k9wj9sywqetlgtsmzhyhaj7rqxt4fvt
+doubled	3f5fd	refused	0	0		false	one key twice	tb1pyxe9qs42rmrch6ls70wkdfg8jkjquxyfgr620ezjxscx0eg7ryqs405382
+one too many	e5f33	refused	0	0		false	too many cards	
+right	89e27	V1	5	0	9522a38b	false		tb1p9ea7tztnuj53rz82y3nzjlcd73pmhujck42gecs772v0s2rc03astrdm5q
+untied	d2941	V3	0	0		false		tb1qcqmcu35ka4tw9s9adh98775xfx0teg0rdhwmvx5axxth6vemel3qwa8yme
+some untied	2d268	V1	1	0	19d966a3	false		bc1qffra2dvfwcjrtuvxc6thlmffp3v5d4x8wxnckpp6986ap20e0rts8d9yt5
+several ties	01073	V1	2	1	7adf8e41	false		bc1qfynx7xl2vtesjlezl7ne2nrc0an8sq849m7sfljlls2qkszm0khsnk4sq5
+names another	0154a	V2	0	0		false		
+one names another	04bf9	V1	1	1	d87980bf	false		tb1qj30x8q79vu6yq45cfcft57nprex0y8l8k60hcgxlfa25jancgulsax687q
+missing	3b853	refused	0	0		true	does not seat	
+swapped	01d2c	V2	0	0		false		
+foreign	18c82	V2	0	0		false		
+foreign untied	21a44	V3	0	0		false		tb1pcpjxa5kvv9kf3mzsqrnh6pka0ru562s35t0qrc8v8sx75923ylhq5qhf48
+foreign, all untied	480eb	V3	0	0		false		bc1qn5lxn7athx54yscqm2v6cd0sv9jdz8u7k0a36nz4k8kj24vm33kq3t8agh
+foreign, names this wallet	d2cb7	V2	0	0		false		
+second wallet	f1ba0	V1	3	0	2e1b7301	false		tb1qevzgmnumsfe06r6gpxktrpjndpc6xpn6aq9004j0zf80shn32w2q2258se
+doubled	96f94	refused	0	0		false	too many cards	bc1qmaejuk2ld8wy2fd0ydnx5lmfjlycg0qvdx9hj0ksmwss76mmav6qd28swx
+one too many	440ba	refused	0	0		false	one origin, two keys	
+right	33213	V1	4	0	0369c07f	false		tb1p690x9jl4ywv0lunxwpmva36c26aqpd88t6udf442nzljvlkdqrqqp5259e
+untied	94fad	V3	0	0		false		tb1qs8l9ucrp2u35dv30nt2ykvsrwe8gtc73el8el3xtp52ctshhvcyqej3u97
+some untied	060da	V1	1	0	e00b40b7	false		tb1px0us7cpdjpcraamm5hmp3wjpema9ufdnr6eqa5rhwmlgg0p0pm3sad2ea5
+several ties	362e0	V1	2	0	905c35f8	false		tb1pxxqxmarzgzrk0kfqfd6f45c40yqx8fjwdgj5s4rdfr2ux08l20ks7gj6ps
+names another	9b1f5	V2	0	0		false		
+one names another	058e8	V1	4	1	16b31d22	false		tb1qj80kal07prxmdjaxej4f6lav83qvvvsnmmw246pn64d8n9luwrsskaup8v
+missing	66331	refused	0	0		true	does not seat	
+swapped	cb9b1	V2	0	0		false		
+foreign	96e57	V2	0	0		false		
+foreign untied	3225a	V2	0	0		false		
+foreign, all untied	bdad4	V3	0	0		false		tb1pwq27m7aezcstavytdw40fkjqvqfeu7cfnjcrnnjp39k09jw4l3ysj5leza
+foreign, names this wallet	4accf	V2	0	0		false		
+second wallet	06c5d	V1	2	0	d34bc6a9	false		tb1qzymt6w00d88q9jkf7a6tl6jnam76mz7gctu9ts3detd4yw0d5gdqrp73pu
+doubled	c4cfa	refused	0	0		false	too many cards	tb1p3t5ydtkgshn03cfhsx5vna9nyg4ak9kynax5p3ejen3wtsa9kw4qv2emtc
+one too many	a61e4	refused	0	0		false	one origin, two keys	
+right	cbb80	V1	2	0	7b8303c7	false		2N6psyyeHV2PB9W5KpWj9w8YWeyBbyVFGoJ
+untied	cd0ca	V3	0	0		false		tb1p4tyz2ghans5wtgts0p773303qa5ahx0hlwayzz7kuxjqx80j4lzqg6rjrf
+some untied	73217	V1	3	0	37e67111	false		tb1qdfwflm9vpqqrpfxkyjn4x7l49qvv4kpnmh7rtjujas6za9dt5gkqsx4sp5
+several ties	447c0	V1	2	1	0b64eba3	false		tb1qf4ayzfadpt9ck8lxjevpnnesyykvqgw30yu6qwvpdck708784plqkll20g
+names another	d14c0	V2	0	0		false		
+one names another	cb3b3	V1	5	1	ffe3334c	false		bc1qzlkzsfl97fam9pkg46knumn86ygcdra344qnsx4kswf5trn88cnqcr7j3w
+missing	b8824	refused	0	0		false	does not seat	
+swapped	d7b71	V1	2	0	74c0a9a2	false		bc1qu4p6a4v3rwa3mwl4xakxfy6u5dleztjwm38qesunemylmqssnmusmjlf83
+foreign	5ca71	V2	0	0		false		
+foreign untied	e1f7f	V2	0	0		false		
+foreign, all untied	0ed66	V3	0	0		false		tb1q90vyz3w6tpe5lyjxlxkcwvz46dxvgelgrj9yrk423vn3ada6lfqsf8fv25
+foreign, names this wallet	def5e	V2	0	0		false		
+second wallet	ce472	V1	6	0	fa61c83b	false		tb1p3fh8yevduetwgv32merjzc7jwqw6hn8vgfy7sdwpx0a5vtz5d6wqmxz6hj
+doubled	9d1d3	refused	0	0		false	too many cards	tb1pxlfmjyzt0qnst7vcv3gemla7u4k96w7zgvx6f8flalduuqstz3csyvan7p
+one too many	2a04e	refused	0	0		false	one origin, two keys	
+right	df731	V1	5	0	0477c542	false		tb1p2wdlrrn032v2qd2erukgzw2amuqxlafan0fe77xw0rcqf36q023sm2vrs2
+untied	5cff1	V3	0	0		false		tb1p2pvkam47t53gxynmqegaeqrs83a89cn2epqn8xe4zl67hsr7glsq2748u6
+some untied	e2637	V1	1	0	96794154	false		tb1p4hrv9nn9p6ed5ejq9vfh8ujy43lcv0xejf7pz5an9yys5uz5ftrq0vppse
+several ties	281d8	V1	2	0	4b33e083	false		tb1pn6myyts9t60wqs8m8xn8q9qgerygvrlawmdeztws4zue0xmtu7tq46wdck
+names another	40f35	V2	0	0		false		
+one names another	bea8b	V1	2	1	196e9d09	false		tb1qujywtuvts3tm4w8grc2lsn5sx2ext677e6fvzm7vlwx7mmp59kksmu6spd
+missing	3921f	refused	0	0		false	does not seat	
+swapped	f3646	V2	0	0		false		
+foreign	de13f	V2	0	0		false		
+foreign untied	4a784	V2	0	0		false		
+foreign, all untied	fb54e	V3	0	0		false		bc1pxlu8g5r7azqcr9p40v2fg2438pd9zxhap4kyfkhjza3dljwpfskqpkrfj0
+foreign, names this wallet	8e558	V2	0	0		false		
+second wallet	9e78c	V1	6	0	7c5f86fc	false		tb1qkzh9z4k87qefm45zz2yswrmy4zqadnqw86k9d3x4gh4v803fxdgsl48phh
+doubled	699c7	refused	0	0		false	too many cards	bc1qwj57dyatm6azza67hkn5agg3s294lgmsvjnlljw5qfcmj46xfw4qs09s0j
+one too many	01578	refused	0	0		false	one origin, two keys	
+right	75517	V1	5	0	0fe27b4f	false		tb1p4j9wcz56xfq8jdnecj9qsrg2vt9c59ey20qrgml088y2v7hens8shz9caq
+untied	73b23	V3	0	0		false		tb1q0fgjeaju4uy3yd6qc8wqph9848rl8r8rclnh6ec4pe7ee4qjm9xs2d4j99
+some untied	620ad	V1	2	0	02af4997	false		tb1qwq5dg4cukamyyzdlt4t29h9tr3g507ylva793dtm8ttpn6jn4q2servhtl
+several ties	80f63	V1	2	1	3eddf125	false		tb1q9e7lk7qd4udf09wevz579u6lru7fpfs003l8svlvcecaj5y8vxyq3f7933
+names another	f7293	V2	0	0		false		
+one names another	e8695	V1	4	1	8ebafdc6	false		tb1ptn2w6y3dazjgdh25h2kkff30d9f27vyyplhkm3v4ergcdvqaedysudd9em
+missing	f179e	refused	0	0		false	does not seat	
+swapped	943e0	V1	2	0	5296f18a	false		tb1pp7rf67rulpnnd0r6r4gm0402uz28862mkahhfcy0uz0mccdhj42qtqjrlt
+foreign	701d0	V2	0	0		false		
+foreign untied	f8fee	V2	0	0		false		
+foreign, all untied	4ff0f	V3	0	0		false		tb1q8z48zgvwv5ghxuzreu89n98nnmh6yarmy3pyxaurylpxzvgjmkusq74fj2
+foreign, names this wallet	7c8e4	V2	0	0		false		
+second wallet	3fd8d	V1	3	0	b5f541aa	false		bc1pu8aglghm50adw6p8alh0zx7qh0vr52vyvurlax4nqqmnxym6g8qshhk9e4
+doubled	14fbb	refused	0	0		false	too many cards	tb1psyf7utk4x7c4j2jmv6jv5zzrlhj0xwmftjpxk4n4jlcng27ppaesa32z5y
+one too many	48a96	refused	0	0		false	one origin, two keys	
+right	2c7d5	V1	6	0	9ac1b946	false		tb1qka0dtz0gnmaszdzrzfle8e7u83g43djp7ax2pdvuhaxzjp93yvxs7kpup9
+untied	6ba03	V3	0	0		false		tb1q366325rhtj43v0vy3a4tp9nczhz4zhpqmgsv280yw9gxzq8z3cwq3jj7nc
+some untied	64a69	V1	1	0	9efb8677	false		tb1q7ngc7r6he2uphq7jczf5856nyw89cs2n2030jcqjkk4mry9gkc6qu77uz6
+several ties	b16ec	V1	2	0	6b35ad94	false		tb1q3gpz66dl2379esn74g8flxj46mm525jc0rrujpdmwpeyrd5hq2ns8cj2wc
+names another	9a823	V2	0	0		false		
+one names another	f77a0	V1	4	1	55e0884d	false		tb1qgzweuw6tng8p7t6kdapau8fd4sc6v50trp3fyeldw538n2ym3sjsfqad5y
+missing	69617	refused	0	0		false	does not seat	
+swapped	82eb6	V1	1	0	f48296cf	false		bc1q64j4zdjkxlksgkuwnav5g4t8f5fx7jwxscuqntnv5a9xrsdcvfxqm6lrw2
+foreign	6b9f6	V2	0	0		false		
+foreign untied	f4464	V2	0	0		false		
+foreign, all untied	d8468	V3	0	0		false		tb1qcnu7ypnhhylh9sfa8tzxsm9rjuqv7979a6hgc4fma6x3qmndtt0sad748c
+foreign, names this wallet	6197f	V2	0	0		false		
+second wallet	4e84d	V1	3	0	1d288f29	false		2N4hw38cdZchTRjjLgxPPN4VzLGZgW5RDCx
+doubled	14a87	refused	0	0		false	one key twice	tb1puff44976nuaqjlcfhaql4d2swxnvxj9jtwrgfefzywkhk65n8w9s3raz5d
+one too many	09f69	refused	0	0		false	one origin, two keys	
+right	88733	V1	3	0	a112c019	false		bc1qs0dmhkwz4yhz0jcaccu2zjf9h7hh7ajcean6mk9swmk3ek5yrulqma3yc9
+untied	edcbc	V3	0	0		false		tb1ptted3wdzghk0awkunm5avstyvzftyeacxqf3cj7k83zsxlryaxdq8nlvhu
+some untied	2aadf	V1	1	0	773fcc0b	false		tb1q5z8lkgktmuz2qww58ypzg57dtvhvr4237d3emysvhuk6p78hrytqkk7qmk
+several ties	1d4b0	V1	1	2	9b7d2cd3	false		bc1qvzwlyuv3m493v5wgevwaltcwgeexmmwzee6aazmv5hafvtdk3rgs28axmz
+names another	52b7f	V2	0	0		false		
+one names another	37b1e	V1	1	1	0e518e75	false		tb1q62eccd7g0qryjd4t4v5g4vlreg4023ztea0040dxcyszk6y2yejqesfsnd
+missing	73bb5	refused	0	0		false	does not seat	
+swapped	e809c	V2	0	0		false		
+foreign	da800	V2	0	0		false		
+foreign untied	825dc	V2	0	0		false		
+foreign, all untied	0dfea	V3	0	0		false		tb1psy6d83qgt70ydkr7kfy9wfca8q2l7sxx846eag260d5f9zgxv7vqz9u7f2
+foreign, names this wallet	c6586	V2	0	0		false		
+second wallet	f4a3f	V1	2	0	ecd710ad	false		tb1qamcayjn664an8ck3rjmkdsverz46pum7l05dk52nt5gzuvtmptuqq48865
+doubled	4f7d8	refused	0	0		false	too many cards	tb1pmvkae3qp26metgdcmg6jxj0v2pjm9kkvd27rhnk4n3ygflw0u63q9a3md3
+one too many	f4755	refused	0	0		false	one origin, two keys	
+right	5a30a	V1	6	0	fcafcd2d	false		bc1q33j5lp8y05nkurasz3hkqzahhag2k3c02dgcryp62vq7ssx243rshqk56a
+untied	943bb	V3	0	0		false		tb1q7t06cvuy6c05v4lg6lpelp022p7kcn2yp8qx28x742ejme2v08jsjetkh9
+some untied	59107	V1	1	0	27dd227b	false		tb1qg0uy0d2cdhz248y8qzm3fuwg5vd3am7qga8zs5u7ygr45upsshmq9wqhzx
+several ties	874aa	V1	3	1	f0a45f99	false		tb1q3vdfjl0c7sd6uag644eu6swdc4y5k8yapcc3e57c5rxsfqsqrnksuukchs
+names another	d9abe	V2	0	0		false		
+one names another	80cba	V1	3	1	dca2c822	false		tb1q4ayrkgslhacfnek4qj7pgfqxq234g238sp0vph6fz4tmslmchj5skk5vvf
+missing	363c2	refused	0	0		true	does not seat	
+swapped	c2c31	V1	1	0	f4682b45	false		tb1qenn53h5rgsycxtd40mt5lghrt3uutvpmz7lwqryegcmmu5a3wvxshvk8ma
+foreign	74bd1	V1	1	3	c03e61d8	false		bc1pq48e98d2pr20ufutvdpdcdnxupsdalp3n0rnkrpgzjpgfngjwcfqltjr62
+foreign untied	f6427	V2	0	0		false		
+foreign, all untied	ba8dd	V3	0	0		false		tb1qzs5pl4csmhj6y8tr8wkdn3l4cvunyyjx0qsk3cqwl6l2l0r94egq207yvt
+foreign, names this wallet	77d9a	V2	0	0		false		
+second wallet	e4eff	V1	5	0	44f15a1c	false		bc1qmzsavpk5ltm5pz8979fsny6qvdy06wrrp2v4zhan6tvt40pwevmskzwsuh
+doubled	6e256	refused	0	0		false	too many cards	bc1p0q7k2ss5m9r6lyqs6c8uxqlprf6wryhkphlhtudh5pgks25nkcds2qmmwg
+one too many	e18e3	refused	0	0		false	too many cards	
+right	079ba	V1	5	0	e1eb3584	false		tb1qnr9z9sxl9c6myfue5j7zcc36wdmhllnazn9d0qw9lptn5pmdx5gqkyppn3
+untied	376dd	V3	0	0		false		tb1qz3tnhwpd54ewpf8869zkg9g0g5fxaygjax6vccv9r92dxqpvl94qs3clnq
+some untied	f5ae9	V3	0	0		false		tb1p9q5zmk0mhe3tkjagjlpazuz0ze2yu3gv9cq9x4m0rfsk5eknpphsnr3j6p
+several ties	27270	V1	2	1	d448b764	false		bc1q3h4kerjz4wm34k6gea0vsrkevgaxvrwau65vcfa9ugqluy42tcnsa8s2wh
+names another	ae950	V2	0	0		false		
+one names another	fd298	V1	5	1	025e2412	false		tb1q6zzwhnangp6pww9cn2nqvze6v2yad4flmmkahz92ca2qgq3pzjts8q77yd
+missing	745b1	refused	0	0		true	does not seat	
+swapped	f9890	V2	0	0		false		
+foreign	97a31	V1	1	2	181e4bfe	false		tb1qfesytc2perqzd6g6anddmr06yggatumxhj8knkz9njj96ajpkrpsz490e5
+foreign untied	e8666	V2	0	0		false		
+foreign, all untied	04c09	V3	0	0		false		tb1p95dnnwqj0qmuzk7cl2srkwaglcssqkl45x58ehtjfy8hxpwjxf0q9yx8me
+foreign, names this wallet	bcb6a	V2	0	0		false		
+second wallet	51f4f	V1	6	0	3e779822	false		tb1qyesmxkmr4f2s2cayuyh0tfj0d9ed2wgpxuzw0977fmj2rkvmlh8q0ngva9
+doubled	dbe81	refused	0	0		false	too many cards	tb1q9h5030uvt89hnyc6p2y82xv0vt397vdr8pgpst6klyfxsh52xtssxy2894
+one too many	2bf38	refused	0	0		false	one origin, two keys	
+right	07186	V1	3	0	2614c361	false		tb1q8c6lw5jl4e4lm9zfcq0nsxer25kh8epx05g3yjqv7xeqndd6c6ese8ug7v
+untied	87ce4	V3	0	0		false		tb1pv74csjh8ztftwj8mucx3rkp8mkatt2anmfzxfywdjq5wxqultuvsxpxe66
+some untied	58ea9	V1	1	0	fbfc8d57	false		tb1qy330u4vm0gegm8kmxrf5pvtqke69zqdkjqnv80zgkpy8s40g79qsclppl0
+several ties	b9ca0	V1	2	1	31e88bc5	false		bc1p7uk3rjvkun3sdgv7vqy3m4arlfsldx8xr23a9ynlcmzz5az2lh7q8eazt9
+names another	87f9e	V2	0	0		false		
+one names another	d9474	V1	3	1	a4066705	false		tb1qt4z6a2fq4ddcumwscul5aextu9ytdlqx8l6vekcfd00spqrt39dsah95nh
+missing	a1f82	refused	0	0		true	does not seat	
+swapped	a6413	V2	0	0		false		
+foreign	c08c1	V1	1	1	5aa7ea1f	false		2MuNyHouic1EbGSpchtEhwLm7R5Cb7x7Cjw
+foreign untied	48527	V3	0	0		false		tb1pufdg9ten9rdwvwr778efmtwxkadult6lh44pstdkegehaeqr0v7qgvx5k0
+foreign, all untied	8f25a	V3	0	0		false		tb1qqsyuyvf5a2rt27zw4ujhaefm868w46wupr35jvamrmv4zmejl7dq9r8s0f
+foreign, names this wallet	a01e2	V2	0	0		false		
+second wallet	3a99c	V1	5	0	6e51847b	false		tb1q600h0pndmgr7lcgyt2gfq5lhkhf7ke3xtn8dcy7g3tk6afjgfk7q02z079
+doubled	5fe09	refused	0	0		false	too many cards	bc1pqs85jrzdjztjp3rtmvz986wy8qw2ke9kqfm9agstakerk4jwymuqmv6ztn
+one too many	0d044	refused	0	0		false	too many cards	
+right	fcd12	V1	3	0	be09611a	false		tb1qjvrdklzfwc6c3rzlm7qzq8gpcmwwskq432u7dgtttj3k3z58lytqktznfw
+untied	24a8d	V3	0	0		false		tb1qmyeys56ylmv0ltdmhpyqn6hmvwmt7vrmd25958ett2c2dcxj2ygqyrqwq5
+some untied	2daee	V3	0	0		false		2N2PacoezvvgcdT97Z9wfkyR1RqjkvQnUbH
+several ties	00136	V1	4	1	c1c3c1b8	false		bc1qnyggfftlmgfwnfk8efvs3d6l7te4qt8rh0etgmf8e7zej58rrktqsxtf0l
+names another	57ca4	V2	0	0		false		
+one names another	9681e	V1	1	1	e3001918	false		tb1qzsr847lttss0g6hpm8yj9dyau6293xm2zttak9y9vlz8vk5ygh4q8d0f7f
+missing	86171	refused	0	0		true	does not seat	
+swapped	e92d5	V2	0	0		false		
+foreign	5fd41	V2	0	0		false		
+foreign untied	3595b	V2	0	0		false		
+foreign, all untied	4b846	V3	0	0		false		tb1qhh8qhdwd6tvsxl0yqmnwn5t6ghhxqk95khp45559qwfrvxxtp0kq28cwk0
+foreign, names this wallet	8dcbf	V2	0	0		false		
+second wallet	fba24	V1	6	0	bb13fb23	false		tb1ppl2v0vzahrpu8u9ggyayulu5s5uwf0x7sv5792fdhwhg4yaxy52sd8yt9p
+doubled	eeef8	refused	0	0		false	one key twice	bc1pkqwt8jvqp4elqxnwf56azv9kh80zy7f5d8jn7gdxadhtam43gyfsp0khun
+one too many	9181d	refused	0	0		false	one origin, two keys	
+right	84b54	V1	1	0	1aeed827	false		tb1p2plvk44gzjsna2rheem6f4e23pq9v5tu9d4jhenrkhtel0jxec2qsw8z8z
+untied	60d51	V3	0	0		false		bc1qwguxsqywn52lr0s4es8htqj3x8wzmzvfpzt888xqvt4v3cx2zeqsjtwx7s
+some untied	ae158	V3	0	0		false		tb1qdruexvd3ufhvssrvcaxqnx2teqm26hjcfuvjw5j9t5z7cdwcjlvspk6wdd
+several ties	28f16	V1	3	2	db80efa2	false		bc1qcg4ttelghcd2s3wd767u2uce66fdze05kndja74mcrvas5xzy8aq9e6hwn
+names another	0257f	V2	0	0		false		
+one names another	2267a	V1	3	1	27dad0f1	false		tb1pvdmc6y37n774n8fxpa4nf62y9n7v6j807wslag09ltsq73kxkkhs2s000g
+missing	bdc04	refused	0	0		false	does not seat	
+swapped	db7d9	V2	0	0		false		
+foreign	69b46	V2	0	0		false		
+foreign untied	23c6e	V2	0	0		false		
+foreign, all untied	7a9bb	V3	0	0		false		tb1pghxmqswvlckdr5e7rchkrl2l92s5rxg98m32meart8myl7s2magqrhzhs5
+foreign, names this wallet	6276d	V2	0	0		false		
+second wallet	37160	V1	2	0	efb6f70d	false		tb1qlrk33x9clwwhlhfju2uts2sdacnv8ywm2uc5w45xywp7du9t2cuqtzhamu
+doubled	170ea	refused	0	0		false	too many cards	tb1qls7qhj387jlt0yk3hspc2dz6lmcmv843jlxpuj00hkp5q96cw9qqh8tq8f
+one too many	4aeb6	refused	0	0		false	one origin, two keys	
+right	16d69	V1	3	0	510610eb	false		bc1pmrugkpksfqmykpg6jv9urm3pvgtefvjewuzkjp8jtjxu8e9e9tcsm3tvyf
+untied	ac863	V3	0	0		false		tb1qh8q53mzvqus4jd8tqs6s8je2qxx0cp5ge2ng4jzhfjgfzhxrhj9qxsxx5n
+some untied	70e97	V3	0	0		false		tb1qzpkwacheztek3kqj2kx5ga79tan5cpu3rrjdkqjdtcuaahjg8jcsa764cp
+several ties	c321d	V1	3	1	6eabcb5d	false		tb1qm98dgnrnmuglhkaazk5eqycv6wn32drhte7zz6yv6lns0mc5d8jqy5ymq6
+names another	6a4f8	V2	0	0		false		
+one names another	cbc75	V1	5	1	1d516832	false		tb1py6xe4jtem89re9klcx4yh85z3jgj04k4cvpnxm87svurqfwjh3wqmf6kw4
+missing	8b0ce	refused	0	0		false	does not seat	
+swapped	d3549	V1	2	0	6aa6b6c4	false		2N7HXsLuFbXy1G2SjWDFF6xZk2fv6KZ6S3Z
+foreign	af33e	V2	0	0		false		
+foreign untied	89ee7	V2	0	0		false		
+foreign, all untied	60dc2	V3	0	0		false		tb1qjeqwn77qqpczh40h9n5hvqtf2u52vuggzcw22n6lrhtu7cxu5huqgk4sfu
+foreign, names this wallet	f7c5c	V2	0	0		false		
+second wallet	eba5a	V1	2	0	2c0bfecf	false		tb1pq4x7jtzskeqm3fnflqttxvdu743tlrpau0ukmh06s84578asmmwslz2258
+doubled	b90ad	refused	0	0		false	one key twice	tb1pscgkcdwl8du73akfsyyh2rgzt7x2832rcjks9rn5h2j8tt5ruursf8stec
+one too many	6b2b0	refused	0	0		false	one origin, two keys	
+right	08308	V1	3	0	c1cdbca8	false		tb1q9ernnmxlxdmgcx3lpvmnkq6u9y9r9mdqqe4n3dpu4h6prar0lmxqdwgyut
+untied	32b4e	V3	0	0		false		tb1p0h4h4a87a98xcmcpvlupcfu0ctvez202n7tyf6tx7zl6kfld2prq8395h2
+some untied	45712	V1	4	0	305b83be	false		tb1qu8a4wmnggmls0drqrdgauz659xyq46e2hvz492lmk72yz6p4j25qpfnv3q
+several ties	90aef	V1	1	2	0763dff1	false		tb1qr0zs4ce8fhecjxf6x62eq4yrmhtnkyyhpstcw7kpdxda0rr4tflqc5uwws
+names another	6db40	V2	0	0		false		
+one names another	17f08	V1	1	1	6207c30f	false		tb1qh2n8arx7el5vsqscl93lt6f75mp0lstaksfemcx2wrt5aj2akz4qlk3ncd
+missing	2eaea	refused	0	0		false	does not seat	
+swapped	a417e	V2	0	0		false		
+foreign	d0b67	V2	0	0		false		
+foreign untied	4988d	V2	0	0		false		
+foreign, all untied	5b50b	V3	0	0		false		tb1pxrzj29sdnj20ehncx5udqyw5sxcwcchr6epu0sfgml3ewz6ajyssqzr5f5
+foreign, names this wallet	35332	V2	0	0		false		
+second wallet	c5bc9	V1	3	0	4bed7c1e	false		3NE1cFY4a9exP12keDouiFi88J53LvyrJc
+doubled	0fc99	refused	0	0		false	one key twice	tb1pa07vp2keqp82dv20fm665atcy2q8vml90mn09pepw2j92yvptmzsl5lmk2
+one too many	300b6	refused	0	0		false	one origin, two keys	
+right	07270	V1	4	0	56bdc7ca	false		tb1q23y8dcgmka25a873cv4ld9k222cuwcuhgpr9zt30g9wmjk9tt76spngj4e
+untied	ea3e3	V3	0	0		false		bc1pk635qm3vr7xlxe8lzhaernwvsa6e4vkfg6w87vp7sgd0l4wesl3s4njfk6
+some untied	6efb9	V1	1	0	39b35405	false		tb1q6a0w0z6g7lpnakhzrsls428n4e0gk5v6nuur29xr04uay8hu6tuqep4jvn
+several ties	b118e	V1	2	0	9cddb35f	false		tb1qx95655ahvau8922v65akxl02cfuelpzuexzj5x8r780g2yfxswnqwncydf
+names another	959cf	V2	0	0		false		
+one names another	eadd7	V1	5	1	951516be	false		bc1qv673q5sh3yk9fux63qgugr3enfyjw2apq98eghzz5wq0yqfc33zq9f832d
+missing	02947	refused	0	0		true	does not seat	
+swapped	151a0	V2	0	0		false		
+foreign	a4786	V2	0	0		false		
+foreign untied	15350	V2	0	0		false		
+foreign, all untied	cd413	V3	0	0		false		tb1qs7lpufm9hpal80lxjaudx6hhjxwmj6p28w05rg7f8fxdjc52hg5sftmrkd
+foreign, names this wallet	44c0f	V2	0	0		false		
+second wallet	9827f	V1	3	0	8d9ea9ed	false		tb1qtwgr8um2wffcgdsj7ggrzr0vj4lymkkwlrtdm354uva9tkssdsmqv9y0p0
+doubled	16631	refused	0	0		false	too many cards	tb1pf60xmmdwfpnk3xa27zfvpv8p0f24s4v27s5vhm9cjmy69cdh7ayqfh3x40
+one too many	7aba0	refused	0	0		false	one origin, two keys	
+right	548bc	V1	4	0	e48434f7	false		tb1px56g6gkqvhrqz33mwxmngf53yazrgg7hdtlkw2hjkrc02223cg8smtr4xz
+untied	f3082	V3	0	0		false		bc1qhc4y5mfug00k65hum8faeetf7n9k6xhzujnd08v0d872gy57yryqm6gygd
+some untied	af6c2	V1	1	0	bf54d187	false		tb1qfztfy9agwgr4yunuk89mmycgumm3zk7aua4fzqxw3desexftmy9qe7wtds
+several ties	6a2c5	V1	2	0	9f18a8d5	false		bc1qgjq2068pxd62mjurj0gcfkcrwxjddvw6mvlz705vdmq8szlyn3ps2epdsa
+names another	ca977	V2	0	0		false		
+one names another	a884f	V1	3	1	52612352	false		tb1qy5jy8fsn2e8dtwx8u0wcyqnlt25zlctmzlap2mtt55gt7wk3gfsqs8qzka
+missing	b46cb	refused	0	0		false	does not seat	
+swapped	36505	V2	0	0		false		
+foreign	04950	V2	0	0		false		
+foreign untied	e5934	V3	0	0		false		tb1qqhug4lx9dusrsqfrr82hvrmafxx0agslddpsjsmaw27sl9q5v4sqmmhaa7
+foreign, all untied	8b6b5	V3	0	0		false		tb1phywgzwm2hg63k0gnlz98pt67rgsflfeahu93gsdna55j2aexvtls7wdhjy
+foreign, names this wallet	04a0c	V2	0	0		false		
+second wallet	26b20	V1	6	0	edc05d2f	false		tb1qp046lcqvzwycqkrj33nmvf4acgq5r37s367cccawh0rfwg9ktdpq2mhklj
+doubled	68bd2	refused	0	0		false	too many cards	tb1qxv20w7tc06d5u8ssea3zl0qh965yyjjwwy30jx2egatrz0a5qmtqfgeacc
+one too many	905fb	refused	0	0		false	one origin, two keys	
+right	bbace	V1	4	0	25573368	false		tb1prfwhgr4wvl7wagcws9tecqzhjhcjvxd53wzztnukdul0mgm4yr4q4s5e83
+untied	a4793	V3	0	0		false		tb1qk9fu38gpwa6z7aae4dvcdx53q5wmmeenuy7nl3n788k5a0cmkpsqcrkwwy
+some untied	5332a	V3	0	0		false		tb1qr2re620al7e22wgvc82qf3xwl7zwdcz65kp6rgqhmwkzs0z4qdnq6yuuxl
+several ties	a802a	V1	4	1	452acb06	false		bc1qf67kuxc86hge8fawch2cypzlzt07568ty8pr379mejnatyssr6gqmsqvdz
+names another	7e004	V2	0	0		false		
+one names another	16436	V1	2	1	ffb667f3	false		tb1qn6cca65mvtd2meuxssh890x8ssz0zw5n02t6mm78fl4vjur2267suvqwsx
+missing	ab6e4	refused	0	0		false	does not seat	
+swapped	67f03	V2	0	0		false		
+foreign	5d845	V2	0	0		false		
+foreign untied	c6259	V2	0	0		false		
+foreign, all untied	869fb	V3	0	0		false		tb1q89r2wyexuz5tymh3njxw7kcckpmlskun5hdk4p45kc043xw6cmwqxkpwwn
+foreign, names this wallet	820a7	V2	0	0		false		
+second wallet	2193f	V1	2	0	e01ca3b9	false		tb1pv4e9cs4u0lxnc64lq6hn0he2cqt2vvnvs9v50fcckmxzg5s0s22qqty35v
+doubled	905a4	refused	0	0		false	too many cards	tb1qr3j3hc3gremz0rch5pv47h8f57ykxw7r6gt8qd3dysyzqjnpnpxq9qute6
+one too many	76eda	refused	0	0		false	one origin, two keys	
+right	0550e	V1	6	0	37b9ec5d	false		tb1qm35h0xcmf3tznqmeg4q4dffau9ak6qrrnuyahk7pmnzslt8uga6q9jmm8g
+untied	ab801	V3	0	0		false		tb1q7jcngx8tszhlaxxfnauk8a0sc5y6uxnt8n2qvnfera7wqkkw2udqe6zznl
+some untied	f5fd1	V3	0	0		false		bc1qfgntz39fxj8l3fha0v4qw3kldlwhcmcnwhxq058m5f59z7mqcueqlgqrkq
+several ties	c3760	V1	5	0	4bb7a109	false		tb1pul56pryjakncxkf7vn94v66na4nr7snrz9hrqqpmec2uzwdpuqysxmwwwc
+names another	16d82	V2	0	0		false		
+one names another	03877	V1	2	1	624c1a43	false		bc1qyg28wf9elvlz5psmaxhwceqrqzwa3w6f7jvyhpqj94xft6xtmqlssg4jtd
+missing	42248	refused	0	0		false	does not seat	
+swapped	18f64	V2	0	0		false		
+foreign	fc717	V2	0	0		false		
+foreign untied	a660c	V2	0	0		false		
+foreign, all untied	09a62	V3	0	0		false		bc1qt3xuyscj0td2l4pcs44zxhsruyqxzyw4s825dfactlqenwrxxw8supnlwx
+foreign, names this wallet	985a5	V2	0	0		false		
+second wallet	eb33d	V1	6	0	10a66ee3	false		bc1q47ej4hds5r9xcl48l7tmdgyhxpjx6g8x9z7rdu6y98qn50052afs74n9jj
+doubled	2bd8e	refused	0	0		false	too many cards	tb1q6d3v8us7ltmkphdy044cerjfqzg5eplmtcyrenvpflvkngf3ug8sj660fm
+one too many	71ba4	refused	0	0		false	one origin, two keys	
+right	df98e	V1	6	0	25d23650	false		bc1qn62warxygzfvdut4df8q04jydy0rtcjhfpnuy0myaagzlgxgznhqrqwdna
+untied	0cf4f	V3	0	0		false		tb1qrnu52dy07p9gk27gt8akutpq7a92p2fjc2dl9yq5dgdqfxdl33dqplxxhr
+some untied	20075	V1	1	0	549e62e4	false		tb1qkxk472vkh04v4dnuht3qnzmvnhf0yh3qjkzen2m8awa3t5mzklyqctda64
+several ties	765a4	V1	3	1	92132c87	false		tb1qev22cpvqswc5mrelxmafm6hcfk085cn2j4frzsqd2qme2nerlrmsmvvqfn
+names another	ad321	V2	0	0		false		
+one names another	aaef1	V1	1	1	3a032aac	false		tb1q3ppswzs3k2ljkcqfknny886fyy0gnmlhanlgv4h5vmypq5z6ulysl5wwtn
+missing	1a3f9	refused	0	0		false	does not seat	
+swapped	b9c1e	V2	0	0		false		
+foreign	28cef	V2	0	0		false		
+foreign untied	f8143	V2	0	0		false		
+foreign, all untied	3d4e4	V3	0	0		false		tb1pr3clkt7x6xlz9ymrsdx3pgcmnrgla6gh6md9jr77k0laamem04kqn3wn58
+foreign, names this wallet	9a5f4	V2	0	0		false		
+second wallet	699d1	V1	3	0	3e70ec7a	false		bc1pec5lq6lqz87fflwp5p9sgq3pvct74dnccu6ve5eewghrzfuxthds5utduh
+doubled	b8cf9	refused	0	0		false	one key twice	tb1prsvf64ylfsq6530s3zne5plygakjllnndtjvtpyydqn935fu6f7q7rzzma
+one too many	ddbeb	refused	0	0		false	one origin, two keys	
+right	635a4	V1	4	0	287c61c1	false		tb1qqctv9s3amkhppx7ejqz69w25r8zawkwww63kn0xngvwykwuy7kuspw0zcr
+untied	8b9aa	V3	0	0		false		tb1p22yrdkk7e3dujtyva40tl2sqstuq3aj0jsn7ythqpfzshhd8m3lq4x9axe
+some untied	428dc	V1	2	0	6dc8610a	false		tb1q2cawslmz7j7wdcqevrshn3dnqzvzrx8gl4ns9p2qv3rvkstuyxkqj8n5k7
+several ties	a4448	V1	1	1	f16b3c27	false		tb1qkl6vsj6cmp6h0u55aymcqlas7guf48z8e4yaf7lvn6u3mfr6j35sa7jy3m
+names another	d95da	V2	0	0		false		
+one names another	99e53	V1	1	1	48ec3914	false		tb1per2f035jueh0wmyu5wxajpavlzdkgnvq8c0ptrhvflgqamcx5lpscjvdfa
+missing	aeef4	refused	0	0		false	does not seat	
+swapped	2c48f	V2	0	0		false		
+foreign	e19a8	V2	0	0		false		
+foreign untied	eb657	V2	0	0		false		
+foreign, all untied	d2044	V3	0	0		false		tb1qalktsu6c3h2rm33m56vfrwr22f749l3jqwkghvsyaq53gfs4kgws9pge5y
+foreign, names this wallet	7cc40	V2	0	0		false		
+second wallet	e2574	V1	3	0	6d1af80a	false		bc1qj64ju6lvtdvvaceas60sk3en0m4a9f34gw655uznshd0wfqzjmsq7vsrac
+doubled	60452	refused	0	0		false	one key twice	bc1qcc4s53xfnrvl6v6g67zlnkzl72kzg6ra84ehc7nm3vah04w7vc4qlcrutn
+one too many	573f4	refused	0	0		false	too many cards	
+right	571bf	V1	2	0	c356f759	false		tb1qns07zgx8mdnllrdrm39d7h689majc9l42sjws6lu78y90n3vhffqaysthn
+untied	c0237	V3	0	0		false		bc1qdxp0a0khvry50l7juf02pn03sd2llf5dx2kc24c5utavjmzjgmuq3hlwda
+some untied	c86d5	V1	1	0	1ca46262	false		tb1p8afzh4qprn9u2phxfdehr23q2gpknjw5jnsxm44mplmnd3ajl72squpzgc
+several ties	7caf6	V1	5	1	037fee54	false		tb1pj3rmjvplv2g48k5jmmcrwntzplr96kjsmvy29g4a2tlc0nwh72gqnqajde
+names another	26fa3	V2	0	0		false		
+one names another	c3706	V1	1	1	1e2b4993	false		bc1q9sw92l4kwt3uer8tm5gfftph4mnr6rvx49y0jp76e4yn0m8purkqmxjaks
+missing	1cf2d	refused	0	0		false	does not seat	
+swapped	c898c	V1	1	0	3967104e	false		tb1qtgparhxjqv8g4qz28saazfzskht9pqgspq64eclsylwwwg3ewjxsly8a8k
+foreign	6e6d3	V1	1	2	0e3e7720	false		tb1qhv8kfu3qmnlk0sxn684apn6zhx5m50kkmkjdw8cpu448xe6r29dqkqx7lh
+foreign untied	d9a25	V2	0	0		false		
+foreign, all untied	bd450	V3	0	0		false		tb1pg8wchh78kjejfldplcs0ec8apjx2j87vzs0c2k56cvjtvfk795gsmes9e0
+foreign, names this wallet	30d90	V2	0	0		false		
+second wallet	e469d	V1	5	0	e617ae4e	false		tb1phwz8d3z98ets28pw4uqtxh56l6tfswjheerwg9datcqnwea0ddvsc3ppyf
+doubled	39855	refused	0	0		false	one key twice	bc1q57c8wcz0rdkrhc0gj2mzga2qeqef20xlxcwmlrtvgs4s5nxrx9xssrnlhy
+one too many	aace7	refused	0	0		false	too many cards	
+right	e6a38	V1	3	0	6b22d06d	false		tb1qf334q8c4rx06hagsv60prp4edsq6gef379v5qr36r6udwgsz95es7kkmze
+untied	a63c3	V3	0	0		false		tb1qxr3yr8ze0f8akha26p46d28rp872hn964lm4y0sa7ptfamtcn00qt8p67t
+some untied	6ed54	V1	1	0	a34e5a6f	false		tb1pr0mrcexmy4tm0pl7dmqdu26kkxey84rdl8j0nmqll94vxxs3wj5qpdnx20
+several ties	f1425	V1	2	0	cb846718	false		bc1pqrxkxvaj77vl75s2l5jlvkj005ucdzfts98puymxs8ps9xraz3mq07yr9d
+names another	ab87a	V2	0	0		false		
+one names another	fb2d3	V1	5	1	81d64036	false		tb1pr6zp4kfly0trk4f4v8jepsjcwnas5swq0jdh8y2v228ckpt2cccq3ny8lq
+missing	79ba6	refused	0	0		false	does not seat	
+swapped	a8d61	V2	0	0		false		
+foreign	ff57d	V2	0	0		false		
+foreign untied	1cc4d	V3	0	0		false		tb1qse9layv332jyhexklettlhda92fvmrs8g5xq8u0f96j72y996m2q5l05zu
+foreign, all untied	8a401	V3	0	0		false		tb1qjgre2fkx2uhtq6h42crutz2hxpdh7vm8w350v8ey35raqnv4pyfster4mu
+foreign, names this wallet	52b4d	V2	0	0		false		
+second wallet	af62a	V1	4	0	924dd985	false		tb1qqqalmrkdlecu8l9rzztcstdyjt4w8ymd0d2q72neurymegp3k6lqnlkpc0
+doubled	ae6f6	refused	0	0		false	too many cards	tb1ql5uzmhv7twd2v9suyjjaf8gfncvwxntd0a8cn2jdv8sx85frcv5s53rvvq
+one too many	c9bd5	refused	0	0		false	one origin, two keys	
+right	8ab74	V1	5	0	a98f2682	false		bc1pl2yf3yasnx8yp9tatz6c7mwxmax4tsy8tqznmxzg89cej6476axq2n07rp
+untied	4f0d7	V3	0	0		false		tb1ptem9e6uc6r7d7zqclgrp07rka45fseeapacyn3j6wa69t8sar9zscq0rrk
+some untied	2f029	V1	2	0	013e3055	false		bc1pzd597987m0c6k4ld69ytnd8pwvejulaqjn3m0da9djdavgcawj4sqwk9fj
+several ties	31bc9	V1	4	0	045fb555	false		tb1q7ffneqms9jx9tuycnszv4qw78cr2327lyy579xgjy2k3sds9cuxs7sgtm9
+names another	bed30	V2	0	0		false		
+one names another	84c77	V1	1	1	c9a28461	false		bc1pducfd057s9m4rf6r785wp2v0hmwvh3c82ghx3pmeyduttaen7j3qgm8qlj
+missing	87e3f	refused	0	0		false	does not seat	
+swapped	fb709	V2	0	0		false		
+foreign	d70e2	V2	0	0		false		
+foreign untied	fbd33	V3	0	0		false		tb1p72futcw9srqtl7rwxw3ck9rs7xq6sue4jqtzcjhw43efq4wrwelsnn9r59
+foreign, all untied	1dc34	V3	0	0		false		tb1qu2h8kv3qzf62wc6hx74s5rzgpghd3h4p4zd90h8ppxmryu5e4gas848dlv
+foreign, names this wallet	25356	V2	0	0		false		
+second wallet	01866	V1	3	0	8fb1cd07	false		tb1q20lls9v0y9nrlxq7ux094m8k2h8w7urp3hp56z9yurrugertzj7s4htmzy
+doubled	136dc	refused	0	0		false	too many cards	tb1qxrm7w6kg6adg4zcsdd0j6mwvwm8lgn39sx6d08pq5ya2ctk4zwxs2ld57f
+one too many	60f8f	refused	0	0		false	too many cards	
+right	1abd9	V1	2	0	030a90e2	false		tb1quduruap38pzvgkzvz4cr4hp4kxdz4p6ftean9nsc23ux6dxs66zs02y3aw
+untied	ef0fa	V3	0	0		false		bc1phvsjtp5dh09kpe03hv39m4xclaswzmfcasrz4w6dtld8kw8yw5rs9q69su
+some untied	28665	V1	1	0	85939888	false		tb1psx2mhs07hg444plae02sec9wfqtme2x87q92veleqgjzgxm8wvnsgndej9
+several ties	400b1	V1	2	1	ba529c88	false		tb1qx0nsylesfaqd7xh0nf5las6a0s7pa2zm5p08ffsw27vzhywjzmfq0vhn93
+names another	e10d8	V2	0	0		false		
+one names another	fc2f1	V1	5	1	97d51b9f	false		tb1qtcsuf4e5z6z3v4940cxe9rad8z4ffmaaynjta39mnv6l746q09ms4p4urc
+missing	99552	refused	0	0		true	does not seat	
+swapped	c81b4	V1	2	0	04ca12cc	false		tb1qy76kfrtmd7kka070agu0hzulzxl0qm482eupcxvd6279l2jnjm9sgfh3tf
+foreign	7c304	V1	1	3	aeaf9f86	false		tb1pxm32h3wxk32s6fymqm5nfudln7sqm7m87uwx9mmqsjql2ll6ycaquneqmv
+foreign untied	9f590	V2	0	0		false		
+foreign, all untied	5cf3b	V3	0	0		false		tb1pcquz8jyt6w78q7c8mtqfpuk7rvw26mtks4yh2n7wqeywc7d2zvns3sdznz
+foreign, names this wallet	2773f	V2	0	0		false		
+second wallet	8ba4a	V1	4	0	0ea4fe94	false		tb1pqz2wt0ev3gs8d3ykzqktt9en6zex8yueykxryz9dj94wwxkf20hsnhm7cc
+doubled	554be	refused	0	0		false	too many cards	tb1qccyxjpt0du040qkr5flrwphr3xlyx4dmumzcd4nhzdaj097cha8qv6vrqt
+one too many	766eb	refused	0	0		false	one origin, two keys	
+right	1cb80	V1	6	0	aa4025e5	false		tb1q4q7fh5sez5y9yuyuvlg7v2pjp5e6z5ywp99au0uvthk8zge4f89q5u796s
+untied	fe546	V3	0	0		false		2NDvzmxKsHLjoRuByCpVJvwkTUmAFf9nLDC
+some untied	7ab78	V1	2	0	191732a5	false		bc1qdr34zh3jt97vxat6xv3mfpeql9hng6vl2hu0cca23u2vus0atsas0g7juh
+several ties	80d0b	V1	5	0	f66ca20b	false		tb1qspe45t6esm2p6qkvv943kgpxym3stzqcjweveygk7dmn6pused8qpvtqm3
+names another	ae78a	V2	0	0		false		
+one names another	c37b0	V1	4	1	b8ae4e1f	false		tb1qfsgpkwepq7ym7rrurrwgwaetfl58zgmw9ht8c7r28wchyuyp9acslr3tm0
+missing	8d61c	refused	0	0		true	does not seat	
+swapped	1e386	V2	0	0		false		
+foreign	a34af	V2	0	0		false		
+foreign untied	3ba92	V2	0	0		false		
+foreign, all untied	9c294	V3	0	0		false		tb1qsa2c0ls4w6vvsk9y7x4mqlwhqp5y68w0gtgyvemeucrgm3tp7nwqdmsnkf
+foreign, names this wallet	e14f1	V2	0	0		false		
+second wallet	f4dbb	V1	6	0	a751e9ca	false		tb1qyayw8gs7mt7hwn5lh76uvjvfcj8ltqalrnurhna7vsmpqzc3082skrcl5d
+doubled	c1ba6	refused	0	0		false	one key twice	tb1qslc8trk3kwpnysdn2tmcv99almm7ucfyh5hvl85l0hrz55ga32asp382p2
+one too many	5f85f	refused	0	0		false	one origin, two keys	
+right	b7c28	V1	3	0	508ce2e9	false		tb1qc8dkuv5nuk0rwy7mcymksesmu4fvfgzgxcxfa4gukhy5dje3hjfspu88zs
+untied	e5c05	V3	0	0		false		2MwdqGyquYv2V3Yp44r5w6MiMq1tgUJyd2P
+some untied	bf304	V1	2	0	c57276f7	false		tb1q8zgjq9eyenwmn4a329v43vljmr84h7mdutqeyqfdywfdkc0g0zlq4pf4gh
+several ties	d4efc	V1	2	1	74e2d919	false		tb1qelmc4fzfjxup98fwathmyevhmatm0spd0f66f0a4hhx5n4qsu6vq3ped0r
+names another	7e410	V2	0	0		false		
+one names another	a09c3	V1	1	1	2c882326	false		2N8796qvfTgVk1jq4kwXxV3LqwpTADUsQX6
+missing	a700c	refused	0	0		false	does not seat	
+swapped	c9aab	V2	0	0		false		
+foreign	afc15	V1	1	2	87c76f67	false		tb1pv989pfmj299hhyedtacvafkrnxu4xhzykh405uaq456kz86u7gdq56sxv0
+foreign untied	651e3	V3	0	0		false		tb1pvvj98742ahevsctc0xvagmmwuwn0ffqr6k4q64275l9yt9vk0f7ql07s9s
+foreign, all untied	06c35	V3	0	0		false		tb1qcemq3xj7dcwn8wql936tkyylh6y67k8ayzumhk9qam5vltajk2qqkx870h
+foreign, names this wallet	a9cce	V2	0	0		false		
+second wallet	515a2	V1	6	0	6496246e	false		tb1q3vvylddt3txc5ztnxmh0taum5q076j8z4e33xncdlw8smr4xljws5krg3h
+doubled	57585	refused	0	0		false	too many cards	tb1qft6sh6f7hc548q54xsxfwyp4auxvaxs2ehwqr3ve30mxnfxq5v7se09ltd
+one too many	a32fe	refused	0	0		false	one origin, two keys	
