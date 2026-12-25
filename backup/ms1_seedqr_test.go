@@ -280,11 +280,9 @@ func TestEngraveSeedStringSeedQRRefusals(t *testing.T) {
 	outOfRange := append(bip39.Mnemonic(nil), m...)
 	outOfRange[3] = bip39.NumWords
 
-	// An index aliased past the wordlist that still passes m.Valid():
-	// Valid builds the entropy as ent*2048|w, so adding 2048 to a word whose
-	// predecessor is odd changes neither entropy nor checksum. Only the range
-	// check refuses it; without that check the plate would carry the right
-	// ms1 string beside a SeedQR of other indices.
+	// An oversized word can alias its predecessor in packed entropy. Both
+	// the backup range check and Valid now reject it before packing.
+	// Keep the explicit guard as defense in depth for SeedQR output.
 	aliased := append(bip39.Mnemonic(nil), m...)
 	aliasAt := -1
 	for i := 1; i < len(aliased); i++ {
