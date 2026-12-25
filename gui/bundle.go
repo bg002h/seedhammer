@@ -220,9 +220,11 @@ const (
 // standalone md1 cards are appended directly (they have a zero-value csid that
 // would otherwise collide, R0-C1).
 type bundleGatherer struct {
-	mkSets map[uint32]*mk1Gatherer // reuse UNCHANGED
-	mdSets map[uint32]*md1Gatherer // reuse UNCHANGED
-	cards  []bundleCard            // completed + verified, in completion order
+	// Only sets over the choice limit need a restart on the next hand scan.
+	overLimit map[bundleSetID]bool
+	mkSets    map[uint32]*mk1Gatherer // reuse UNCHANGED
+	mdSets    map[uint32]*md1Gatherer // reuse UNCHANGED
+	cards     []bundleCard            // completed + verified, in completion order
 	// refusedMD1Version: the wire version the last bundleUnsupportedMD1Version
 	// card declared, for the operator message.
 	refusedMD1Version uint8
@@ -276,6 +278,11 @@ func (g *bundleGatherer) offer(obj any) bundleOfferStatus {
 	}
 }
 
+type bundleSetID struct {
+	class scanClass
+	id    uint32
+}
+
 // checkSet asks of every chunk offered so far for this set id, str included,
 // whether one is only in cards this release does not read. Such a string is left
 // out of the gather, and the status names its fault; the others are gathered
@@ -308,6 +315,16 @@ func (g *bundleGatherer) checkSet(cls scanClass, csid uint32, str string) (bundl
 	var read, ofWhole []string
 	bad := false
 	unread, whole := sysw.MDMKRead(all)
+	id := bundleSetID{cls, csid}
+	var many *sysw.ManySetsError
+	if len(unread) > 0 && errors.As(unread[0], &many) {
+		if g.overLimit == nil {
+			g.overLimit = make(map[bundleSetID]bool)
+		}
+		g.overLimit[id] = true
+	} else {
+		delete(g.overLimit, id)
+	}
 	for i, err := range unread {
 		s := all[i]
 		// The gather has no list to refuse: a string of a good card is read.
@@ -372,8 +389,9 @@ func (g *bundleGatherer) scan(obj any) bundleOfferStatus {
 	if cls == clsChunkedMD1 {
 		given = g.mdGiven
 	}
-	var many *sysw.ManySetsError
-	if unread := sysw.MDMKUnread(given[csid]); len(unread) > 0 && errors.As(unread[0], &many) {
+	id := bundleSetID{cls, csid}
+	if g.overLimit[id] {
+		delete(g.overLimit, id)
 		for _, s := range given[csid] {
 			delete(g.named, s)
 		}

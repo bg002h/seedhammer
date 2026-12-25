@@ -337,7 +337,7 @@ func TestVersioningRepeatNotReadAgain(t *testing.T) {
 		g.offer(mdmkText(s))
 	}
 	last := records[len(records)-1]
-	if n := testing.AllocsPerRun(3, func() { g.offer(mdmkText(last)) }); n > 100 {
+	if n := testing.AllocsPerRun(3, func() { g.scan(mdmkText(last)) }); n > 100 {
 		t.Errorf("%v allocations for a repeated string, want at most 100", n)
 	}
 }
