@@ -104,6 +104,9 @@ func TestComposerEngraveStepMarksThePreimagePlate(t *testing.T) {
 
 // The worst-case preimage plates still fit with the mark, in all three forms.
 func TestComposerMarkedPreimagePlateFits(t *testing.T) {
+	var marked bool
+	composerHashlockPlateBuiltHook = func(d backup.Hashlock) { marked = d.TestNetwork }
+	t.Cleanup(func() { composerHashlockPlateBuiltHook = nil })
 	st := composerH6PlateState(t, strings.Repeat("a", hashlock.PhraseMaxChars))
 	template, err := composerTemplateChunksFor(st)
 	if err != nil {
@@ -113,8 +116,12 @@ func TestComposerMarkedPreimagePlateFits(t *testing.T) {
 	loc := composerHashlockLocator(p, template, nil)
 	for _, c := range []hashlockPlateChoice{hashlockPlateString, hashlockPlatePhrase, hashlockPlatePhraseQR} {
 		p.choice = c
+		marked = false
 		if _, err := composerHashlockPlateFor(newPlatform(), p, loc, true); err != nil {
 			t.Errorf("the marked %v plate does not fit: %v", c, err)
+		}
+		if !marked {
+			t.Errorf("missing network mark for %v", c)
 		}
 	}
 }
