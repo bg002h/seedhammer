@@ -1,7 +1,7 @@
 {
   "payload": {
     "name": "cmd/emu/sysw_cards_payload.bin",
-    "digest": "2527 1e58 3f3e aa03 ae18 f359 c72b 76e3"
+    "digest": "22bb 7788 f204 5f1d fc1a 1677 beed 305c"
   },
   "inputs": {
     "template": "bundle-engrave: Load Payload, then Engrave Bundle over three gathered cosigner cards (S0's walk builds no policy; that is S1-S5)",
@@ -34,7 +34,6 @@
     ]
   },
   "expect": {
-    "kind": "cosigner-cards",
-    "policy_id_stub": "5b48af35"
+    "kind": "cosigner-cards"
   }
 }

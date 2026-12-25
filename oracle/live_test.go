@@ -739,7 +739,7 @@ func TestBuiltPolicyDerivesDivergentOrigins(t *testing.T) {
 	if err != nil {
 		t.Fatalf("building the flattened control template: %v", err)
 	}
-	flatMD, _, err := mdEncode(bins.MD, flatTemplate, xpubs, "mainnet")
+	flatMD, err := mdEncode(bins.MD, flatTemplate, xpubs, "mainnet")
 	if err != nil {
 		t.Fatalf("encoding the flattened control: %v", err)
 	}

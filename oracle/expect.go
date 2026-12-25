@@ -287,20 +287,16 @@ func CheckFingerprintScope(k ExpectKind, arts []Artifact) error {
 // field that can disagree with the record.
 type Expect struct {
 	Kind ExpectKind `json:"kind"`
-	// PolicyIDStub is the 4-byte stub every cosigner card carries, hex.
+	// WalletTie is the wallet that the cards name, 8 hex digits.
 	//
-	// REQUIRED for cosigner-cards: those cards are engraved verbatim from a
-	// payload, the stub is an INPUT to mk1 encoding, and it is not recoverable
-	// from a seed, so it must be stated.
+	// For cosigner-cards it is an INPUT: those cards are engraved verbatim from a
+	// payload, and what they name is not recoverable from a seed. Without it the
+	// cards are untied.
 	//
-	// OPTIONAL and CROSS-CHECKED for a built policy, because there the stub is
-	// not an input at all: md computes the policy id FROM the policy
-	// (`--policy-id-fingerprint`), so a value stated here cannot be the source
-	// of truth. It is still allowed, and when present it must equal what md
-	// derived — a stated stub that disagrees is a refusal, never an override.
-	// That makes the field a checkable claim rather than a second source that
-	// can silently win.
-	PolicyIDStub string `json:"policy_id_stub,omitempty"`
+	// For a built policy mk computes the tie from the md1 (`--from-md1`), so a
+	// value stated here cannot be the source of truth. When present it must give
+	// the same cards: one that does not is a refusal, never an override.
+	WalletTie string `json:"wallet_tie,omitempty"`
 	// HeldSlots names the slot indices whose key material the DEVICE holds, and
 	// therefore engraves a card for.
 	//
@@ -410,8 +406,10 @@ func DeriveExpected(e Expect, in InputTuple, seeds []Seed, bins Bins) (DerivedSe
 	}
 	switch e.Kind {
 	case KindCosignerCards:
-		if err := checkStub(e.PolicyIDStub); err != nil {
-			return DerivedSet{}, err
+		if e.WalletTie != "" {
+			if err := checkTie(e.WalletTie); err != nil {
+				return DerivedSet{}, err
+			}
 		}
 		if len(e.HeldSlots) != 0 {
 			return DerivedSet{}, fmt.Errorf("%w: kind %q engraves GATHERED cards verbatim and holds "+
@@ -435,9 +433,13 @@ func DeriveExpected(e Expect, in InputTuple, seeds []Seed, bins Bins) (DerivedSe
 }
 
 // deriveCosignerCards derives Trace A's shape: one mk1 card per recorded seed,
-// at that seed's recorded origin, carrying the stated policy-id stub.
+// at that seed's recorded origin, naming the stated wallet or none.
 func deriveCosignerCards(e Expect, in InputTuple, seeds []Seed, bins Bins) (DerivedSet, error) {
 	var d DerivedSet
+	names := []string{"--untied"}
+	if e.WalletTie != "" {
+		names = []string{"--tie", e.WalletTie}
+	}
 	for i, s := range seeds {
 		origin := in.Origins[i]
 		acct, tmpl, network, err := templateForOrigin(origin)
@@ -458,13 +460,13 @@ func deriveCosignerCards(e Expect, in InputTuple, seeds []Seed, bins Bins) (Deri
 				"for that template — the record and the key material disagree",
 				s.Label, origin, tmpl, gotPath)
 		}
-		chunks, err := mkEncode(bins.MK, xpub, gotPath, fp, e.PolicyIDStub)
+		chunks, err := mkEncode(bins.MK, xpub, gotPath, fp, names...)
 		if err != nil {
 			return DerivedSet{}, fmt.Errorf("seed %q: %w", s.Label, err)
 		}
 		d.note("mk", fmt.Sprintf("mk encode --xpub <account xpub from ms derive> "+
 			"--origin-path %s --origin-fingerprint <master fp from ms derive> "+
-			"--policy-id-stub %s --group-size 0", gotPath, e.PolicyIDStub))
+			"%s --group-size 0", gotPath, strings.Join(names, " ")))
 		for _, c := range chunks {
 			d.Artifacts = append(d.Artifacts, Artifact{
 				Kind: "mk1", Label: s.Label, String: c, Origin: gotPath, Fingerprint: fp,
@@ -485,13 +487,13 @@ type slotKey struct {
 // The chain, every step a primary invocation and nothing reimplemented here:
 //
 //	seed words   --ms derive--> master fingerprint + account xpub, per slot
-//	all n xpubs  --md encode--> the md1 chunks AND the policy id
+//	all n xpubs  --md encode--> the md1 chunks
 //	seed words   --ms encode--> the ms1 secret share, per held master (full)
-//	xpub + stub  --mk encode--> the mk1 chunk(s), per held slot
+//	xpub + md1   --mk encode--> the mk1 chunk(s), per held slot
 //
-// The policy id is DERIVED here rather than stated: md computes it from the
-// policy, so asking the operator for it would install a second source of truth
-// that can disagree with the wallet actually encoded.
+// The wallet that the cards name is DERIVED here rather than stated: mk computes
+// it from the md1, so asking the operator for it would install a second source of
+// truth that can disagree with the wallet actually encoded.
 func deriveBuiltPolicy(e Expect, in InputTuple, seeds []Seed, bins Bins, full bool) (DerivedSet, error) {
 	n := len(seeds)
 	if in.N != n {
@@ -555,8 +557,8 @@ func deriveBuiltPolicy(e Expect, in InputTuple, seeds []Seed, bins Bins, full bo
 		xpubs[i] = xpub
 	}
 
-	// THE POLICY, and with it the policy id every mk1 card must carry.
-	chunks, stub, err := mdEncode(bins.MD, policy, xpubs, network)
+	// THE POLICY, which every mk1 card must name.
+	chunks, err := mdEncode(bins.MD, policy, xpubs, network)
 	if err != nil {
 		return DerivedSet{}, err
 	}
@@ -566,18 +568,29 @@ func deriveBuiltPolicy(e Expect, in InputTuple, seeds []Seed, bins Bins, full bo
 	// silently encode a different wallet. %q's double-quoted form is what a
 	// shell needs here — the template contains `'`, `<`, `;` and `*`.
 	d.note("md", fmt.Sprintf("md encode %q --key @i=<account xpub i from ms derive, i=0..%d> "+
-		"--network %s --group-size 0 --force-chunked --policy-id-fingerprint",
+		"--network %s --group-size 0 --force-chunked",
 		policy, n-1, network))
-	if e.PolicyIDStub != "" {
-		if err := checkStub(e.PolicyIDStub); err != nil {
+	var names []string
+	for _, c := range chunks {
+		names = append(names, "--from-md1", c)
+	}
+	if e.WalletTie != "" {
+		if err := checkTie(e.WalletTie); err != nil {
 			return DerivedSet{}, err
 		}
-		if e.PolicyIDStub != stub {
-			return DerivedSet{}, fmt.Errorf("%w: the expect block states policy_id_stub %s but md "+
-				"derives %s from this policy. The stub is computed FROM the descriptor, so a stated "+
-				"one is a claim about which wallet these inputs describe — and it is wrong. Fix the "+
-				"inputs, or drop the field and let md answer",
-				ErrRecordMismatch, e.PolicyIDStub, stub)
+		i := held[0]
+		stated, err := mkEncode(bins.MK, slots[i].xpub, slots[i].path, slots[i].fp, "--tie", e.WalletTie)
+		if err != nil {
+			return DerivedSet{}, err
+		}
+		derived, err := mkEncode(bins.MK, slots[i].xpub, slots[i].path, slots[i].fp, names...)
+		if err != nil {
+			return DerivedSet{}, err
+		}
+		if !slices.Equal(stated, derived) {
+			return DerivedSet{}, fmt.Errorf("%w: the expect block states wallet_tie %s and mk makes "+
+				"another card from this policy. Fix the inputs, or drop the field and let mk answer",
+				ErrRecordMismatch, e.WalletTie)
 		}
 	}
 
@@ -614,13 +627,13 @@ func deriveBuiltPolicy(e Expect, in InputTuple, seeds []Seed, bins Bins, full bo
 		}
 	}
 	for _, i := range held {
-		cards, err := mkEncode(bins.MK, slots[i].xpub, slots[i].path, slots[i].fp, stub)
+		cards, err := mkEncode(bins.MK, slots[i].xpub, slots[i].path, slots[i].fp, names...)
 		if err != nil {
 			return DerivedSet{}, fmt.Errorf("slot %d (%s): %w", i, seeds[i].Label, err)
 		}
 		d.note("mk", fmt.Sprintf("mk encode --xpub <account xpub from ms derive> "+
 			"--origin-path %s --origin-fingerprint <master fp from ms derive> "+
-			"--policy-id-stub <policy id from md encode --policy-id-fingerprint> "+
+			"--from-md1 <each md1 string of md encode> "+
 			"--group-size 0", slots[i].path))
 		for _, c := range cards {
 			d.Artifacts = append(d.Artifacts, Artifact{
@@ -848,7 +861,12 @@ func policyTemplate(msTemplate string, k int, origins []string) (string, error) 
 // Order is part of the answer, not incidental: a bundle is cut card by card and
 // plate by plate, and a set that arrives in a different order is a different
 // restore than the one the inputs describe.
-func CompareCensus(want []Artifact, got []string) error {
+//
+// A census entry is one plate, and a plate can hold all strings of a card, one
+// on each line. The strings are compared; which of them share a plate is the
+// device's layout and not derived here.
+func CompareCensus(want []Artifact, plates []string) error {
+	got := CensusStrings(plates)
 	var problems []string
 	if len(want) != len(got) {
 		problems = append(problems, fmt.Sprintf(
@@ -864,7 +882,7 @@ func CompareCensus(want []Artifact, got []string) error {
 			// In full, both of them, always. A digest or a string rendered
 			// truncated makes two different values read as one.
 			problems = append(problems, fmt.Sprintf(
-				"plate %d (%s, %s) differs:\n  expected %s\n  engraved %s",
+				"string %d (%s, %s) differs:\n  expected %s\n  engraved %s",
 				i, want[i].Kind, want[i].Label, want[i].String, got[i]))
 		}
 	}
@@ -876,6 +894,14 @@ func CompareCensus(want []Artifact, got []string) error {
 			ErrRecordMismatch)
 	}
 	return nil
+}
+
+// CensusStrings is the strings of a census of plates, in the order of the cut.
+func CensusStrings(plates []string) (out []string) {
+	for _, p := range plates {
+		out = append(out, strings.Split(p, "\n")...)
+	}
+	return out
 }
 
 // pathRe matches an account path down to the BIP-48 script_type level, in
@@ -929,13 +955,13 @@ func samePath(a, b string) bool {
 	return norm(a) != "" && norm(a) == norm(b)
 }
 
-func checkStub(s string) error {
+func checkTie(s string) error {
 	if len(s) != 8 {
-		return fmt.Errorf("%w: policy_id_stub %q must be 8 hex chars (4 bytes)", ErrIncompleteInputs, s)
+		return fmt.Errorf("%w: wallet_tie %q must be 8 hex chars (4 bytes)", ErrIncompleteInputs, s)
 	}
-	for _, r := range s {
-		if !strings.ContainsRune("0123456789abcdef", r) {
-			return fmt.Errorf("%w: policy_id_stub %q must be lowercase hex", ErrIncompleteInputs, s)
+	for _, c := range s {
+		if !strings.ContainsRune("0123456789abcdef", c) {
+			return fmt.Errorf("%w: wallet_tie %q must be lowercase hex", ErrIncompleteInputs, s)
 		}
 	}
 	return nil
@@ -981,18 +1007,17 @@ func msDerive(bin, words, template string, account int, network string) (fp, xpu
 //
 // --group-size 0 is REQUIRED: mk's default inserts a separator every 5
 // characters for display, and a byte comparison against an engraved string must
-// see the unbroken form.
-func mkEncode(bin, xpub, path, fp, stub string) ([]string, error) {
+// see the unbroken form. names says which wallet the card names, in mk's flags.
+func mkEncode(bin, xpub, path, fp string, names ...string) ([]string, error) {
 	if bin == "" {
 		return nil, fmt.Errorf("no mk binary resolved")
 	}
-	out, err := exec.Command(bin, "encode",
+	out, err := exec.Command(bin, append([]string{"encode",
 		"--xpub", xpub,
 		"--origin-path", path,
 		"--origin-fingerprint", fp,
-		"--policy-id-stub", stub,
 		"--group-size", "0",
-	).Output()
+	}, names...)...).Output()
 	if err != nil {
 		return nil, fmt.Errorf("mk encode: %w", runErr(err))
 	}
@@ -1022,25 +1047,13 @@ func mkEncode(bin, xpub, path, fp, stub string) ([]string, error) {
 	return chunks, nil
 }
 
-// The two NON-ARTIFACT lines the pinned md prints on STDOUT, measured against
-// md 0.13.0 on 2026-08-15 rather than read off a doc comment:
-//
-//	chunk-set-id: 0x30d86
-//	md1plccepgqyzfdsssj5qqcy8pzrptc0za6p372zc9gwrh7h9q2hyxs7s5yl6smtcxsqaxu8d8puywch
-//	… four more chunks …
-//	policy-id-fingerprint: 0x06215ac0
-//
-// The header is printed WHETHER OR NOT --policy-id-fingerprint is passed; both
-// were checked. mkEncode's comment predicted this trap verbatim before any md
-// step existed, and it is the reason parseMdStdout classifies every line instead
-// of collecting the ones that look plausible.
-const (
-	mdChunkSetIDPrefix = "chunk-set-id: "
-	mdPolicyIDPrefix   = "policy-id-fingerprint: "
-)
+// mdChunkSetIDPrefix begins the one NON-ARTIFACT line that md has printed on
+// STDOUT (md 0.13.0; later ones print it on stderr). parseMdStdout classifies every
+// line instead of collecting the ones that look plausible.
+const mdChunkSetIDPrefix = "chunk-set-id: "
 
 // mdEncode runs the md oracle for the whole policy, returning its chunks in
-// order AND the policy id the mk1 cards must carry.
+// order.
 //
 // --group-size 0 is REQUIRED for the reason it is required everywhere in this
 // file: md's default inserts a separator every 5 characters for display, and a
@@ -1050,10 +1063,6 @@ const (
 // 335 data symbols and the regular code caps a single string at 80, so without
 // it md exits with a codec error rather than chunking
 // (gui/multisig_build_oracle_test.go:104-107).
-//
-// --policy-id-fingerprint is what makes the policy id DERIVED rather than
-// declared. Without it the caller would have to be told the stub, and a told
-// stub is a second source of truth about which wallet this is.
 //
 // --path IS DELIBERATELY ABSENT, and adding it back would be a funds defect
 // rather than a redundancy. The origins arrive INLINE in the template
@@ -1068,9 +1077,9 @@ const (
 // policyTemplate put on @i. Both come from in.Origins[i] and deriveBuiltPolicy
 // refuses when ms derives a path other than the one slot i recorded, so the
 // three agree by construction rather than by coincidence.
-func mdEncode(bin, policy string, xpubs []string, network string) (chunks []string, stub string, err error) {
+func mdEncode(bin, policy string, xpubs []string, network string) ([]string, error) {
 	if bin == "" {
-		return nil, "", fmt.Errorf("no md binary resolved")
+		return nil, fmt.Errorf("no md binary resolved")
 	}
 	args := []string{"encode", policy}
 	for i, x := range xpubs {
@@ -1080,11 +1089,10 @@ func mdEncode(bin, policy string, xpubs []string, network string) (chunks []stri
 		"--network", network,
 		"--group-size", "0",
 		"--force-chunked",
-		"--policy-id-fingerprint",
 	)
 	out, err := exec.Command(bin, args...).Output()
 	if err != nil {
-		return nil, "", fmt.Errorf("md encode: %w", runErr(err))
+		return nil, fmt.Errorf("md encode: %w", runErr(err))
 	}
 	return parseMdStdout(out)
 }
@@ -1100,7 +1108,8 @@ func mdEncode(bin, policy string, xpubs []string, network string) (chunks []stri
 // matched by its own prefix, and a line matching no prefix is a refusal — so md
 // growing a THIRD header line in some later version fails loudly here instead of
 // being adopted silently.
-func parseMdStdout(out []byte) (chunks []string, stub string, err error) {
+func parseMdStdout(out []byte) ([]string, error) {
+	var chunks []string
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
 		line = strings.TrimSpace(line)
 		switch {
@@ -1108,7 +1117,7 @@ func parseMdStdout(out []byte) (chunks []string, stub string, err error) {
 			continue
 		case strings.HasPrefix(line, "md1"):
 			if err := refuseSeparated("md1", line); err != nil {
-				return nil, "", err
+				return nil, err
 			}
 			chunks = append(chunks, line)
 		case strings.HasPrefix(line, mdChunkSetIDPrefix):
@@ -1116,33 +1125,16 @@ func parseMdStdout(out []byte) (chunks []string, stub string, err error) {
 			// engraved string; nothing downstream wants it, and the one thing it
 			// must never be is an artifact.
 			continue
-		case strings.HasPrefix(line, mdPolicyIDPrefix):
-			v, perr := parseHexStub(strings.TrimPrefix(line, mdPolicyIDPrefix))
-			if perr != nil {
-				return nil, "", fmt.Errorf("md encode printed %q, which this gate cannot read as a "+
-					"policy id: %w", line, perr)
-			}
-			if stub != "" {
-				return nil, "", fmt.Errorf("md encode printed two %q lines (%s and %s); the policy "+
-					"id must be unambiguous, because it is engraved into every mk1 card",
-					mdPolicyIDPrefix, stub, v)
-			}
-			stub = v
 		default:
-			return nil, "", fmt.Errorf("md encode emitted a line on stdout that this gate neither "+
+			return nil, fmt.Errorf("md encode emitted a line on stdout that this gate neither "+
 				"recognises nor will treat as an artifact: %q (use --json if the CLI has grown a "+
 				"header; do NOT widen this to accept unknown lines)", line)
 		}
 	}
 	if len(chunks) == 0 {
-		return nil, "", fmt.Errorf("md encode produced no md1 strings")
+		return nil, fmt.Errorf("md encode produced no md1 strings")
 	}
-	if stub == "" {
-		return nil, "", fmt.Errorf("md encode printed no %q line, so the policy id every mk1 card "+
-			"must carry was never derived — --policy-id-fingerprint is not optional here",
-			mdPolicyIDPrefix)
-	}
-	return chunks, stub, nil
+	return chunks, nil
 }
 
 // msEncode runs the ms oracle for one master's seed, returning its ms1 string.
@@ -1214,16 +1206,6 @@ func refuseSeparated(kind, line string) error {
 			"characters, and a separated string can never equal an engraved one", kind, line, i)
 	}
 	return nil
-}
-
-// parseHexStub reads md's `0x…` policy-id form into the lowercase 8-hex-char
-// shape mk encode takes for --policy-id-stub.
-func parseHexStub(s string) (string, error) {
-	v := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(s)), "0x")
-	if err := checkStub(v); err != nil {
-		return "", err
-	}
-	return v, nil
 }
 
 // runErr surfaces a failed command's stderr, which is where these CLIs put the

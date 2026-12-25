@@ -1,7 +1,7 @@
 {
   "payload": {
     "name": "cmd/emu/sysw_cards_payload.bin",
-    "digest": "2527 1e58 3f3e aa03 ae18 f359 c72b 76e3"
+    "digest": "22bb 7788 f204 5f1d fc1a 1677 beed 305c"
   },
   "inputs": {
     "template": "build-policy (Trace B): Load Payload, then Engrave Multisig -> Build policy, wsh sortedmulti 3-of-4. The operator HOLDS @0, @1 and @2 -- master A account 0, master A account 1, master B account 0 -- and payload cosigner card 4 (master C) fills @3. FULL mode: one ms1 per distinct held master, one mk1 per held slot, then the md1. Driven by cmd/emu/walk_trace_b.js; @0 and @1 take the payload's ClassMnemonic and @2 is TYPED on the device keyboard, because syswSession.take is first-match and cannot hand out a second master.",
@@ -41,7 +41,7 @@
   },
   "expect": {
     "kind": "built-policy-full",
-    "policy_id_stub": "70fb9d6e",
+    "wallet_tie": "4b50b0b0",
     "held_slots": [
       0,
       1,
