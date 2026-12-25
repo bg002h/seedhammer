@@ -110,7 +110,7 @@ func ms1SeedQRReason(s codex32.String) string {
 		return ms1NoQRShare
 	}
 	if f.Threshold == 0 && (!f.IdentifierKnown || !strings.EqualFold(f.Identifier, "entr")) {
-		return ms1NoQRNotSeed
+		return "Text only: this unshared string lacks the entr seed identifier."
 	}
 	_, language, entropy, err := codex32.DecodeMS1(s)
 	defer clear(entropy)

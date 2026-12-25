@@ -4,6 +4,7 @@ package gui
 
 import (
 	"bytes"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -69,9 +70,24 @@ func TestRefugiumRecoveredSecretQRHoldsTheShownWords(t *testing.T) {
 			defer quit()
 
 			click(&ctx.Router, Button2) // Show secret
-			first := "1" + strings.ToUpper(strings.Fields(row.words)[0])
-			if c, ok := pumpUntil(frame, first, 8); !ok {
-				t.Fatalf("Show secret does not list %q: %q", first, c)
+			words := strings.Fields(strings.ToUpper(row.words))
+			for i := 0; i < len(words); {
+				want := strconv.Itoa(i+1) + words[i]
+				c, ok := pumpUntil(frame, want, 8)
+				if !ok {
+					t.Fatalf("missing displayed word %d", i+1)
+				}
+				for i < len(words) {
+					_, after, found := strings.Cut(c, strconv.Itoa(i+1)+words[i])
+					if !found {
+						break
+					}
+					c = after
+					i++
+				}
+				if i < len(words) {
+					click(&ctx.Router, Button3)
+				}
 			}
 			click(&ctx.Router, Button1)
 			if c, ok := pumpUntil(frame, "Unshared secret", 8); !ok {
@@ -188,4 +204,10 @@ func TestRefugiumRecoveredSecretTextOnlyReasons(t *testing.T) {
 			t.Fatalf("no SeedQR: %q", why)
 		}
 	})
+}
+
+func TestUnsharedOtherIDNoQR(t *testing.T) {
+	if got := ms1SeedQRReason(mustCodex32(t, msTest)); got != "Text only: this unshared string lacks the entr seed identifier." {
+		t.Fatalf("wrong ID reason: %s", got)
+	}
 }
