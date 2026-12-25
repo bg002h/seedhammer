@@ -430,3 +430,19 @@ func TestKitarchPlaintextSecretOverrideLabelOrder(t *testing.T) {
 		t.Errorf("want DO NOT LOAD before LOAD ANYWAY (row 0 first); indexes %d, %d in %q", a, b, c)
 	}
 }
+
+func TestBootPlaintextOverrideReachesDigest(t *testing.T) {
+	first, ctx, _, frame, quit := plaintextSecretLoad(t, true, "text:48656c6c6f", plaintextSecretTestMnemonic)
+	defer quit()
+	if !uiContains(first, fmt.Sprintf(plaintextSecretRefusalFmt, 2)) {
+		t.Fatal("boot skipped the plaintext refusal")
+	}
+	click(&ctx.Router, Button3)
+	if _, ok := pumpUntil(frame, plaintextSecretOverrideLead, 64); !ok {
+		t.Fatal("boot skipped the override choice")
+	}
+	click(&ctx.Router, Down, Button3)
+	if _, ok := pumpUntil(frame, "Compare this against", 64); !ok {
+		t.Fatal("boot LOAD ANYWAY skipped the digest")
+	}
+}
