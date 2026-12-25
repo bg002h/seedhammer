@@ -70,7 +70,8 @@ func (w *composerWalk) asked(done int, want ...string) {
 	w.t.Helper()
 	w.take(done)
 	got := w.at("Keep it?")
-	for _, s := range append(want, "ONE key alone", "Go back", "Yes, keep it") {
+	// In this order: the callers answer by the row.
+	for _, s := range append(want, "ONE key alone", "Go back Yes, keep it") {
 		if !uiContains(got, s) {
 			w.t.Errorf("the question does not say %q.\nFrame: %q", s, got)
 		}
@@ -214,4 +215,74 @@ func TestComposerDecayingHeightIsConfirmedAgain(t *testing.T) {
 	w.back()
 	w.at("Add a spend path")
 	w.goesOn(5) // said once, it holds
+}
+
+// typeHeightOf gives path row, which opens at no height yet, the height s, up
+// to the pad.
+func (w *composerWalk) typeHeightOf(row int, s string) string {
+	w.t.Helper()
+	w.lockKind(row, 2)
+	w.at("Named how?")
+	w.take(1)
+	w.at("Block height")
+	runes(&w.ctx.Router, s)
+	return w.at(s)
+}
+
+// TestComposerHeightOfAnotherPathIsNotHeld: "after the other paths" is the
+// template's rule for its last path alone. Said of Path 1 it leads the person to
+// a list whose last path, ONE key alone, opens first.
+func TestComposerHeightOfAnotherPathIsNotHeld(t *testing.T) {
+	for _, records := range [][]string{nil, {composerRecord("now:", "1798156800,981000")}} {
+		w := newTemplateWalk(t, records...)
+		w.start(1, templateRowDecaying)
+		if got := w.typeHeightOf(0, "990000"); uiContains(got, "or later") {
+			t.Fatalf("Path 1 is told to open after the last path.\nFrame: %q", got)
+		}
+		w.take(0)
+		if got := w.at("Path 1 lock"); uiContains(got, "after the other paths") {
+			t.Errorf("Path 1 is told to open after the other paths.\nFrame: %q", got)
+		}
+		w.take(0)
+		w.leaveLock()
+		w.typeHeight(2, "1007424")
+		w.take(0)
+		w.at("ONE key alone")
+		w.take(0)
+		w.leaveLock()
+		w.goesOn(5)
+	}
+}
+
+// TestComposerLastHeightLiesAfterAnotherPathsHeight: two heights are compared
+// like any other two locks, with a payload height and without one, on the pad
+// and at Done.
+func TestComposerLastHeightLiesAfterAnotherPathsHeight(t *testing.T) {
+	for _, records := range [][]string{nil, {composerRecord("now:", "1798156800,981000")}} {
+		w := newTemplateWalk(t, records...)
+		w.start(1, templateRowDecaying)
+		w.typeHeightOf(0, "1100000")
+		w.take(0)
+		w.at("Path 1 lock")
+		w.take(0)
+		w.leaveLock()
+		if got := w.typeHeight(2, "1100143"); !uiContains(got, "Type block 1100144 or later") {
+			t.Fatalf("Path 3 may open on the day of Path 1.\nFrame: %q", got)
+		}
+		w.back()
+		w.leaveLock()
+		w.typeHeight(2, "1100144")
+		w.take(0)
+		w.at("ONE key alone")
+		w.take(0)
+		w.leaveLock()
+
+		w.typeHeight(0, "1100001")
+		w.take(0)
+		w.at("Path 1 lock")
+		w.take(0)
+		w.leaveLock()
+		w.take(5)
+		w.at("Path 3 opens at block 1100144. It must open after the other paths: at block 1100145 or later")
+	}
 }

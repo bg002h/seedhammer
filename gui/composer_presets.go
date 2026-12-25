@@ -119,26 +119,37 @@ func composerOpens(l *md.Lock, b composerBound) (uint64, bool) {
 	return 0, false
 }
 
+// composerAsksHeightOf reports whether idx is the path that must open after all
+// the others. A height on any other path is the person's own and is held to
+// nothing: "after the other paths" would be untrue of it.
+func composerAsksHeightOf(st *composerState, idx int) bool {
+	return st.asksHeight && idx == composerLastPath(st)
+}
+
 // composerEarliestHeight is the rule for the height that decaying-multisig
 // asks for: the first block height path idx may carry, or false when nothing
 // bounds it. The path must open at least a day after every other path opens for
-// a coin that arrives at the payload's height. Other paths that open at a fixed
-// height are left out, because two of them could never both come last.
+// a coin that arrives at the payload's height. Without that height only the
+// other paths' own heights bound it.
 func composerEarliestHeight(st *composerState, idx int) (uint64, bool) {
-	if !st.asksHeight || !st.bound.hasHeight {
+	if !composerAsksHeightOf(st, idx) {
 		return 0, false
 	}
-	var wait uint64 // in blocks, from the payload's height
-	others := false
+	var latest uint64 // the block at which the last of the other paths opens
+	bounded := false
 	for i, p := range st.list.Paths {
-		if i == idx || p.Lock != nil && p.Lock.Kind == md.LockAfterHeight {
-			continue
+		switch {
+		case i == idx:
+		case st.bound.hasHeight:
+			opens, _ := composerOpens(p.Lock, st.bound) // a height comes with a time
+			latest = max(latest, uint64(st.bound.height)+(opens+599)/600)
+			bounded = true
+		case p.Lock != nil && p.Lock.Kind == md.LockAfterHeight:
+			latest = max(latest, uint64(p.Lock.Value))
+			bounded = true
 		}
-		others = true
-		opens, _ := composerOpens(p.Lock, st.bound) // a height comes with a time
-		wait = max(wait, (opens+599)/600)
 	}
-	return uint64(st.bound.height) + wait + composerBlocksPerDay, others
+	return latest + composerBlocksPerDay, bounded
 }
 
 // composerLastPath is the index of the path whose lock the template left to the

@@ -304,11 +304,26 @@ func TestComposerHeightRuleAtItsBorder(t *testing.T) {
 	if got := composerTemplateRefusal(st); got != "" {
 		t.Errorf("a payload without a height bounds one: %q", got)
 	}
-	// Two paths at a fixed height do not hold each other back.
-	st = heightRuleState(981000, 1007424)
-	st.list.Paths = append(st.list.Paths, md.SpendPath{Keys: composerPresetKeys(1, 1), Lock: composerPresetAfter(1007424)})
-	if got := composerTemplateRefusal(st); got != "" {
-		t.Errorf("two paths at one allowed height: %q", got)
+	// Another path's height holds the last path's back and not the other way,
+	// with a payload height and without one.
+	for _, hasHeight := range []bool{true, false} {
+		for _, tc := range []struct {
+			other, last uint32
+			refused     bool
+		}{
+			{1100000, 1007424, true}, {1100000, 1100143, true}, {1100000, 1100144, false}, {981001, 1007424, false},
+		} {
+			st := heightRuleState(981000, tc.last)
+			st.bound.hasHeight = hasHeight
+			st.lastPath = 3
+			st.list.Paths = append(st.list.Paths, md.SpendPath{Keys: composerPresetKeys(1, 1), Lock: composerPresetAfter(tc.other)})
+			if got := composerTemplateRefusal(st); (got != "") != tc.refused {
+				t.Errorf("payload height %v, last path at %d beside a path at %d: %q", hasHeight, tc.last, tc.other, got)
+			}
+			if earliest, ok := composerEarliestHeight(st, 3); ok {
+				t.Errorf("a path that is not the last is held to block %d", earliest)
+			}
+		}
 	}
 }
 
@@ -459,9 +474,7 @@ func TestComposerHeightRuleAgainstASecondCalculation(t *testing.T) {
 		if last := paths[2].Lock; last != nil && n%2 == 0 { // near the border, where the two could part
 			var border int64 // seconds from now
 			for _, p := range paths[:2] {
-				if p.Lock == nil || last.Kind != md.LockAfterHeight || p.Lock.Kind != md.LockAfterHeight {
-					border = max(border, from.opensAt(p.Lock)-from.seconds+day)
-				}
+				border = max(border, from.opensAt(p.Lock)-from.seconds+day)
 			}
 			near := func(from, unit, most int64) uint32 {
 				return uint32(min(max(from+border/unit-1+rnd.Int64N(4), 1), most))
@@ -497,14 +510,13 @@ func TestComposerHeightRuleAgainstASecondCalculation(t *testing.T) {
 			}
 		}
 
-		// Any path at a height is refused beside a later path of another kind.
+		// The last path at a height is refused beside a later path. Without a
+		// payload height only another height is known to be later.
 		refused := false
 		isHeight := func(l *md.Lock) bool { return l != nil && l.Kind == md.LockAfterHeight }
-		for i, p := range paths {
-			for j, other := range paths {
-				if i != j && st.bound.hasHeight && isHeight(p.Lock) && !isHeight(other.Lock) {
-					refused = refused || from.opensAt(p.Lock) < from.opensAt(other.Lock)+day
-				}
+		for _, other := range paths[:2] {
+			if isHeight(paths[2].Lock) && (st.bound.hasHeight || isHeight(other.Lock)) {
+				refused = refused || from.opensAt(paths[2].Lock) < from.opensAt(other.Lock)+day
 			}
 		}
 		// The last path of another kind is early at some of the moments, or all.

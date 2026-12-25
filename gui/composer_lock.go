@@ -303,7 +303,7 @@ func composerLockTitle(idx int) string { return fmt.Sprintf("Path %d lock", idx+
 // height that a template asks for has what the path does next to it.
 func composerLockConfirm(ctx *Context, th *Colors, st *composerState, idx int, lock md.Lock) bool {
 	echo := composerLockEcho(lock, st.bound)
-	template := st.asksHeight && lock.Kind == md.LockAfterHeight
+	template := composerAsksHeightOf(st, idx) && lock.Kind == md.LockAfterHeight
 	if template {
 		echo = slices.Insert(echo, 1, composerCopyHeightOneKey(st.list.Paths[idx].Keys))
 	}
@@ -329,12 +329,13 @@ func composerLastPathStep(ctx *Context, th *Colors, st *composerState) bool {
 	if !st.asksHeight {
 		return true
 	}
-	for i, p := range st.list.Paths {
-		if st.bound.hasHeight || p.Lock == nil || p.Lock.Kind != md.LockAfterHeight {
-			continue
-		}
-		if _, ok := st.heightsConfirmed[composerHeightConfirmation(st, i, *p.Lock)]; !ok &&
-			!composerLockConfirm(ctx, th, st, i, *p.Lock) {
+	last := composerLastPath(st)
+	if last < 0 {
+		return true
+	}
+	if l := st.list.Paths[last].Lock; !st.bound.hasHeight && l != nil && l.Kind == md.LockAfterHeight {
+		if _, ok := st.heightsConfirmed[composerHeightConfirmation(st, last, *l)]; !ok &&
+			!composerLockConfirm(ctx, th, st, last, *l) {
 			return false
 		}
 	}
@@ -342,7 +343,7 @@ func composerLastPathStep(ctx *Context, th *Colors, st *composerState) bool {
 	if question == "" {
 		return true
 	}
-	sel, ok := composerPickScreen(ctx, th, composerLockTitle(composerLastPath(st)), question, composerLastPathRows)
+	sel, ok := composerPickScreen(ctx, th, composerLockTitle(last), question, composerLastPathRows)
 	return ok && sel == 1
 }
 

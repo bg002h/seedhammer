@@ -37,7 +37,10 @@ func TestEmptyPassphrasePadAsks(t *testing.T) {
 			}
 
 			click(&ctx.Router, Button3)
-			until("No passphrase?")
+			// The rows in their order: pressed below by place, not by word.
+			if c, _ := pumpUntil(frame, "No passphrase?", 16); !uiContains(c, "Type a passphrase No passphrase") {
+				t.Errorf("the rows are not the way back, then no passphrase: %q", c)
+			}
 			click(&ctx.Router, Down, Button3)
 			for range 8 {
 				if _, more := frame(); !more {
