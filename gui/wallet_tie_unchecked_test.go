@@ -223,3 +223,24 @@ func TestTheReviewCountsNoUncomparedCard(t *testing.T) {
 		}
 	}
 }
+
+// The key cards of the sealed vectors and of the kit name the wallet of the policy
+// card beside them: no word of another wallet, and each is counted as verified. The
+// same sets with cards that name another wallet get the word for each card.
+func TestTheVectorsKeyCardsNameTheirWallet(t *testing.T) {
+	sets := map[string][]string{"kit-2of3": kitVectorRecords(t, "kit-2of3")}
+	for _, name := range []string{"D", "E", "G"} {
+		sets[name] = sealVector(t, name).Public
+		cards := completeCards(strangersVector(t, name).Public...)
+		c := checkRun(cards)
+		if n := len(c.notes); c.refusal != "" || n == 0 || n != len(cards)-1 || strings.Count(strings.Join(c.notes, " "), "names another wallet") != n {
+			t.Errorf("vector %s, cards of another wallet: %d cards, %+v", name, len(cards), c)
+		}
+	}
+	for name, records := range sets {
+		cards := completeCards(records...)
+		if c := checkRun(cards); len(cards) < 2 || c.refusal != "" || len(c.notes) != 0 || slices.Contains(c.sure, false) {
+			t.Errorf("%s: %d cards, %+v", name, len(cards), c)
+		}
+	}
+}

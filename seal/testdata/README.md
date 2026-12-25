@@ -11,10 +11,10 @@ copied here verbatim; this package's tests bind to them byte-for-byte.
 | | |
 | --- | --- |
 | Source repo | `mnemonic-engrave` |
-| Source commit | `a6a546b030ab73595afb53757eda4c4eb7f32878` on `feat/wallet-tie` |
+| Source commit | `bf5004f72b3d18b010a17284b63afe5c0e947f89` on `feat/wallet-tie` |
 | Source path | `crates/me-cli/testdata/seal_vectors.json` |
 | Generating command | `ME_EMIT_VECTORS=1 cargo test -p mnemonic-engrave --lib seal::tests::emit_vectors` |
-| sha256 | `3385af644f5b4f09b3780e3cc18a509b0ac4e760417cdccd5de9f06f4868df26` |
+| sha256 | `33d20125042774b48aad184725b5118bf86ffe3fc57d7189fd13089b37dcc62d` |
 
 ### Why it is not hand-edited
 
@@ -54,9 +54,9 @@ package is a Go bug; the fix is never to edit the JSON.
 | | |
 | --- | --- |
 | Source repo | `mnemonic-engrave` |
-| Source commit | `a6a546b030ab73595afb53757eda4c4eb7f32878` (mnemonic-engrave `feat/wallet-tie`) |
+| Source commit | `bf5004f72b3d18b010a17284b63afe5c0e947f89` (mnemonic-engrave `feat/wallet-tie`) |
 | Source path | `crates/me-cli/testdata/seal_v2_vectors.json` |
 | Generating command | `ME_EMIT_VECTORS=1 cargo test -p mnemonic-engrave --lib seal::v2_tests::v2_vectors_match_the_independent_generator` |
-| sha256 | `331f4eff6643d9eabc75d5b365e07a36756dd88a4bff5264c58088000c292e43` |
+| sha256 | `0418085561a6a23d0e9757743fe70b18d6d87d73c71658c4badf7c292873c512` |
 
 `TestV2VectorsMatchTheIndependentGenerator` asserts the file's digest equals the row above.

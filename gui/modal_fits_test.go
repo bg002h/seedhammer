@@ -612,6 +612,9 @@ func TestSingleSigTemplateConsentText(t *testing.T) {
 			t.Fatalf("template consent not shown; got %q", first)
 		}
 		pages := reviewPages(t, ctx, frame, first)
+		if len(pages) != 1 {
+			t.Errorf("%d pages: this screen takes the checkmark before its last page is shown", len(pages))
+		}
 		for _, s := range []string{consentPlateAlone, consentKeepCards, consentKeepSeed, consentNoteAddress} {
 			if !drawnOnOnePage(pages, s) {
 				t.Errorf("no page draws %q; pages: %q", s, pages)

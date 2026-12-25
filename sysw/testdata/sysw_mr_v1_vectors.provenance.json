@@ -3,15 +3,15 @@
     "PROVENANCE PIN for the vendored copy of sysw_mr_v1_vectors.json (SPEC_systemwide_payloads.md section 14, amendment S1: ClassMr, the chunk-set rule and the kit rule).",
     "The file is written by mnemonic-engrave scripts/gen-sysw-mr-vectors.py (an independent Python implementation of 14b and 14c), never edited by hand;",
     "sysw/mr_vectors_test.go (TestSyswMrVectorsProvenance) fails if sha256 and the file disagree.",
-    "COMMIT PIN: `commit` is the mnemonic-engrave revision on `feat/wallet-tie` that the wallet-tie copy was taken from (the file was last changed by a6a546b0 there).",
+    "COMMIT PIN: `commit` is the mnemonic-engrave revision on `feat/wallet-tie` that the wallet-tie copy was taken from (the file was last changed by bf5004f7 there).",
     "TO RE-SYNC: git -C ../mnemonic-engrave show <commit>:design/vectors/sysw_mr_v1_vectors.json > sysw/testdata/sysw_mr_v1_vectors.json ; sha256sum sysw/testdata/sysw_mr_v1_vectors.json"
   ],
   "repo": "mnemonic-engrave",
   "remote": "git@github.com:bg002h/mnemonic-engrave.git",
   "path": "design/vectors/sysw_mr_v1_vectors.json",
-  "commit": "a6a546b030ab73595afb53757eda4c4eb7f32878",
+  "commit": "bf5004f72b3d18b010a17284b63afe5c0e947f89",
   "commit_branch": "feat/wallet-tie",
-  "sha256": "94d437f428821f4ecba3be413310f712ae4ce632f10a5e2edfb25f95e0a3a17f",
+  "sha256": "862eba3452071efbf4c91f3698916c76a99baaa9d624477e135159f25cba8353",
   "bytes": 23288,
   "vectors": 35,
   "recorded_at": "2026-12-25"

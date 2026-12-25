@@ -99,7 +99,7 @@ func TestFormatsInGroupsOfFour(t *testing.T) {
 	// E is the unsealed shape, so what the device DISPLAYS for it is the
 	// unsealed digest.
 	got := FormatHash(PublicDataHash(v.Public, false))
-	want := "18e3 bf4b 8bd4 ad22 2ebd 09cf 40c7 0b01"
+	want := "9330 b0ae 4f50 8154 ac4c bb3e d665 24b9"
 	if got != want {
 		t.Errorf("FormatHash = %q, want %q", got, want)
 	}

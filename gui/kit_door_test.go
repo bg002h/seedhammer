@@ -42,9 +42,6 @@ func kitVectorRecords(t *testing.T, name string) []string {
 	}
 	for _, v := range f.KitVectors {
 		if v.Name == name {
-			if name == "kit-2of3" {
-				return tiedRecords(t, v.Records)
-			}
 			return v.Records
 		}
 	}
@@ -180,7 +177,7 @@ func TestKitMenuRefusedShowsReasonThenMenu(t *testing.T) {
 	for _, tc := range []struct{ vec, sentence string }{
 		{"kit-text", "Record 3 of this payload is not an md1, mk1 or mr1 string (it is: free text), so this payload is not a kit."},
 		{"kit-upper", "Record 1 of this payload is an mr1 string with capital letters; the mr1 strings of a kit are all lowercase, as mr prints them."},
-		{"kit-mk1-split", "The mk1 card that begins mk1pp8dt is split: record 4 of this payload sits between its strings but is not part of it. Keep each card's strings together."},
+		{"kit-mk1-split", "The mk1 card that begins mk1pp02l is split: record 4 of this payload sits between its strings but is not part of it. Keep each card's strings together."},
 	} {
 		ctx := NewContext(kitPlatform(nil))
 		ctx.sysw = sessionWith(kitVectorRecords(t, tc.vec)...)

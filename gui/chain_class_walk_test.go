@@ -545,7 +545,7 @@ func TestChainMdMkFromTheEmulatorsOwnPayloadToFourPlates(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := newChainWalkFlow(t, "chain-mdmk", buildMultisigPolicyFlow)
 		defer w.quit()
-		// The blob carries master A's mnemonic beside the nine mk1 chunks, so
+		// The blob carries master A's mnemonic beside the eight mk1 chunks, so
 		// it IS secret-bearing and the F1 screens are walked here too.
 		w.assertF1(true)
 		w.eng.keepWordsIn(t)

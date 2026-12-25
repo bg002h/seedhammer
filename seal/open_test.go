@@ -599,7 +599,7 @@ func TestOpenFromAReader(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
-	if got := FormatHash(p.Hash); got != "9deb feee 4b3f 57aa 2c6f 922f 030d 6af3" {
+	if got := FormatHash(p.Hash); got != "384e 09cf ba04 4db5 7c4a 95b5 885a 6504" {
 		t.Errorf("displayed hash = %q", got)
 	}
 }

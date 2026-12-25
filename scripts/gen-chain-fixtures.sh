@@ -210,7 +210,7 @@ emit chain-pass \
 # browser. Packing a second ClassMDMK container here would create two CLI-built
 # payloads that can drift, with only one of them failing a CI run.
 emit_file chain-mdmk \
-  "ClassMDMK: cmd/emu/sysw_cards_payload.bin itself -- four cosigner cards (9 mk1 chunks) plus master A's mnemonic. The SAME bytes cmd/emu/walk_trace_a.js loads, read by path so the two cannot drift." \
+  "ClassMDMK: cmd/emu/sysw_cards_payload.bin itself -- four cosigner cards (8 mk1 chunks) plus master A's mnemonic. The SAME bytes cmd/emu/walk_trace_a.js loads, read by path so the two cannot drift." \
   cmd/emu/sysw_cards_payload.bin \
   "go run ./cmd/buildpayloadcards | me sysw pack --no-passphrase --in - --out cmd/emu/sysw_cards_payload.bin"
 

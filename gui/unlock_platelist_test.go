@@ -129,10 +129,22 @@ func TestPlateLabelForm(t *testing.T) {
 // to come through the same pipeline the device uses.
 func plateRecords(t *testing.T, name string) []seal.AdmittedRecord {
 	t.Helper()
+	return admittedPublic(t, sealVector(t, name))
+}
+
+// strangerRecords is plateRecords of the same set with key cards that name another
+// wallet (strangersVector).
+func strangerRecords(t *testing.T, name string) []seal.AdmittedRecord {
+	t.Helper()
+	return admittedPublic(t, strangersVector(t, name))
+}
+
+func admittedPublic(t *testing.T, v sealTestVector) []seal.AdmittedRecord {
+	t.Helper()
 	var o seal.Opener
-	p, err := o.Inspect(sealVectorBlob(t, name))
+	p, err := o.Inspect(v.blob(t))
 	if err != nil {
-		t.Fatalf("vector %s: Inspect: %v", name, err)
+		t.Fatalf("vector %s: Inspect: %v", v.Name, err)
 	}
 	return p.Public
 }
@@ -375,7 +387,7 @@ func TestPlateListBackReturnsFromAnyPage(t *testing.T) {
 // OK engraves the HIGHLIGHTED entry, and the bytes that reach the engrave path
 // are that record's.
 func TestPlateListOKEngravesTheSelectedRecord(t *testing.T) {
-	recs := plateRecords(t, "G")
+	recs := strangerRecords(t, "G")
 	var gotLabel string
 	var gotRecord []byte
 	unlockEngraveHook = func(label string, rec []byte) { gotLabel, gotRecord = label, rec }
@@ -414,7 +426,7 @@ func TestPlateListOKEngravesTheSelectedRecord(t *testing.T) {
 // PAGE. Dropping the operator back to page 1 after every plate is how a
 // fifteen-record bundle gets one engraved twice and another not at all.
 func TestPlateListReturnsToTheSamePageAfterEngrave(t *testing.T) {
-	recs := plateRecords(t, "G")
+	recs := strangerRecords(t, "G")
 	var gotRecord []byte
 	unlockEngraveHook = func(_ string, rec []byte) { gotRecord = rec }
 	t.Cleanup(func() { unlockEngraveHook = nil })
@@ -497,7 +509,7 @@ func TestPlateListNeverOpensTheNFCReader(t *testing.T) {
 		t.Errorf("the plate list opened the NFC reader; the md1/mk1 Inspect branch is reachable again")
 		return failingNFC{t}
 	}
-	recs := plateRecords(t, "G")
+	recs := strangerRecords(t, "G")
 	frame, drawer, _, ctx, quit := runPlateList(t, p, asPlates(recs))
 	defer quit()
 	if _, ok := frame(); !ok {

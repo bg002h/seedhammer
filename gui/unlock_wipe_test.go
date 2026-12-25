@@ -240,7 +240,7 @@ func TestUnlockFlowWipesOnTheCtxDoneAndErrorExits(t *testing.T) {
 		unlockEngraveHook = func(_ string, rec []byte) { held = append(held, rec) }
 		t.Cleanup(func() { unlockEngraveHook = nil })
 
-		v := sealVector(t, "D")
+		v := strangersVector(t, "D")
 		h := newUnlockHarness(t, payloadReaderFrom(t, v.blob(t)))
 		h.toPassphrase(true)
 		h.typePassphrase(vectorPassphrase(t, v))

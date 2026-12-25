@@ -64,7 +64,7 @@ func PublicDataHash(records []string, sealed bool) [16]byte {
 	return out
 }
 
-// FormatHash renders the digest as `9deb feee 4b3f 57aa 2c6f 922f 030d 6af3` —
+// FormatHash renders the digest as `384e 09cf ba04 4db5 7c4a 95b5 885a 6504` —
 // eight groups of four, so a human can compare it against what they wrote down.
 func FormatHash(h [16]byte) string {
 	s := hex.EncodeToString(h[:])

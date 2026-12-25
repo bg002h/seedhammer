@@ -1,11 +1,13 @@
 package gui
 
 import (
+	"encoding/hex"
 	"slices"
 	"testing"
 
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
+	"seedhammer.com/seal"
 )
 
 // tiesOf are the ties of the new key cards of md1's wallet; md1 holds its keys, or
@@ -50,41 +52,47 @@ func cutTies(md1 []string) [][4]byte {
 	return nil
 }
 
-// tiedRecords are records whose key cards name the wallet that they make with the
-// key-less md1 beside them. The vendored vectors still hold a policy id there.
-func tiedRecords(t *testing.T, records []string) []string {
+// strangersVector is a seal vector whose key cards name a wallet that is not that
+// of the policy card beside them, sealed again under the vector's own passphrase,
+// salt and IV. The vectors hold true ties, so they give no word of another wallet.
+func strangersVector(t *testing.T, name string) sealTestVector {
 	t.Helper()
-	g := &bundleGatherer{}
-	for _, s := range records {
-		g.offer(mdmkText(s))
-	}
-	md1, _ := walletPolicyMd1(g.cards)
-	cards, _, err := walletPolicyKeyCards(g.cards)
-	if err != nil {
-		t.Fatal(err)
-	}
-	out := slices.Clone(records)
-	for i, c := range tiedTo(t, md1, cards...) {
-		strs, err := mk.Encode(c)
-		if err != nil || len(c.WalletTies) != 1 {
-			t.Fatalf("card %d: %v, ties %x", i, err, c.WalletTies)
+	v := sealVector(t, name)
+	v.Public = slices.Clone(v.Public)
+	n := 0
+	for _, c := range completeCards(v.Public...) {
+		if c.kind != cardMK1 {
+			continue
 		}
-		old, err := mk.Encode(cards[i])
+		card, err := mk.Decode(c.strings)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for n, s := range old {
-			at := slices.Index(out, s)
-			if at < 0 || len(old) != len(strs) {
-				t.Fatalf("card %d is not a card of the records", i)
-			}
-			out[at] = strs[n]
+		card.WalletTies = [][4]byte{{0x4b, 0xb3, 0xaa, 0xbd}}
+		strs, err := mk.Encode(card)
+		if err != nil || len(strs) != len(c.strings) {
+			t.Fatalf("vector %s: %d strings for %d, %v", name, len(strs), len(c.strings), err)
 		}
+		for i, s := range c.strings {
+			v.Public[slices.Index(v.Public, s)] = strs[i]
+		}
+		n++
 	}
-	return out
+	if n == 0 {
+		t.Fatalf("vector %s has no public key card", name)
+	}
+	var passphrase string
+	if v.Passphrase != nil {
+		passphrase = *v.Passphrase
+	}
+	var salt [seal.SaltLen]byte
+	var iv [seal.IVLen]byte
+	copy(salt[:], mustHexBytes(t, v.SaltHex))
+	copy(iv[:], mustHexBytes(t, v.IVHex))
+	v.BlobHex = hex.EncodeToString(sealBlobWith(t, v.Public, v.Secret, passphrase, v.Iterations, salt, iv))
+	return v
 }
 
-// passTieNotes reads and leaves the screen for key cards that name another wallet.
 // readToEnd pages a consent or review through its last page: Button3 goes on
 // only then.
 func readToEnd(r *EventRouter, frame func() (string, bool)) {
@@ -98,6 +106,7 @@ func readToEnd(r *EventRouter, frame func() (string, bool)) {
 	}
 }
 
+// passTieNotes reads and leaves the screen for key cards that name another wallet.
 func passTieNotes(t *testing.T, ctx *Context, frame func() (string, bool)) {
 	t.Helper()
 	if s, ok := pumpUntil(frame, "names another wallet. Compare the first two", 32); !ok {
