@@ -1195,11 +1195,14 @@ func TestPassphrasePlateCarriesEveryField(t *testing.T) {
 	// S6b GATE 2.4b/2.4c support, 2.3d: PolicyID and Derived each reach the
 	// plate, independently. Both need a fingerprint present -- the footer
 	// line they render into is gated on SeedFP/CombinedFP.
-	fpBase := build(t, "hunter2", "A1B2C3D4", "", false, "", false)
-	if d := build(t, "hunter2", "A1B2C3D4", "", false, "", true); d == fpBase {
+	// Hold the policy ID fixed when testing provenance. A derived plate
+	// must supply an ID, while the typed path ignores it.
+	fpBase := build(t, "hunter2", "A1B2C3D4", "", false, "1A2B3C4D", false)
+	derivedBase := build(t, "hunter2", "A1B2C3D4", "", false, "1A2B3C4D", true)
+	if derivedBase == fpBase {
 		t.Error("the Derived flag is not reaching the plate")
 	}
-	if d := build(t, "hunter2", "A1B2C3D4", "", false, "1A2B3C4D", true); d == fpBase {
+	if d := build(t, "hunter2", "A1B2C3D4", "", false, "FFFFFFFF", true); d == derivedBase {
 		t.Error("the policy id is not reaching the plate")
 	}
 }
