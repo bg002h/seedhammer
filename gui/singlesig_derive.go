@@ -18,24 +18,14 @@ import (
 // ─── T6a-2: derive the single-sig constellation trio (ms1 + mk1 + md1) ────────
 //
 // deriveSingleSigBundle turns ONE typed seed into the three single-sig
-// constellation legs, with the mk1's policy_id_stub POLICY-BOUND to the derived
-// md1 (NON-ZERO; NOT T4's placeholder). It returns the bundle plus the account
+// constellation legs, with the mk1 tied to the wallet of the derived md1. It returns the bundle plus the account
 // masterFP, the REAL parent fingerprint of the account xpub (R0-I1 — captured in
 // the same decode, threaded to the restore doc so its exported xpub is
 // canonical), and the base58 account xpub.
 //
 // Order (recon Topic-4): xpub → md.EncodeSingleSig(md1) →
-// md.FormAwareStubChunks(md1) → mk.Encode(stub). ms1 = EncodeMS1(entropy).
-//
-// CORRECTED (S6b spec 2.4/§8): this comment named
-// md.WalletPolicyIDStubChunks -- the KEYED-only branch -- while step (4)
-// below, "Form-aware policy-id stub", has always called
-// md.FormAwareStubChunks, the form-aware selector. Left stale, this is the
-// likely origin of the wrong-function defect S6b's §2.4 guards against
-// elsewhere: WalletPolicyIDStub is reached through FormAwareStub only for a
-// keyed wallet policy, and "Template-only md1" is a reachable choice on this
-// very flow (gui/singlesig.go) that produces a KEYLESS md1, for which the
-// keyed function mints a stub matching no card the run cut.
+// md.WalletTie(md1) → mk.Encode(tie). ms1 = EncodeMS1(entropy). "Template-only
+// md1" changes the md1 afterwards (templateizeBundle) and leaves the key card.
 //
 // SECURITY: the seed/master/intermediates are scrubbed INSIDE deriveAccountXpub.
 // The entropy buffer is gated on mnemonic validity, then wiped on every exit
@@ -73,19 +63,18 @@ func deriveSingleSigBundle(m bip39.Mnemonic, passphrase string, net *chaincfg.Pa
 		return bundle.Bundle{}, 0, 0, "", err
 	}
 
-	// (4) Form-aware policy-id stub from the md1 strings (POLICY-BOUND,
-	// non-zero) — keyed → WalletPolicyId, keyless template → WDT-Id (C2).
-	stub, err := md.FormAwareStubChunks(md1)
+	// (4) The wallet's tie, for its key card (D1).
+	tie, err := md.WalletTie(md1)
 	if err != nil {
 		return bundle.Bundle{}, 0, 0, "", err
 	}
 
-	// (5) mk1 — bound stub, NO stubZeroWarning. Reuse the account metadata.
+	// (5) mk1. Reuse the account metadata.
 	mk1, err := mk.Encode(mk.Card{
 		Network:     networkName(net),
 		Path:        path.String(),
 		Fingerprint: fmt.Sprintf("%08x", masterFP),
-		Stubs:       [][4]byte{stub},
+		WalletTies:  [][4]byte{tie},
 		Xpub:        xpub,
 	})
 	if err != nil {

@@ -395,6 +395,7 @@ func TestPlateListOKEngravesTheSelectedRecord(t *testing.T) {
 		t.Fatal("no frame after selecting")
 	}
 	tapNavSlot(t, ctx, drawer(), Button3) // OK
+	passTieNotes(t, ctx, frame)
 	if content, ok := pumpUntil(frame, "Choose engraving", 32); !ok {
 		t.Fatalf("OK did not reach the engrave-variant choice; got %q", content)
 	}
@@ -442,6 +443,7 @@ func TestPlateListReturnsToTheSamePageAfterEngrave(t *testing.T) {
 		t.Fatal("no frame after paging")
 	}
 	tapNavSlot(t, ctx, drawer(), Button3) // OK on page 2's selection
+	passTieNotes(t, ctx, frame)
 	if content, ok := pumpUntil(frame, "Choose engraving", 32); !ok {
 		t.Fatalf("OK did not reach the engrave-variant choice; got %q", content)
 	}
@@ -502,6 +504,7 @@ func TestPlateListNeverOpensTheNFCReader(t *testing.T) {
 		t.Fatal("the plate list produced no frame")
 	}
 	tapNavSlot(t, ctx, drawer(), Button3) // OK
+	passTieNotes(t, ctx, frame)
 	// "TEXT + QR" is drawn by the variant list whether or not an Inspect entry
 	// was prepended, so this waits for the screen WITHOUT assuming the clean
 	// shape. Waiting on "Choose engraving" instead would abandon the test on

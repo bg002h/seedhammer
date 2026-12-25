@@ -107,7 +107,7 @@ func s5TraceB(t *testing.T) (p buildPolicyParams, reg *seedRegistry, sources []s
 func TestMultiSlotSelfAssembles(t *testing.T) {
 	p, _, _, self, cards := s5TraceB(t)
 
-	out, stub, slots, err := assembleBuildPolicy(p, self, cards)
+	out, slots, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v.\nThis is the plan's flagship wallet: "+
 			"one operator holding three of four slots across two masters", err)
@@ -162,8 +162,8 @@ func TestMultiSlotSelfAssembles(t *testing.T) {
 			t.Errorf("@%d does not carry the key derived for it", h.Slot)
 		}
 	}
-	t.Logf("Trace B assembled: %d md1 chunk(s), stub %x, origins %s / %s / %s / %s",
-		len(out), stub, keys[0].OriginPath, keys[1].OriginPath, keys[2].OriginPath,
+	t.Logf("Trace B assembled: %d md1 chunk(s), tie %x, origins %s / %s / %s / %s",
+		len(out), tiesOf(t, out), keys[0].OriginPath, keys[1].OriginPath, keys[2].OriginPath,
 		keys[3].OriginPath)
 }
 
@@ -206,7 +206,7 @@ func TestCosignerCardOriginIsHonoured(t *testing.T) {
 	// origin, the card at @1.
 	selfXpub, selfFP := dupTestSelf(t, fixtureMasterC)
 	p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}}
-	out, _, _, err := assembleBuildPolicy(p,
+	out, _, err := assembleBuildPolicy(p,
 		selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()), []mk.Card{card})
 	if err != nil {
 		t.Fatalf("a 2-of-2 whose cosigner card declares %q was refused: %v", card.Path, err)
@@ -236,7 +236,7 @@ func TestCosignerCardOriginIsHonoured(t *testing.T) {
 // operator finds out when they try to spend.
 func TestLegDerivedAtHeldSlotOrigin(t *testing.T) {
 	p, reg, sources, self, cards := s5TraceB(t)
-	out, _, _, err := assembleBuildPolicy(p, self, cards)
+	out, _, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}
@@ -245,7 +245,7 @@ func TestLegDerivedAtHeldSlotOrigin(t *testing.T) {
 		t.Fatalf("the assembled md1 does not decode: %v", err)
 	}
 
-	legs, _, _, err := buildEngraveTail(sources, p.Script, reg, s5Net, cards, out, false)
+	legs, _, _, err := buildEngraveTail(sources, p.Script, reg, s5Net, cards, out, tiesOf(t, out), false)
 	if err != nil {
 		t.Fatalf("buildEngraveTail: %v", err)
 	}
@@ -290,11 +290,11 @@ func TestLegDerivedAtHeldSlotOrigin(t *testing.T) {
 // missing leg) and not more (a plate for a slot they do not hold).
 func TestOneMk1PerHeldSlot(t *testing.T) {
 	p, reg, sources, self, cards := s5TraceB(t)
-	out, _, _, err := assembleBuildPolicy(p, self, cards)
+	out, _, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}
-	legs, _, cardsOut, err := buildEngraveTail(sources, p.Script, reg, s5Net, cards, out, false)
+	legs, _, cardsOut, err := buildEngraveTail(sources, p.Script, reg, s5Net, cards, out, tiesOf(t, out), false)
 	if err != nil {
 		t.Fatalf("buildEngraveTail: %v", err)
 	}
@@ -347,11 +347,11 @@ func TestOneMk1PerHeldSlot(t *testing.T) {
 // plan.
 func TestFullModeEngravesMs1ForEveryMaster(t *testing.T) {
 	p, reg, sources, self, cards := s5TraceB(t)
-	out, _, _, err := assembleBuildPolicy(p, self, cards)
+	out, _, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}
-	_, _, cardsOut, err := buildEngraveTail(sources, p.Script, reg, s5Net, cards, out, true)
+	_, _, cardsOut, err := buildEngraveTail(sources, p.Script, reg, s5Net, cards, out, tiesOf(t, out), true)
 	if err != nil {
 		t.Fatalf("buildEngraveTail(full): %v", err)
 	}
@@ -471,11 +471,11 @@ func hexOf(b []byte) string {
 // missing. That property is load-bearing and was pinned by nothing.
 func TestReRunMintsByteIdenticalPlates(t *testing.T) {
 	p, reg, sources, self, cards := s5TraceB(t)
-	first, _, _, err := assembleBuildPolicy(p, self, cards)
+	first, _, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}
-	second, _, _, err := assembleBuildPolicy(p, self, cards)
+	second, _, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not re-assemble: %v", err)
 	}
@@ -488,7 +488,7 @@ func TestReRunMintsByteIdenticalPlates(t *testing.T) {
 
 	runTail := func() []bundleCard {
 		t.Helper()
-		_, _, out, terr := buildEngraveTail(sources, p.Script, reg, s5Net, cards, first, true)
+		_, _, out, terr := buildEngraveTail(sources, p.Script, reg, s5Net, cards, first, tiesOf(t, first), true)
 		if terr != nil {
 			t.Fatalf("buildEngraveTail: %v", terr)
 		}
@@ -530,7 +530,7 @@ func TestAssembleBuildPolicyStaysSharedWhenOriginsAgree(t *testing.T) {
 	selfXpub, selfFP := dupTestSelf(t, fixtureMasterA)
 	cards := []mk.Card{dupTestCard(t, 1), dupTestCard(t, 2)} // B@0, C@0, both at the shared origin
 	p := buildPolicyParams{Script: md.MultisigWsh, N: 3, K: 2, SelfSlots: []int{0}}
-	out, _, _, err := assembleBuildPolicy(p,
+	out, _, err := assembleBuildPolicy(p,
 		selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()), cards)
 	if err != nil {
 		t.Fatalf("Trace A did not assemble: %v", err)
@@ -553,13 +553,13 @@ func TestAssembleBuildPolicyStaysSharedWhenOriginsAgree(t *testing.T) {
 	for _, spelling := range []string{"m/48h/0h/0h/2h", "m/48'/0'/0'/2'"} {
 		spelt := cards[0]
 		spelt.Path = spelling
-		got, _, _, serr := assembleBuildPolicy(
+		got, _, serr := assembleBuildPolicy(
 			buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}},
 			selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()), []mk.Card{spelt})
 		if serr != nil {
 			t.Fatalf("a card declaring %q was refused: %v", spelling, serr)
 		}
-		ref, _, _, rerr := assembleBuildPolicy(
+		ref, _, rerr := assembleBuildPolicy(
 			buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}},
 			selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()), []mk.Card{cards[0]})
 		if rerr != nil {
@@ -635,7 +635,7 @@ func TestTwoHeldSlotsFromOneMasterDoNotCollide(t *testing.T) {
 	if self[0].Xpub == self[1].Xpub {
 		t.Fatal("both held slots derived the SAME key")
 	}
-	if _, _, _, err := assembleBuildPolicy(p, self, []mk.Card{dupTestCard(t, 1)}); err != nil {
+	if _, _, err := assembleBuildPolicy(p, self, []mk.Card{dupTestCard(t, 1)}); err != nil {
 		t.Fatalf("a legitimate multi-account wallet was refused: %v.\nThis is the wallet "+
 			"SPEC 4.1 exists to make buildable", err)
 	}
@@ -668,7 +668,7 @@ func TestDepthZeroCosignerCardIsNamedRefusal(t *testing.T) {
 			Script:     md.MultisigWsh,
 			OriginMode: md.OriginDivergent,
 		}
-		_, _, _, err := md.EncodeMultisig(req)
+		_, _, err := md.EncodeMultisig(req)
 		if err == nil {
 			t.Fatal("md.EncodeMultisig accepted a divergent request with an empty Origin, " +
 				"so this test's premise is gone and the refusal below pre-empts nothing")
@@ -689,7 +689,7 @@ func TestDepthZeroCosignerCardIsNamedRefusal(t *testing.T) {
 	}
 	selfXpub, selfFP := dupTestSelf(t, fixtureMasterC)
 	p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}}
-	out, _, _, err := assembleBuildPolicy(p,
+	out, _, err := assembleBuildPolicy(p,
 		selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()), []mk.Card{depthZero})
 	var eo errBuildEmptyOrigin
 	if !errors.As(err, &eo) {

@@ -3,6 +3,7 @@ package gui
 import (
 	"crypto/sha256"
 	"fmt"
+	"slices"
 
 	"seedhammer.com/codex32"
 	"seedhammer.com/md"
@@ -73,7 +74,7 @@ func composerFlow(ctx *Context, th *Colors) {
 		return
 	}
 
-	var shown []string // the chunk set the stub screen last displayed (§8s)
+	var shown []string // the chunk set the wallet tie screen last displayed (§8s)
 	// seen outlives `shown` on purpose: it is the last origin each slot was ever
 	// seen ADVERTISING, and it is never pruned. Comparing each reading only
 	// against the one before it goes silent across a gap -- seat every slot and
@@ -96,8 +97,8 @@ func composerFlow(ctx *Context, th *Colors) {
 		composerSizeAssignments(st)
 
 		// SPEC §0b: the key-path choice, BEFORE the chunks exist, because the
-		// kind is part of the Template-ID the stub screen shows. Back returns
-		// to the path list, as Back from the stub screen does.
+		// kind is part of the Template-ID the wallet tie screen shows. Back returns
+		// to the path list, as Back from the wallet tie screen does.
 		if !composerUnspendableStep(ctx, th, st) {
 			continue
 		}
@@ -109,11 +110,10 @@ func composerFlow(ctx *Context, th *Colors) {
 		// §8s's changed-id line is decided by comparing BOTH facts this screen
 		// tells the operator to copy: the id, and the per-slot origins.
 		//
-		// It was an "edited" flag once, set on any Back out of the stub screen,
+		// It was an "edited" flag once, set on any Back out of the wallet tie screen,
 		// the consent or §8l and never reset. That was replaced by comparing
 		// CHUNK SETS, which is closer but still not the claim the line makes:
-		// the sentence says "this id changed" and "cards minted with the old
-		// stub will not seat here", and both of those are propositions about
+		// the sentence says "this id changed", which is a proposition about
 		// the ID. A journey walk then measured the banner firing on a revisit
 		// where the printed Template-ID was byte-identical two lines below it
 		// (F-520), so the sentence was false. Narrowing it to the id ALONE
@@ -123,7 +123,7 @@ func composerFlow(ctx *Context, th *Colors) {
 		// slotMatchesCard. An earlier revision of this comment claimed that
 		// one id means the cards seat; that claim was measured and is FALSE.
 		// So the banner was right to fire and its text was wrong, and
-		// composerStubDelta says which fact moved instead of asserting the id
+		// composerTieDelta says which fact moved instead of asserting the id
 		// did.
 		//
 		// A false statement here is worse than a missing one: this is the
@@ -131,12 +131,12 @@ func composerFlow(ctx *Context, th *Colors) {
 		// who has already minted cosigner cards reads that their cards, and
 		// other people's, are now useless. Crying wolf trains them to discount
 		// the line on the day it is true.
-		change, advertised := composerStubDelta(shown, seen, template)
-		forward, drew := composerStubFlow(ctx, th, template, nil, change)
+		change, advertised := composerTieDelta(shown, seen, template)
+		forward, drew := composerTieFlow(ctx, th, template, nil, change)
 		// Recorded only when the screen was actually DRAWN, and then on both
 		// legs, because the operator read it whichever button they left by. A
 		// render failure put an error screen up instead, and recording there
-		// would make the device believe it displayed a stub nobody saw
+		// would make the device believe it displayed an id nobody saw
 		// (F-528).
 		if drew {
 			seen.remember(advertised)
@@ -155,7 +155,7 @@ func composerFlow(ctx *Context, th *Colors) {
 			continue
 		}
 		if len(keyed) > 0 {
-			if forward, _ := composerStubFlow(ctx, th, template, keyed, composerStubUnchanged); !forward {
+			if forward, _ := composerTieFlow(ctx, th, template, keyed, composerTieUnchanged); !forward {
 				continue
 			}
 		}
@@ -452,9 +452,20 @@ func composerEngraveStep(ctx *Context, th *Colors, st *composerState, template, 
 			kind: cardMD1, label: "md1 template", strings: template,
 			summary: "key-less wallet policy",
 		}}
-		minted, err := composerMintCards(st, template, keyed)
+		var ties [][4]byte
+		if len(keyed) > 0 {
+			if ties, ok = newCardTies(ctx, th, keyed); !ok {
+				return false
+			}
+		}
+		minted, err := composerMintCards(st, template, ties, len(keyed) > 0 && len(ties) == 0)
 		if err != nil {
 			showError(ctx, th, "Key cards", "Couldn't mint a key card for a seated slot.")
+			return false
+		}
+		// Slots without a key: the new cards name no wallet, unless the card that
+		// was read did.
+		if len(keyed) == 0 && slices.ContainsFunc(minted, untiedCard) && !untiedCardConfirm(ctx, th, untiedCardBody) {
 			return false
 		}
 		cards = append(cards, minted...)

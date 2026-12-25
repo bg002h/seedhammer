@@ -374,7 +374,7 @@ func composerKeyOrderStep(ctx *Context, th *Colors, st *composerState) bool {
 	// list, pressed Done, and the key-order question was asked again OPENING
 	// ON ROW 0. The forward button -- the control that has advanced every
 	// other screen -- then made the wallet sortedmulti, §8b did not re-fire,
-	// and the only signal was the stub screen's "The shape changed, so this
+	// and the only signal was the wallet tie screen's "The shape changed, so this
 	// id changed", which names no cause. A multi() wallet and a sortedmulti()
 	// wallet over the same keys are different wallets unless the keys happen
 	// to be in lexicographic order.

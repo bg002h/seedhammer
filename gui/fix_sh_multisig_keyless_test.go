@@ -11,7 +11,7 @@ import (
 // given a key-less md1 (with or without its key cards), says why and names
 // Wallet Policy, and Wallet Policy takes that set.
 func TestFixShMultisigKeylessSet(t *testing.T) {
-	// One key card per slot, stubbed on the template: the set as named.
+	// One key card per slot, tied to their wallet: the set as named.
 	keyed := loadVectorChunks(t, seatVector)
 	tmpl, cards, address := seatFixture(t)
 	var cardStrings []string
@@ -71,7 +71,7 @@ func TestFixShMultisigKeylessSet(t *testing.T) {
 		if !ok {
 			t.Fatalf("Wallet Policy does not take %d cards", len(g.cards))
 		}
-		keyCards, err := walletPolicyKeyCards(g.cards)
+		keyCards, _, err := walletPolicyKeyCards(g.cards)
 		if err != nil || len(keyCards) != len(cards) {
 			t.Fatalf("key cards: %d, %v", len(keyCards), err)
 		}

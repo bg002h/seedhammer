@@ -2858,8 +2858,7 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 		return
 	}
 	// A string that is a whole wallet card is asked what every road asks.
-	if text := cardsWalletRefusal(completeCards(str)); text != "" {
-		showError(ctx, th, "Engrave", text)
+	if !checkRunGate(ctx, th, "Engrave", completeCards(str)) {
 		return
 	}
 	test, mark := slices.Contains(cardTest, true), ""

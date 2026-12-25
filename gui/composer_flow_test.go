@@ -41,7 +41,7 @@ func TestComposerConsentLinesDescribeEveryPathFromTheDecodedMd1(t *testing.T) {
 		"1000 blocks",  // §6b echo form, in operator units
 		"abcd",         // the digest's first bytes
 		"Template-ID:", // the id, NAMED by kind (§7c)
-		"mk1 stub (template):",
+		"template id starts: ",
 		// D4, and it is the SECOND of noAddressLines' four cases, not the
 		// first. This policy declares three key slots and carries an xpub for
 		// none of them, so "Keyless template" -- which the composer's own copy
@@ -171,13 +171,13 @@ func TestComposerNUMSNoteFiresOnlyForATaprootFallback(t *testing.T) {
 // ═══ PART A's EXIT: SPEC §12 item 3, the C26 no-payload walk ════════════════
 //
 // A device with NO payload reaches Wallet Policy, chooses Build, composes a
-// shape, reads the stub screen with its per-slot expected origins, consents,
+// shape, reads the wallet tie screen with its per-slot expected origins, consents,
 // and engraves a keyless template whose md1 DECODES on the device.
 //
 // THIS WALK LIVES IN PART A because §12 item 3 is PART A's declared exit, and
 // a claim that "Part A ships alone" is only measured if the test that
 // discharges it runs with Part B absent. It is written to pass in BOTH states:
-// once Part B's seating step lands between the stub screen and consent, the
+// once Part B's seating step lands between the wallet tie screen and consent, the
 // walk takes that step's key-less choice and the rest of the journey is
 // unchanged. A walk that had to be rewritten when the next task landed would
 // stop being the same claim.
@@ -188,7 +188,7 @@ func TestComposerNUMSNoteFiresOnlyForATaprootFallback(t *testing.T) {
 // §12 item 3, WALKED.
 //
 // The test that carried this name before asserted only that the door drew. §12
-// item 3 asks for "door line present, shape, stub screen with per-slot
+// item 3 asks for "door line present, shape, tie screen with per-slot
 // expected origins, consent stating no addresses, form choice collapsed,
 // keyless-template engrave whose md1 decodes" -- six clauses, of which one was
 // covered, by a separate artifact-level test.
@@ -257,21 +257,21 @@ func TestComposerNoPayloadWalkEngravesAKeylessTemplate(t *testing.T) {
 		pumpUntil(frame, "Sorted keys, or your order?", 24)
 		click(&ctx.Router, Button3) // Sorted
 
-		// THE STUB SCREEN, with a per-slot expected origin for every slot.
-		if got, ok = pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("the stub screen never drew.\nLast frame: %q", got)
+		// THE TIE SCREEN, with a per-slot expected origin for every slot.
+		if got, ok = pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("the wallet tie screen never drew.\nLast frame: %q", got)
 		}
 		// The per-slot "expects a key at" lines are pages in: the body grows
 		// one line per slot and the grammar admits 32, which is why §7c makes
 		// this a paged widget at all.
 		if got, ok = composerPageUntil(t, ctx, frame, "expects a key at", 10); !ok {
-			t.Fatalf("the stub screen never named an expected origin.\nLast frame: %q", got)
+			t.Fatalf("the wallet tie screen never named an expected origin.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
 
 		// PART B'S SEATING STEP, IF IT IS PRESENT. With nothing to seat from it
 		// asks whether to engrave the key-less template; in Part A alone there
-		// is no such screen and consent follows the stub directly. The walk
+		// is no such screen and consent follows the tie screen directly. The walk
 		// tolerates both, because it is the same journey either way, and a walk
 		// rewritten when the next task lands is no longer the same claim.
 		if got, ok = pumpUntil(frame, "Seat keys into this template?", 12); ok {

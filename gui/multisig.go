@@ -266,8 +266,12 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 	// gates and wipes its own entropy buffer on every call, so several legs cost
 	// no extra seed exposure. ONE ms1 for the one seed, however many slots it
 	// fills.
+	ties, ok := newCardTies(ctx, th, suppliedMd1)
+	if !ok {
+		return
+	}
 	engravedSlots, cardsOut, err := supplyEngraveTail(mnemonic, passphrase,
-		&chaincfg.MainNetParams, keys, slots, suppliedMd1, full)
+		&chaincfg.MainNetParams, keys, slots, suppliedMd1, ties, full)
 	if err != nil {
 		showError(ctx, th, "Engrave Multisig", "Couldn't derive the bundle from the seed.")
 		return
@@ -373,7 +377,7 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 	// what an earlier one observed, which is the last-wins design an earlier fold
 	// specified in writing and which silently downgrades a failed check to "not
 	// fully checked".
-	var rec verifyRecord
+	rec := verifyRecord{ties: ties}
 	lead, choices := "Verify the engraved plates?", []string{"Verify now", "Skip"}
 	for {
 		verifyChoice := &ChoiceScreen{Title: "Verify Bundle", Lead: lead, Choices: choices}

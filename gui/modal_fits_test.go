@@ -392,7 +392,7 @@ func TestModalsThisBlockTouchesAreDrawnInFull(t *testing.T) {
 		{"H6 §5.3, the preimage-plate refusal", composerCopyPreimagePlateRefusal()},
 		{"H6 §5.2, the Hashlock plates flow's own abort", composerCopyHashlockPlatesNotCut()},
 		{"H6 §5.2, the empty-payload refusal", composerCopyHashlockPlatesEmpty()},
-		{"H6 §5.2, no mk1 stub from the payload's md1", composerCopyHashlockPlatesNoStub()},
+		{"H6 §5.2, no wallet from the payload's md1", composerCopyHashlockPlatesNoWallet()},
 		{"H6 §5.2, no md1 holds the preimage", composerCopyHashlockPlatesNotInPolicy(md.KindRipemd160)},
 		{"verify, three ms1 plates with corrected letters", verifyMiscutBody([]ms1Miscut{
 			{slots: []int{0, 1, 2}, letters: 4}, {slots: []int{3, 4, 5}, letters: 4}, {slots: []int{6, 7, 8}, letters: 4}})},
@@ -541,7 +541,7 @@ func TestTemplateConsentTextClearsTheButtons(t *testing.T) {
 		t.Errorf("%d of the four sentences found", n)
 	}
 	// The older lines too: the added ones move them down beside the buttons.
-	for _, line := range templateConsentLines(md.Template{}, [4]byte{}, 0, md.PolicyShape{}) {
+	for _, line := range templateConsentLines(md.Template{}, "template id starts: deadbeef", 0, md.PolicyShape{}) {
 		_, sz := widget.Labelw(&ctx.B, ctx.Styles.body, 4*sh2DisplaySize.X, descriptorTheme.Text, line)
 		if sz.X > limit {
 			t.Errorf("%q is %d px wide, the buttons leave %d", line, sz.X, limit)
@@ -562,7 +562,7 @@ func TestMultisigTemplateConsentText(t *testing.T) {
 				p.display = sh2DisplaySize
 				ctx := NewContext(p)
 				frame, quit := runUI(ctx, func() {
-					templateConsentFlow(ctx, &descriptorTheme, tmpl)
+					templateConsentFlow(ctx, &descriptorTheme, "wallet tie: 7cb27ebf", tmpl)
 				})
 				defer quit()
 				first, ok := frame()

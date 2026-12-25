@@ -34,10 +34,6 @@ func seatFixtureFor(t *testing.T, seatVector string) ([]string, []mk.Card, strin
 	if err != nil {
 		t.Fatalf("StripToTemplate: %v", err)
 	}
-	stub, err := md.FormAwareStubChunks(tmpl)
-	if err != nil {
-		t.Fatalf("FormAwareStubChunks: %v", err)
-	}
 	_, keys, err := md.ExpandWalletPolicyChunks(keyed)
 	if err != nil {
 		t.Fatalf("expand: %v", err)
@@ -73,11 +69,10 @@ func seatFixtureFor(t *testing.T, seatVector string) ([]string, []mk.Card, strin
 			Network:     "mainnet",
 			Path:        k.OriginPath.String(),
 			Fingerprint: fp,
-			Stubs:       [][4]byte{stub},
 			Xpub:        xp,
 		})
 	}
-	return tmpl, cards, rec.Chains["0"].Addresses[0]
+	return tmpl, tiedTo(t, tmpl, cards...), rec.Chains["0"].Addresses[0]
 }
 
 // The seated template must derive what Rust derived from the FULL policy card.
@@ -125,17 +120,15 @@ func TestSeatingIsIndependentOfGatherOrder(t *testing.T) {
 	}
 }
 
-// A5 — a card from another policy is refused at membership, and NOTHING is
-// returned to derive from.
-func TestACardFromAnotherPolicyIsRefused(t *testing.T) {
+// G3: cards that name wallets, and none the one their keys make, show nothing.
+func TestCardsOfAnotherWalletAreRefused(t *testing.T) {
 	tmpl, cards, _ := seatFixture(t)
-	cards[0].Stubs = [][4]byte{{0xde, 0xad, 0xbe, 0xef}}
-	seated, err := seatKeyCards(tmpl, cards)
-	if !errors.Is(err, errSeatNotThisPolicy) {
-		t.Fatalf("a foreign card was accepted; err = %v", err)
+	for i := range cards {
+		cards[i].WalletTies = [][4]byte{{0xde, 0xad, 0xbe, 0xef}}
 	}
-	if seated != nil {
-		t.Fatal("a refusal returned keys to derive from")
+	lines, err := walletPolicyConsentLines(tmpl, cards)
+	if err == nil || !strings.HasPrefix(err.Error(), "These key cards are not of one wallet.") || lines != nil {
+		t.Fatalf("%q, %v", lines, err)
 	}
 }
 
@@ -233,10 +226,6 @@ func seatSameOriginFixture(t *testing.T) ([]string, []mk.Card, string) {
 	t.Helper()
 	const name = "seat_same_origin_two_masters"
 	tmplCards := loadVectorChunks(t, name)
-	stub, err := md.FormAwareStubChunks(tmplCards)
-	if err != nil {
-		t.Fatalf("stub: %v", err)
-	}
 	_, keys, err := md.ExpandWalletPolicyChunks(tmplCards)
 	if err != nil {
 		t.Fatalf("expand: %v", err)
@@ -273,11 +262,10 @@ func seatSameOriginFixture(t *testing.T) ([]string, []mk.Card, string) {
 			Network:     "mainnet",
 			Path:        k.OriginPath.String(),
 			Fingerprint: hexString(k.Fingerprint[:]),
-			Stubs:       [][4]byte{stub},
 			Xpub:        xp[int(k.Index)],
 		})
 	}
-	return tmpl, cards, rec.Chains["0"].Addresses[0]
+	return tmpl, tiedTo(t, tmpl, cards...), rec.Chains["0"].Addresses[0]
 }
 
 func TestFingerprintDisambiguatesTwoMastersAtOnePath(t *testing.T) {
@@ -365,12 +353,8 @@ func TestAStrippedTemplateCannotSeatTwoMastersAtOnePath(t *testing.T) {
 		stripped[i].Fingerprint = [4]byte{}
 	}
 	// Two cards at the one shared origin can no longer be told apart.
-	stub, err := md.FormAwareStubChunks(tmplWithFp)
-	if err != nil {
-		t.Fatalf("stub: %v", err)
-	}
-	a := mk.Card{Path: keys[0].OriginPath.String(), Stubs: [][4]byte{stub}, Xpub: "x"}
-	b := mk.Card{Path: keys[1].OriginPath.String(), Stubs: [][4]byte{stub}, Xpub: "y"}
+	a := mk.Card{Path: keys[0].OriginPath.String(), Xpub: "x"}
+	b := mk.Card{Path: keys[1].OriginPath.String(), Xpub: "y"}
 	if a.Path != b.Path {
 		t.Fatal("fixture slots do not share an origin")
 	}
@@ -448,7 +432,9 @@ func TestEachSeatingRefusalHasItsOwnSentence(t *testing.T) {
 	tmpl, cards, _ := seatFixture(t)
 
 	foreign := append([]mk.Card{}, cards...)
-	foreign[0].Stubs = [][4]byte{{0xde, 0xad, 0xbe, 0xef}}
+	for i := range foreign {
+		foreign[i].WalletTies = [][4]byte{{0xde, 0xad, 0xbe, 0xef}}
+	}
 
 	noSlot := append([]mk.Card{}, cards...)
 	noSlot[0].Path = "m/48'/0'/99'/2'"
@@ -457,7 +443,7 @@ func TestEachSeatingRefusalHasItsOwnSentence(t *testing.T) {
 		cards []mk.Card
 		want  string
 	}{
-		"not this policy": {foreign, "different stub"},
+		"another wallet":  {foreign, "not of one wallet"},
 		"matches no slot": {noSlot, "matches no slot"},
 		"incomplete":      {cards[:1], "no key card yet"},
 	} {

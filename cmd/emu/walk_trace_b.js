@@ -79,7 +79,7 @@ export const rowY = (i, n) => 160 - (n - 1) * 12 + i * 24;
 // The cards payload's digest, as cmd/emu/sysw_cards_payload.go pins it. Loading
 // the records blob by mistake is the failure this catches, and it is caught
 // BEFORE any parameter is picked.
-export const CARDS_DIGEST = "25271e583f3eaa03ae18f359c72b76e3";
+export const CARDS_DIGEST = "22bb7788f2045f1dfc1a1677beed305c";
 
 // ─── Needles: strings with exactly ONE production site ──────────────────────
 //
@@ -667,7 +667,7 @@ export async function run({ payload = "cards", n = 4, k = 3, held = [0, 1, 2],
   }
   await tap(CONFIRM, 400);
 
-  await waitFor("Policy stub");
+  await waitFor("Wallet tie:");
   const tail = await runEngraveTail({ pollMs, settleMs });
   if (!tail.reachedVerifyOffer) {
     throw new Error(`the engrave tail never reached the verify offer; acts ` +

@@ -63,7 +63,7 @@ func TestS2RefusesDuplicateKeysBeforeS4(t *testing.T) {
 	t.Run("the delivered collision is refused", func(t *testing.T) {
 		selfXpub, selfFP := dupTestSelf(t, fixtureMasterA)
 		p := buildPolicyParams{Script: md.MultisigWsh, N: 3, K: 2, SelfSlots: []int{0}}
-		out, _, _, err := assembleBuildPolicy(p, selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()),
+		out, _, err := assembleBuildPolicy(p, selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()),
 			[]mk.Card{dupTestCard(t, 0), dupTestCard(t, 1)}) // A@0 then B@0
 		if err == nil {
 			t.Fatal("assembleBuildPolicy accepted a policy whose slots @0 and @1 hold " +
@@ -161,7 +161,7 @@ func TestS2RefusesDuplicateKeysBeforeS4(t *testing.T) {
 	t.Run("card-vs-card duplicates are refused and named as cards", func(t *testing.T) {
 		selfXpub, selfFP := dupTestSelf(t, fixtureMasterC)
 		p := buildPolicyParams{Script: md.MultisigWsh, N: 3, K: 2, SelfSlots: []int{2}}
-		_, _, _, err := assembleBuildPolicy(p, selfKeyAt(2, selfXpub, selfFP, multisigSharedOrigin()),
+		_, _, err := assembleBuildPolicy(p, selfKeyAt(2, selfXpub, selfFP, multisigSharedOrigin()),
 			[]mk.Card{dupTestCard(t, 0), dupTestCard(t, 0)}) // A@0 twice
 		var dup errBuildDuplicateKey
 		if !errors.As(err, &dup) {
@@ -344,7 +344,7 @@ func TestBuildFlowDuplicateNeverReachesReview(t *testing.T) {
 		click(&ctx.Router, Button3)
 		pump("Duplicate key", 64)
 		for i, c := range seen {
-			if uiContains(c, "Policy Review") || uiContains(c, "Policy stub") {
+			if uiContains(c, "Policy Review") || uiContains(c, "Wallet tie:") {
 				t.Fatalf("frame %d drew the Policy Review for a duplicate policy: %q", i, c)
 			}
 		}

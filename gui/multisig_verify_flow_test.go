@@ -83,7 +83,7 @@ func s5OneSlotReadback(t *testing.T) (records []string, md1 []string, plate []st
 	}
 
 	// The one plate this run cut: the one carrying @idx's key.
-	b, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, md1, false)
+	b, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, md1, tiesOf(t, md1), false)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg(@%d): %v", idx, err)
 	}
@@ -106,7 +106,7 @@ func s5OneSlotReadback(t *testing.T) (records []string, md1 []string, plate []st
 // from it is the C1 defect, in miniature, moved into the harness.
 func s5DriveVerify(t *testing.T, records []string, expected []int, engravedMd1 []string, phrase string) (last string, done bool) {
 	t.Helper()
-	return s5DriveVerifyRec(t, records, expected, engravedMd1, phrase, &verifyRecord{})
+	return s5DriveVerifyRec(t, records, expected, engravedMd1, phrase, &verifyRecord{ties: cutTies(engravedMd1)})
 }
 
 // s5DriveVerifyRec is s5DriveVerify with the caller's own verifyRecord, so a
@@ -316,11 +316,11 @@ func TestVerifyBuildShapeChecksEveryEngravedPlate(t *testing.T) {
 // steel that does not exist.
 func TestBuildEngraveTailReturnsTheSlotsItCut(t *testing.T) {
 	p, reg, sources, self, cards := s5TraceB(t)
-	out, _, _, err := assembleBuildPolicy(p, self, cards)
+	out, _, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}
-	legs, slots, cardsOut, err := buildEngraveTail(sources, p.Script, reg, s5Net, cards, out, false)
+	legs, slots, cardsOut, err := buildEngraveTail(sources, p.Script, reg, s5Net, cards, out, tiesOf(t, out), false)
 	if err != nil {
 		t.Fatalf("buildEngraveTail: %v", err)
 	}

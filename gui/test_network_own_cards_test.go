@@ -16,7 +16,7 @@ import (
 func TestKeyCardOfAnotherWalletDoesNotMakeATestWallet(t *testing.T) {
 	a, b := netCard(t, originsUser, "m/45'", "mainnet"), netCard(t, originsLegal, "m/45'/0'", "mainnet")
 	full, _ := netWallet(t, a, b)
-	stray := netCard(t, originsLegal, "m/48'/1'/7'/2'", "testnet") // stub 01020304
+	stray := netCard(t, originsLegal, "m/48'/1'/7'/2'", "testnet") // untied
 
 	lines, err := walletPolicyConsentLines(full, nil)
 	if err != nil || addressKind(strings.Join(lines, "\n")) != "bc1" {
@@ -54,11 +54,11 @@ func TestKeyCardOfAnotherWalletDoesNotMakeATestWallet(t *testing.T) {
 	}
 }
 
-// A card that holds one of the wallet's keys is its own, whatever its stub.
+// A card that holds one of the wallet's keys is its own, whatever it names.
 func TestKeyCardOfTheWalletByItsKey(t *testing.T) {
 	a, b := netCard(t, originsUser, "m/45'", "testnet"), netCard(t, originsLegal, "m/45'/0'", "testnet")
 	full, _ := netWallet(t, a, b)
-	lines, err := walletPolicyConsentLines(full, []mk.Card{a}) // stub 01020304
+	lines, err := walletPolicyConsentLines(full, []mk.Card{a}) // untied
 	if err != nil || addressKind(strings.Join(lines, "\n")) != "tb1" {
 		t.Errorf("consent: %v %q", err, lines)
 	}

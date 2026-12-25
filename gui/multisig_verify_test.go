@@ -22,7 +22,7 @@ func TestVerifyMultisig(t *testing.T) {
 	if !ok {
 		t.Fatal("findUserSlot: no match")
 	}
-	derived, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, chunks, true)
+	derived, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, chunks, tiesOf(t, chunks), true)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg: %v", err)
 	}
@@ -59,7 +59,7 @@ func TestVerifyMultisig(t *testing.T) {
 	})
 
 	t.Run("watch-only PASS (no ms1 both sides)", func(t *testing.T) {
-		wo, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, chunks, false)
+		wo, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, chunks, tiesOf(t, chunks), false)
 		if err != nil {
 			t.Fatalf("deriveMultisigLeg watch-only: %v", err)
 		}
@@ -77,7 +77,7 @@ func TestVerifyMultisig(t *testing.T) {
 //   - correct mk1 → PASS
 //   - undecodable mutated mk1 → FAIL (mk1-decode leg)
 //   - decodable-but-WRONG foreign mk1 (valid card, different policy) → FAIL
-//     (stub-binding leg: "verify: readback mk1/md1 stub mismatch ...")
+//     ("verify: xpub mismatch")
 //   - masking proof: feeding reDerived.MK1 (today's self-compare) PASSES the
 //     wrong-plate case — the discrimination the production flow lacked.
 func TestVerifyMultisigReadbackMk1(t *testing.T) {
@@ -91,14 +91,14 @@ func TestVerifyMultisigReadbackMk1(t *testing.T) {
 	if !ok {
 		t.Fatal("findUserSlot: no match")
 	}
-	derived, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, chunks, true)
+	derived, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, chunks, tiesOf(t, chunks), true)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg: %v", err)
 	}
 
 	// A foreign-but-VALID operator mk1: a different single-sig wallet's mk1 from
 	// the SAME seed — it decodes fine (real card) but binds to a different policy
-	// stub, so the stub-binding leg must reject it.
+	// wallet, so the verify must reject it.
 	foreign, _, _, _, err := deriveSingleSigBundle(m, "", &chaincfg.MainNetParams, singleSigPath(44), md.ScriptPkh)
 	if err != nil {
 		t.Fatalf("derive foreign mk1: %v", err)
@@ -134,7 +134,7 @@ func TestVerifyMultisigReadbackMk1(t *testing.T) {
 		}
 	})
 
-	t.Run("decodable-but-wrong foreign mk1 → FAIL via stub binding", func(t *testing.T) {
+	t.Run("decodable-but-wrong foreign mk1 → FAIL on its key", func(t *testing.T) {
 		cards := []bundleCard{
 			{kind: cardMK1, strings: append([]string(nil), foreign.MK1...)},
 			{kind: cardMD1, strings: append([]string(nil), derived.MD1...)},
@@ -147,8 +147,8 @@ func TestVerifyMultisigReadbackMk1(t *testing.T) {
 		if err == nil {
 			t.Fatal("decodable-but-wrong foreign mk1 accepted, want FAIL")
 		}
-		if !strings.Contains(err.Error(), "stub mismatch") {
-			t.Errorf("foreign mk1 error %q does not name stub mismatch", err)
+		if !strings.Contains(err.Error(), "xpub mismatch") {
+			t.Errorf("foreign mk1 error %q does not name the key", err)
 		}
 	})
 

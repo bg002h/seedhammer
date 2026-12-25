@@ -110,11 +110,11 @@ func TestPathPickerStage1NoClip(t *testing.T) {
 	}
 }
 
-// TestDeriveXpubFlow_StubWarningThenEngrave drives the full flow up to the
-// MANDATORY stub-0 warning and asserts (a) the warning text is shown before any
+// TestDeriveXpubFlow_UntiedCardThenEngrave drives the full flow up to the
+// untied-card screen (D2) and asserts (a) its text is shown before any
 // engrave, and (b) the engraver never opens before the warning is acknowledged
 // (so the seed is never engraved without the unbound-card warning being seen).
-func TestDeriveXpubFlow_StubWarningThenEngrave(t *testing.T) {
+func TestDeriveXpubFlow_UntiedCardThenEngrave(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		e := newEngraver()
 		p := newPlatform()
@@ -149,16 +149,16 @@ func TestDeriveXpubFlow_StubWarningThenEngrave(t *testing.T) {
 		}
 		click(&ctx.Router, Button3)
 
-		// The mandatory stub-0 warning must be visible before any engrave.
-		if c, ok := pumpUntil(frame, "not bound", 64); !ok {
-			t.Fatalf("stub-0 warning not shown before engrave; got %q", c)
+		// The untied card is named before any engrave.
+		if c, ok := pumpUntil(frame, "This card names no wallet.", 64); !ok {
+			t.Fatalf("the untied card is not named before engrave; got %q", c)
 		}
 
 		// The seed must NEVER be engraved: the engraver must not have opened (it
 		// only opens when an engrave job starts, after the warning is held).
 		select {
 		case <-e.opens:
-			t.Fatal("engraver opened before the stub-0 warning was acknowledged")
+			t.Fatal("engraver opened before the untied card was acknowledged")
 		default:
 		}
 	})
@@ -172,7 +172,6 @@ func TestDeriveXpubFlowEngravesMK1NotSeed(t *testing.T) {
 		Network:     "mainnet",
 		Path:        "m/84h/0h/0h",
 		Fingerprint: "73c5da0a",
-		Stubs:       [][4]byte{{0, 0, 0, 0}},
 		Xpub:        xpub,
 	}
 	strs, err := mk.Encode(card)
@@ -209,7 +208,6 @@ func TestMultiPlateEngravePlateTitles(t *testing.T) {
 		Network:     "mainnet",
 		Path:        "m/84h/0h/0h",
 		Fingerprint: "73c5da0a",
-		Stubs:       [][4]byte{{0, 0, 0, 0}},
 		Xpub:        knownAccountXpub84,
 	}
 	strs, err := mk.Encode(card)

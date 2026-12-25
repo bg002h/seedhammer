@@ -190,8 +190,8 @@ func TestComposerBackLegWrapperChangeAsksBeforeDiscardingSeats(t *testing.T) {
 		if _, ok := pumpUntil(frame, "Sorted keys, or your order?", 24); ok {
 			click(&ctx.Router, Button3)
 		}
-		if got, ok := pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("the stub screen never drew.\nLast frame: %q", got)
+		if got, ok := pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("the wallet tie screen never drew.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
 
@@ -261,20 +261,20 @@ func TestComposerBackLegWrapperChangeAsksBeforeDiscardingSeats(t *testing.T) {
 		if _, ok = pumpUntil(frame, "Sorted keys, or your order?", 24); ok {
 			click(&ctx.Router, Button3)
 		}
-		if got, ok = pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("the stub screen never drew after the wrapper change.\nLast frame: %q", got)
+		if got, ok = pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("the wallet tie screen never drew after the wrapper change.\nLast frame: %q", got)
 		}
 		if got, ok = composerPageUntil(t, ctx, frame, "Slot @0", 10); !ok {
-			t.Fatalf("the stub screen never named slot @0.\nLast frame: %q", got)
+			t.Fatalf("the wallet tie screen never named slot @0.\nLast frame: %q", got)
 		}
 		if uiContains(got, "73c5da0a") {
-			t.Errorf("a seat survived a wrapper change on the Back leg: the stub screen "+
+			t.Errorf("a seat survived a wrapper change on the Back leg: the wallet tie screen "+
 				"still shows a seated slot, and under tr slot @0 serves a different "+
 				"path than it did under wsh, so this key now spends where the operator "+
 				"never put it (W-7).\nFrame: %q", got)
 		}
 		if !uiContains(got, "expects a key at") {
-			t.Errorf("the stub screen shows no unseated slot after a discard that should "+
+			t.Errorf("the wallet tie screen shows no unseated slot after a discard that should "+
 				"have cleared every seat.\nFrame: %q", got)
 		}
 	})
@@ -403,8 +403,8 @@ func TestComposerBackLegPresetAsksBeforeDiscardingSeats(t *testing.T) {
 		if _, ok := pumpUntil(frame, "Sorted keys, or your order?", 24); ok {
 			click(&ctx.Router, Button3)
 		}
-		if got, ok := pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("the stub screen never drew.\nLast frame: %q", got)
+		if got, ok := pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("the wallet tie screen never drew.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
 
@@ -463,11 +463,11 @@ func TestComposerBackLegPresetAsksBeforeDiscardingSeats(t *testing.T) {
 		if _, ok = pumpUntil(frame, "Sorted keys, or your order?", 24); ok {
 			click(&ctx.Router, Button3)
 		}
-		if got, ok = pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("the stub screen never drew after the preset.\nLast frame: %q", got)
+		if got, ok = pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("the wallet tie screen never drew after the preset.\nLast frame: %q", got)
 		}
 		if got, ok = composerPageUntil(t, ctx, frame, "Slot @0", 10); !ok {
-			t.Fatalf("the stub screen never named slot @0.\nLast frame: %q", got)
+			t.Fatalf("the wallet tie screen never named slot @0.\nLast frame: %q", got)
 		}
 		if uiContains(got, "73c5da0a") {
 			t.Errorf("a seat survived the preset replacement.\nFrame: %q", got)

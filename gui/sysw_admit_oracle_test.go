@@ -106,7 +106,7 @@ var syswConsumers = []syswConsumer{
 	{"composer_sources.go", "composerKeySources", []syswProgram{progWalletPolicy},
 		"the composer's key: records (§6a), admitted at Wallet Policy alone"},
 	{"composer_sources.go", "composerCardSources", []syswProgram{progWalletPolicy},
-		"the composer's mk1 card sources; their stubs are ignored at seating because " +
+		"the composer's mk1 card sources; their ties are not read at seating because " +
 			"the composed policy does not exist yet (§7d)"},
 	// ─── the FILTER shape (H6 Task 8b) ───────────────────────────────────────
 	//
@@ -133,7 +133,7 @@ var syswConsumers = []syswConsumer{
 			"switch, and H6 §5.2 step 2 added the preimage/phrase pair so the lead " +
 			"and the routes agree"},
 	{"composer_hashlock_plates.go", "hashlockPlatesPolicy", []syswProgram{progWalletPolicy},
-		"H6 §6.3's `mk1 stub` locator row: an md1 record in the SAME payload is " +
+		"H6 §6.3's wallet locator row: an md1 record in the SAME payload is " +
 			"the only source, because no payload record carries an id"},
 }
 

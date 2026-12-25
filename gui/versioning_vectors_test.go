@@ -33,7 +33,7 @@ func versioningMrRow(r versionrule.Row) error {
 	switch r.Result {
 	case "ok":
 		return versioningMrRead(r.Strings)
-	case "version", "mismatch", "field", "kind", "reserved", "any":
+	case "version", "mismatch", "field", "kind", "reserved", "tie", "any":
 		return r.Refused(versioningMrRead(r.Strings))
 	case "repair":
 		if versioningMrRead(r.Strings) == nil {

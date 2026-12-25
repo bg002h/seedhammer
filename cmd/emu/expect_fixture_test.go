@@ -66,7 +66,7 @@ func TestShotsComposerExpectFixtureCoversEveryFieldTheWalkReads(t *testing.T) {
 	}
 
 	// F-449 stage 4's liana arm reads ONE field no other arm has: the NUMS
-	// twin's Template-ID, which it asserts the stub screen does NOT show. It is
+	// twin's Template-ID, which it asserts the wallet tie screen does NOT show. It is
 	// named here, so "the keyed arm reads every field" stays a checked claim
 	// about every OTHER field rather than a rule the new arm quietly broke.
 	lianaOnly := map[string]bool{"numsTemplateId": true}
@@ -93,17 +93,17 @@ func TestShotsComposerExpectFixtureCoversEveryFieldTheWalkReads(t *testing.T) {
 		}
 	}
 
-	// The liana arm, like the key-less one, composes no keys: its five fields.
-	for _, f := range []string{"templateId", "templateStub", "numsTemplateId", "entries", "strings"} {
+	// The liana arm, like the key-less one, composes no keys: its four fields.
+	for _, f := range []string{"templateId", "numsTemplateId", "entries", "strings"} {
 		if _, ok := all.Liana[f]; !ok {
 			t.Errorf("the liana arm is missing %q", f)
 		}
 	}
 
 	// The key-less arm runs before any policy is composed, so it legitimately
-	// carries only the four fields its own leg compares. Naming them here is
+	// carries only the three fields its own leg compares. Naming them here is
 	// what keeps "fewer fields" from silently becoming "no fields".
-	for _, f := range []string{"templateId", "templateStub", "entries", "strings"} {
+	for _, f := range []string{"templateId", "entries", "strings"} {
 		if _, ok := all.Keyless[f]; !ok {
 			t.Errorf("the key-less arm is missing %q", f)
 		}

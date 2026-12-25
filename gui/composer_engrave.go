@@ -52,8 +52,8 @@ func composerFormsFor(st *composerState) []composerForm {
 	case seated < len(st.assigned):
 		// PARTIALLY seated (§8p's fallback): no form A either. Its form B is
 		// the key-less template, whose unseated slots take §4f's lowest-free
-		// accounts, plus one card per SEATED slot carrying the TEMPLATE stub
-		// only -- the policy id does not exist until every slot is seated.
+		// accounts, plus one untied card per SEATED slot --
+		// the wallet has no tie until every slot is seated.
 		return []composerForm{composerFormTemplateAndCards}
 	default:
 		return []composerForm{composerFormConcrete, composerFormTemplateAndCards}

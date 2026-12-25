@@ -457,7 +457,6 @@ func deriveXpubFlow(ctx *Context, th *Colors) {
 			Network:     netName,
 			Path:        path.String(),
 			Fingerprint: fmt.Sprintf("%08x", mfp),
-			Stubs:       [][4]byte{{0, 0, 0, 0}},
 			Xpub:        xpub,
 		}
 		strs, err := mk.Encode(card)
@@ -480,8 +479,8 @@ func deriveXpubFlow(ctx *Context, th *Colors) {
 			}
 		}
 
-		// Mandatory, operator-acknowledged stub-0 warning (§2.4).
-		if !stubZeroWarning(ctx, th) {
+		// D2: no wallet is known here.
+		if !untiedCardConfirm(ctx, th, untiedCardBody) {
 			continue // Back -> re-pick the path
 		}
 
@@ -553,31 +552,6 @@ func xpubVerifyFlow(ctx *Context, th *Colors, card mk.Card) bool {
 		frameOps := append([]op.Op{nav, titleOp}, body...)
 		frameOps = append(frameOps, op.Color(&ctx.B, th.Background))
 		ctx.Frame(op.Layer(frameOps...))
-	}
-	return false
-}
-
-// stubZeroWarning shows the MANDATORY, operator-acknowledged warning that the
-// card carries a placeholder policy stub (00000000) and is NOT bound to a wallet
-// policy (§2.4). The operator must hold the confirm button to proceed; Back
-// cancels. Returns true only on an acknowledged confirm.
-func stubZeroWarning(ctx *Context, th *Colors) bool {
-	warn := &ConfirmWarningScreen{
-		Title: "Unbound Key Card",
-		Body: "This card carries a placeholder policy stub (00000000) and is NOT bound to a " +
-			"wallet policy.\n\nHold button to confirm.",
-		Icon: assets.IconHammer,
-	}
-	for !ctx.Done {
-		dims := ctx.Platform.DisplaySize()
-		d, res := warn.Layout(ctx, th, dims)
-		switch res {
-		case ConfirmNo:
-			return false
-		case ConfirmYes:
-			return true
-		}
-		ctx.Frame(op.Layer(d, op.Color(&ctx.B, th.Background)))
 	}
 	return false
 }

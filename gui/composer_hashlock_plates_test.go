@@ -252,7 +252,7 @@ func TestHashlockPlatesLocatorAlwaysCarriesTheHashRow(t *testing.T) {
 		}
 	})
 
-	t.Run("an md1 record supplies the stub", func(t *testing.T) {
+	t.Run("an md1 record supplies the wallet row", func(t *testing.T) {
 		st := composerH6PlateState(t, hashlockAnchorPhrase)
 		chunks, err := composerTemplateChunksFor(st)
 		if err != nil {
@@ -260,19 +260,14 @@ func TestHashlockPlatesLocatorAlwaysCarriesTheHashRow(t *testing.T) {
 		}
 		s := composerSessionWith(chunks, []string{composerTestPreimageRecord(t, x)})
 		loc := hashlockPlatesLocator(s, hashlockPlatesRecords(s)[0])
-		stub := ""
+		stub := false
 		for _, r := range loc {
-			if strings.HasPrefix(r, "mk1 stub (") {
-				stub = r
+			if strings.HasPrefix(r, "template id starts: ") {
+				stub = true
 			}
 		}
-		if stub == "" {
-			t.Fatalf("locator %q has no mk1 stub row, though the payload holds an md1", loc)
-		}
-		// The label is composer_stub.go's own literal, so the plate and the
-		// screen the operator copied into their notebook use the same words.
-		if !strings.HasPrefix(stub, "mk1 stub (template): ") {
-			t.Errorf("the stub row is %q; this payload's md1 is a TEMPLATE", stub)
+		if !stub {
+			t.Fatalf("locator %q has no wallet row, though the payload holds an md1", loc)
 		}
 		if !containsLine(loc, digestRow) {
 			t.Errorf("locator %q has no hash row", loc)
@@ -515,17 +510,17 @@ func TestHashlockPlatesListsAPaddedPreimageRecordLikeTheDoorDoes(t *testing.T) {
 	}
 }
 
-// TestHashlockPlatesStubReadsAPaddedMD1LikeTheDoorDoes is the H6 post-impl
+// TestHashlockPlatesWalletReadsAPaddedMD1LikeTheDoorDoes is the H6 post-impl
 // delta review's M-3, one row down the same file as I-1: `sysw.Classify` trims
 // an md1 record before classifying it ClassMDMK, so the door counts a padded
-// md1 -- and `hashlockPlatesStub` must read the same record the same way, or
-// the plate silently loses its `mk1 stub` locator row (§6.3) while the door
+// md1 -- and `hashlockPlatesWallet` must read the same record the same way, or
+// the plate silently loses its wallet locator row (§6.3) while the door
 // and the census both say the payload holds a policy.
 //
-// MUTATION: drop the strings.TrimSpace in hashlockPlatesStub -> the three
-// padded sessions return an empty stub against the bare session's, and this
+// MUTATION: drop the strings.TrimSpace in hashlockPlatesWallet -> the three
+// padded sessions return an empty row against the bare session's, and this
 // fails.
-func TestHashlockPlatesStubReadsAPaddedMD1LikeTheDoorDoes(t *testing.T) {
+func TestHashlockPlatesWalletReadsAPaddedMD1LikeTheDoorDoes(t *testing.T) {
 	x := hashlock.PreimageSHA256([]byte(hashlockAnchorPhrase))
 	st := composerH6PlateState(t, hashlockAnchorPhrase)
 	chunks, err := composerTemplateChunksFor(st)
@@ -534,9 +529,9 @@ func TestHashlockPlatesStubReadsAPaddedMD1LikeTheDoorDoes(t *testing.T) {
 	}
 	bare := composerSessionWith(chunks, []string{composerTestPreimageRecord(t, x)})
 	lock := hashlockLockOf(md.KindSha256, &x)
-	wantStub, wantPolicy := hashlockPlatesStub(bare, lock)
-	if wantStub == "" {
-		t.Fatalf("the bare fixture yields no stub -- the fixture is wrong")
+	want := hashlockPlatesWallet(bare, lock)
+	if want == "" {
+		t.Fatalf("the bare fixture yields no wallet row -- the fixture is wrong")
 	}
 	for _, tc := range []struct{ name, before, after string }{
 		{"trailing space", "", " "},
@@ -552,10 +547,9 @@ func TestHashlockPlatesStubReadsAPaddedMD1LikeTheDoorDoes(t *testing.T) {
 		if inert != 0 {
 			t.Fatalf("%s: the door counts %d inert records -- the padded md1 no longer classifies", tc.name, inert)
 		}
-		stub, isPolicy := hashlockPlatesStub(s, lock)
-		if stub != wantStub || isPolicy != wantPolicy {
-			t.Errorf("%s: stub (%q, %v), want (%q, %v) -- the plate would lose its mk1 stub row on a payload the door counts as holding a policy",
-				tc.name, stub, isPolicy, wantStub, wantPolicy)
+		if got := hashlockPlatesWallet(s, lock); got != want {
+			t.Errorf("%s: %q, want %q -- the plate would lose its wallet row on a payload the door counts as holding a policy",
+				tc.name, got, want)
 		}
 	}
 }

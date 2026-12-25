@@ -36,10 +36,10 @@ const (
 	fixtureMasterC = "letter advice cage absurd amount doctor acoustic avoid letter advice cage above"
 )
 
-// fixtureStub mirrors cmd/buildpayloadcards' placeholder policy-id stub: mk1
-// requires one, and buildCosignerCards decodes the card without checking it, so
+// fixtureTie is the tie of a wallet that no test builds: buildCosignerCards
+// decodes the card without checking it, so
 // a fixed value keeps these cards usable for any policy a test builds.
-var fixtureStub = [4]byte{0x5b, 0x48, 0xaf, 0x35}
+var fixtureTie = [4]byte{0x5b, 0x48, 0xaf, 0x35}
 
 // The fixture roster, ordered. Index i is "payload card i". Five entries is the
 // most any S1 case needs (n tops out at 5, and the 0..n ruling allows a payload
@@ -134,7 +134,7 @@ func cosignerCardFixtures(tb testing.TB, n int) [][]string {
 				Network:     "mainnet",
 				Path:        pathStr,
 				Fingerprint: fmt.Sprintf("%08x", bip32.Fingerprint(pk)),
-				Stubs:       [][4]byte{fixtureStub},
+				WalletTies:  [][4]byte{fixtureTie},
 				Xpub:        pub.String(),
 			})
 			if err != nil {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -142,7 +143,7 @@ func TestAssembleBuildPolicy_T6bByteMatch(t *testing.T) {
 		OriginMode:   md.OriginShared,
 		SharedOrigin: originComponents(multisigSharedOrigin()),
 	}
-	out, stub, _, err := md.EncodeMultisig(req)
+	out, _, err := md.EncodeMultisig(req)
 	if err != nil {
 		t.Fatalf("EncodeMultisig: %v", err)
 	}
@@ -153,10 +154,6 @@ func TestAssembleBuildPolicy_T6bByteMatch(t *testing.T) {
 		if out[i] != chunks[i] {
 			t.Fatalf("chunk[%d] mismatch (fp-absent T6b replay):\n got %s\nwant %s", i, out[i], chunks[i])
 		}
-	}
-	wantStub := [4]byte{0x7b, 0x71, 0x64, 0x21}
-	if stub != wantStub {
-		t.Fatalf("stub = %x, want 7b716421", stub)
 	}
 	// Sanity: the self slot really is the abandon-about key (masterFP 0x73c5da0a).
 	if selfMasterFP != 0x73c5da0a {
@@ -212,11 +209,11 @@ func TestAssembleBuildPolicy_T6bWrapperByteMatch(t *testing.T) {
 	// Foreign cosigners @0 and @2: re-serialize each decoded 65-byte key into a
 	// real base58 xpub and wrap as a gathered mk.Card (gather order @0 then @2,
 	// matching the wrapper's remaining-slot fill skipping SelfSlot=1).
-	card0 := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: xpubFromExpandedKey(t, keys[0]), Stubs: [][4]byte{{0, 0, 0, 0}}}
-	card2 := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: xpubFromExpandedKey(t, keys[2]), Stubs: [][4]byte{{0, 0, 0, 0}}}
+	card0 := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: xpubFromExpandedKey(t, keys[0])}
+	card2 := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: xpubFromExpandedKey(t, keys[2])}
 
 	p := buildPolicyParams{Script: md.MultisigWsh, N: 3, K: 2, SelfSlots: []int{1}, IncludeFp: false}
-	out, stub, slots, err := assembleBuildPolicy(p, selfKeyAt(1, selfXpub, selfMasterFP, multisigSharedOrigin()), []mk.Card{card0, card2})
+	out, slots, err := assembleBuildPolicy(p, selfKeyAt(1, selfXpub, selfMasterFP, multisigSharedOrigin()), []mk.Card{card0, card2})
 	if err != nil {
 		t.Fatalf("assembleBuildPolicy: %v", err)
 	}
@@ -227,18 +224,6 @@ func TestAssembleBuildPolicy_T6bWrapperByteMatch(t *testing.T) {
 		if out[i] != chunks[i] {
 			t.Fatalf("chunk[%d] mismatch (wrapper-driven fp-absent T6b replay):\n got %s\nwant %s", i, out[i], chunks[i])
 		}
-	}
-	wantStub := [4]byte{0x7b, 0x71, 0x64, 0x21}
-	if stub != wantStub {
-		t.Fatalf("stub = %x, want 7b716421", stub)
-	}
-	// The returned stub must match WalletPolicyIDStubChunks(out) (I-STUB).
-	gotStub, err := md.WalletPolicyIDStubChunks(out)
-	if err != nil {
-		t.Fatalf("WalletPolicyIDStubChunks: %v", err)
-	}
-	if gotStub != stub {
-		t.Fatalf("returned stub %x != WalletPolicyIDStubChunks(out) %x (I-STUB)", stub, gotStub)
 	}
 	// fp-omit: every slot's FpPresent must be false; self is @1.
 	if len(slots) != 3 {
@@ -304,12 +289,16 @@ func TestAssembleBuildPolicy_IncludeFpDiffers(t *testing.T) {
 		OriginMode:   md.OriginShared,
 		SharedOrigin: originComponents(multisigSharedOrigin()),
 	}
-	_, stub, _, err := md.EncodeMultisig(req)
+	out, _, err := md.EncodeMultisig(req)
 	if err != nil {
 		t.Fatalf("EncodeMultisig: %v", err)
 	}
-	if stub == [4]byte{0x7b, 0x71, 0x64, 0x21} {
-		t.Fatal("INCLUDE fp produced the fp-absent stub 7b716421; fp-presence must change the id")
+	if id, _, err := md.FormAwareIdChunks(out); err != nil || [4]byte(id[:4]) == [4]byte{0x7b, 0x71, 0x64, 0x21} {
+		t.Fatalf("INCLUDE fp produced the fp-absent id 7b716421 (%v); fp-presence must change the id", err)
+	}
+	// The wallet is the same one, and so is its tie.
+	if got, want := tiesOf(t, out), tiesOf(t, chunks); got[0] != want[0] {
+		t.Fatalf("with fingerprints the tie is %x, without %x", got, want)
 	}
 	_ = bytes.Equal // keep the import if unused elsewhere
 	_ = mk.Card{}   // keep the mk import referenced
@@ -317,9 +306,8 @@ func TestAssembleBuildPolicy_IncludeFpDiffers(t *testing.T) {
 
 // TestAssembleBuildPolicy_Wrapper exercises the high-level assembleBuildPolicy
 // (the SOLE EncodeMultisig caller) end-to-end via gathered mk.Cards: 2-of-2,
-// self @0, one cosigner @1, fp-omit. The stub it returns must equal
-// WalletPolicyIDStubChunks(out) (I-STUB) and a deriveMultisigLeg over `out`
-// binds the operator mk1 to that same stub.
+// self @0, one cosigner @1, fp-omit. A deriveMultisigLeg over `out` names
+// its wallet on the operator's mk1.
 func TestAssembleBuildPolicy_Wrapper(t *testing.T) {
 	self := abandonAboutMnemonic()
 	selfXpub, selfMasterFP, err := deriveAccountXpub(self, "", &chaincfg.MainNetParams, multisigSharedOrigin())
@@ -333,19 +321,12 @@ func TestAssembleBuildPolicy_Wrapper(t *testing.T) {
 	if err != nil {
 		t.Fatalf("deriveAccountXpub(other): %v", err)
 	}
-	otherCard := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Fingerprint: "", Xpub: otherXpub, Stubs: [][4]byte{{0, 0, 0, 0}}}
+	otherCard := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Fingerprint: "", Xpub: otherXpub}
 
 	p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}, IncludeFp: false}
-	out, stub, slots, err := assembleBuildPolicy(p, selfKeyAt(0, selfXpub, selfMasterFP, multisigSharedOrigin()), []mk.Card{otherCard})
+	out, slots, err := assembleBuildPolicy(p, selfKeyAt(0, selfXpub, selfMasterFP, multisigSharedOrigin()), []mk.Card{otherCard})
 	if err != nil {
 		t.Fatalf("assembleBuildPolicy: %v", err)
-	}
-	gotStub, err := md.WalletPolicyIDStubChunks(out)
-	if err != nil {
-		t.Fatalf("WalletPolicyIDStubChunks: %v", err)
-	}
-	if gotStub != stub {
-		t.Fatalf("returned stub %x != WalletPolicyIDStubChunks(out) %x (I-STUB)", stub, gotStub)
 	}
 	if len(slots) != 2 {
 		t.Fatalf("slots = %d, want 2", len(slots))
@@ -356,8 +337,8 @@ func TestAssembleBuildPolicy_Wrapper(t *testing.T) {
 			t.Fatalf("slot %d FpPresent=true under fp-omit", i)
 		}
 	}
-	// I-STUB downstream: deriveMultisigLeg over `out` binds to the same stub.
-	b, err := deriveMultisigLeg(self, "", &chaincfg.MainNetParams, multisigSharedOrigin(), out, false)
+	// deriveMultisigLeg over `out` names its wallet.
+	b, err := deriveMultisigLeg(self, "", &chaincfg.MainNetParams, multisigSharedOrigin(), out, tiesOf(t, out), false)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg: %v", err)
 	}
@@ -365,27 +346,27 @@ func TestAssembleBuildPolicy_Wrapper(t *testing.T) {
 	if err != nil {
 		t.Fatalf("mk.Decode: %v", err)
 	}
-	if len(card.Stubs) != 1 || card.Stubs[0] != stub {
-		t.Fatalf("mk1 stub = %v, want [%x] (I-STUB)", card.Stubs, stub)
+	if want := tiesOf(t, out)[0]; len(card.WalletTies) != 1 || card.WalletTies[0] != want {
+		t.Fatalf("mk1 ties = %x, want [%x]", card.WalletTies, want)
 	}
 }
 
-// TestBuildReviewLines: the review reflects the stub, each @N->fp(+present), the
+// TestBuildReviewLines: the review reflects the wallet tie, each @N->fp(+present), the
 // chosen homogeneous fp-presence, and the M1 note that fp-presence affects the
-// policy id. Drive both Omit and Include. The Include stub here is an
-// illustrative literal (any 4 bytes); the encoder is never asserted to produce
-// it (see the Include-differs test, which only asserts != 7b716421).
+// policy id. Drive both Omit and Include.
 func TestBuildReviewLines(t *testing.T) {
-	stub := [4]byte{0x7b, 0x71, 0x64, 0x21}
 	slotsOmit := []md.SlotInfo{
 		{Index: 0, FpPresent: false},
 		{Index: 1, FpPresent: false},
 		{Index: 2, FpPresent: false},
 	}
-	lines := buildReviewLines(md.MultisigWsh, stub, slotsOmit, nil, false, nil, nil)
+	lines := buildReviewLines(md.MultisigWsh, "wallet tie: 7b716421", slotsOmit, nil, false, nil, nil)
+	if !slices.Contains(lines, "Wallet tie: 7b716421") {
+		t.Fatalf("review missing the wallet tie: %q", lines)
+	}
 	joined := strings.ToLower(strings.Join(lines, "\n"))
-	if !strings.Contains(joined, "7b716421") {
-		t.Fatalf("review missing stub 7b716421:\n%s", joined)
+	if strings.Contains(joined, "stub") {
+		t.Fatalf("review says stub:\n%s", joined)
 	}
 	if !strings.Contains(joined, "@0") || !strings.Contains(joined, "@2") {
 		t.Fatalf("review missing per-slot @N lines:\n%s", joined)
@@ -394,15 +375,14 @@ func TestBuildReviewLines(t *testing.T) {
 		t.Fatalf("review missing the fp-presence note:\n%s", joined)
 	}
 
-	// Illustrative Include stub (e.g. ceadba4d) — NOT asserted against the encoder.
 	slotsInc := []md.SlotInfo{
 		{Index: 0, Fingerprint: [4]byte{0x73, 0xc5, 0xda, 0x0a}, FpPresent: true},
 		{Index: 1, Fingerprint: [4]byte{0x01, 0x02, 0x03, 0x04}, FpPresent: true},
 	}
-	linesInc := buildReviewLines(md.MultisigWsh, [4]byte{0xce, 0xad, 0xba, 0x4d}, slotsInc, nil, true, nil, nil)
+	linesInc := buildReviewLines(md.MultisigWsh, "wallet tie: ceadba4d", slotsInc, nil, true, nil, nil)
 	joinedInc := strings.ToLower(strings.Join(linesInc, "\n"))
 	if !strings.Contains(joinedInc, "ceadba4d") {
-		t.Fatalf("include review missing stub ceadba4d:\n%s", joinedInc)
+		t.Fatalf("include review missing tie ceadba4d:\n%s", joinedInc)
 	}
 	if !strings.Contains(joinedInc, "73c5da0a") {
 		t.Fatalf("include review missing slot @0 fp 73c5da0a:\n%s", joinedInc)
@@ -420,7 +400,7 @@ func TestBuildCosignerCards(t *testing.T) {
 	strs, err := mk.Encode(mk.Card{
 		Network: "mainnet", Path: "m/48h/0h/0h/2h",
 		Fingerprint: fmt.Sprintf("%08x", otherFP),
-		Stubs:       [][4]byte{{0, 0, 0, 0}}, Xpub: otherXpub,
+		Xpub:        otherXpub,
 	})
 	if err != nil {
 		t.Fatalf("mk.Encode: %v", err)
@@ -456,8 +436,8 @@ func TestAssembleBuildPolicy_NoXprv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	otherCard := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: otherXpub, Stubs: [][4]byte{{0, 0, 0, 0}}}
-	out, _, _, err := assembleBuildPolicy(buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 1, SelfSlots: []int{1}, IncludeFp: false}, selfKeyAt(1, selfXpub, selfFP, multisigSharedOrigin()), []mk.Card{otherCard})
+	otherCard := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: otherXpub}
+	out, _, err := assembleBuildPolicy(buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 1, SelfSlots: []int{1}, IncludeFp: false}, selfKeyAt(1, selfXpub, selfFP, multisigSharedOrigin()), []mk.Card{otherCard})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -522,7 +502,7 @@ func FuzzAssembleBuildPolicy(f *testing.F) {
 		}
 		cards := make([]mk.Card, 0, numCards)
 		for i := 0; i < numCards; i++ {
-			c := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: pool[i%len(pool)], Stubs: [][4]byte{{0, 0, 0, 0}}}
+			c := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: pool[i%len(pool)]}
 			if includeFp {
 				c.Fingerprint = "73c5da0a"
 			}
@@ -541,7 +521,7 @@ func FuzzAssembleBuildPolicy(f *testing.F) {
 			// the assembler guards via the count check + slot placement, but skip
 			// the assertion for clearly-invalid inputs.
 		}
-		_, _, _, aerr := assembleBuildPolicy(p, selfKeyAt(selfSlot, selfXpub, selfFP, multisigSharedOrigin()), cards)
+		_, _, aerr := assembleBuildPolicy(p, selfKeyAt(selfSlot, selfXpub, selfFP, multisigSharedOrigin()), cards)
 
 		// NON-VACUITY, and this is the assertion M2 was missing. "Does not panic"
 		// stays green even when every case is rejected at the first check, which

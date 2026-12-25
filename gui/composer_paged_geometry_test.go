@@ -144,7 +144,7 @@ func composerPagedScreens(t *testing.T) map[string][]string {
 	t.Helper()
 	out := map[string][]string{}
 
-	// The KEYED stub screen, both stubs present, built by the production
+	// The KEYED wallet tie screen, the tie present, built by the production
 	// function from the S4 fixture's own shape: wsh, 2-of-2 plus a 1-key path.
 	keyed := md.PathList{Wrapper: md.ComposeWsh}
 	keyed.Paths = append(keyed.Paths, md.SpendPath{Keys: &md.KeySet{K: 2, N: 2}})
@@ -157,13 +157,13 @@ func composerPagedScreens(t *testing.T) map[string][]string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines, err := composerStubLines(chunks, nil, composerStubIdMoved)
+	lines, err := composerTieLines(chunks, nil, composerTieIdMoved)
 	if err != nil {
 		t.Fatal(err)
 	}
-	out["keyed stub"] = lines
+	out["keyed tie"] = lines
 
-	// The KEY-LESS arm's stub screen: tr, one 2-of-3 path -- §12 item 3's shape
+	// The KEY-LESS arm's tie screen: tr, one 2-of-3 path -- §12 item 3's shape
 	// and the one the operator cuts.
 	keyless := md.PathList{Wrapper: md.ComposeTr}
 	keyless.Paths = append(keyless.Paths, md.SpendPath{Keys: &md.KeySet{K: 2, N: 3}})
@@ -175,7 +175,7 @@ func composerPagedScreens(t *testing.T) map[string][]string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines2, err := composerStubLines(chunks2, nil, composerStubUnchanged)
+	lines2, err := composerTieLines(chunks2, nil, composerTieUnchanged)
 	if err != nil {
 		t.Fatal(err)
 	}

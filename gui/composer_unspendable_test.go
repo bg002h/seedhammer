@@ -225,14 +225,14 @@ func TestComposerLianaKeyDroppedFits(t *testing.T) {
 
 // TestComposerKeyPathChoiceIsPlacedBeforeTheChunks is §0b PLACEMENT, on the
 // real flow: after the path list's Done the NEXT screen is the key-path choice,
-// not the stub screen, and the stub screen then shows the Template-ID OF THE
+// not the wallet tie screen, and the wallet tie screen then shows the Template-ID OF THE
 // CHOSEN KIND -- which is only possible if the chunks were built after the
-// choice. Back from the stub and forward again re-enters the choice seeded on
+// choice. Back from the tie screen and forward again re-enters the choice seeded on
 // Liana, and pressing through keeps the Liana id (no changed-id banner can
 // fire, because nothing changed).
 //
 // Mutation: moving composerUnspendableStep below composerTemplateChunksFor
-// makes the first stub screen show the NUMS id.
+// makes the first tie screen show the NUMS id.
 func TestComposerKeyPathChoiceIsPlacedBeforeTheChunks(t *testing.T) {
 	list := composerTrPreset(t, "kofn-recovery")
 	idOf := func(kind md.UnspendableKind) string {
@@ -271,21 +271,21 @@ func TestComposerKeyPathChoiceIsPlacedBeforeTheChunks(t *testing.T) {
 	composerPickDone(t, h)
 
 	body := h.mustReach("Which key path?")
-	if uiContains(body, "mk1 stub") {
-		t.Fatalf("the stub screen drew before the key-path choice:\n%q", body)
+	if uiContains(body, "Wallet tie") {
+		t.Fatalf("the wallet tie screen drew before the key-path choice:\n%q", body)
 	}
 	h.tapRow(1, 2) // Liana key
-	body = h.mustReach("mk1 stub (template)")
+	body = h.mustReach("Wallet tie: needs every key")
 	if !strings.Contains(strings.ToLower(body), liana) {
-		t.Fatalf("the stub screen does not show the Liana Template-ID %s:\n%q", liana, body)
+		t.Fatalf("the wallet tie screen does not show the Liana Template-ID %s:\n%q", liana, body)
 	}
 
-	h.tapNav(Button1) // Back from the stub -> the path list
+	h.tapNav(Button1) // Back from the tie screen -> the path list
 	h.mustReach("Done")
 	composerPickDone(t, h)
 	h.mustReach("Which key path?")
 	h.tapNav(Button3) // re-entry, straight through
-	body = h.mustReach("mk1 stub (template)")
+	body = h.mustReach("Wallet tie: needs every key")
 	if !strings.Contains(strings.ToLower(body), liana) {
 		t.Fatalf("re-entry pressed through did not keep the Liana id %s:\n%q", liana, body)
 	}

@@ -173,7 +173,7 @@ func TestGateIgnoresUnassignedCosigners(t *testing.T) {
 func TestGateRefusesDuplicateKeyAcrossFinalSlots(t *testing.T) {
 	a0 := gateCard(t, 0)
 	p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}, SelfFromCard: true}
-	_, _, _, err := assembleBuildPolicy(p, nil, []mk.Card{a0, a0})
+	_, _, err := assembleBuildPolicy(p, nil, []mk.Card{a0, a0})
 	if err == nil {
 		t.Fatal("a policy whose two slots hold the SAME 65-byte chain code + pubkey " +
 			"assembled. sortedmulti(2,K,K) is spendable by K alone, so the displayed " +

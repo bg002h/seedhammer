@@ -176,9 +176,9 @@ const (
 	// DECLARED. The device can check the xpub's depth and last component
 	// against the path and nothing else (F-217).
 	composerSourceKey composerSourceKind = iota
-	// composerSourceCard is an mk1 card from the payload. Its stubs are
-	// IGNORED at seating -- the policy does not exist yet -- and both stubs
-	// are appended when it is re-minted (§7d).
+	// composerSourceCard is an mk1 card from the payload. Its ties are
+	// not read at seating -- the wallet does not exist yet -- and the wallet's
+	// tie is added when it is cut again (§7d).
 	composerSourceCard
 	// composerSourceSeed is a BIP-39 or ms1 seed. Unlike the other two it is
 	// not used up: one seed fills as many slots as the operator assigns, each

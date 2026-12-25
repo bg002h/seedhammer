@@ -52,12 +52,12 @@ var s2GoldenPath = filepath.Join("testdata", "s2_md1_golden.expect.json")
 //
 // Trace A's inputs: self = masterA at the shared origin, cosigners B@0 and C@0,
 // 2-of-3 wsh, self slot @0, fingerprints omitted.
-func s2TraceAPolicy(t *testing.T) (chunks []string, xpubs []string, stub [4]byte) {
+func s2TraceAPolicy(t *testing.T) (chunks []string, xpubs []string, tie [4]byte) {
 	t.Helper()
 	selfXpub, selfFP := dupTestSelf(t, fixtureMasterA)
 	cards := []mk.Card{dupTestCard(t, 1), dupTestCard(t, 2)} // B@0, C@0
 	p := buildPolicyParams{Script: md.MultisigWsh, N: 3, K: 2, SelfSlots: []int{0}}
-	got, stub, _, err := assembleBuildPolicy(p, selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()), cards)
+	got, _, err := assembleBuildPolicy(p, selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()), cards)
 	if err != nil {
 		t.Fatalf("the device could not assemble Trace A: %v", err)
 	}
@@ -79,9 +79,12 @@ func s2TraceAPolicy(t *testing.T) (chunks []string, xpubs []string, stub [4]byte
 			"not what %q says; the two sides would be compared as different wallets",
 			tpl.Root, tpl.Policy, tpl.K, tpl.M, tpl.N, s2WantTemplate)
 	}
+	if tie, err = md.WalletTie(got); err != nil {
+		t.Fatal(err)
+	}
 	// The three account xpubs, in SLOT order, as base58 — which is what the
 	// oracle takes. Slot @0 is the self key; @1 and @2 are the cards.
-	return got, []string{selfXpub, cards[0].Xpub, cards[1].Xpub}, stub
+	return got, []string{selfXpub, cards[0].Xpub, cards[1].Xpub}, tie
 }
 
 const s2WantTemplate = "wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))"
@@ -135,12 +138,12 @@ func TestAssembledMd1MatchesTheCommittedGolden(t *testing.T) {
 		t.Fatalf("%s: %v", s2GoldenPath, err)
 	}
 
-	got, _, stub := s2TraceAPolicy(t)
+	got, _, tie := s2TraceAPolicy(t)
 	want := make([]oracle.Artifact, len(golden.Artifacts))
 	copy(want, golden.Artifacts)
 	if err := oracle.CompareCensus(want, got); err != nil {
 		t.Fatal(err)
 	}
 	t.Logf("%d md1 chunk(s) byte-identical to the committed primary output "+
-		"(md @ %s); policy stub %x", len(got), golden.Derivation.Oracles[0].Commit[:8], stub)
+		"(md @ %s); wallet tie %x", len(got), golden.Derivation.Oracles[0].Commit[:8], tie)
 }

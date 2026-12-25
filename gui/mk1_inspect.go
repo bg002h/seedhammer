@@ -126,6 +126,18 @@ func (g *mk1Gatherer) collected() []string {
 	return out
 }
 
+// cardNamesLines are the wallets that a key card names (G8).
+func cardNamesLines(card mk.Card) []string {
+	if len(card.WalletTies) == 0 {
+		return []string{"Names no wallet"}
+	}
+	var lines []string
+	for _, tie := range card.WalletTies {
+		lines = append(lines, fmt.Sprintf("Names wallet: %x", tie))
+	}
+	return lines
+}
+
 // mk1DisplayFlow shows the decoded mk1 account metadata for verification. Read-
 // only: no engrave, no NFC, no mutation. Measure-and-advance paging (the T1
 // lesson): the long base58 xpub is chunked into short non-wrapping lines and
@@ -139,9 +151,9 @@ func mk1DisplayFlow(ctx *Context, th *Colors, card mk.Card) {
 		"Network: " + card.Network,
 		"Path: " + card.Path,
 		"Fingerprint: " + fp,
-		fmt.Sprintf("Policy stubs: %d", len(card.Stubs)),
-		"Account xpub:",
 	}
+	lines = append(lines, cardNamesLines(card)...)
+	lines = append(lines, "Account xpub:")
 	lines = append(lines, chunkString(card.Xpub, 20)...)
 
 	backBtn := &Clickable{Button: Button1}

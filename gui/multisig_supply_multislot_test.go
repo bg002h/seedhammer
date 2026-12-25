@@ -41,7 +41,7 @@ import (
 func s5SuppliedTraceBMd1(t *testing.T) []string {
 	t.Helper()
 	p, _, _, self, cards := s5TraceB(t)
-	out, _, _, err := assembleBuildPolicy(p, self, cards)
+	out, _, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}
@@ -269,7 +269,7 @@ func s5DriveVerifyTolerant(t *testing.T, records []string, expected []int, engra
 	ctx.syswBundleSeeds = append([]string(nil), records...)
 
 	frame, quit := runUI(ctx, func() {
-		multisigVerifyFlow(ctx, &descriptorTheme, false, expected, engravedMd1, &verifyRecord{})
+		multisigVerifyFlow(ctx, &descriptorTheme, false, expected, engravedMd1, &verifyRecord{ties: cutTies(engravedMd1)})
 	})
 	defer quit()
 
@@ -363,7 +363,7 @@ func TestSupplyEngraveTailCutsAPlatePerMatchedSlot(t *testing.T) {
 	md1 := s5SuppliedTraceBMd1(t)
 	m, keys, matched := s5SupplyPremise(t, md1)
 
-	engraved, cards, err := supplyEngraveTail(m, "", s5Net, keys, matched, md1, true)
+	engraved, cards, err := supplyEngraveTail(m, "", s5Net, keys, matched, md1, tiesOf(t, md1), true)
 	if err != nil {
 		t.Fatalf("supplyEngraveTail(full): %v", err)
 	}
@@ -449,7 +449,7 @@ func TestSupplyEngraveTailCutsAPlatePerMatchedSlot(t *testing.T) {
 	}
 
 	// WATCH-ONLY carries no secret at all.
-	_, watch, werr := supplyEngraveTail(m, "", s5Net, keys, matched, md1, false)
+	_, watch, werr := supplyEngraveTail(m, "", s5Net, keys, matched, md1, tiesOf(t, md1), false)
 	if werr != nil {
 		t.Fatalf("supplyEngraveTail(watch-only): %v", werr)
 	}
@@ -478,7 +478,7 @@ func TestSupplyEngraveVerifiesItsOwnOutput(t *testing.T) {
 	md1 := s5SuppliedTraceBMd1(t)
 	m, keys, matched := s5SupplyPremise(t, md1)
 
-	engraved, cards, err := supplyEngraveTail(m, "", s5Net, keys, matched, md1, false)
+	engraved, cards, err := supplyEngraveTail(m, "", s5Net, keys, matched, md1, tiesOf(t, md1), false)
 	if err != nil {
 		t.Fatalf("supplyEngraveTail: %v", err)
 	}

@@ -12,7 +12,7 @@ import (
 // counts are DERIVED through bundlePlatePlan -- the same function
 // bundleEngrave loops -- so they cannot drift from what is actually cut. The
 // composer contributes the cards and counts nothing itself. That matters more
-// here than in Multisig Build: appending both stubs can push a card into a
+// here than in Multisig Build: adding a wallet's tie can push a card into a
 // THIRD chunk (mk/encode.go:26-29), so a count taken before minting would be
 // short by exactly the plates the composer added.
 //

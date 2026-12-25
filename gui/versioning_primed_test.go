@@ -6,7 +6,7 @@ import "testing"
 // no reader, so this test does not skip under the refugium tag.
 func TestVersioningPrimedUnread(t *testing.T) {
 	md2set := vrRow(t, "md1", "md1-version-2-set")
-	mk1v := vrRow(t, "mk1", "mk1-version-1-set")
+	mk1v := vrRow(t, "mk1", "mk1-version-0-set")
 	md := loadVectorChunks(t, "compose_wsh_eight_paths")
 	for _, tc := range []struct {
 		name, want string
@@ -38,7 +38,7 @@ func TestVersioningPrimedUnread(t *testing.T) {
 	}
 
 	// T2 for mk1 on the screen, not only from the codec.
-	mkDiffers := vrRow(t, "mk1", "mk1-content-version-1")
+	mkDiffers := vrRow(t, "mk1", "mk1-content-version-2")
 	var k bundleGatherer
 	kscr := &bundleGatherScreen{g: &k}
 	msg := ""

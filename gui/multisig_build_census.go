@@ -67,6 +67,7 @@ func buildPlateCensusLines(params engrave.Params, cards []bundleCard) []string {
 	for i, c := range cards {
 		lines = append(lines, fmt.Sprintf("%s: %s (%s)%s",
 			c.label, plateWord(perCard[i], "plate", "plates"), c.summary, csidMarker(c)))
+		lines = append(lines, c.notes...)
 	}
 	lines = append(lines, "Each plate takes minutes to cut. Have that many blanks ready "+
 		"before you start: a set is only a backup when all of it exists.")

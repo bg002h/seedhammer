@@ -7,6 +7,6 @@ func TestKeyCardNetworkSharedPathNamesTheCard(t *testing.T) {
 	a := netCard(t, originsUser, "m/48'/0'/0'/2'", "mainnet")
 	b := netCard(t, originsLegal, "m/48'/0'/0'/2'", "testnet")
 	_, tmpl := netWallet(t, a, b)
-	_, err := walletPolicyConsentLines(tmpl, stubbed(t, tmpl, a, b))
+	_, err := walletPolicyConsentLines(tmpl, tiedTo(t, tmpl, a, b))
 	wantRefusal(t, err, "The key card with fingerprint "+b.Fingerprint+testNetworkRefusal)
 }

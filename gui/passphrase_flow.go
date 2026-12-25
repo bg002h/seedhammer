@@ -647,12 +647,12 @@ var passphrasePlateHook func(secret []byte, seedFP, combinedFP string, qr bool)
 // path) or already canonical from the caller (preloaded path), which is the
 // precondition backup.Passphrase documents but does not check.
 //
-// policyID and derived carry S6b spec 2.4's policy id and spec 2.3d's
+// walletTie and derived carry S6b spec 2.4's policy id and spec 2.3d's
 // provenance flag straight through to backup.Passphrase. The typed path's
 // one caller (engravePassphraseFlowFrom) passes "", false, byte-identical to
 // pre-S6b behaviour; the preloaded path's one caller
 // (engravePassphraseFlowPreloaded) passes the values it was handed.
-func ppBuildPlate(params engrave.Params, secret []byte, seedFP, combinedFP string, qr bool, policyID string, derived bool) (Plate, error) {
+func ppBuildPlate(params engrave.Params, secret []byte, seedFP, combinedFP string, qr bool, walletTie string, derived bool) (Plate, error) {
 	if passphrasePlateHook != nil {
 		passphrasePlateHook(secret, seedFP, combinedFP, qr)
 	}
@@ -660,7 +660,7 @@ func ppBuildPlate(params engrave.Params, secret []byte, seedFP, combinedFP strin
 		Passphrase: string(secret),
 		SeedFP:     seedFP,
 		CombinedFP: combinedFP,
-		PolicyID:   policyID,
+		WalletTie:  walletTie,
 		Derived:    derived,
 		QR:         qr,
 		Font:       constant.Font,
@@ -882,8 +882,8 @@ const (
 // fingerprint screens are gone.
 //
 // seedFP and combinedFP must arrive canonical (the same precondition
-// ppBuildPlate documents); policyID is the pre-formatted 8-hex wallet-
-// policy-id/WDT-id stub (spec 2.4), or "" if the caller has none. Every one
+// ppBuildPlate documents); walletTie is the pre-formatted 8-hex wallet
+// tie, or "" if the caller has none. Every one
 // of the three is a PARAMETER, never a package variable or a field on
 // Context (spec 2.1.3): either would let a secret-adjacent value outlive
 // this one flow.
@@ -898,7 +898,7 @@ const (
 // called". Every exit before the engrave-and-accept step -- Back out of
 // entry, Back out of QR/confirm repeatedly until ctx.Done -- is
 // passphrasePlateNotCut.
-func engravePassphraseFlowPreloaded(ctx *Context, th *Colors, body []byte, seedFP, combinedFP, policyID string) passphrasePlateResult {
+func engravePassphraseFlowPreloaded(ctx *Context, th *Colors, body []byte, seedFP, combinedFP, walletTie string) passphrasePlateResult {
 	secret := make([]byte, passphrase.MaxLen)
 	// The only scrub defer, and so the last to run: it zeroes the backing
 	// array after every other defer, on every return path. Mirrors
@@ -952,7 +952,7 @@ func engravePassphraseFlowPreloaded(ctx *Context, th *Colors, body []byte, seedF
 			// its whole function. On THIS path there is nothing to correct:
 			// body is the passphrase this wallet was actually derived with,
 			// and every downstream screen (QR, Confirm, the footer) claims
-			// DERIVED using the ORIGINAL seedFP/combinedFP/policyID, never
+			// DERIVED using the ORIGINAL seedFP/combinedFP/walletTie, never
 			// re-checked against whatever the operator just typed. An
 			// unchecked edit would engrave a DIFFERENT passphrase under
 			// THIS wallet's fingerprints, permanently, recording the true
@@ -991,7 +991,7 @@ func engravePassphraseFlowPreloaded(ctx *Context, th *Colors, body []byte, seedF
 				break
 			}
 		case ppPLStepEngrave:
-			plate, err := ppBuildPlate(ctx.Platform.EngraverParams(), secret[:n], seedFP, combinedFP, qr, policyID, true)
+			plate, err := ppBuildPlate(ctx.Platform.EngraverParams(), secret[:n], seedFP, combinedFP, qr, walletTie, true)
 			if err != nil {
 				// The message names no part of the passphrase.
 				showError(ctx, th, "Passphrase", "This passphrase does not fit a plate.")

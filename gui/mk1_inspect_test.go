@@ -9,9 +9,9 @@ import (
 
 // V1 (2-chunk) and V3 (different key set) strings.
 const (
-	v1c0 = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf"
-	v1c1 = "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x"
-	v3c1 = "mk1qpx3t8pprlnqdqf52q7jwgcnxgnuseav37nvs0zn06dyfs79hk7uk8lrxlyw57x7v7rzx74tlflqh"
+	v1c0 = "mk1ppzg69pqpcq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k5dvuamw3zatjhuw"
+	v1c1 = "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5"
+	v3c1 = "mk1ppx3t8pprlnqdqf52q7jwgcnxgnuseav37nvs0zn06dyfs79hk7uk8lrxarsja022ka5rp3wht2rv"
 )
 
 func TestMK1Gatherer(t *testing.T) {
@@ -61,7 +61,7 @@ func TestMK1DisplayFlowPaging(t *testing.T) {
 		Network:     "mainnet",
 		Path:        "m/48h/0h/0h/2h",
 		Fingerprint: "aabbccdd",
-		Stubs:       make([][4]byte, 1),
+		WalletTies:  make([][4]byte, 1),
 		Xpub:        "xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc",
 	}
 	frame, quit := runUI(ctx, func() { mk1DisplayFlow(ctx, &descriptorTheme, card) })
@@ -90,7 +90,7 @@ func TestMK1DisplayFlowPaging(t *testing.T) {
 
 func TestMK1DisplayFlowBackExits(t *testing.T) {
 	ctx := NewContext(newPlatform())
-	card := mk.Card{Network: "mainnet", Path: "m", Stubs: make([][4]byte, 1), Xpub: "xpub6x"}
+	card := mk.Card{Network: "mainnet", Path: "m", WalletTies: make([][4]byte, 1), Xpub: "xpub6x"}
 	frame, quit := runUI(ctx, func() { mk1DisplayFlow(ctx, &descriptorTheme, card) })
 	defer quit()
 	frame()
@@ -117,7 +117,7 @@ func TestMK1GatherFlowBackNoReader(t *testing.T) {
 		t.Fatal("mk1GatherFlow did not exit on Back")
 	}
 	// mk.Card has a slice field → not comparable; check fields.
-	if ok || card.Xpub != "" || card.Path != "" || len(card.Stubs) != 0 {
+	if ok || card.Xpub != "" || card.Path != "" || len(card.WalletTies) != 0 {
 		t.Fatalf("Back should yield (zero, false); got ok=%v card=%+v", ok, card)
 	}
 }
@@ -149,9 +149,9 @@ func TestMdmkFlowMK1ShowsInspect(t *testing.T) {
 // payload, whose master is BIP-39's own published `abandon…about` vector.
 // Regenerate with `go run ./cmd/buildpayloadcards`. Never put funds behind it.
 var mk1ThreeChunks = []string{
-	"mk1qp4dj9zqqsq4kj90x4eutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7y6pqcgj2njpw0xx",
-	"mk1qp4dj9zp68w6hzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m36k7q0920s9wqfx6hj",
-	"mk1qp4dj9zzv308jhm5uzl5tlxr6z",
+	"mk1pp4m80zqpcq4kj90x4eutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7z533jqhv630tpf0",
+	"mk1pp4m80zp68w6hzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m36udfkkrrfu5zgkaap",
+	"mk1pp4m80zzemcy7spkvwnyy65rwn",
 }
 
 // F-162, and the mk1 twin of TestMD1GathererCollectedIndexOrder (T-H2):

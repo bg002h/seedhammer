@@ -29,7 +29,7 @@ func TestHasMainnetCoinType(t *testing.T) {
 // The refused card is the second supplied one.
 func TestKeyCardNetworkAtBuildSecondCard(t *testing.T) {
 	p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}, SelfFromCard: true}
-	_, _, _, err := assembleBuildPolicy(p, nil, []mk.Card{
+	_, _, err := assembleBuildPolicy(p, nil, []mk.Card{
 		netCard(t, originsUser, "m/48'/0'/0'/2'", "mainnet"),
 		netCard(t, originsLegal, "m/48'/1'/0'/2'", "testnet"),
 	})

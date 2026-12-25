@@ -109,7 +109,7 @@ func TestComposerEveryScreenFunctionHasAProductionCaller(t *testing.T) {
 }
 
 // TestComposerWalkFromAKeyedPayloadReachesTheEngraveScreen is the flow-level
-// walk C-1 asks for: door → Build → wrapper → shape → stub → seating →
+// walk C-1 asks for: door → Build → wrapper → shape → tie → seating →
 // mapping review → consent (self-check) → §8l → form choice → census.
 //
 // IT IS THE ONLY KIND OF TEST THAT CAN FAIL ON THE JOIN. Every screen below
@@ -194,10 +194,10 @@ func TestComposerWalkFromAKeyedPayloadReachesTheEngraveScreen(t *testing.T) {
 		}
 		click(&ctx.Router, Button3) // Sorted (usual)
 
-		// (6) THE STUB SCREEN, paged: the checkmark is withheld until the last
+		// (6) THE TIE SCREEN, paged: the checkmark is withheld until the last
 		// page has been laid out once, so this pages to the end.
-		if got, ok = pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("the stub screen never drew.\nLast frame: %q", got)
+		if got, ok = pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("the wallet tie screen never drew.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
 
@@ -221,10 +221,10 @@ func TestComposerWalkFromAKeyedPayloadReachesTheEngraveScreen(t *testing.T) {
 		}
 		composerPageToEnd(t, ctx, frame)
 
-		// (9) THE STUB SCREEN AGAIN, now with the keyed policy's id, then
+		// (9) THE WALLET TIE SCREEN AGAIN, now with the keyed policy's id, then
 		//     CONSENT -- whose self-check must pass on an honest build.
-		if got, ok = pumpUntil(frame, "mk1 stub (policy)", 32); !ok {
-			t.Fatalf("the keyed stub screen never drew.\nLast frame: %q", got)
+		if got, ok = pumpUntil(frame, "Wallet tie: ", 32); !ok {
+			t.Fatalf("the keyed wallet tie screen never drew.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
 
@@ -332,9 +332,9 @@ func TestComposerBackAtTheMappingReviewKeepsTheSeatedKeys(t *testing.T) {
 		pumpUntil(frame, "Sorted keys, or your order?", 24)
 		click(&ctx.Router, Button3)
 
-		// The stub screen, paged to the end so the checkmark is offered.
-		if got, ok := pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("the stub screen never drew.\nLast frame: %q", got)
+		// The tie screen, paged to the end so the checkmark is offered.
+		if got, ok := pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("the wallet tie screen never drew.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
 

@@ -454,7 +454,7 @@ func TestWalkNeedleExtractorCanExtract(t *testing.T) {
 export const NEEDLE_ONE = "Choose policy type"; // gui/multisig_build.go
 export const NEEDLE_TWO   =   "Cosigner Keys";
 const GATHER_NOT_A_NEEDLE = "Scan a card, or Done";
-export const CARDS_DIGEST = "25271e58";
+export const CARDS_DIGEST = "22bb7788";
   export const NEEDLE_INDENTED = "indented, so not a declaration at line start";
 `)
 	want := map[string]string{

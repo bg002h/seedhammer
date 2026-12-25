@@ -26,7 +26,7 @@ func vrStrayCases(t *testing.T) []vrStrayCase {
 		md2 = "md1: the strings say version 1 and their content says version 2"
 		md3 = "md1: the strings say version 1 and their content says version 3"
 		mkR = "mk1: reserved bits are not 0"
-		mkV = "mk1: the strings say version 0 and their content says version 1"
+		mkV = "mk1: the strings say version 1 and their content says version 2"
 	)
 	var out []vrStrayCase
 	for _, f := range []struct {
@@ -198,7 +198,7 @@ func TestVersioningStrayMR(t *testing.T) {
 }
 
 const (
-	vrManyMK = "too many different strings have the set id 83bb2 to check them: give the strings of one card at a time"
+	vrManyMK = "too many different strings have the set id 1d2cd to check them: give the strings of one card at a time"
 	vrBadMK  = "mk1: reserved bits are not 0"
 )
 

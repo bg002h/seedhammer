@@ -34,9 +34,8 @@ import (
 // "Every engraved mk1 is a record of the blob" is TRUE OF A GATHERED BUNDLE and
 // FALSE OF A BUILT POLICY, and the difference is not cosmetic. Trace A engraves
 // the payload's cards VERBATIM. Trace B engraves the operator's own key cards,
-// which the device MINTS: each carries this policy's id stub (md's
-// policy-id-fingerprint), and the payload's cards carry the placeholder stub
-// cmd/buildpayloadcards writes. So the two sets are necessarily different
+// which the device MINTS: each names the wallet that was built,
+// and the payload's cards name none (cmd/buildpayloadcards). So the two sets are necessarily different
 // strings, and applying Trace A's rule to Trace B's record would have failed
 // seven honest plates.
 //
@@ -109,7 +108,7 @@ func TestGateRecordStringsAreRecordsOfTheCardsPayload(t *testing.T) {
 		} else {
 			built++
 		}
-		for i, s := range g.Walk.Census.Strings {
+		for i, s := range oracle.CensusStrings(g.Walk.Census.Strings) {
 			if !strings.HasPrefix(s, "mk1") {
 				// md1 and ms1 are PRODUCED by a build, not supplied by the
 				// payload, so they have no counterpart here. Logged rather

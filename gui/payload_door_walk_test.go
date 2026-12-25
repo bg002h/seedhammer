@@ -59,7 +59,7 @@ const (
 	f76Md1CardPayload    = "testdata/f76_md1_card_payload.bin"
 	f76Md1CardSHA256     = "d3c61920d4123811076fee0f00dfda5eb717799a8b73098304983ace8b467fd9"
 	f76Mk1CardPayload    = "testdata/f76_mk1_card_payload.bin"
-	f76Mk1CardSHA256     = "03aa3113272d92fae73ee0dd5c30baedf0a90a3021cf6d49cdc413977f98c412"
+	f76Mk1CardSHA256     = "55be5a00eaa1db4951d44fde480120864fdaeff2d6f04e53b9c0909626636cc9"
 	f76Md1PartialPayload = "testdata/f76_md1_partial_payload.bin"
 	f76Md1PartialSHA256  = "cc20e3aaa38575d7df9d57836245a27beefb4bbc773e96d76ca5ab8022388667"
 )

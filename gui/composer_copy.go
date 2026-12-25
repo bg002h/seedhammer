@@ -269,7 +269,7 @@ func composerCopyUnspendableRowLiana() string {
 
 // composerCopyUnspendableRowLianaSameSeed is the second row when the seating
 // already holds one seed at two slots of one path (F-671): reachable on
-// re-entry, since Back from the stub, the mapping review and the consent all
+// re-entry, since Back from the wallet tie, the mapping review and the consent all
 // return through this screen with the seating kept. The Liana claim above is
 // false for that wallet, so this row states the refusal in §8g's own words.
 // SHORT, for the same first-page reason as the lead.
@@ -279,7 +279,7 @@ func composerCopyUnspendableRowLianaSameSeed() string {
 
 // composerCopyLianaKeyDropped is §0b RESET's signal: a kind-1 choice the
 // predicate no longer admits is dropped, and the operator is told which fact
-// moved. composerStubDelta's cause-free banner is not enough alone (§0b).
+// moved. composerTieDelta's cause-free banner is not enough alone (§0b).
 func composerCopyLianaKeyDropped(cause string) string {
 	return "LIANA KEY DROPPED\n" + cause + " This policy is back on the NUMS " +
 		"key path: its Template-ID and addresses are not the ones the Liana " +
@@ -645,11 +645,11 @@ func composerCopyPayloadNotLoaded() string {
 	return "A payload is in flash but not loaded.\nLoad it from the carousel first."
 }
 
-// ─── §8s: the stub screen's changed-id line and the two seating prompts ──────
+// ─── §8s: the wallet tie screen's changed-id line and the two seating prompts ──────
 
 func composerCopyIdChanged() string {
-	return "The shape changed, so this id changed. Cards minted with the old stub " +
-		"will not seat here."
+	return "The shape changed, so this id changed. A key card made before this " +
+		"names another wallet."
 }
 
 // composerCopyDuplicateKeys is the §8s warning for a policy that reuses a key
@@ -778,8 +778,7 @@ func composerCopyNoAddressesDuplicateKeys() string {
 //
 // It needs its own sentence because the two failures happen at different
 // layers, and an operator told the wrong one looks in the wrong place. A card
-// minted against a stale origin passes the stub check -- the stub is the top
-// four bytes of an id that did not move -- and is refused by slotMatchesCard.
+// minted against a stale origin is refused by slotMatchesCard.
 // Saying "this id changed" there would be false, and saying nothing at all was
 // the defect review I-2 constructed.
 func composerCopyOriginsChanged() string {
@@ -1077,7 +1076,7 @@ func composerCopyHashlockRelation(i int) string {
 // it is funded, and not to fund it and hope.
 //
 // "BEFORE YOU CUT PLATES", NOT "BEFORE YOU FUND" (r0 journey M-2). This screen
-// is drawn inside composerShapeFlow, and the stub screen, seating and engraving
+// is drawn inside composerShapeFlow, and the wallet tie screen, seating and engraving
 // all follow it in the same composerFlow -- roughly 21 minutes per plate. The
 // digest is IN the engraved md1, so a divergence found after the plates are cut
 // costs every plate. Funding is the funds-safety deadline and the mismatch
@@ -1367,17 +1366,17 @@ func composerCopyHashlockPlatesEmpty() string {
 	return "This payload holds no preimage or phrase record to cut."
 }
 
-// composerCopyHashlockPlatesNoStub says why a plate carries no mk1 stub although
+// composerCopyHashlockPlatesNoWallet says why a plate names no wallet although
 // the payload holds md1 (sh-hashlock-plate-stub-unrelated-policy).
-func composerCopyHashlockPlatesNoStub() string {
-	return "No mk1 stub on this plate: the payload's md1 is not one wallet policy that holds this hash. Write down which wallet it opens."
+func composerCopyHashlockPlatesNoWallet() string {
+	return "This plate names no wallet: the payload's md1 is not one wallet policy that holds this hash. Write down which wallet it opens."
 }
 
 // composerCopyHashlockPlatesNotInPolicy is for a payload whose md1 holds no
 // digest of the preimage under any kind: kind is then not the wallet's.
 func composerCopyHashlockPlatesNotInPolicy(kind md.HashKind) string {
 	return "This device read no wallet policy in the payload that holds a hash of this preimage (sha256, hash256, ripemd160 or hash160). " +
-		"The plate will say " + kind.Token() + " and have no mk1 stub. Check that this is the right preimage before you cut."
+		"The plate will say " + kind.Token() + " and name no wallet. Check that this is the right preimage before you cut."
 }
 
 // composerCopyHashlockPlatesNotCut is this flow's abort, and it is NOT either

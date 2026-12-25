@@ -66,7 +66,7 @@ func TestInputMStarMD1(t *testing.T) {
 
 // Typing a valid mk1 string returns mdmkText.
 func TestInputMStarMK1(t *testing.T) {
-	const valid = "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x"
+	const valid = "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5"
 	ctx := NewContext(newPlatform())
 	click(&ctx.Router, Down, Down, Button3)
 	runes(&ctx.Router, valid)

@@ -56,7 +56,7 @@ const STALL_TICKS = 3;
 
 // The cards payload's digest, as sysw_cards_payload.go pins it. The records
 // blob is 55adb800...; getting the other one is the failure this catches.
-export const CARDS_DIGEST = "25271e583f3eaa03ae18f359c72b76e3";
+export const CARDS_DIGEST = "22bb7788f2045f1dfc1a1677beed305c";
 
 // Trace A's cosigner set: three cards, two chunks each, in gather order. Every
 // mk1 carrying an xpub is >= 2 chunks, and a card is added only once its whole
@@ -65,14 +65,14 @@ export const CARDS_DIGEST = "25271e583f3eaa03ae18f359c72b76e3";
 // they are public by construction. Never put funds behind them.
 export const CARDS = [
   ["A@0",
-   "mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2",
-   "mk1qpd8cwpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zlrp6yv6kc36tw"],
+   "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj",
+   "mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy"],
   ["B@0",
-   "mk1qpmm93pqqsq4kj90xkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5stuxqtzdn4uxkd",
-   "mk1qpmm93ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl0vk8mlv7lzva7w6nage"],
+   "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh",
+   "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0"],
   ["C@0",
-   "mk1qp073xpqqsq4kj90x55xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4zlyyf7spk75exfku",
-   "mk1qp073xpp09hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46ffl6ymp2sa0x397e56ypk"],
+   "mk1ppx57lpqps5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z7tw6q2yvu88v4vnrfgcpkm2",
+   "mk1ppx57lppg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg6nma2alxj09ds573x6n"],
 ];
 
 // Device coordinates (480x320). Nav buttons sit on the RIGHT edge.
@@ -185,11 +185,9 @@ export async function run({ pace, plates = 3, perPlateDigest = true,
   await tap(CONFIRM); await waitFor("SeedHammer");        // KEEP is choice 0
 
   await goTo("EngraveBundle");
-  await tap(CONFIRM); await waitFor("Firstcardfromwhere?");
-  // FROM PAYLOAD seeds ONE CHUNK, not a whole card, so Done drops it and the
-  // gather starts clean. Confirmed by the message the drop produces.
-  await tap(CONFIRM); await waitFor("Scanacard,orDone");
-  await tap(CONFIRM); await waitFor("Droppedanincompletecard");
+  await tap(CONFIRM); await waitFor("Cardsfromwhere?");
+  // SCAN CARDS is choice 1: FROM PAYLOAD takes all four cards of the blob.
+  await tap([240, 172], 300);
   await tap(CONFIRM); await waitFor("Scanacard,orDone");
 
   // shNFC.present QUEUES, so every chunk crosses the one reader the screen
@@ -209,6 +207,9 @@ export async function run({ pace, plates = 3, perPlateDigest = true,
   }
 
   await tap(CONFIRM); await waitFor("cardsverified");
+  // The checkmark comes with the last page: page until the first one is back.
+  const review = window.shScreen();
+  do await tap([453, 160]); while (window.shScreen() !== review);
   await tap(CONFIRM); await waitFor("Chooseengraving");
 
   // The cut loop. Progress comes from the toolpath, never the screen -- trap 1.

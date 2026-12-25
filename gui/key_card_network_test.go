@@ -18,7 +18,7 @@ import (
 
 const testNetworkRefusal = " is for a test network, and this wallet uses mainnet."
 
-// netCard is a key card of words at path, serialised with network's version.
+// netCard is an untied key card of words at path, serialised with network's version.
 func netCard(t *testing.T, words, path, network string) mk.Card {
 	t.Helper()
 	m, err := bip39.ParseMnemonic(words)
@@ -37,7 +37,7 @@ func netCard(t *testing.T, words, path, network string) mk.Card {
 	if err != nil {
 		t.Fatal(err)
 	}
-	enc, err := mk.Encode(mk.Card{Network: network, Path: path, Fingerprint: fmt.Sprintf("%08x", fp), Stubs: [][4]byte{{1, 2, 3, 4}}, Xpub: xpub})
+	enc, err := mk.Encode(mk.Card{Network: network, Path: path, Fingerprint: fmt.Sprintf("%08x", fp), Xpub: xpub})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func netWallet(t *testing.T, cards ...mk.Card) (full, tmpl []string) {
 	if shared, ok := commonOrigin(all); ok {
 		req.OriginMode, req.SharedOrigin = md.OriginShared, shared
 	}
-	full, _, _, err := md.EncodeMultisig(req)
+	full, _, err := md.EncodeMultisig(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,20 +74,6 @@ func netWallet(t *testing.T, cards ...mk.Card) (full, tmpl []string) {
 		t.Fatal(err)
 	}
 	return full, tmpl
-}
-
-// stubbed binds the cards to md1.
-func stubbed(t *testing.T, md1 []string, cards ...mk.Card) []mk.Card {
-	t.Helper()
-	stub, err := md.FormAwareStubChunks(md1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	out := append([]mk.Card(nil), cards...)
-	for i := range out {
-		out[i].Stubs = [][4]byte{stub}
-	}
-	return out
 }
 
 func wantRefusal(t *testing.T, err error, want string) {
@@ -138,9 +124,9 @@ func TestKeyCardNetworkAtSeating(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			full, tmpl := netWallet(t, c.a, c.b)
-			_, err := walletPolicyConsentLines(tmpl, stubbed(t, tmpl, c.a, c.b))
+			_, err := walletPolicyConsentLines(tmpl, tiedTo(t, tmpl, c.a, c.b))
 			// The full policy goes through the same seating function.
-			_, fullErr := seatKeyCards(full, stubbed(t, full, c.a, c.b))
+			_, fullErr := seatKeyCards(full, tiedTo(t, full, c.a, c.b))
 			if c.want == "" {
 				if err != nil || fullErr != nil {
 					t.Fatalf("refused: template %v, full policy %v", err, fullErr)
@@ -168,7 +154,7 @@ func TestKeyCardNetworkBesideAPathlessCard(t *testing.T) {
 	}
 	t.Run("testnet version at the table path", func(t *testing.T) {
 		card := netCard(t, originsUser, "m/84'/0'/0'", "testnet")
-		_, err := walletPolicyConsentLines(tb.MD1, stubbed(t, tb.MD1, card))
+		_, err := walletPolicyConsentLines(tb.MD1, tiedTo(t, tb.MD1, card))
 		wantRefusal(t, err, "The key card for slot @0"+testNetworkRefusal)
 	})
 	// md's pathless sh(wpkh) card: a BIP-49 testnet card matches no slot, so it
@@ -176,14 +162,14 @@ func TestKeyCardNetworkBesideAPathlessCard(t *testing.T) {
 	t.Run("49h/1h/0h beside a pathless sh(wpkh)", func(t *testing.T) {
 		pathless := []string{"md1p72umqqqyqpqqxpsqqp0rf3r2ggg9vk"}
 		card := netCard(t, originsUser, "m/49'/1'/0'", "testnet")
-		_, err := walletPolicyConsentLines(pathless, stubbed(t, pathless, card))
+		_, err := walletPolicyConsentLines(pathless, tiedTo(t, pathless, card))
 		wantRefusal(t, err, "The key card with fingerprint 73c5da0a"+testNetworkRefusal)
 	})
 	t.Run("no fingerprint", func(t *testing.T) {
 		card := netCard(t, originsUser, "m/49'/1'/0'", "testnet")
 		card.Fingerprint = ""
 		pathless := []string{"md1p72umqqqyqpqqxpsqqp0rf3r2ggg9vk"}
-		_, err := walletPolicyConsentLines(pathless, stubbed(t, pathless, card))
+		_, err := walletPolicyConsentLines(pathless, tiedTo(t, pathless, card))
 		wantRefusal(t, err, "This key card"+testNetworkRefusal)
 	})
 }
@@ -219,7 +205,7 @@ func TestKeyCardNetworkAtBuild(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			out, _, _, err := assembleBuildPolicy(p, self, []mk.Card{netCard(t, originsLegal, c.path, c.network)})
+			out, _, err := assembleBuildPolicy(p, self, []mk.Card{netCard(t, originsLegal, c.path, c.network)})
 			if c.want == "" {
 				if err != nil {
 					t.Fatalf("refused: %v", err)
@@ -236,7 +222,7 @@ func TestKeyCardNetworkAtBuild(t *testing.T) {
 	// The operator's slot from a test-network card beside a mainnet cosigner.
 	t.Run("testnet own card beside a mainnet cosigner", func(t *testing.T) {
 		p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}, SelfFromCard: true}
-		_, _, _, err := assembleBuildPolicy(p, nil, []mk.Card{
+		_, _, err := assembleBuildPolicy(p, nil, []mk.Card{
 			netCard(t, originsUser, "m/48'/1'/0'/2'", "testnet"),
 			netCard(t, originsLegal, "m/48'/0'/0'/2'", "mainnet"),
 		})
@@ -270,7 +256,7 @@ func TestKeyCardNetworkAllTestWalletStillReadsBack(t *testing.T) {
 	if _, err := buildSlotGate(sources, p.Script, reg, cards, &chaincfg.MainNetParams); err != nil {
 		t.Fatalf("gate: %v", err)
 	}
-	full, _, _, err := assembleBuildPolicy(p, nil, cards)
+	full, _, err := assembleBuildPolicy(p, nil, cards)
 	if err != nil {
 		t.Fatalf("build: %v", err)
 	}
@@ -278,7 +264,7 @@ func TestKeyCardNetworkAllTestWalletStillReadsBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	legs, _, _, err := buildEngraveTail(sources, p.Script, reg, &chaincfg.MainNetParams, cards, tmpl, true)
+	legs, _, _, err := buildEngraveTail(sources, p.Script, reg, &chaincfg.MainNetParams, cards, tmpl, tiesOf(t, full), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -289,7 +275,7 @@ func TestKeyCardNetworkAllTestWalletStillReadsBack(t *testing.T) {
 	if own.Network != "testnet" || own.Path != "m/48h/1h/0h/2h" {
 		t.Errorf("own plate: network %s path %s", own.Network, own.Path)
 	}
-	other := stubbed(t, tmpl, cards[1])[0]
+	other := tiedTo(t, full, cards[1])[0]
 	lines, err := walletPolicyConsentLines(tmpl, []mk.Card{own, other})
 	if err != nil {
 		t.Fatalf("read back: %v", err)

@@ -46,6 +46,10 @@ func unreadCard(err error) (string, bool) {
 		return mkDiffer.Error(), true
 	case errors.As(err, &mkType):
 		return mkType.Error(), true
+	case errors.Is(err, mk.ErrTieCountZero):
+		return mk.ErrTieCountZero.Error(), true
+	case errors.Is(err, mk.ErrTiesNotInOrder):
+		return mk.ErrTiesNotInOrder.Error(), true
 	case errors.Is(err, mk.ErrReservedBits):
 		return mk.ErrReservedBits.Error(), true
 	case errors.As(err, &mtWire):

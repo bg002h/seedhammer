@@ -97,7 +97,7 @@ func TestBuildFlowHandsOnTheCardNetwork(t *testing.T) {
 }
 
 // ownPlate is the key card the device cuts for words at path in the wallet md1.
-func ownPlate(t *testing.T, words, path string, md1 []string) mk.Card {
+func ownPlate(t *testing.T, words, path string, md1, full []string) mk.Card {
 	t.Helper()
 	m, err := bip39.ParseMnemonic(words)
 	if err != nil {
@@ -107,7 +107,7 @@ func ownPlate(t *testing.T, words, path string, md1 []string) mk.Card {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, p, md1, false)
+	b, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, p, md1, tiesOf(t, full), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,14 +149,14 @@ func TestOwnPlateTestNetwork(t *testing.T) {
 			legal := netCard(t, originsLegal, c.legal, c.legalNet)
 			full, tmpl := netWallet(t, user, legal)
 			for form, md1 := range map[string][]string{"full policy": full, "template": tmpl} {
-				own := ownPlate(t, originsUser, c.user, md1)
+				own := ownPlate(t, originsUser, c.user, md1, full)
 				if own.Network != c.network || !strings.HasPrefix(own.Xpub, c.prefix) {
 					t.Errorf("%s: own card is %s %.4s, want %s %s", form, own.Network, own.Xpub, c.network, c.prefix)
 				}
 				if own.Xpub != user.Xpub || own.Path != user.Path || own.Fingerprint != user.Fingerprint {
 					t.Errorf("%s: own card %+v, want the key of %+v", form, own, user)
 				}
-				cards := []mk.Card{own, stubbed(t, md1, legal)[0]}
+				cards := []mk.Card{own, tiedTo(t, full, legal)[0]}
 				lines, err := walletPolicyConsentLines(md1, cards)
 				if err != nil {
 					t.Fatalf("%s: read back: %v", form, err)

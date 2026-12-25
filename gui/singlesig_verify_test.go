@@ -79,7 +79,7 @@ func TestSingleSigVerifyFullMutated(t *testing.T) {
 }
 
 // TestSingleSigVerifyWatchOnly: a watch-only verify omits the ms1 (empty on both
-// sides) → the mk1/md1/stub legs run and PASS; a mutated watch-only read-back
+// sides) → the mk1/md1/tie legs run and PASS; a mutated watch-only read-back
 // FAILs.
 func TestSingleSigVerifyWatchOnly(t *testing.T) {
 	m := abandonAboutMnemonic()

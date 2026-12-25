@@ -113,7 +113,7 @@ func TestExperimentalWarningStopsTeachingAnUncheckableCheck(t *testing.T) {
 // form is a comparison the operator cannot complete.
 func TestBuildReviewShowsTheKeysItIsAskingToConfirm(t *testing.T) {
 	p, _, _, self, cards := s5TraceB(t)
-	assembled, stub, slots, err := assembleBuildPolicy(p, self, cards)
+	assembled, slots, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}
@@ -136,7 +136,7 @@ func TestBuildReviewShowsTheKeysItIsAskingToConfirm(t *testing.T) {
 	for _, c := range cards {
 		want = append(want, c.Xpub)
 	}
-	lines := buildReviewLines(p.Script, stub, slots, keyStrs, p.IncludeFp, nil,
+	lines := buildReviewLines(p.Script, "wallet tie: 7cb27ebf", slots, keyStrs, p.IncludeFp, nil,
 		heldSlotOrigins(p.SelfSlots, slotOrigins))
 	joined := strings.Join(lines, "")
 	for i, x := range want {
@@ -184,7 +184,7 @@ func TestBuildReviewShowsTheKeysItIsAskingToConfirm(t *testing.T) {
 // would and asserts the keys appear across the pages actually rendered.
 func TestBuildReviewKeysReachThePixels(t *testing.T) {
 	p, _, _, self, cards := s5TraceB(t)
-	assembled, stub, slots, err := assembleBuildPolicy(p, self, cards)
+	assembled, slots, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}
@@ -197,7 +197,7 @@ func TestBuildReviewKeysReachThePixels(t *testing.T) {
 	pl.display = sh2DisplaySize
 	ctx := NewContext(pl)
 	frame, _, ink, quit := runUITouchRaster(ctx, func() {
-		buildReviewFlow(ctx, &descriptorTheme, p.Script, stub, slots, keyStrs, p.IncludeFp, nil,
+		buildReviewFlow(ctx, &descriptorTheme, p.Script, "wallet tie: 7cb27ebf", slots, keyStrs, p.IncludeFp, nil,
 			heldSlotOrigins(p.SelfSlots, slotOrigins))
 	})
 	defer quit()
@@ -282,7 +282,7 @@ func TestBuildReviewKeysReachThePixels(t *testing.T) {
 // error, and the flow refuses rather than confirming a policy it cannot display.
 func TestBuildSlotKeyStringsRefusesAnUnmappableSlot(t *testing.T) {
 	p, _, _, self, cards := s5TraceB(t)
-	assembled, _, _, err := assembleBuildPolicy(p, self, cards)
+	assembled, _, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}

@@ -44,9 +44,9 @@ func h6QRText(hardened bool, kind md.HashKind, phrase string) string {
 	return hashlock.QRText(hardened, kind, phrase)
 }
 
-// h6WorstLocator is §6.3's widest header: the template stub (29 characters, the
+// h6WorstLocator is §6.3's widest header: the template id row (28 characters, the
 // longest locator row this plate produces) on a composer-native path.
-var h6WorstLocator = []string{"path 2", "hash  b867db87..edbc96cb", "mk1 stub (template): 1a2b3c4d"}
+var h6WorstLocator = []string{"path 2", "hash  b867db87..edbc96cb", "template id starts: 1a2b3c4d"}
 
 func h6WorstPhrasePlate(qr bool) Hashlock {
 	return Hashlock{
@@ -259,8 +259,8 @@ func TestHashlockBandsAndBodyRows(t *testing.T) {
 			t.Errorf("band literal %q is not upper-case; it is engraved VERBATIM, never through TitleString", lit)
 		}
 	}
-	if got := len(h6WorstLocator[2]); got != 29 {
-		t.Errorf("the longest locator row is %d characters, want 29", got)
+	if got := len(h6WorstLocator[2]); got != 28 {
+		t.Errorf("the longest locator row is %d characters, want 28", got)
 	}
 
 	for _, tc := range []struct {

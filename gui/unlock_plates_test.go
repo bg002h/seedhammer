@@ -247,6 +247,7 @@ func TestPlateListMarksCutAfterACompletedEngraveAndNotAfterACancelledOne(t *test
 			t.Fatal("the plate list produced no frame")
 		}
 		tapNavSlot(t, ctx, drawer(), Button3) // OK on the first entry
+		passTieNotes(t, ctx, frame)
 		if c, ok := pumpUntil(frame, "Choose engraving", 32); !ok {
 			t.Fatalf("OK did not reach the variant choice; got %q", c)
 		}
@@ -270,6 +271,7 @@ func TestPlateListMarksCutAfterACompletedEngraveAndNotAfterACancelledOne(t *test
 			t.Fatal("the plate list produced no frame")
 		}
 		tapNavSlot(t, ctx, drawer(), Button3) // OK
+		passTieNotes(t, ctx, frame)
 		if c, ok := pumpUntil(frame, "Choose engraving", 32); !ok {
 			t.Fatalf("OK did not reach the variant choice; got %q", c)
 		}
@@ -444,6 +446,8 @@ func TestUnlockFlowWipesEveryRecordOnExit(t *testing.T) {
 	// The plate list.
 	h.mustReach("mk1 1/2")
 	h.tapNav(Button3) // OK -- fires unlockEngraveHook with a PUBLIC record
+	h.mustReach("names another wallet")
+	h.tapNav(Button3)
 	h.mustReach("Choose engraving")
 	if len(held) == 0 {
 		t.Fatal("the engrave path never handed the test a record buffer")

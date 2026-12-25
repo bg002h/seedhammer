@@ -57,8 +57,8 @@ func TestScan(t *testing.T) {
 		},
 		{
 			Name:    "mk1",
-			Encoded: "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x",
-			Content: mdmkText("mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x"),
+			Encoded: "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5",
+			Content: mdmkText("mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5"),
 		},
 		{
 			// G-P3.8. The mt1 branch was added to Scan and NEVER DRIVEN

@@ -297,7 +297,7 @@ func TestUnlockNWordWrongPasswordBody(t *testing.T) {
 	for _, want := range []string{
 		wrongPwBody,
 		"Public data hash (5 records, SEALED):",
-		"a8dd 3260 ee8e 1e1f b9cf a777 6d60 10fd",
+		"9deb feee 4b3f 57aa 2c6f 922f 030d 6af3",
 		"Compare this against the value you recorded.",
 	} {
 		if !uiContains(c, want) {

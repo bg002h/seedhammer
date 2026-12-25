@@ -127,7 +127,7 @@ func TestBuildTakesTheSelfSeedFromThePayload(t *testing.T) {
 		frame()
 
 		// AND THE BUILD PROCEEDS on a seed that no keyboard entered.
-		review, ok := pumpUntil(frame, "Policy stub", 96)
+		review, ok := pumpUntil(frame, "Wallet tie:", 96)
 		if !ok {
 			t.Fatalf("a payload-sourced self seed did not reach the policy review; got %q", review)
 		}
@@ -135,9 +135,9 @@ func TestBuildTakesTheSelfSeedFromThePayload(t *testing.T) {
 			t.Errorf("the policy review drew only %d ink pixels (floor %d)",
 				ink(), buildWalkRasterFloor)
 		}
-		// The same stub the emulator walk and the byte-identity gate produce for
+		// The same wallet tie the emulator walk and the byte-identity gate produce for
 		// Trace A. Pinned so a silently different policy cannot pass as this one.
-		if !uiContains(review, "06215ac0") {
+		if !uiContains(review, "bb8d1c30") {
 			t.Errorf("payload-sourced Trace A assembled a different policy: %q", review)
 		}
 		if !uiContains(review, multisigSharedOrigin().String()) {

@@ -186,6 +186,17 @@ function gateCensus(screen) {
   return m ? Number(m[1]) : -1;
 }
 
+// Pages a review through its last page, until the first one is back.
+async function readToEnd() {
+  const PAGE = [453, 160];
+  const first = window.shScreen();
+  for (let i = 0; i < 20; i++) {
+    await tap(PAGE, 250);
+    if (window.shScreen() === first) return;
+  }
+  throw new Error(`the review never came back to its first page: ${JSON.stringify(first)}`);
+}
+
 /**
  * Drive the engrave tail until the VERIFY OFFER is on screen.
  *
@@ -196,6 +207,7 @@ async function runEngraveTail({ pollMs = 75, settleMs = 150 }) {
   const acts = [], digests = [];
   const NOWHERE = [5, 5];
 
+  await readToEnd();                     // the checkmark comes with the last page
   await tap(CONFIRM, 400);               // past the Policy Review
 
   await waitFor("Which md1?");
@@ -447,7 +459,7 @@ export async function run({ arm = "pass", payload = "cards", n = 2, k = 2,
     // operator confirming a cross-check nobody told them happened.
     reviewSaysChecked = squash(gateScreen).includes(squash("checked against"));
     await tap(CONFIRM, 400);
-    reviewScreen = await waitFor("Policy stub");
+    reviewScreen = await waitFor("Check each key below");
     tail = await runEngraveTail({ pollMs, settleMs });
     if (!tail.reachedVerifyOffer) {
       throw new Error(`the engrave tail never reached the verify offer; acts ` +

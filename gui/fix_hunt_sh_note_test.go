@@ -53,7 +53,7 @@ func TestFixHuntShKeyCardAsksForThePassphraseNote(t *testing.T) {
 					until("Script type")
 					return
 				}
-				until("NOT bound")
+				until("This card names no wallet.")
 				fableHold(ctx, frame)
 				until("Choose engraving")
 				if len(*marks) != 1 || (*marks)[0] != [2]string{tc.title, ""} {

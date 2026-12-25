@@ -14,7 +14,7 @@ import (
 // repeated keys and all (gui/multisig_build.go's §4.1 scoping note: the device
 // is not the author there). F-188 then made that path cut a plate per MATCHED
 // slot -- and for this shape the two plates are BYTE-IDENTICAL, because an mk1
-// carries (origin, fingerprint, policy stub, xpub) and all four agree.
+// carries (origin, fingerprint, wallet tie, xpub) and all four agree.
 //
 // The gatherer keys mk1 cards on the payload-derived chunk_set_id, so a
 // byte-identical second card is a duplicate and can never be read back as two.
@@ -62,7 +62,7 @@ func s5DuplicateSlotMd1(t *testing.T) []string {
 		Fingerprint:      fpBytes(fp),
 		FpPresent:        true,
 	}
-	out, _, _, err := md.EncodeMultisig(md.EncodeMultisigRequest{
+	out, _, err := md.EncodeMultisig(md.EncodeMultisigRequest{
 		Cosigners:    []md.MultisigCosigner{c, c},
 		K:            2,
 		Script:       md.MultisigWsh,
@@ -121,11 +121,11 @@ func TestSupplyTailCollapsesByteIdenticalPlates(t *testing.T) {
 
 	// THE PLATES ARE BYTE-IDENTICAL, MEASURED at the deriver rather than assumed
 	// from the keys agreeing.
-	a, err := deriveMultisigLeg(m, "", s5Net, keys[matched[0]].OriginPath, md1, false)
+	a, err := deriveMultisigLeg(m, "", s5Net, keys[matched[0]].OriginPath, md1, tiesOf(t, md1), false)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg(@%d): %v", matched[0], err)
 	}
-	b, err := deriveMultisigLeg(m, "", s5Net, keys[matched[1]].OriginPath, md1, false)
+	b, err := deriveMultisigLeg(m, "", s5Net, keys[matched[1]].OriginPath, md1, tiesOf(t, md1), false)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg(@%d): %v", matched[1], err)
 	}
@@ -135,7 +135,7 @@ func TestSupplyTailCollapsesByteIdenticalPlates(t *testing.T) {
 			matched[0], matched[1], a.MK1, b.MK1)
 	}
 
-	engraved, cards, err := supplyEngraveTail(m, "", s5Net, keys, matched, md1, true)
+	engraved, cards, err := supplyEngraveTail(m, "", s5Net, keys, matched, md1, tiesOf(t, md1), true)
 	if err != nil {
 		t.Fatalf("supplyEngraveTail: %v", err)
 	}
@@ -174,7 +174,7 @@ func TestSupplyDuplicateSlotVerifiesItsOwnOutput(t *testing.T) {
 	md1 := s5DuplicateSlotMd1(t)
 	m, keys, matched := s5DupSlotPremise(t, md1)
 
-	engraved, cards, err := supplyEngraveTail(m, "", s5Net, keys, matched, md1, false)
+	engraved, cards, err := supplyEngraveTail(m, "", s5Net, keys, matched, md1, tiesOf(t, md1), false)
 	if err != nil {
 		t.Fatalf("supplyEngraveTail: %v", err)
 	}

@@ -41,7 +41,7 @@ func TestComposerRefusesAMainnetCardInATestWallet(t *testing.T) {
 				fableDone(t, ctx, frame, 1)
 				reach("Sorted keys, or your order?")
 				click(&ctx.Router, Button3)
-				reach("mk1 stub (template)")
+				reach("Wallet tie: needs every key")
 				composerPageToEnd(t, ctx, frame)
 				reach("Slot @0")
 				click(&ctx.Router, Button3)

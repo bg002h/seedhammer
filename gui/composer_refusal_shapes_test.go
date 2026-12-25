@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -67,38 +68,32 @@ func TestComposerBelowBoundLockIsRefusedOnThePad(t *testing.T) {
 	}
 }
 
-// TestComposerStubCommandCarriesBothStubs (F-525, I-9): the page says to stamp
-// both stubs, so the command it prints stamps both. A key-less template has one
-// stub and its command carries that one.
-func TestComposerStubCommandCarriesBothStubs(t *testing.T) {
+// TestComposerCommandNamesTheTie is D5: the command has the wallet's tie once
+// every key is there, and makes an untied card before.
+func TestComposerCommandNamesTheTie(t *testing.T) {
 	_, template, keyed := composerCardFixture(t)
-	tstub, err := md.FormAwareStubChunks(template)
-	if err != nil {
-		t.Fatal(err)
-	}
-	kstub, err := md.FormAwareStubChunks(keyed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	one := fmt.Sprintf(" --policy-id-stub %x", tstub)
+	tie := tiesOf(t, keyed)[0]
 	for _, tc := range []struct {
-		name  string
-		keyed []string
-		want  string
+		name       string
+		keyed      []string
+		line, want string
 	}{
-		{"key-less", nil, one},
-		{"seated", keyed, one + fmt.Sprintf(" --policy-id-stub %x", kstub)},
+		{"key-less", nil, "Wallet tie: needs every key", " --untied"},
+		{"seated", keyed, fmt.Sprintf("Wallet tie: %x", tie), fmt.Sprintf(" --tie %x", tie)},
 	} {
-		lines, err := composerStubLines(template, tc.keyed, composerStubUnchanged)
+		lines, err := composerTieLines(template, tc.keyed, composerTieUnchanged)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if !slices.Contains(lines, tc.line) {
+			t.Errorf("%s: no line %q in %q", tc.name, tc.line, lines)
 		}
 		found := false
 		for i, l := range lines {
 			if strings.HasPrefix(l, "mk encode") && i+1 < len(lines) {
 				found = true
 				if got := lines[i+1]; got != "  --origin-path <path>"+tc.want {
-					t.Errorf("%s: the command ends %q, want the stubs %q", tc.name, got, tc.want)
+					t.Errorf("%s: the command ends %q, want %q", tc.name, got, tc.want)
 				}
 			}
 		}

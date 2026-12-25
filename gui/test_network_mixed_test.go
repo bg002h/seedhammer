@@ -113,14 +113,14 @@ func TestPlatesOfATwoNetworkRunAreMarkedByCard(t *testing.T) {
 	}
 	mainKey, testKey := key(originsLegal, "m/48'/0'/0'/2'", "mainnet"), key(originsUser, "m/48'/1'/0'/2'", "testnet")
 	_, tmpl := netWallet(t, netCard(t, originsUser, "m/45'", "testnet"), netCard(t, originsLegal, "m/45'/0'", "testnet"))
-	main45 := key(originsLegal, "m/45'/0'", "mainnet")
-	bound, err := mk.Encode(stubbed(t, tmpl, netCard(t, originsUser, "m/45'", "testnet"))[0])
+	main45 := key(originsLegal, "m/45'/7'", "mainnet")
+	bound, err := mk.Encode(tiedTo(t, tmpl, netCard(t, originsUser, "m/45'", "testnet"))[0])
 	if err != nil {
 		t.Fatal(err)
 	}
 	test45 := bundleCard{kind: cardMK1, label: "mk1", strings: bound}
-	// main45 is another wallet's card; own45 is the same key bound to tmpl.
-	bound, err = mk.Encode(stubbed(t, tmpl, netCard(t, originsLegal, "m/45'/0'", "mainnet"))[0])
+	// main45 fits no place of tmpl; own45 does.
+	bound, err = mk.Encode(tiedTo(t, tmpl, netCard(t, originsLegal, "m/45'/0'", "mainnet"))[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +219,7 @@ func TestFullPolicyAndAKeyCardOfTheOtherNetwork(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			own := netCard(t, originsUser, "m/48'/"+c.coin+"'/0'/2'", c.network)
 			full, _ := netWallet(t, own, netCard(t, originsLegal, "m/48'/"+c.coin+"'/1'/2'", c.network))
-			_, err := walletPolicyConsentLines(full, stubbed(t, full, own, netCard(t, originsLegal, c.path, c.card)))
+			_, err := walletPolicyConsentLines(full, tiedTo(t, full, own, netCard(t, originsLegal, c.path, c.card)))
 			if c.want == "" {
 				if err != nil {
 					t.Fatal(err)
@@ -232,12 +232,15 @@ func TestFullPolicyAndAKeyCardOfTheOtherNetwork(t *testing.T) {
 	t.Run("no coin type, one card of each network", func(t *testing.T) {
 		test, main := netCard(t, originsUser, "m/45'", "testnet"), netCard(t, originsLegal, "m/45'/0'", "mainnet")
 		full, _ := netWallet(t, test, main)
-		_, err := walletPolicyConsentLines(full, stubbed(t, full, test, main))
+		_, err := walletPolicyConsentLines(full, tiedTo(t, full, test, main))
 		wantRefusal(t, err, "The key card for slot @1"+toTest)
 	})
 	t.Run("no coin type, a test card of no slot", func(t *testing.T) {
 		full, _ := netWallet(t, netCard(t, originsUser, "m/45'", "testnet"), netCard(t, originsLegal, "m/45'/0'", "testnet"))
-		lines, err := walletPolicyConsentLines(full, stubbed(t, full, netCard(t, originsLegal, "m/45'/7'", "testnet")))
+		stranger := netCard(t, originsLegal, "m/45'/7'", "testnet")
+		_, err := walletPolicyConsentLines(full, []mk.Card{stranger})
+		wantRefusal(t, err, "The key card with fingerprint b8688df1"+toMain) // no card of the wallet says test
+		lines, err := walletPolicyConsentLines(full, []mk.Card{netCard(t, originsUser, "m/45'", "testnet"), stranger})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -1,6 +1,8 @@
 package gui
 
 import (
+	"bytes"
+	"slices"
 	"testing"
 
 	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
@@ -73,12 +75,12 @@ func composerCardFixture(t *testing.T) (st *composerState, template, keyed []str
 	return st, template, keyed
 }
 
-// TestComposerMintCardCarriesBothStubsAndRoundTrips is §7d's minting rule: a
+// TestComposerMintCardNamesTheWalletAndRoundTrips is §7d's minting rule: a
 // key: record is MINTED as an mk1 carrying the fingerprint, the origin, the
-// xpub and BOTH stubs, and mk.Encode is deterministic so a re-mint is exact.
-func TestComposerMintCardCarriesBothStubsAndRoundTrips(t *testing.T) {
+// xpub and the wallet's tie, and mk.Encode is deterministic so a re-mint is exact.
+func TestComposerMintCardNamesTheWalletAndRoundTrips(t *testing.T) {
 	st, template, keyed := composerCardFixture(t)
-	strs, err := composerMintCard(st, 0, template, keyed)
+	strs, err := composerMintCard(st, 0, template, tiesOf(t, keyed), false)
 	if err != nil {
 		t.Fatalf("composerMintCard: %v", err)
 	}
@@ -119,86 +121,70 @@ func TestComposerMintCardCarriesBothStubsAndRoundTrips(t *testing.T) {
 			t.Errorf("the card declares %v, want %v (component %d)", gotPath, wantPath, i)
 		}
 	}
-	// BOTH STUBS, in template-then-policy order (§7c "stamping BOTH stubs").
-	want, err := md.ComposerStubs(template, keyed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(want) != 2 {
-		t.Fatalf("a template and a KEYED policy give %d stub(s), want 2 -- if these "+
-			"two forms share a stub the whole re-mint story collapses", len(want))
-	}
-	if len(card.Stubs) != len(want) {
-		t.Fatalf("the card carries %d stub(s), want %d", len(card.Stubs), len(want))
-	}
-	for i := range want {
-		if card.Stubs[i] != want[i] {
-			t.Errorf("stub %d is %x, want %x", i, card.Stubs[i], want[i])
-		}
+	if !slices.Equal(card.WalletTies, tiesOf(t, keyed)) {
+		t.Errorf("the card names %x, want %x", card.WalletTies, tiesOf(t, keyed))
 	}
 }
 
-// TestComposerMintCardWithNoKeyedPolicyCarriesTheTemplateStubAlone is §7f's
-// PARTIALLY seated rule: the policy id does not exist until every slot is
-// seated, so a card cut then must not claim one.
-func TestComposerMintCardWithNoKeyedPolicyCarriesTheTemplateStubAlone(t *testing.T) {
+// A card cut before every slot has its key names no wallet, and a payload card
+// keeps the wallets it names.
+func TestComposerMintCardBeforeAllKeysNamesNoWallet(t *testing.T) {
 	st, template, _ := composerCardFixture(t)
-	strs, err := composerMintCard(st, 0, template, nil)
-	if err != nil {
-		t.Fatalf("composerMintCard: %v", err)
+	mint := func(ties [][4]byte, untied bool) [][4]byte {
+		t.Helper()
+		strs, err := composerMintCard(st, 0, template, ties, untied)
+		if err != nil {
+			t.Fatal(err)
+		}
+		card, err := mk.Decode(strs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return card.WalletTies
 	}
-	card, err := mk.Decode(strs)
-	if err != nil {
-		t.Fatal(err)
+	if got := mint(nil, false); len(got) != 0 {
+		t.Errorf("names %x", got)
 	}
-	if len(card.Stubs) != 1 {
-		t.Fatalf("a card cut before the policy exists carries %d stubs, want 1", len(card.Stubs))
+	own := [][4]byte{{1, 2, 3, 4}}
+	st.sources[0] = composerSource{kind: composerSourceCard, seedID: -1, xpub: composerTestXpubA, card: mk.Card{
+		Network: "mainnet", Path: "m/48'/0'/0'/2'", Fingerprint: "73c5da0a", WalletTies: own, Xpub: composerTestXpubA}}
+	if got := mint(nil, false); !slices.Equal(got, own) {
+		t.Errorf("a payload card's ties became %x, want %x", got, own)
 	}
-	tmplStub, err := md.FormAwareStubChunks(template)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if card.Stubs[0] != tmplStub {
-		t.Errorf("the single stub is %x, want the TEMPLATE's %x", card.Stubs[0], tmplStub)
+	// D4: the holder was told that the card names no wallet.
+	if got := mint(nil, true); len(got) != 0 {
+		t.Errorf("an untied card names %x", got)
 	}
 }
 
-// TestComposerReMintPreservesExistingStubsInOrder is §7d's whole reason for
-// APPENDING rather than replacing: a payload card stays indexed to the wallets
-// it already belonged to. reStubMk1 (gui/template_engrave.go:41) REPLACES,
-// which is right for its own flow and would be wrong here.
-func TestComposerReMintPreservesExistingStubsInOrder(t *testing.T) {
+// TestComposerReMintKeepsTheCardsOwnTies is D3: a payload card stays tied to the
+// wallets it names, and gains the composed one, once.
+func TestComposerReMintKeepsTheCardsOwnTies(t *testing.T) {
 	st, template, keyed := composerCardFixture(t)
-	prior := [][4]byte{{1, 2, 3, 4}, {5, 6, 7, 8}}
+	prior := [][4]byte{{5, 6, 7, 8}, {1, 2, 3, 4}}
+	own := tiesOf(t, keyed)
 	st.sources[0] = composerSource{
 		kind: composerSourceCard, seedID: -1, xpub: composerTestXpubA,
 		card: mk.Card{
 			Network: "mainnet", Path: "m/48'/0'/0'/2'",
-			Fingerprint: "73c5da0a", Stubs: prior, Xpub: composerTestXpubA,
+			Fingerprint: "73c5da0a", WalletTies: prior, Xpub: composerTestXpubA,
 		},
 	}
-	strs, err := composerMintCard(st, 0, template, keyed)
-	if err != nil {
-		t.Fatalf("composerMintCard: %v", err)
-	}
-	card, err := mk.Decode(strs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(card.Stubs) != 4 {
-		t.Fatalf("a re-minted card carries %d stubs, want 4 (2 prior + 2 composed)", len(card.Stubs))
-	}
-	for i, s := range prior {
-		if card.Stubs[i] != s {
-			t.Errorf("prior stub %d moved: got %x, want %x", i, card.Stubs[i], s)
+	for range 2 {
+		strs, err := composerMintCard(st, 0, template, own, false)
+		if err != nil {
+			t.Fatalf("composerMintCard: %v", err)
 		}
-	}
-	// APPENDED ONCE: re-minting a card that already carries a composed stub
-	// must not duplicate it, or the stub list grows on every pass and can
-	// push the card into another chunk for nothing.
-	again := mk.AppendStubs(card, card.Stubs[2], card.Stubs[3])
-	if len(again.Stubs) != 4 {
-		t.Errorf("re-appending stubs the card already carries grew it to %d", len(again.Stubs))
+		card, err := mk.Decode(strs)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := append(slices.Clone(prior), own...)
+		slices.SortFunc(want, func(a, b [4]byte) int { return bytes.Compare(a[:], b[:]) })
+		if !slices.Equal(card.WalletTies, want) {
+			t.Fatalf("ties %x, want %x", card.WalletTies, want)
+		}
+		st.sources[0].card = card // once more, from the new card
 	}
 }
 
@@ -208,7 +194,7 @@ func TestComposerReMintPreservesExistingStubsInOrder(t *testing.T) {
 func TestComposerMintCardsSkipsUnseatedSlotsAndNamesTheRest(t *testing.T) {
 	st, template, keyed := composerCardFixture(t)
 	st.assigned[1].src = -1
-	cards, err := composerMintCards(st, template, keyed)
+	cards, err := composerMintCards(st, template, tiesOf(t, keyed), false)
 	if err != nil {
 		t.Fatalf("composerMintCards: %v", err)
 	}
@@ -221,7 +207,7 @@ func TestComposerMintCardsSkipsUnseatedSlotsAndNamesTheRest(t *testing.T) {
 	if cards[0].label != "mk1 key @0" {
 		t.Errorf("the card is labelled %q, want \"mk1 key @0\"", cards[0].label)
 	}
-	if _, err := composerMintCard(st, 1, template, keyed); err == nil {
+	if _, err := composerMintCard(st, 1, template, tiesOf(t, keyed), false); err == nil {
 		t.Error("minting an UNSEATED slot succeeded; a card for a slot holding no key " +
 			"is a plate that vouches for a wallet nobody composed")
 	}
@@ -229,9 +215,8 @@ func TestComposerMintCardsSkipsUnseatedSlotsAndNamesTheRest(t *testing.T) {
 
 // TestComposerReMintCarriesTheSourceCardsIdentityFields is review r0 N-1.
 //
-// The re-mint path starts from src.card and appends stubs.
-// TestComposerReMintPreservesExistingStubsInOrder asserts stub count, stub
-// order and the append-once property -- and nothing asserted the identity
+// The re-mint path starts from src.card and adds ties.
+// TestComposerReMintKeepsTheCardsOwnTies asserts the ties -- and nothing asserted the identity
 // fields the plate actually carries, so `card.Fingerprint = "00000000"`
 // survived the whole ^TestComposer suite. The code is right by construction
 // (a.fingerprint and a.xpub come from src at seating, so they agree with
@@ -243,12 +228,12 @@ func TestComposerReMintCarriesTheSourceCardsIdentityFields(t *testing.T) {
 		kind: composerSourceCard, seedID: -1, xpub: composerTestXpubA,
 		card: mk.Card{
 			Network: "mainnet", Path: "m/48'/0'/0'/2'",
-			Fingerprint: "73c5da0a", Stubs: [][4]byte{{1, 2, 3, 4}},
+			Fingerprint: "73c5da0a", WalletTies: [][4]byte{{1, 2, 3, 4}},
 			Xpub: composerTestXpubA,
 		},
 	}
 	st.sources[0] = src
-	strs, err := composerMintCard(st, 0, template, keyed)
+	strs, err := composerMintCard(st, 0, template, tiesOf(t, keyed), false)
 	if err != nil {
 		t.Fatalf("composerMintCard: %v", err)
 	}
@@ -273,7 +258,7 @@ func TestComposerReMintCarriesTheSourceCardsIdentityFields(t *testing.T) {
 	// PATH IS NOT COMPARED AS A STRING HERE. mk's codec re-renders an origin in
 	// `h` notation ("m/48h/0h/0h/2h") where the source card wrote `'`, so a
 	// string comparison fails on a CORRECT card -- which is why
-	// TestComposerMintCardCarriesBothStubsAndRoundTrips compares it
+	// TestComposerMintCardCarriesTheTieAndRoundTrips compares it
 	// structurally. N-1's subject is the identity the plate names, and that is
 	// the fingerprint and the xpub above.
 }

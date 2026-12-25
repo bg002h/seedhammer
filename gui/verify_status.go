@@ -96,6 +96,9 @@ type verifyRecord struct {
 	// slot of the wallet has a coin type. nil is mainnet. It comes from the run,
 	// not from the plates read back, which are what is being checked.
 	cardNet *chaincfg.Params
+	// ties are given by the caller too: those of the key cards that the run cut,
+	// none for untied ones.
+	ties [][4]byte
 }
 
 // verifyStatusFor is the cell, not a search.

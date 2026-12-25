@@ -47,7 +47,7 @@ func TestFixHuntShHashKindComesFromThePolicy(t *testing.T) {
 		{"a hash: record of another preimage", append(fixHuntLockedPolicy(t, hashlockLockOf(md.KindHash160, &x)),
 			sysw.HashRecord(hashlockLockOf(md.KindHash256, &other))), md.KindHash160, true, ""},
 		{"two policies, one with it", append(fixHuntLockedPolicy(t, hashlockLockOf(md.KindHash256, &x)),
-			fixHuntLockedPolicy(t, hashlockLockOf(md.KindHash160, &other))...), md.KindHash256, false, "No mk1 stub on this plate"},
+			fixHuntLockedPolicy(t, hashlockLockOf(md.KindHash160, &other))...), md.KindHash256, false, "This plate names no wallet"},
 	}
 	for _, k := range composerHashKinds {
 		rows = append(rows, row{"an md1 with " + k.Token(), fixHuntLockedPolicy(t, hashlockLockOf(k, &x)), k, true, ""})

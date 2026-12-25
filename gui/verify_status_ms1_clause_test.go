@@ -142,7 +142,7 @@ func s6bDriveFullMultisigVerify(t *testing.T, records []string, expected []int,
 	p.display = sh2DisplaySize
 	ctx := NewContext(p)
 	ctx.syswBundleSeeds = append([]string(nil), records...)
-	var rec verifyRecord
+	rec := verifyRecord{ties: cutTies(engravedMd1)}
 	done := false
 	frame, quit := runUI(ctx, func() {
 		multisigVerifyFlow(ctx, &descriptorTheme, true /* FULL */, expected, engravedMd1, &rec)

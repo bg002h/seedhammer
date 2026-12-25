@@ -112,6 +112,9 @@ func TestF440BundleIncompleteModalDismissesOnBack(t *testing.T) {
 	}
 	// Consent -> bundle review -> engrave picker -> the plate screen.
 	for _, want := range []string{"cards verified", "Choose engraving", "blank plate"} {
+		if want != "blank plate" { // the consent and the review
+			readToEnd(&ctx.Router, frame)
+		}
 		click(&ctx.Router, Button3)
 		if got, ok := pumpUntil(frame, want, 64); !ok {
 			t.Fatalf("never reached %q.\nLast frame: %q", want, got)

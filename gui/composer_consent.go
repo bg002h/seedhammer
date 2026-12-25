@@ -141,7 +141,7 @@ func composerBranchLines(b md.Branch, pathNo int, sole bool) []string {
 }
 
 // composerConsentLines is the whole surface, in §7e's order: paths, the
-// key-path line, the id NAMED by kind with both stubs, then addresses or the
+// key-path line, the id NAMED by kind, the wallet's tie, then addresses or the
 // D4 line saying there are none.
 // THERE IS NO PARAMETERLESS WRAPPER, and its absence is the fix.
 //
@@ -241,15 +241,11 @@ func composerConsentLinesFor(chunks []string, listed []int, keyPathNo int, liana
 	if err != nil {
 		return nil, err
 	}
-	stub, err := md.FormAwareStubChunks(chunks)
+	name, err := walletNameLine(chunks)
 	if err != nil {
 		return nil, err
 	}
-	label := "mk1 stub (policy): %x"
-	if kind == md.WalletIdTemplate {
-		label = "mk1 stub (template): %x"
-	}
-	lines = append(lines, "", fmt.Sprintf("%s: %x", kind, id), fmt.Sprintf(label, stub))
+	lines = append(lines, "", fmt.Sprintf("%s: %x", kind, id), name)
 
 	// ADDRESSES, or a line saying plainly why there are none (D4). Never
 	// silence: an absent address block is indistinguishable from a screen that
@@ -320,7 +316,7 @@ func composerConsentLinesFor(chunks []string, listed []int, keyPathNo int, liana
 	}
 	// §8d, on the surface §7g's divergence table puts it on: the row
 	// "consent | compares the shown id with a coordinator's" answers
-	// "DOCUMENTATION: §8d line". It was printed only on the stub screen,
+	// "DOCUMENTATION: §8d line". It was printed only on the wallet tie screen,
 	// several screens and possibly several edits earlier.
 	lines = append(lines, "", composerCopyOwnWallet())
 

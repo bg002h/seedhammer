@@ -16,9 +16,11 @@ import (
 // the origin it came from. Seating is the join, and the ruling
 // (`design/agent-reports/RULING_f216_slot_mapping.md`) fixes how:
 //
-//	LAYER 1  the card's policy_id_stub must include this template's stub
-//	LAYER 2  the card's origin must equal the slot's declared origin, and its
-//	         fingerprint the slot's, when the template declares one
+//	the card's origin must equal the slot's declared origin, and its
+//	fingerprint the slot's, when the template declares one
+//
+// The wallet that a card names plays no part here: it is compared once every
+// slot has its key (seatedCardsLines).
 //
 // GATHER ORDER IS NEVER AN INPUT, and the operator is never asked to assign a
 // card to a slot. Both were rejected for the same reason: they are silent when
@@ -33,10 +35,7 @@ import (
 // Typed refusals, so the screen can say which of them happened. "Your cards
 // were refused" without a reason is the worst version of a correct refusal.
 var (
-	// errSeatNotThisPolicy — the card's stubs do not include this template's.
-	errSeatNotThisPolicy = errors.New("seat: card does not belong to this policy")
-	// errSeatNoSlot — the card belongs to the policy but matches no slot's
-	// declared origin.
+	// errSeatNoSlot — the card matches no slot's declared origin.
 	errSeatNoSlot = errors.New("seat: card matches no slot in this policy")
 	// errSeatSlotUnfilled — a slot has no card.
 	errSeatSlotUnfilled = errors.New("seat: a slot has no key card")
@@ -51,33 +50,17 @@ var (
 // or a typed refusal. On any error NOTHING is returned to derive from: a
 // partial seating is exactly the state that produces a plausible wrong address.
 func seatKeyCards(templateMd1 []string, cards []mk.Card) ([]md.ExpandedKey, error) {
-	stub, err := md.FormAwareStubChunks(templateMd1)
-	if err != nil {
-		return nil, err
-	}
 	_, keys, err := md.ExpandWalletPolicyChunks(templateMd1)
 	if err != nil {
 		return nil, err
 	}
 
-	// LAYER 1 — membership. This cannot map a card to a slot; what it does is
-	// make layer 2 exact, by removing the wrong-master card whose origin
-	// happens to match. Standard paths like 48'/0'/0'/2' collide across masters
-	// constantly, so without this a stranger's card at a common path would seat
-	// itself wherever the fingerprint was elided.
-	for i, c := range cards {
-		if !hasStub(c.Stubs, stub) {
-			return nil, fmt.Errorf("%w: card %d (%s)", errSeatNotThisPolicy, i+1, c.Path)
-		}
-	}
-
-	// NETWORK. Before layer 2, so a card of the other network that matches no
+	// NETWORK. Before the seating, so a card of the other network that matches no
 	// slot is refused for its network and not for its path.
 	if err := keyCardsNetworkError(keys, cards, cards); err != nil {
 		return nil, err
 	}
 
-	// LAYER 2 — declaration match.
 	filledBy := make([]int, len(keys))
 	for i := range filledBy {
 		filledBy[i] = -1
@@ -151,7 +134,7 @@ func seatNetworkError(keys []md.ExpandedKey, c mk.Card) error {
 	return errSeatCardNetwork{who, composerCardIsMainnet(c)}
 }
 
-// slotMatchesCard is layer 2's predicate: same origin, and same fingerprint
+// slotMatchesCard is the seating's predicate: same origin, and same fingerprint
 // when the template declares one.
 //
 // THE PATHS ARE COMPARED STRUCTURALLY, NOT AS STRINGS, and this is not a
@@ -203,12 +186,3 @@ func equalFingerprint(want [4]byte, got string) bool {
 // sameCardKey reports whether two cards carry the same key, so that one master
 // seated at one slot by two scans of the SAME card is not read as a contest.
 func sameCardKey(a, b mk.Card) bool { return a.Xpub == b.Xpub }
-
-func hasStub(stubs [][4]byte, want [4]byte) bool {
-	for _, s := range stubs {
-		if s == want {
-			return true
-		}
-	}
-	return false
-}

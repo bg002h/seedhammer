@@ -377,7 +377,7 @@ func TestBundleReviewFlowMarksCSIDMismatch(t *testing.T) {
 	}
 	ctx := NewContext(newPlatform())
 	var ok bool
-	frame, quit := runUI(ctx, func() { ok = bundleReviewFlow(ctx, &descriptorTheme, cards, nil) })
+	frame, quit := runUI(ctx, func() { ok = bundleReviewFlow(ctx, &descriptorTheme, cards, nil, nil) })
 	defer quit()
 	content, found := pumpUntil(frame, "Bundle", 8)
 	if !found {
@@ -386,6 +386,7 @@ func TestBundleReviewFlowMarksCSIDMismatch(t *testing.T) {
 	if !uiContains(content, "12345!ef12f") {
 		t.Errorf("review list carries no marker for the mismatched card; got %q", content)
 	}
+	readToEnd(&ctx.Router, frame)
 	click(&ctx.Router, Button3)
 	frame()
 	if !ok {

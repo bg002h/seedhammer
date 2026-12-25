@@ -11,7 +11,7 @@ import (
 )
 
 // TestDeriveMultisigLeg: the operator's leg for the full-policy fixture (seed at
-// slot @1, origin m/48'/0'/0'/2'). The mk1 stub == WalletPolicyIDStubChunks of
+// slot @1, origin m/48'/0'/0'/2'). The mk1 names the wallet of
 // the SUPPLIED md1 (I-4); the mk1 Path == the matched slot origin; ms1
 // round-trips the entropy. Full mode includes ms1; watch-only omits it.
 func TestDeriveMultisigLeg(t *testing.T) {
@@ -26,7 +26,7 @@ func TestDeriveMultisigLeg(t *testing.T) {
 		t.Fatalf("findUserSlot idx=%d ok=%v, want match @1", idx, ok)
 	}
 
-	b, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, chunks, true)
+	b, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, chunks, tiesOf(t, chunks), true)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg(full): %v", err)
 	}
@@ -41,17 +41,13 @@ func TestDeriveMultisigLeg(t *testing.T) {
 		}
 	}
 
-	// mk1: bound stub + matched path.
+	// mk1: the wallet's tie + matched path.
 	card, err := mk.Decode(b.MK1)
 	if err != nil {
 		t.Fatalf("mk.Decode: %v", err)
 	}
-	wantStub, err := md.WalletPolicyIDStubChunks(chunks)
-	if err != nil {
-		t.Fatalf("WalletPolicyIDStubChunks: %v", err)
-	}
-	if len(card.Stubs) != 1 || card.Stubs[0] != wantStub {
-		t.Fatalf("mk1 stubs = %v, want [%v] (bound to the supplied policy)", card.Stubs, wantStub)
+	if want := tiesOf(t, chunks)[0]; len(card.WalletTies) != 1 || card.WalletTies[0] != want {
+		t.Fatalf("mk1 ties = %x, want [%x]", card.WalletTies, want)
 	}
 	if card.Path != "m/48h/0h/0h/2h" {
 		t.Fatalf("mk1 path = %q, want m/48h/0h/0h/2h", card.Path)
@@ -77,7 +73,7 @@ func TestDeriveMultisigLeg(t *testing.T) {
 	}
 
 	// Watch-only: no ms1.
-	wo, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, chunks, false)
+	wo, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, chunks, tiesOf(t, chunks), false)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg(watch-only): %v", err)
 	}

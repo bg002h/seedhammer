@@ -51,7 +51,7 @@ var errBuildNoHeldSlot = errors.New("multisig build: no slot is held by this dev
 // that rule, and two copies of a rule this one is how a verify starts asking for
 // a plate the engrave never made.
 func buildEngraveTail(sources []slotSource, script md.MultisigScript, reg *seedRegistry,
-	net *chaincfg.Params, cards []mk.Card, engraveMd1 []string, full bool,
+	net *chaincfg.Params, cards []mk.Card, engraveMd1 []string, ties [][4]byte, full bool,
 ) ([]bundle.Bundle, []int, []bundleCard, error) {
 	var (
 		legs  []bundle.Bundle
@@ -107,7 +107,7 @@ func buildEngraveTail(sources []slotSource, script md.MultisigScript, reg *seedR
 		if !ok {
 			return nil, nil, nil, errBuildSlotAssignment{Slot: slot}
 		}
-		b, err := deriveMultisigLeg(seed.Mnemonic, seed.Passphrase, net, origin, engraveMd1, full)
+		b, err := deriveMultisigLeg(seed.Mnemonic, seed.Passphrase, net, origin, engraveMd1, ties, full)
 		if err != nil {
 			return nil, nil, nil, err
 		}

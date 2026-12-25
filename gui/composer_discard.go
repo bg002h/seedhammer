@@ -19,7 +19,7 @@ import (
 //
 // A LOCK OR HASH EDIT MOVES NO SLOT -- UNDER wsh. Under tr it can, and that
 // exception is the whole of the correction below: assignments are kept across
-// an edit that leaves the NUMBERING alone, and the stub screen is re-shown
+// an edit that leaves the NUMBERING alone, and the wallet tie screen is re-shown
 // either way, because the template ID is not shape-invariant even when the
 // numbering is (§7c).
 

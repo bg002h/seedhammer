@@ -220,7 +220,7 @@ func bip85IndexEntryFlow(ctx *Context, th *Colors) (int, bool) {
 // childSeedWarning shows the MANDATORY, operator-acknowledged warning that the
 // flow is about to engrave a CHILD SEED — anyone with the child mnemonic controls
 // the child wallet, so engrave onto YOUR OWN steel only. Hold to confirm; Back
-// cancels. Returns true only on an acknowledged confirm. Mirrors stubZeroWarning.
+// cancels. Returns true only on an acknowledged confirm. Mirrors untiedCardConfirm.
 func childSeedWarning(ctx *Context, th *Colors) bool {
 	warn := &ConfirmWarningScreen{
 		Title: "Child Seed",

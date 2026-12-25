@@ -209,12 +209,15 @@ func s5DriveBuildToEngravePicker(t *testing.T, ctx *Context, frame func() (strin
 	for _, s := range []buildWalkStep{
 		{needle: ppQuestion, downs: 0},    // Skip
 		{needle: "Key sources", downs: 0}, // the slot-source review
-		{needle: "Policy stub", downs: 0}, // Policy Review -> continue
+		{needle: "Wallet tie:", downs: 0}, // Policy Review -> continue
 		{needle: "Which md1?", downs: 0},  // Full policy md1
 	} {
 		c, ok := pumpUntil(frame, s.needle, 96)
 		if !ok {
 			t.Fatalf("the build never reached %q; screen reads %q", s.needle, c)
+		}
+		if s.needle == "Wallet tie:" {
+			readToEnd(&ctx.Router, frame)
 		}
 		click(&ctx.Router, Button3)
 		frame()
