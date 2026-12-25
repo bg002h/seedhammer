@@ -400,7 +400,10 @@ func genRand(stdout io.Writer) error {
 	if n < 16 {
 		return errors.New("rand: length must be at least 16")
 	}
-	_, err := io.Copy(outputWriter{stdout}, io.LimitReader(rand.Reader, int64(n)))
+	written, err := io.Copy(outputWriter{stdout}, io.LimitReader(rand.Reader, int64(n)))
+	if err == nil && written != int64(n) {
+		return io.ErrUnexpectedEOF
+	}
 	return err
 }
 
