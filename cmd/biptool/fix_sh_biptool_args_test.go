@@ -98,7 +98,7 @@ func TestFixShBiptoolArgsShortSeed(t *testing.T) {
 		{[]byte(fixArgsShare0f), "derive -path m bip39 -words 24",
 			"biptool: derive: seed is 16 bytes; -words 24 needs exactly 32 bytes\n"},
 		{[]byte(fixArgsXprv), "derive -path m bip39 -words 12",
-			"biptool: derive: no seed provided\n"},
+			"biptool: derive: an extended key does not contain the original seed. To derive new words from a private extended key, specify a BIP-85 path such as -path m/83696968h/39h/0h/12h/0h with -words 12\n"},
 	}
 	for _, c := range []struct{ seed, words, need int }{{31, 24, 32}, {19, 15, 20}, {23, 18, 24}, {27, 21, 28}} {
 		rows = append(rows, fixArgsRefusal{fixArgsZeroShare(t, c.seed), "derive -path m bip39 -words " + strconv.Itoa(c.words),
