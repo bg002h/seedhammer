@@ -318,3 +318,21 @@ func offerAll(t *testing.T, g *bundleGatherer, strs []string) {
 		g.offer(mdmkText(s))
 	}
 }
+
+func TestCompletedSetDifferentChunk(t *testing.T) {
+	set := map[int]string{0: "first", 1: "second"}
+	g := bundleGatherer{mkSets: map[uint32]*mk1Gatherer{7: {primed: true, total: 2, set: set}}, mdSets: map[uint32]*md1Gatherer{7: {primed: true, total: 2, set: set}}}
+	for _, offer := range []func(uint32, string) bundleOfferStatus{g.offerChunkedMK1, g.offerChunkedMD1} {
+		for _, s := range []string{"first", "SECOND"} {
+			if offer(7, s) != bundleDuplicate {
+				t.Errorf("repeat %s not recognized", s)
+			}
+		}
+		if offer(7, "different") != bundleSameID {
+			t.Error("different chunk called a repeat")
+		}
+		if set[0] != "first" || set[1] != "second" || len(set) != 2 {
+			t.Error("changed completed set")
+		}
+	}
+}

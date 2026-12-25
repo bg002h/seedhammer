@@ -207,6 +207,7 @@ const (
 	bundleChunkProgress                             // a chunk added; card still incomplete
 	bundleCardComplete                              // a chunked card completed + verified
 	bundleDuplicate                                 // a chunk/card already captured
+	bundleSameID
 	// bundleUnsupportedMD1Version: a well-formed md1 at a wire version this
 	// firmware does not read (SPEC §6a) -- NOT bundleDropped, whose message is
 	// false about it.
@@ -448,7 +449,7 @@ func (g *bundleGatherer) hasStandaloneMD1(str string) bool {
 // gate (mk.Decode) and appends a verified cardMK1.
 func (g *bundleGatherer) offerChunkedMK1(csid uint32, str string) bundleOfferStatus {
 	if g.cardCompleteMK(csid) {
-		return bundleDuplicate
+		return g.completedOffer(g.mkSets[csid].set, str)
 	}
 	if g.mkSets == nil {
 		g.mkSets = map[uint32]*mk1Gatherer{}
@@ -502,7 +503,7 @@ func (g *bundleGatherer) offerChunkedMK1(csid uint32, str string) bundleOfferSta
 // offerChunkedMD1 mirrors offerChunkedMK1 for md1, gating on md.DecodeChunks.
 func (g *bundleGatherer) offerChunkedMD1(csid uint32, str string) bundleOfferStatus {
 	if g.cardCompleteMD(csid) {
-		return bundleDuplicate
+		return g.completedOffer(g.mdSets[csid].set, str)
 	}
 	if g.mdSets == nil {
 		g.mdSets = map[uint32]*md1Gatherer{}
@@ -536,6 +537,16 @@ func (g *bundleGatherer) offerChunkedMD1(csid uint32, str string) bundleOfferSta
 	default:
 		return bundleDropped
 	}
+}
+
+// A set ID alone does not prove that this chunk was captured.
+func (g *bundleGatherer) completedOffer(set map[int]string, str string) bundleOfferStatus {
+	for _, held := range set {
+		if strings.EqualFold(held, str) {
+			return bundleDuplicate
+		}
+	}
+	return bundleSameID
 }
 
 // cardCompleteMK reports whether a chunked mk1 card of this csid has already

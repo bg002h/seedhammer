@@ -114,6 +114,8 @@ func (s *bundleGatherScreen) feedback(status bundleOfferStatus) string {
 		return "Card added."
 	case bundleAddedSingleMD1:
 		return "Descriptor added."
+	case bundleSameID:
+		return "Different chunk, same set ID. Not added."
 	case bundleDuplicate:
 		return "Already captured that input."
 	case bundleDropped:
