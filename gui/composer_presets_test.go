@@ -333,3 +333,38 @@ func TestComposerPresetPickerOffersBlankFirstAndBackReturnsToTheWrapper(t *testi
 		}
 	})
 }
+
+func TestDecayingPresetHonorsPackedHeight(t *testing.T) {
+	for _, height := range []uint32{999999, 1000000, 1000001} {
+		synctest.Test(t, func(t *testing.T) {
+			p := newEngravedAwarePlatform()
+			p.display = sh2DisplaySize
+			ctx := NewContext(p)
+			st := composerState{bound: composerBound{height: height, hasHeight: true}}
+			st.list.Wrapper = md.ComposeWsh
+			frame, quit := runUI(ctx, func() {
+				composerStartStep(ctx, &descriptorTheme, &st, true)
+			})
+			defer quit()
+			if _, ok := pumpUntil(frame, "Start from?", 24); !ok {
+				t.Fatal("no preset picker")
+			}
+			for _, preset := range composerPresets(md.ComposeWsh) {
+				click(&ctx.Router, Down)
+				frame()
+				if preset.name == "decaying-multisig" {
+					break
+				}
+			}
+			click(&ctx.Router, Button3)
+			_, refused := pumpUntil(frame, "Time lock", 24)
+			if height > 1000000 {
+				if !refused || len(st.list.Paths) != 0 {
+					t.Errorf("past preset not refused at %d, paths %d", height, len(st.list.Paths))
+				}
+			} else if refused || len(st.list.Paths) != 3 {
+				t.Errorf("valid preset rejected at %d, paths %d", height, len(st.list.Paths))
+			}
+		})
+	}
+}

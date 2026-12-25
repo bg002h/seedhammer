@@ -204,6 +204,7 @@ func composerFlow(ctx *Context, th *Colors) {
 // is at stake is one the operator learns to tap through.
 func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bool) bool {
 	w := st.list.Wrapper
+pick:
 	for !ctx.Done {
 		if !fromPaths {
 			var ok bool
@@ -224,6 +225,13 @@ func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bo
 		next := st.list
 		next.Wrapper = w
 		if replace {
+			// Check before discarding any paths or seats. Presets bypass the lock pad.
+			for _, path := range list.Paths {
+				if path.Lock != nil && !composerLockAccept(ctx, th, *path.Lock, st.bound) {
+					fromPaths = true
+					continue pick
+				}
+			}
 			next = list
 		} else if err := composerWrapperRefusal(st.list, w); err != nil {
 			// Asked when the paths are KEPT, not when the script is picked: a
