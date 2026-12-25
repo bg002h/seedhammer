@@ -32,7 +32,8 @@ import (
 // deriveAccountXpub scrubs the seed/master internally; the entropy buffer is
 // wiped after ms1 encode.
 // b.MS1 is a Go string (codex32.EncodeMS1) and cannot
-// be wiped: it is the card's engraved text, not a SPEC_multisig_build_repair §4.2 working copy, and this is a non-wiping program (SYSW decision 2).
+// be wiped: it is the card's engraved text, not a SPEC_multisig_build_repair
+// §4.2 working copy, and this is a non-wiping program (SYSW decision 2).
 // The caller scrubs the mnemonic []Word.
 var errMultisigInvalidSeed = errors.New("multisig: invalid seed mnemonic")
 
