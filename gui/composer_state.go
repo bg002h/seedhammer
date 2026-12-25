@@ -39,6 +39,11 @@ type composerState struct {
 	// present, affecting echoes and refusals only, never an encoded operand.
 	bound composerBound
 
+	// asksHeight is set while the list comes from a template that leaves a
+	// block height to the person (decaying-multisig). It turns on
+	// composerEarliestHeight's rule; a list a person built has none.
+	asksHeight bool
+
 	// phraseDigests is the set of digests THIS COMPOSITION derived from a
 	// phrase typed on the device (H5 §2, F-480). Done's §8h form names the
 	// phrase and its method as the backup exactly when a path CURRENTLY carries
@@ -452,6 +457,9 @@ func composerLockShort(l md.Lock) string {
 	case md.LockOlderUnits:
 		return fmt.Sprintf("%d days", composerUnitsToDays(l.Value))
 	case md.LockAfterHeight:
+		if l.Value == 0 {
+			return "block (type a height)"
+		}
 		return fmt.Sprintf("block %d", l.Value)
 	case md.LockAfterTime:
 		return time.Unix(int64(l.Value), 0).UTC().Format("2006-01-02")

@@ -136,6 +136,16 @@ func composerCopyTable() []composerCopyRow {
 			"Legacy wrappers hold one plain multisig only. Use wsh or tr."},
 		{"composerCopyRefuseSlotCap", "8m", composerCopyRefuseSlotCap(),
 			"This wallet already has 32 key slots."},
+		{"composerCopyRefuseExampleHash", "8m", composerCopyRefuseExampleHash(1),
+			"Path 1 has the template's example hash. Nobody has its preimage, so that path could never be spent. Open Path 1, then Hash lock, and set your own hash."},
+		{"composerCopyRefuseNoHeight", "8m", composerCopyRefuseNoHeight(3),
+			"Path 3 needs a block height. Open Path 3, then Time lock, After a date or height, A block height, and type it."},
+		{"composerCopyRefuseHeightOrder", "8m", composerCopyRefuseHeightOrder(3, 1000000, 1007424),
+			"Path 3 opens at block 1000000. It must open after the other paths: at block 1007424 or later. Open Path 3, then Time lock, and type a later height."},
+		{"composerCopyHeightTooEarly", "8o", composerCopyHeightTooEarly(1007424),
+			"This must open after the other paths. Type block 1007424 or later."},
+		{"composerCopyHeightOneKey", "8c", composerCopyHeightOneKey(composerPresetKeys(1, 1)),
+			"At that block this path opens for ONE key alone, for every coin, old or new. The block must lie after the other paths open."},
 		{"composerCopyBelowBoundDate", "8o", composerCopyBelowBoundDate(),
 			"That is before this payload was packed. Choose a later date."},
 		{"composerCopyBelowBoundHeight", "8o", composerCopyBelowBoundHeight(),
@@ -500,8 +510,10 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 98 SINCE F-519 made the last Back ask before it drops a composition.
 	// 100 SINCE the Hashlock plates flow says why a plate names no wallet.
 	// 101 SINCE that flow says when no md1 holds the preimage under any kind.
-	if declared != 101 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 101 -- "+
+	// 106 SINCE the composer asks for what a template cannot bring: a hash of
+	// the person's own, and a block height after the other paths.
+	if declared != 106 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 106 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }

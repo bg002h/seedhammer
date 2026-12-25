@@ -13,8 +13,9 @@ import "seedhammer.com/md"
 // md/testdata/vectors/keyed_compose_preset_<archetype>.phrase.txt. If they
 // ever differ, the VECTOR wins and this table changes.
 //
-// THE PARAMETERS ARE THE VECTORS' PARAMETERS, VERBATIM, and that is S0b's
-// ruling rather than a test corpus's accident: the smallest legal shape of
+// THE PARAMETERS ARE THE VECTORS' PARAMETERS, VERBATIM, but for one: the block
+// height of decaying-multisig is typed by the person (see its entry). That is
+// S0b's ruling rather than a test corpus's accident: the smallest legal shape of
 // each archetype is the honest starter on a device whose only editor is a
 // scroll wheel, and a wider tier is one edit away while a shape the operator
 // did not intend is not. The invocation each entry reproduces is named on it.
@@ -63,6 +64,85 @@ func composerPresetDigest() *md.HashLock {
 		panic("gui: composerPresetDigest: 32 bytes is sha256's width")
 	}
 	return h
+}
+
+// composerIsExampleHash reports whether h is the vectors' example, every byte
+// 0xa8, under any kind. Nobody has a preimage of it, so a path that carries it
+// can never be spent, whether the template brought it or a person typed it.
+func composerIsExampleHash(h *md.HashLock) bool {
+	if h == nil {
+		return false
+	}
+	for _, b := range h.Digest() {
+		if b != 0xa8 {
+			return false
+		}
+	}
+	return true
+}
+
+// composerHeightMissing reports a path whose block height the person still has
+// to type. The codec refuses height 0, so it can never be composed as it is.
+func composerHeightMissing(p md.SpendPath) bool {
+	return p.Lock != nil && p.Lock.Kind == md.LockAfterHeight && p.Lock.Value == 0
+}
+
+// composerBlocksPerDay is a day at 600 seconds a block, the figure every wait
+// on this device is shown with.
+const composerBlocksPerDay = 144
+
+// composerEarliestHeight is the rule for the height that decaying-multisig
+// asks for: the first block height path idx may carry, or false when nothing
+// bounds it. The path must open at least a day after every other path opens for
+// a coin that arrives at the payload's height. Other paths that open at a fixed
+// height are left out, because two of them could never both come last.
+func composerEarliestHeight(st *composerState, idx int) (uint64, bool) {
+	if !st.asksHeight || !st.bound.hasHeight {
+		return 0, false
+	}
+	var wait uint64 // in blocks, from the payload's height
+	others := false
+	for i, p := range st.list.Paths {
+		if i == idx || p.Lock != nil && p.Lock.Kind == md.LockAfterHeight {
+			continue
+		}
+		others = true
+		if p.Lock == nil {
+			continue
+		}
+		v := uint64(p.Lock.Value)
+		switch p.Lock.Kind {
+		case md.LockOlderBlocks:
+			wait = max(wait, v)
+		case md.LockOlderUnits:
+			wait = max(wait, (v*512+599)/600)
+		case md.LockAfterTime:
+			if from := uint64(st.bound.seconds); v > from {
+				wait = max(wait, (v-from+599)/600)
+			}
+		}
+	}
+	return uint64(st.bound.height) + wait + composerBlocksPerDay, others
+}
+
+// composerTemplateRefusal says why the list still cannot be cut because of what
+// a template left to the person, or "". Done asks it, and so does
+// composerCompose, which every address and every plate comes from.
+func composerTemplateRefusal(st *composerState) string {
+	for i, p := range st.list.Paths {
+		if composerHeightMissing(p) {
+			return composerCopyRefuseNoHeight(i + 1)
+		}
+		if composerIsExampleHash(p.Hash) {
+			return composerCopyRefuseExampleHash(i + 1)
+		}
+		if p.Lock != nil && p.Lock.Kind == md.LockAfterHeight {
+			if earliest, ok := composerEarliestHeight(st, i); ok && uint64(p.Lock.Value) < earliest {
+				return composerCopyRefuseHeightOrder(i+1, p.Lock.Value, earliest)
+			}
+		}
+	}
+	return ""
 }
 
 // composerPresets returns the archetypes offered under w (§4d).
@@ -114,10 +194,14 @@ func composerPresets(w md.ComposeWrapper) []composerPreset {
 		//             and_v(v:pkh(@3),after(1000000)))))
 		// older1 locks the FIRST (primary) tier: the primary tier does not
 		// spend immediately, which is the whole of "decaying".
+		//
+		// THE HEIGHT IS NOT THE VECTOR'S. A fixed block comes closer every day,
+		// and from the day it lies before the waits, the last key alone opens
+		// first. It starts at 0, which means "to be typed" (composerHeightMissing).
 		{"decaying-multisig", md.PathList{Wrapper: w, Paths: []md.SpendPath{
 			{Keys: composerPresetKeys(2, 2), Lock: composerPresetOlder(13140)},
 			{Keys: composerPresetKeys(1, 1), Lock: composerPresetOlder(26280)},
-			{Keys: composerPresetKeys(1, 1), Lock: composerPresetAfter(1_000_000)},
+			{Keys: composerPresetKeys(1, 1), Lock: composerPresetAfter(0)},
 		}}},
 	}
 }

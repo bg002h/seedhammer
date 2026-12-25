@@ -83,6 +83,18 @@ func composerLookupPreset(t *testing.T, w md.ComposeWrapper, name string) compos
 	return composerPreset{}
 }
 
+// composerAtVectorHeight fills the block height that a template leaves to the
+// person with the height the vectors were exported at, so that every other part
+// of the shape stays pinned to them.
+func composerAtVectorHeight(list md.PathList) md.PathList {
+	for i, p := range list.Paths {
+		if composerHeightMissing(p) {
+			list.Paths[i].Lock = composerPresetAfter(1_000_000)
+		}
+	}
+	return list
+}
+
 func composerVectorPath(vector, ext string) string {
 	return filepath.Join("..", "md", "testdata", "vectors", vector+"."+ext)
 }
@@ -186,7 +198,7 @@ func TestComposerPresetsReproduceTheirVendoredVectors(t *testing.T) {
 				t.Fatalf("preset %q built for wrapper %s, not %s", p.name,
 					composerWrapperName(p.list.Wrapper), composerWrapperName(v.wrapper))
 			}
-			c, err := md.Compose(p.list)
+			c, err := md.Compose(composerAtVectorHeight(p.list))
 			if err != nil {
 				t.Fatalf("md.Compose(%s/%s): %v", composerWrapperName(v.wrapper), v.preset, err)
 			}
@@ -222,11 +234,11 @@ func TestComposerPresetsWithoutAVectorAreStructurallyValid(t *testing.T) {
 	for _, v := range composerUnpinnedPresets() {
 		t.Run(composerWrapperName(v.wrapper)+"/"+v.preset, func(t *testing.T) {
 			p := composerLookupPreset(t, v.wrapper, v.preset)
-			if _, err := md.ValidatePathList(p.list); err != nil {
+			if _, err := md.ValidatePathList(composerAtVectorHeight(p.list)); err != nil {
 				t.Fatalf("md.ValidatePathList refuses the %s/%s preset: %v",
 					composerWrapperName(v.wrapper), v.preset, err)
 			}
-			c, err := md.Compose(p.list)
+			c, err := md.Compose(composerAtVectorHeight(p.list))
 			if err != nil {
 				t.Fatalf("md.Compose(%s/%s): %v", composerWrapperName(v.wrapper), v.preset, err)
 			}
@@ -334,7 +346,10 @@ func TestComposerPresetPickerOffersBlankFirstAndBackReturnsToTheWrapper(t *testi
 	})
 }
 
-func TestDecayingPresetHonorsPackedHeight(t *testing.T) {
+// TestDecayingPresetIsTakenAtEveryPackedHeight: the template brings no height
+// of its own, so no payload can be past it. It was refused from block 1000001
+// on, and before that it was taken with a height that opened too early.
+func TestDecayingPresetIsTakenAtEveryPackedHeight(t *testing.T) {
 	for _, height := range []uint32{999999, 1000000, 1000001} {
 		synctest.Test(t, func(t *testing.T) {
 			p := newEngravedAwarePlatform()
@@ -357,17 +372,11 @@ func TestDecayingPresetHonorsPackedHeight(t *testing.T) {
 				}
 			}
 			click(&ctx.Router, Button3)
-			screen, refused := pumpUntil(frame, "Time lock", 24)
-			if height > 1000000 {
-				// The picker takes no height, so it must not ask for one.
-				if uiContains(screen, "Choose a later") || !uiContains(screen, "Pick another template") {
-					t.Errorf("the refusal does not say what can be done here: %q", screen)
-				}
-				if !refused || len(st.list.Paths) != 0 {
-					t.Errorf("past preset not refused at %d, paths %d", height, len(st.list.Paths))
-				}
-			} else if refused || len(st.list.Paths) != 3 {
-				t.Errorf("valid preset rejected at %d, paths %d", height, len(st.list.Paths))
+			if screen, refused := pumpUntil(frame, "Time lock", 24); refused {
+				t.Errorf("the template is refused at %d: %q", height, screen)
+			}
+			if len(st.list.Paths) != 3 || !composerHeightMissing(st.list.Paths[2]) || !st.asksHeight {
+				t.Errorf("at %d: %d paths, asksHeight %v; want three, the last without a height", height, len(st.list.Paths), st.asksHeight)
 			}
 		})
 	}

@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -201,6 +202,14 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 		Lead:    "What kind of time lock?",
 		Choices: []string{"None", "After a wait", "After a date or height"},
 	}
+	// A path that opens at a height, typed or still to be typed, opens this
+	// menu on that height: on "None", pressing straight through would take the
+	// lock off.
+	before := st.list.Paths[idx].Lock
+	atHeight := before != nil && before.Kind == md.LockAfterHeight
+	if atHeight {
+		kindCS.Initial = 2
+	}
 	kindSel, ok := kindCS.Choose(ctx, th)
 	if !ok {
 		return false
@@ -243,6 +252,9 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 		}
 	} else {
 		absCS := &ChoiceScreen{Title: title, Lead: "Named how?", Choices: []string{"A date", "A block height"}}
+		if atHeight {
+			absCS.Initial = 1
+		}
 		absSel, ok := absCS.Choose(ctx, th)
 		if !ok {
 			return false
@@ -259,7 +271,11 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 		} else {
 			frag, ok := composerDigitEntry(ctx, th, title, "Block height", 9, func(s string) (string, bool) {
 				line, ok := composerHeightBandEcho(s)
-				return composerBoundEcho(st.bound, composerHeightLock(s), line, ok)
+				l := composerHeightLock(s)
+				if earliest, bounded := composerEarliestHeight(st, idx); ok && bounded && uint64(l.Value) < earliest {
+					return composerCopyHeightTooEarly(earliest), false
+				}
+				return composerBoundEcho(st.bound, l, line, ok)
 			})
 			if !ok {
 				return false
@@ -274,7 +290,13 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 	// THE ECHO IS A CONFIRM, not a notice: §6b's "kind, unit, digits, echo"
 	// ends with the operator reading it back, and Back here discards the lock
 	// rather than storing an operand nobody agreed to.
-	if !composerReadScreen(ctx, th, title, composerLockEcho(lock, st.bound)) {
+	echo := composerLockEcho(lock, st.bound)
+	if st.asksHeight && lock.Kind == md.LockAfterHeight && !st.bound.hasHeight {
+		// Nothing here can check the height against the other paths, so the
+		// person is told what it does, next to it, and confirms it.
+		echo = slices.Insert(echo, 1, composerCopyHeightOneKey(st.list.Paths[idx].Keys))
+	}
+	if !composerReadScreen(ctx, th, title, echo) {
 		return false
 	}
 	st.list.Paths[idx].Lock = &lock

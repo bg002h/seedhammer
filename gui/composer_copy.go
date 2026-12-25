@@ -579,6 +579,49 @@ func composerCopyRefuseLegacyShape() string {
 	return "Legacy wrappers hold one plain multisig only. Use wsh or tr."
 }
 
+// composerCopyRefuseExampleHash: a path carries the hashlock-gated template's
+// example hash (composerIsExampleHash). "Path N" is a row of the path list and
+// "Hash lock" a row of the screen it opens.
+func composerCopyRefuseExampleHash(path int) string {
+	return fmt.Sprintf("Path %d has the template's example hash. Nobody has its "+
+		"preimage, so that path could never be spent. Open Path %d, then Hash lock, "+
+		"and set your own hash.", path, path)
+}
+
+// composerCopyRefuseNoHeight: the decaying-multisig template's height was not
+// typed. It names the rows that lead to the pad.
+func composerCopyRefuseNoHeight(path int) string {
+	return fmt.Sprintf("Path %d needs a block height. Open Path %d, then Time lock, "+
+		"After a date or height, A block height, and type it.", path, path)
+}
+
+// composerCopyRefuseHeightOrder is the pad's refusal at Done, for a list whose
+// other paths were changed after the height was typed.
+func composerCopyRefuseHeightOrder(path int, height uint32, earliest uint64) string {
+	return fmt.Sprintf("Path %d opens at block %d. It must open after the other paths: "+
+		"at block %d or later. Open Path %d, then Time lock, and type a later height.",
+		path, height, earliest, path)
+}
+
+// composerCopyHeightTooEarly stands under the digits of the height pad.
+func composerCopyHeightTooEarly(earliest uint64) string {
+	return fmt.Sprintf("This must open after the other paths.\nType block %d or later.", earliest)
+}
+
+// composerCopyHeightOneKey stands next to the typed height when the payload
+// gives none to check it against.
+func composerCopyHeightOneKey(keys *md.KeySet) string {
+	who := "ONE key alone"
+	switch {
+	case keys == nil:
+		who = "anyone who has the preimage"
+	case keys.K > 1:
+		who = fmt.Sprintf("%d of its %d keys", keys.K, keys.N)
+	}
+	return "At that block this path opens for " + who + ", for every coin, old or new. " +
+		"The block must lie after the other paths open."
+}
+
 func composerCopyRefuseSlotCap() string {
 	return "This wallet already has 32 key slots."
 }

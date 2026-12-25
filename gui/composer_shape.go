@@ -707,6 +707,10 @@ func composerShapeFlow(ctx *Context, th *Colors, st *composerState) bool {
 				}
 			})
 		default:
+			if body := composerTemplateRefusal(st); body != "" {
+				showError(ctx, th, "Spend paths", body)
+				continue
+			}
 			if _, err := md.ValidatePathList(st.list); err != nil {
 				composerShowRefusal(ctx, th, "Spend paths", err)
 				continue
