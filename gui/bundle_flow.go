@@ -115,7 +115,7 @@ func (s *bundleGatherScreen) feedback(status bundleOfferStatus) string {
 	case bundleAddedSingleMD1:
 		return "Descriptor added."
 	case bundleDuplicate:
-		return "Already captured that card."
+		return "Already captured that input."
 	case bundleDropped:
 		return "Not an md1/mk1 card."
 	case bundleUnsupportedMD1Version:

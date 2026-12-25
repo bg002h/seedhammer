@@ -19,7 +19,7 @@ func TestBundleGatherFeedback(t *testing.T) {
 		{bundleChunkProgress, ""},                  // progress shows via the tally, not a message
 		{bundleCardComplete, "added"},
 		{bundleAddedSingleMD1, "added"},
-		{bundleDuplicate, "already"},
+		{bundleDuplicate, "already captured that input"},
 	}
 	for _, c := range cases {
 		got := s.feedback(c.status)
