@@ -330,7 +330,7 @@ func TestRefugiumMS1TextOnlyKinds(t *testing.T) {
 	for _, tc := range []struct{ name, ms1, why string }{
 		{"share", msShare, "Text only: a codex32 share has no seed words."},
 		{"2-of-n share", "MS12NAMEA320ZYXWVUTSRQPNMLKJHGFEDCAXRPP870HKKQRM", "Text only: a codex32 share has no seed words."},
-		{"another identifier", msTest, "Text only: this is not a BIP-39 seed."},
+		{"another identifier", msTest, "Text only: this unshared string lacks the entr seed identifier."},
 		{"japanese", "ms10entrsqgqsc83yukgh23xkvmp59xf2eldpkpefrcjje3drdq", "Text only: the seed's words are not English."},
 		{"20 bytes", msA20, "Text only: a SeedQR holds 12 or 24 words."},
 		{"24 bytes", ms24Bytes, "Text only: a SeedQR holds 12 or 24 words."},
