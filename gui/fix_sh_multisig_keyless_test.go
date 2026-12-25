@@ -11,6 +11,9 @@ import (
 // given a key-less md1 (with or without its key cards), says why and names
 // Wallet Policy, and Wallet Policy takes that set.
 func TestFixShMultisigKeylessSet(t *testing.T) {
+	if !strings.Contains(multisigKeylessSupplyText, "keys inside") {
+		t.Error("keyless refusal does not require keys inside the policy card")
+	}
 	// One key card per slot, stubbed on the template: the set as named.
 	keyed := loadVectorChunks(t, seatVector)
 	tmpl, cards, address := seatFixture(t)
