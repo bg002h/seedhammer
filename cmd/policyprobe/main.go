@@ -64,11 +64,13 @@ package main
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"runtime/debug"
 	"strings"
 
+	"seedhammer.com/address"
 	"seedhammer.com/gui"
 	"seedhammer.com/md"
 )
@@ -79,7 +81,7 @@ import (
 const maxLine = 16 << 20
 
 // caseIn is one policy to probe. Indices are derived on BOTH chains, in the
-// order given.
+// order given, unless the policy has only a receive chain.
 type caseIn struct {
 	ID      string   `json:"id"`
 	Chunks  []string `json:"chunks"`
@@ -94,7 +96,7 @@ type caseIn struct {
 // exactly that case.
 //
 // Receive and Change are non-nil on success. With an empty index list,
-// omitempty leaves both fields out of the JSON response.
+// omitempty leaves both fields out. A receive-only policy omits Change.
 type caseOut struct {
 	ID       string   `json:"id"`
 	OK       bool     `json:"ok"`
@@ -220,6 +222,9 @@ func probe(c caseIn) (res caseOut) {
 	}
 	for _, idx := range c.Indices {
 		a, err := at(idx, true)
+		if len(change) == 0 && errors.Is(err, address.ErrNoChangeChain) {
+			break
+		}
 		if err != nil {
 			res.Stage = stageDerive
 			res.Error = fmt.Sprintf("change[%d]: %v", idx, err)
