@@ -175,6 +175,18 @@ emit chain-codex32 \
   "ClassCodex32Secret alone -- the 50-char vector, which is the length me accepts. Also a secret, so F1 fires here too." \
   "$work/chain-codex32.rec"
 
+# Use the same vendored records and ordering as the kit menu tests.
+python3 - "$root/sysw/testdata/sysw_mr_v1_vectors.json" "$work" <<'PYKIT'
+import json, pathlib, sys
+work = pathlib.Path(sys.argv[2])
+kits = {v["name"]: v["records"] for v in json.loads(pathlib.Path(sys.argv[1]).read_text())["kit_vectors"]}
+(work / "kit-2of3.rec").write_text("\n".join(kits["kit-2of3"]) + "\n")
+(work / "kit-with-ms1.rec").write_text("\n".join(kits["kit-single"]) + "\n" + (work / "chain-codex32.rec").read_text())
+PYKIT
+emit kit-2of3 "Two-of-three kit from the vendored kit vectors." "$work/kit-2of3.rec"
+emit kit-with-ms1 "Single-card kit followed by the public codex32 test vector." "$work/kit-with-ms1.rec"
+
+
 # ClassFreeText / ClassPassphrase. Spec §5.3.1 makes both bodies LOWERCASE HEX
 # and refuses a non-hex body as ClassUnknown, so the hex is required rather than
 # stylistic -- the same trap sysw_test_payload.go records.
