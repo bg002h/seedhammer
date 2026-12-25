@@ -373,6 +373,7 @@ func TestIterativeTreeHelpersMatchRecursive(t *testing.T) {
 		compare(what+": checkPlaceholderBounds", func() any { return errText(checkPlaceholderBoundsRec(tree, n)) },
 			func() any { return errText(checkPlaceholderBounds(tree, n)) })
 		compare(what+": cloneNode", func() any { return cloneNodeRec(tree) }, func() any { return cloneNode(tree) })
+		compare(what+": unsortedTree", func() any { return unsortedTreeRec(tree) }, func() any { return unsortedTree(tree) })
 		compare(what+": remapIndices", func() any { return remapIndicesRec(tree, perm) },
 			func() any { return remapIndices(tree, perm) })
 		kiw := uint8(r.Intn(6))

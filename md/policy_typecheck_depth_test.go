@@ -203,6 +203,28 @@ func maxDepthCards(t *testing.T) []maxDepthCard {
 	return cards
 }
 
+// tieDepthCards are the cards whose wallet tie is worked out in the capped stack:
+// a shallow one, every max-depth card (all convert to a script; two are over the
+// satisfaction limits only), and a max-depth taptree with a sortedmulti_a at the
+// bottom. The keys fill every place a card can have.
+func tieDepthCards(t *testing.T) ([]maxDepthCard, []ExpandedKey) {
+	t.Helper()
+	shallow, _ := depthCard(t, tpWsh(tpKey(tagPkK, 0)))
+	x := node{tag: tagSortedMultiA, body: multiKeysBody{k: 2, indices: []uint8{0, 1, 2}}}
+	for i := 125; i >= 0; i-- {
+		x = tpPair(tagTapTree, tpLock(tagOlder, uint32(1+i)), x)
+	}
+	sorted, _ := depthCardKeys(t, node{tag: tagTr, body: trBody{ik: InternalKeyNUMS, tree: &x}}, 3)
+	cards := append([]maxDepthCard{{name: "shallow", chunks: shallow}}, maxDepthCards(t)...)
+	cards = append(cards, maxDepthCard{name: "sortedmulti_a at the bottom", chunks: sorted, tr: true})
+	letters, _ := loadTieVectors(t)
+	var keys []ExpandedKey
+	for i := range uint8(32) {
+		keys = append(keys, ExpandedKey{Index: i, Xpub: letters["ABCD"[i%4]], XpubPresent: true})
+	}
+	return cards, keys
+}
+
 // cardEntryPoints runs every exported entry point that takes an md1 card on
 // one max-depth card, and reports a result the card's kind says must not
 // fail (so each entry point is shown to walk the deep tree, not to refuse it
@@ -293,6 +315,7 @@ func TestMaxDepthCardsFitTheStack(t *testing.T) {
 			trees = append(trees, tree)
 		}
 		cards := maxDepthCards(t)
+		tieCards, tieKeys := tieDepthCards(t) // before the cap: the helpers recurse
 		run := func(limit int, f func()) {
 			debug.SetMaxStack(limit)
 			done := make(chan struct{})
@@ -313,6 +336,17 @@ func TestMaxDepthCardsFitTheStack(t *testing.T) {
 				errs = append(errs, cardEntryPoints(c)...)
 			}
 		})
+		// The wallet tie copies the tree, types it, emits it and derives its keys.
+		// The one-key card first: a failure there is the curve code's, not the
+		// depth's.
+		for _, c := range tieCards {
+			run(loadStackLimit, func() {
+				if _, err := WalletTieWithKeys(c.chunks, tieKeys); err != nil {
+					errs = append(errs, fmt.Errorf("%s: WalletTieWithKeys: %w", c.name, err))
+				}
+			})
+			fmt.Println("tie of", c.name)
+		}
 		debug.SetMaxStack(1 << 30)
 		for _, err := range errs {
 			t.Error(err)

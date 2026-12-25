@@ -218,22 +218,30 @@ func TaprootOutputKey(internal *secp256k1.PublicKey, leaves []LeafScript) (*secp
 func tapTreeRoot(leaves []LeafScript) (chainhash.Hash, error) {
 	type entry struct {
 		depth int
-		node  txscript.TapNode
+		hash  chainhash.Hash
 	}
+	// Each branch is hashed as it is folded. txscript's TapBranch.TapHash works
+	// it out later by recursion, which a 126-deep tree cannot do on the device's
+	// stack (md's TestMaxDepthCardsFitTheStack).
 	var stack []entry
 	for _, l := range leaves {
 		stack = append(stack, entry{
 			depth: l.Depth,
-			node:  txscript.NewBaseTapLeaf(l.Script),
+			hash:  txscript.NewBaseTapLeaf(l.Script).TapHash(),
 		})
 		for len(stack) >= 2 {
 			a, b := stack[len(stack)-2], stack[len(stack)-1]
 			if a.depth != b.depth {
 				break
 			}
-			branch := txscript.NewTapBranch(a.node, b.node)
+			// BIP-341: the two hashes of a branch in ascending order.
+			l, r := a.hash, b.hash
+			if bytes.Compare(l[:], r[:]) > 0 {
+				l, r = r, l
+			}
+			branch := chainhash.TaggedHash(chainhash.TagTapBranch, l[:], r[:])
 			stack = stack[:len(stack)-2]
-			stack = append(stack, entry{depth: a.depth - 1, node: branch})
+			stack = append(stack, entry{depth: a.depth - 1, hash: *branch})
 		}
 	}
 	if len(stack) != 1 {
@@ -244,7 +252,7 @@ func tapTreeRoot(leaves []LeafScript) (chainhash.Hash, error) {
 	if stack[0].depth != 0 {
 		return chainhash.Hash{}, errTapTreeUnbalanced
 	}
-	return stack[0].node.TapHash(), nil
+	return stack[0].hash, nil
 }
 
 // PkLeafScript emits `pk(K)` as a tapscript: <32-byte x-only key> OP_CHECKSIG.

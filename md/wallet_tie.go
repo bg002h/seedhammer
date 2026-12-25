@@ -132,36 +132,25 @@ func walletTiePreimage(d *descriptor, beside []ExpandedKey) ([]byte, error) {
 	return out, nil
 }
 
-// unsortedTree is n with each sorted multisig written as an unsorted one.
-func unsortedTree(n node) node {
-	switch b := n.body.(type) {
-	case multiKeysBody:
-		switch n.tag {
-		case tagSortedMulti:
-			n.tag = tagMulti
-		case tagSortedMultiA:
-			n.tag = tagMultiA
-		}
-	case childrenBody:
-		n.body = childrenBody{children: unsortedChildren(b.children)}
-	case variableBody:
-		n.body = variableBody{k: b.k, children: unsortedChildren(b.children)}
-	case trBody:
-		if b.tree != nil {
-			t := unsortedTree(*b.tree)
-			b.tree = &t
+// unsortedTree is root with each sorted multisig written as an unsorted one. It
+// does not recurse: a card can be 128 levels deep, more than the device's stack
+// holds (TestMaxDepthCardsFitTheStack).
+func unsortedTree(root node) node {
+	return rebuildTree(root, func(n node) node {
+		switch b := n.body.(type) {
+		case multiKeysBody:
+			switch n.tag {
+			case tagSortedMulti:
+				n.tag = tagMulti
+			case tagSortedMultiA:
+				n.tag = tagMultiA
+			}
+		case trBody:
+			b.tree = nil // rebuildTree attaches the rebuilt one
 			n.body = b
 		}
-	}
-	return n
-}
-
-func unsortedChildren(children []node) []node {
-	out := make([]node, len(children))
-	for i, c := range children {
-		out[i] = unsortedTree(c)
-	}
-	return out
+		return n
+	})
 }
 
 // tieKeys derives the keys of one alternative, each once.

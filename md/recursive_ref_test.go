@@ -1497,3 +1497,35 @@ func collectKeyOccurrencesRec(n node, out *[]uint8) {
 		}
 	}
 }
+
+// unsortedTreeRec is the recursive unsortedTree that one stack frame per level cost.
+func unsortedTreeRec(n node) node {
+	switch b := n.body.(type) {
+	case multiKeysBody:
+		switch n.tag {
+		case tagSortedMulti:
+			n.tag = tagMulti
+		case tagSortedMultiA:
+			n.tag = tagMultiA
+		}
+	case childrenBody:
+		n.body = childrenBody{children: unsortedChildrenRec(b.children)}
+	case variableBody:
+		n.body = variableBody{k: b.k, children: unsortedChildrenRec(b.children)}
+	case trBody:
+		if b.tree != nil {
+			t := unsortedTreeRec(*b.tree)
+			b.tree = &t
+			n.body = b
+		}
+	}
+	return n
+}
+
+func unsortedChildrenRec(children []node) []node {
+	out := make([]node, len(children))
+	for i, c := range children {
+		out[i] = unsortedTreeRec(c)
+	}
+	return out
+}
