@@ -899,7 +899,7 @@ func multisigBuildExperimentalWarningBody() string {
 		"A matching fingerprint is not that check: a card states its own, and nothing " +
 		"binds it to the key.\n" +
 		"What settles it is restoring these plates in your coordinator and seeing your " +
-		"own first receive address.\n\nHold button to confirm."
+		"own first two receive addresses.\n\nHold button to confirm."
 }
 
 // buildCosignerCards filters the gathered cards down to EXACTLY `want` cosigner

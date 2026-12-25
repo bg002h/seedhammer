@@ -106,8 +106,10 @@ func uncomparedKeyMissing(slot uint8) string {
 	return fmt.Sprintf("The wallet that the key cards name was not compared: the key of slot @%d is missing.", slot)
 }
 
+// namesAnotherWalletLine asks for two addresses, as every such text does: multi and
+// sortedmulti wallets of the same keys can have one in common.
 func namesAnotherWalletLine(id string) string {
-	return "Key card " + id + " names another wallet. Compare an address with one you know."
+	return "Key card " + id + " names another wallet. Compare the first two addresses with ones you know."
 }
 
 func anyTied(cards []readKeyCard) bool {
@@ -218,9 +220,25 @@ func noCommonWalletLine(cards []readKeyCard) string {
 type runCheck struct {
 	refusal string   // why the run is refused, or ""
 	notes   []string // what the holder must read before it
+	// addresses are the first ones of each policy of which a card names another
+	// wallet, for the comparison that its note asks for.
+	addresses []string
 	// sure is false for a key card of a run with a policy card when neither its
 	// key nor a wallet that a card names shows that it is of a policy of the run.
 	sure []bool
+}
+
+// lines are the notes, and the addresses to compare.
+func (c runCheck) lines() []string { return append(slices.Clone(c.notes), c.addresses...) }
+
+// runPolicy is a policy card of a run with all its keys, and those of its key cards
+// that name only other wallets.
+type runPolicy struct {
+	tie    [4]byte
+	md1    []string
+	tpl    md.Template
+	keys   []md.ExpandedKey
+	others []readKeyCard
 }
 
 // checkRun is the one comparison of key cards with the policy cards beside them,
@@ -258,7 +276,7 @@ func checkRun(cards []bundleCard) runCheck {
 	}
 
 	var ties [][4]byte // the wallets of the run
-	var others []readKeyCard
+	var whole []runPolicy
 	refuse := func(err error) runCheck {
 		out.refusal, out.notes = seatRefusalMessage(err).Error(), nil
 		return out
@@ -278,24 +296,26 @@ func checkRun(cards []bundleCard) runCheck {
 				own, at = append(own, c), append(at, i)
 			}
 		}
+		ownCards := make([]mk.Card, len(own))
+		for n, c := range own {
+			ownCards[n] = c.Card
+		}
 		switch {
 		case !templateIsKeyless(keys):
 			o, notes, err := policyCards(p.strings, keys, own)
 			if err != nil {
 				return refuse(err)
 			}
-			others, out.notes = append(others, o...), append(out.notes, notes...)
+			out.notes = append(out.notes, notes...)
 			if tie, err := md.WalletTie(p.strings); err == nil {
 				ties = append(ties, tie)
+				markTestKeys(keys, ownCards)
+				whole = append(whole, runPolicy{tie, p.strings, tpl, keys, o})
 			}
 			for n, i := range at {
 				out.sure[i] = out.sure[i] || holdsKeyOf(keys, own[n].Card)
 			}
 		case len(own) > 0:
-			ownCards := make([]mk.Card, len(own))
-			for n, c := range own {
-				ownCards[n] = c.Card
-			}
 			seated, err := seatKeyCards(p.strings, ownCards)
 			if errors.Is(err, errSeatSlotUnfilled) {
 				keys = presentCardKeys(keys, ownCards)
@@ -318,7 +338,9 @@ func checkRun(cards []bundleCard) runCheck {
 			if naming == 0 {
 				break
 			}
-			ties, others = append(ties, tie), append(others, onlyOthers(own, tie)...)
+			ties = append(ties, tie)
+			markTestKeys(keys, ownCards)
+			whole = append(whole, runPolicy{tie, p.strings, tpl, keys, onlyOthers(own, tie)})
 			for n, i := range at {
 				out.sure[i] = out.sure[i] || len(onlyOthers(own[n:n+1], tie)) == 0
 			}
@@ -327,8 +349,14 @@ func checkRun(cards []bundleCard) runCheck {
 			return runCheck{refusal: text, sure: out.sure}
 		}
 	}
-	for _, c := range onlyOthers(others, ties...) {
-		out.notes = append(out.notes, namesAnotherWalletLine(c.id))
+	for _, p := range whole {
+		others := onlyOthers(p.others, ties...)
+		for _, c := range others {
+			out.notes = append(out.notes, namesAnotherWalletLine(c.id))
+		}
+		if name := fmt.Sprintf("wallet tie: %x", p.tie); len(others) > 0 && !slices.Contains(out.addresses, name) {
+			out.addresses = append(append(out.addresses, "", name), walletPolicyAddressLines(p.md1, p.tpl, p.keys)...)
+		}
 	}
 	slices.Sort(out.notes)
 	out.notes = slices.Compact(out.notes)
@@ -343,5 +371,5 @@ func checkRunGate(ctx *Context, th *Colors, title string, cards []bundleCard) bo
 		showError(ctx, th, title, c.refusal)
 		return false
 	}
-	return len(c.notes) == 0 || composerReadScreen(ctx, th, title, c.notes)
+	return len(c.notes) == 0 || composerReadScreen(ctx, th, title, c.lines())
 }

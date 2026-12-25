@@ -67,7 +67,7 @@ func TestExperimentalWarningStopsTeachingAnUncheckableCheck(t *testing.T) {
 	// coordinator and seeing the wallet's own first address. That is the one
 	// check that exercises the whole chain, and it is what the hardware-validation
 	// stage will formalise; the operator needs it named now, not then.
-	for _, want := range []string{"restor", "first receive address"} {
+	for _, want := range []string{"restor", "first two receive addresses"} {
 		if !strings.Contains(low, want) {
 			t.Errorf("the warning never names the real backstop (%q):\n%s", want, body)
 		}

@@ -297,6 +297,7 @@ var forkbuiltPinnedFiles = map[string]string{
 	"dup_seat_wsh_sortedmulti_k1.md1.txt":          "2ad008852272f53939010f20d8b89987d00f9bffef13fdd800c5c59ea0375447",
 	"dup_seat_wsh_sortedmulti_k1_keyless.md1.txt":  "6028ea6e0a8d4b61e1a58f577be621cb9685a26c2a9ce2cb01178df3f73d972b",
 	"dup_seat_wsh_sortedmulti_k2.md1.txt":          "7df86076a7e7af401127ac9279b7ca561cfa213648fe6e8f226a253c278f792a",
+	"gap_wsh_raw_pkh.md1.txt":                      "0d9dacb4ec8cab2de1ffd2a0825f2f375886fe6914747aa0b3278e0b2231877c",
 	"keyed_tr_multi_a.conformance.json":            "a6cfa0c2af8b36e39511fd27284c25d9e3a4fbf57f31371d29a8b9634a83feae",
 	"keyed_tr_multi_a.md1.txt":                     "f1e800e6e8f15fe2d4f28deb12fb81a38bc19499708e2df2c8029693d4915fcb",
 	"keyed_tr_sortedmulti_a.conformance.json":      "64ca513bbd5a795f33ae13596b72257d90c56d9df03bb412e8c5ae045132f2ec",

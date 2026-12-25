@@ -313,12 +313,11 @@ func TestWalletTieNoAddress(t *testing.T) {
 	lianaBare := tieDescriptor(t, "tr(@0/<0;1>/*)", ab[:1])
 	lianaBare.tree.body = trBody{ik: InternalKeyLianaUnspendable}
 	lianaThird := tieDescriptor(t, "tr(UNSPENDABLE(liana),pk(@0/<0;1;2>/*))", ab[:1])
-	// andor: md-codec can work it out, this device's emitter cannot.
-	andor := tieDescriptor(t, "wsh(multi(1,@0/<0;1>/*,@1/<0;1>/*))", ab)
-	andor.tree = node{tag: tagWsh, body: childrenBody{children: []node{{tag: tagAndOr, body: childrenBody{children: []node{
+	// A raw key hash: a place without a key.
+	rawHash := tieDescriptor(t, "wsh(multi(1,@0/<0;1>/*,@1/<0;1>/*))", ab)
+	rawHash.tree = node{tag: tagWsh, body: childrenBody{children: []node{{tag: tagOrD, body: childrenBody{children: []node{
 		{tag: tagPkK, body: keyArgBody{index: 0}},
-		{tag: tagOlder, body: timelockBody(9)},
-		{tag: tagPkK, body: keyArgBody{index: 1}},
+		{tag: tagRawPkH, body: hash160Body{9}},
 	}}}}}}
 	// Not a script: a bare V at the root.
 	untyped := tieDescriptor(t, "wsh(v:multi(1,@0/<0;1>/*,@1/<0;1>/*))", ab)
@@ -327,7 +326,7 @@ func TestWalletTieNoAddress(t *testing.T) {
 	for name, d := range map[string]*descriptor{
 		"hardened wildcard": hard, "hardened alternative": altHard, "nested sortedmulti": nested,
 		"liana without a tree": lianaBare, "liana, three alternatives": lianaThird,
-		"andor": andor, "not a script": untyped, "not a point": badKey,
+		"raw key hash": rawHash, "not a script": untyped, "not a point": badKey,
 	} {
 		if pre, err := walletTiePreimage(d, nil); !errors.Is(err, ErrWalletTieNoAddress) {
 			t.Errorf("%s: %x, %v; want ErrWalletTieNoAddress", name, pre, err)

@@ -411,6 +411,17 @@ func emitStep(n node, e emitEnv, out *[]byte) ([]emitItem, error) {
 		}
 		return []emitItem{emitNode(c.children[0]), emitOps(opIFDUP, opNOTIF), emitNode(c.children[1]), emitOps(opENDIF)}, nil
 
+	case tagAndOr:
+		// `andor(X,Y,Z)` — X OP_NOTIF Z OP_ELSE Y OP_ENDIF (BIP-379): the third
+		// child is written before the second. `md compile` picks it for the
+		// plainest recovery wallets.
+		c, ok := n.body.(childrenBody)
+		if !ok || len(c.children) != 3 {
+			return nil, ErrScriptUnsupported
+		}
+		return []emitItem{emitNode(c.children[0]), emitOps(opNOTIF), emitNode(c.children[2]),
+			emitOps(opELSE), emitNode(c.children[1]), emitOps(opENDIF)}, nil
+
 	case tagThresh:
 		// `thresh(k,X1,...,Xn)` — X1 (Xi OP_ADD)... <k> OP_EQUAL.
 		//

@@ -59,16 +59,17 @@ func withPolicy(md1 []string, cards ...bundleCard) []bundleCard {
 	return append([]bundleCard{{kind: cardMD1, label: "md1", strings: md1}}, cards...)
 }
 
-// The device cannot work out the tie of an andor wallet. Key cards that name one
-// were then not compared, and no path goes on with them as if they had been.
+// The device cannot work out the tie of a wallet with a raw key hash. Key cards
+// that name one were then not compared, and no path goes on with them as if they
+// had been.
 func TestAnUncomparedTieIsRefusedOnEveryPath(t *testing.T) {
 	named := func(int, [4]byte) [][4]byte { return [][4]byte{{0x7c, 0xb2, 0x7e, 0xbf}} }
 	untied := func(int, [4]byte) [][4]byte { return nil }
-	keyed, keyless, cards := tieCards(t, "gap_wsh_andor", named)
+	keyed, keyless, cards := tieCards(t, "gap_wsh_raw_pkh", named)
 	if _, err := md.WalletTie(keyed); err == nil {
-		t.Fatal("gap_wsh_andor has a tie now: this test needs another wallet")
+		t.Fatal("gap_wsh_raw_pkh has a tie now: this test needs another wallet")
 	}
-	_, _, plain := tieCards(t, "gap_wsh_andor", untied)
+	_, _, plain := tieCards(t, "gap_wsh_raw_pkh", untied)
 	for _, c := range []struct {
 		name  string
 		md1   []string
@@ -118,7 +119,7 @@ func TestACardOfAnotherWalletIsNamedOnEveryPath(t *testing.T) {
 		}
 		return [][4]byte{own}
 	})
-	warning := "Key card " + id(cards[1]) + " names another wallet. Compare an address with one you know."
+	warning := "Key card " + id(cards[1]) + " names another wallet. Compare the first two addresses with ones you know."
 	for name, md1 := range map[string][]string{"key-less": keyless, "with its keys": keyed} {
 		text, err := consentOf(t, md1, cards)
 		if err != nil || strings.Count(text, warning) != 1 {
@@ -145,7 +146,7 @@ func TestACardOfAnotherWalletIsNamedOnEveryPath(t *testing.T) {
 	// card the keys decide (V7).
 	_, _, strangers := tieCards(t, vector, func(int, [4]byte) [][4]byte { return [][4]byte{other} })
 	const g3 = "These key cards are not of one wallet. A card of another wallet may be among them. " +
-		"Check them, or continue without address proof."
+		"Check them, or continue without address proof and compare the first two addresses on your computer before you trust it."
 	if text, err := consentOf(t, keyless, strangers); errText(err) != g3 || text != "" {
 		t.Errorf("Wallet Policy: %v\n%s", err, text)
 	}

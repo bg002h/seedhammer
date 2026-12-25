@@ -45,6 +45,10 @@ import (
 // it is scrubbed on exit). nil in production. Mirrors singleSigSeedHook.
 var multisigSeedHook func(bip39.Mnemonic)
 
+// multisigSeedInNoSlotText names what else can be wrong than the words of the seed.
+const multisigSeedInNoSlotText = "This seed is not a cosigner of the supplied policy. Check the words, the " +
+	"passphrase (mistyped or left out), and that the policy card is not of another wallet."
+
 // multisigKeylessSupplyText is Supply policy's refusal of a key-less md1. It
 // names the program that takes such a card with its key cards.
 const multisigKeylessSupplyText = "This policy card has no keys, so a seed cannot be checked against it. " +
@@ -200,7 +204,7 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 	// and left every matched slot but one unprovable by the operator.
 	slots := allUserSlots(mnemonic, passphrase, &chaincfg.MainNetParams, keys)
 	if len(slots) == 0 {
-		showError(ctx, th, "Engrave Multisig", "This seed is not a cosigner of the supplied policy.")
+		showError(ctx, th, "Engrave Multisig", multisigSeedInNoSlotText)
 		return
 	}
 	// (4a) SAY WHAT WILL BE CUT, not what is being dropped. The operator is about

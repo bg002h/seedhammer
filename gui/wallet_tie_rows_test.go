@@ -22,7 +22,7 @@ import (
 
 const (
 	untiedAddressLine = "The key cards name no wallet. Compare the first two addresses with ones you know."
-	otherWalletText   = "These key cards are not of one wallet. A card of another wallet may be among them. Check them, or continue without address proof."
+	otherWalletText   = "These key cards are not of one wallet. A card of another wallet may be among them. Check them, or continue without address proof and compare the first two addresses on your computer before you trust it."
 )
 
 var (
@@ -97,7 +97,7 @@ func Test_device_seating_tied_untied_foreign(t *testing.T) {
 		{"one tied", []mk.Card{named(k["A"], walletOne), k["B"], k["C"]},
 			[]string{"One key card names this wallet: 7cb27ebf", first}, ""},
 		{"two tied, one to another wallet", []mk.Card{named(k["A"], walletOne), named(k["B"], walletTwo), named(k["C"], walletOne)},
-			[]string{"2 key cards name this wallet: 7cb27ebf", "Key card card-1 names another wallet. Compare an address with one you know.", first}, ""},
+			[]string{"2 key cards name this wallet: 7cb27ebf", "Key card card-1 names another wallet. Compare the first two addresses with ones you know.", first}, ""},
 		{"untied", []mk.Card{k["A"], k["B"], k["C"]}, []string{untiedAddressLine, first}, ""},
 		{"A, D, C", []mk.Card{named(k["A"], walletOne), named(k["D"], walletTwo), named(k["C"], walletOne)}, nil, otherWalletText},
 		{"A, D untied, C", []mk.Card{named(k["A"], walletOne), k["D"], named(k["C"], walletOne)}, nil, otherWalletText},
@@ -303,9 +303,9 @@ func Test_device_untied_payload_card_says_so(t *testing.T) {
 	}
 }
 
-// An andor wallet has an address, and this device cannot derive it.
+// A raw key hash has no key: this device cannot derive the wallet.
 func Test_device_underivable_wallet(t *testing.T) {
-	keyed := loadVectorChunks(t, "gap_wsh_andor")
+	keyed := loadVectorChunks(t, "gap_wsh_raw_pkh")
 	const text = "This device can't derive this wallet's addresses, so the card will name no wallet. To have a card that does, make it on your computer."
 	user, legal := netCard(t, originsUser, "m/48'/0'/0'/2'", "mainnet"), netCard(t, originsLegal, "m/48'/0'/0'/2'", "mainnet")
 	for _, yes := range []bool{true, false} {

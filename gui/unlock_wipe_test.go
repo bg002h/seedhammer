@@ -254,8 +254,7 @@ func TestUnlockFlowWipesOnTheCtxDoneAndErrorExits(t *testing.T) {
 		h.tapNav(Button3)
 		h.mustReach("mk1 1/2")
 		h.tapNav(Button3) // OK, so unlockEngraveHook hands over a PUBLIC record
-		h.mustReach("names another wallet")
-		h.tapNav(Button3)
+		h.pastTieNotes()
 		h.mustReach("Choose engraving")
 		if len(held) == 0 {
 			t.Fatal("the engrave path never handed the test a record buffer")

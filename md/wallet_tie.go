@@ -42,8 +42,8 @@ func (e *WalletTieKeysMissingError) Error() string {
 }
 
 // ErrWalletTieNoAddress: this device can work out no script for the wallet from
-// its public keys. md-codec can for a few more (andor), so a wallet without a tie
-// here may have one there; two ties never differ.
+// its public keys. A wallet without a tie here may have one by md-codec; two ties
+// never differ.
 var ErrWalletTieNoAddress = errors.New("md: the wallet's first address cannot be worked out")
 
 // WalletTie is the tie of a wallet card that holds its keys.

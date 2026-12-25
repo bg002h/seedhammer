@@ -1059,6 +1059,26 @@ func emitFragmentRec(n node, e emitEnv, out *[]byte) error {
 		*out = append(*out, opENDIF)
 		return nil
 
+	case tagAndOr:
+		// `andor(X,Y,Z)` — X OP_NOTIF Z OP_ELSE Y OP_ENDIF.
+		c, ok := n.body.(childrenBody)
+		if !ok || len(c.children) != 3 {
+			return ErrScriptUnsupported
+		}
+		if err := emitFragmentRec(c.children[0], e, out); err != nil {
+			return err
+		}
+		*out = append(*out, opNOTIF)
+		if err := emitFragmentRec(c.children[2], e, out); err != nil {
+			return err
+		}
+		*out = append(*out, opELSE)
+		if err := emitFragmentRec(c.children[1], e, out); err != nil {
+			return err
+		}
+		*out = append(*out, opENDIF)
+		return nil
+
 	case tagThresh:
 		// `thresh(k,X1,...,Xn)` — X1 (Xi OP_ADD)... <k> OP_EQUAL.
 		//

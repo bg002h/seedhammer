@@ -100,8 +100,23 @@ func readToEnd(r *EventRouter, frame func() (string, bool)) {
 
 func passTieNotes(t *testing.T, ctx *Context, frame func() (string, bool)) {
 	t.Helper()
-	if s, ok := pumpUntil(frame, "names another wallet. Compare an address", 32); !ok {
+	if s, ok := pumpUntil(frame, "names another wallet. Compare the first two", 32); !ok {
 		t.Fatalf("no word of the other wallet: %q", s)
 	}
+	readToEnd(&ctx.Router, frame)
 	click(&ctx.Router, Button3)
+}
+
+// pastTieNotes is passTieNotes by touch: the checkmark is there on the last page.
+func (h *unlockHarness) pastTieNotes() {
+	h.t.Helper()
+	h.mustReach("names another wallet. Compare the first two")
+	for range 8 {
+		if uiContains(h.content, "Change 1:") {
+			break
+		}
+		h.tapNav(Button2)
+		h.next("the next page of the notes")
+	}
+	h.tapNav(Button3)
 }

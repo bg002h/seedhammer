@@ -481,7 +481,7 @@ func TestConfirmScreensThisBlockTouchesAreDrawnInFull(t *testing.T) {
 const (
 	consentPlateAlone  = "This plate alone cannot restore the wallet."
 	consentKeepCards   = "Keep every key card with it."
-	consentNoteAddress = "Note one receive address from your wallet app: it proves a restore is right."
+	consentNoteAddress = "Note the first two receive addresses from your wallet app, to check a restore."
 	consentMayNotRead  = "This machine may not be able to read the set back."
 	// The fourth as templateConsentLines passes it, with its line break.
 	consentMayNotReadDrawn = "This machine may not be able to\nread the set back."
