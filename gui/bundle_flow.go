@@ -251,15 +251,16 @@ func bundleGatherFlowResume(ctx *Context, th *Colors, title string, prev []bundl
 			scr.g.offer(mdmkText(str))
 		}
 	}
-	named := false
+	payloadNotice := ""
 	for _, seed := range ctx.syswBundleSeeds {
 		if seed == "" {
 			continue
 		}
 		// A payload string this release does not read is named, not dropped;
 		// the first one names the refusal (R16).
-		if st := scr.g.offer(mdmkText(seed)); !named && (st == bundleUnread || st == bundleUnsupportedMD1Version) {
-			scr.msg, named = scr.feedback(st), true
+		if st := scr.g.offer(mdmkText(seed)); payloadNotice == "" && (st == bundleUnread || st == bundleUnsupportedMD1Version) {
+			payloadNotice = scr.feedback(st)
+			scr.msg = payloadNotice
 		}
 	}
 	ctx.syswBundleSeeds = nil
@@ -296,7 +297,7 @@ func bundleGatherFlowResume(ctx *Context, th *Colors, title string, prev []bundl
 				// operator reads. It said "scan all its chunks".
 				scr.g.dropPending()
 				// The message may be the dropped card's chunk count (F-583).
-				scr.msg = ""
+				scr.msg = payloadNotice
 				showError(ctx, th, title, bundlePendingMessage(scr.hasReader, scr.hasPayload))
 				if len(scr.g.cards) > 0 {
 					return scr.g.cards, true
