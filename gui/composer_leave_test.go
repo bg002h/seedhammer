@@ -74,3 +74,20 @@ func TestComposerHoldsSomething(t *testing.T) {
 		t.Error("a payload record is still in the payload after leaving, and is no reason to ask")
 	}
 }
+
+func TestComposerBackKeepsPathsOnReplacement(t *testing.T) {
+	assertModalBodyFits(t, "the F-524 question", confirmWarningBody, composerConfirmBody(composerCopyReplacePaths()))
+	synctest.Test(t, func(t *testing.T) {
+		w := newComposerWalk(t)
+		w.template(1)
+		w.at("Path 1: 2-of-3")
+		w.back()
+		w.at("Start from?")
+		click(&w.ctx.Router, Up, Button3)
+		w.at("YOUR PATHS WILL BE REPLACED")
+		w.back()
+		w.at("Start from?")
+		w.take(0)
+		w.at("Path 1: 2-of-3")
+	})
+}
