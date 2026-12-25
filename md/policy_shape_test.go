@@ -288,3 +288,21 @@ func TestDeadConjunctWithKeyIsIncomplete(t *testing.T) {
 		}
 	}
 }
+
+func TestPlainMultiCountsDistinctSlots(t *testing.T) {
+	for _, tag := range []tag{tagMulti, tagSortedMulti} {
+		for _, slots := range [][]uint8{{0, 0, 1}, {0, 1, 2}, {2, 1, 0}} {
+			b, ok := branchOf(node{tag: tag, body: multiKeysBody{k: 2, indices: slots}}, 0, false)
+			if !ok {
+				t.Fatal("missing branch")
+			}
+			if slots[0] == slots[1] {
+				if b.Keys != 2 || b.K != 0 || b.N != 0 || b.Sorted {
+					t.Errorf("repeated slot advertised as independent: %+v", b)
+				}
+			} else if b.Keys != 3 || b.K != 2 || b.N != 3 || b.Sorted != (tag == tagSortedMulti) {
+				t.Errorf("lost distinct slots: %+v", b)
+			}
+		}
+	}
+}
