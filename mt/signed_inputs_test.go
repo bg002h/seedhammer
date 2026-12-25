@@ -111,3 +111,36 @@ func TestNestedSegwitInputWithoutWitnessIsUnsigned(t *testing.T) {
 		t.Errorf("stripped rows %q, want %q", got, want)
 	}
 }
+
+// keylessMultisig is what Bitcoin Core 25 signrawtransactionwithkey returns
+// ("complete": false) for a 2-of-3 with none of its keys: it writes the script
+// and an empty place for each signature. Its testmempoolaccept refuses all
+// three. The same rows are in the Rust primary's test (crates/me-cli/src/sysw/tx.rs).
+var keylessMultisig = []struct{ name, hex string }{
+	{"p2sh_multisig", "02000000016c56c71a4971f191e4df2fe1da8aafd64e61d538522249a406315bee3ac2cc1e010000006d00004c6952210320b84800ddac383c398d81511c191c71c4023587fad2cd4f3291c5edbbfa51772103bdf4c8bb63f0cb61539090c8c24c824a4a221172e0883b7e6552db3ac01fc84f2102348bb8c38be3c6f05767c5e6f88fd0a0f6235b2d74dc0fdd2072ff786d3098ca53aefdffffff0130d397000000000016001442007ee5ce162cfe3c01cfff56a260008d6b2a5600000000"},
+	{"p2wsh", "020000000001016c56c71a4971f191e4df2fe1da8aafd64e61d538522249a406315bee3ac2cc1e0300000000fdffffff0130d397000000000016001442007ee5ce162cfe3c01cfff56a260008d6b2a5603000069522102558a588e4dbc1dbe46d457e3b2707d849224a39fada26acc6ecc23986593fe592103c7d8b39e3fa5a36156359228ada284710e3541820c14863ce04b7f1995bbe32621024d5145d0bd47a63a328cd1d2eb63f9a8e2c6df86beb45791a39e25d5abeb78ce53ae00000000"},
+	{"p2sh_p2wsh", "020000000001016c56c71a4971f191e4df2fe1da8aafd64e61d538522249a406315bee3ac2cc1e06000000232200201db08fb6c738592b6801ac6e0609995eea6707d2c019e921a497d1e2567c3933fdffffff0130d397000000000016001442007ee5ce162cfe3c01cfff56a260008d6b2a5603000069522103d94cde6259ce76f49e736852e172e63e471a33be690ea6c509ffbb19ffe5ae252103f5b414ae18b3d838e5c7202d9d031e1af2bd3331736d0876cc2abf2269d3d10221027ee0cb50189ab566b1a801ff41064aadf900c8dddc35495684b0f76078745cd653ae00000000"},
+}
+
+func TestAMultisigScriptWithNoSignatureBesideItIsUnsigned(t *testing.T) {
+	for _, r := range keylessMultisig {
+		tx, err := ParseTx(unhexT(t, r.hex))
+		if err != nil {
+			t.Errorf("%s: %v", r.name, err)
+			continue
+		}
+		if tx.EveryInputSigned || !slices.Equal(tx.UnsignedInputs, []int{0}) {
+			t.Errorf("%s: unsigned inputs %v, want [0]", r.name, tx.UnsignedInputs)
+		}
+	}
+	// The control: the same shape with a script that is no multisig. A timelock
+	// branch is met by an empty item, so it stays as it was.
+	other := strings.Replace(keylessMultisig[1].hex, "53ae00000000", "53ac00000000", 1)
+	tx, err := ParseTx(unhexT(t, other))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !tx.EveryInputSigned {
+		t.Errorf("a script that is no multisig: unsigned inputs %v", tx.UnsignedInputs)
+	}
+}

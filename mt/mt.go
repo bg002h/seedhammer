@@ -156,8 +156,10 @@ type Tx struct {
 	SegWit      bool
 	// EveryInputSigned: every input carries a signature, that is at least one
 	// witness item, or a non-empty scriptSig that is more than a nested segwit
-	// redeem script (isNestedSegwitPush). False means the transaction cannot be
-	// broadcast.
+	// redeem script (isNestedSegwitPush), and not only a multisig script with
+	// empty items (stackItems.unsignedMultisig). False means the transaction
+	// cannot be broadcast. True is not a proof that it can: a multisig input
+	// with some of its signatures counts as signed.
 	//
 	// (G-P3.2) This is the ONLY thing separating a signature-stripped
 	// transaction from the honest one it came from: stripping the witness is
@@ -308,6 +310,85 @@ func isNestedSegwitPush(scriptSig []byte) bool {
 	return false
 }
 
+// scriptNumber reads OP_1 to OP_16, or a push of 17 to 20.
+func scriptNumber(s []byte) (int, []byte, bool) {
+	switch {
+	case len(s) > 0 && 0x51 <= s[0] && s[0] <= 0x60:
+		return int(s[0] - 0x50), s[1:], true
+	case len(s) > 1 && s[0] == 0x01 && 17 <= s[1] && s[1] <= 20:
+		return int(s[1]), s[2:], true
+	}
+	return 0, nil, false
+}
+
+// isMultisigScript reports `k`, `n` keys, `n`, OP_CHECKMULTISIG. Mirrors
+// sysw::tx's `multisig_threshold`.
+func isMultisigScript(script []byte) bool {
+	k, rest, ok := scriptNumber(script)
+	if !ok {
+		return false
+	}
+	keys := 0
+	for len(rest) > 0 && (rest[0] == 33 || rest[0] == 65) {
+		n := 1 + int(rest[0])
+		if len(rest) < n {
+			return false
+		}
+		rest = rest[n:]
+		keys++
+	}
+	n, end, ok := scriptNumber(rest)
+	return ok && len(end) == 1 && end[0] == 0xae && n == keys && k <= n
+}
+
+// stackItems is what an input puts on the stack: the last item, and how many of
+// the items before it are not empty.
+type stackItems struct {
+	last   []byte
+	before int
+}
+
+func (s *stackItems) push(item []byte) {
+	if len(s.last) > 0 {
+		s.before++
+	}
+	s.last = item
+}
+
+// unsignedMultisig reports a multisig script with nothing but empty items
+// before it. Bitcoin Core writes this for a multisig input it has no key for
+// ("complete": false). No multisig script is met by empty items, so this
+// refuses no signed input. Not so for other scripts: an empty item may choose a
+// timelock.
+func (s *stackItems) unsignedMultisig() bool {
+	return s.before == 0 && isMultisigScript(s.last)
+}
+
+// isUnsignedP2SHMultisig is unsignedMultisig of a scriptSig that only pushes.
+func isUnsignedP2SHMultisig(scriptSig []byte) bool {
+	var items stackItems
+	for rest := scriptSig; len(rest) > 0; {
+		op := rest[0]
+		rest = rest[1:]
+		n := int(op)
+		switch {
+		case op <= 0x4b:
+		case op == 0x4c && len(rest) >= 1:
+			n, rest = int(rest[0]), rest[1:]
+		case op == 0x4d && len(rest) >= 2:
+			n, rest = int(rest[0])|int(rest[1])<<8, rest[2:]
+		default:
+			return false
+		}
+		if n > len(rest) {
+			return false
+		}
+		items.push(rest[:n])
+		rest = rest[n:]
+	}
+	return items.unsignedMultisig()
+}
+
 // ParseTx structurally parses one serialized Bitcoin transaction and computes
 // its txid over the witness-stripped form (BIP-141). Structural ONLY: no
 // script validation and no signature VALIDITY check -- that needs prevout
@@ -355,7 +436,8 @@ func ParseTx(raw []byte) (Tx, error) {
 		if err != nil {
 			return Tx{}, errNotATransaction
 		}
-		signed[i] = n > 0 && !isNestedSegwitPush(p.buf[p.pos-n:p.pos])
+		scriptSig := p.buf[p.pos-n : p.pos]
+		signed[i] = n > 0 && !isNestedSegwitPush(scriptSig) && !isUnsignedP2SHMultisig(scriptSig)
 		if _, err := p.take(4); err != nil { // sequence
 			return Tx{}, errNotATransaction
 		}
@@ -379,13 +461,18 @@ func ParseTx(raw []byte) (Tx, error) {
 			if err != nil {
 				return Tx{}, errNotATransaction
 			}
-			if items > 0 {
-				signed[i] = true
-				anyWitness = true
-			}
+			var stack stackItems
 			for j := 0; j < items; j++ {
-				if err := p.skipBytes(); err != nil {
+				n, err := p.bytesLen()
+				if err != nil {
 					return Tx{}, errNotATransaction
+				}
+				stack.push(p.buf[p.pos-n : p.pos])
+			}
+			if items > 0 {
+				anyWitness = true
+				if !stack.unsignedMultisig() {
+					signed[i] = true
 				}
 			}
 		}

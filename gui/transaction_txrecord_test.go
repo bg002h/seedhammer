@@ -167,8 +167,7 @@ func TestTheUnsignedReviewScreenSaysWhatIsWrongAndWhichInput(t *testing.T) {
 	joined := strings.Join(transactionReviewLines(cands[0]), "\n")
 	for _, want := range []string{
 		"UNSIGNED TRANSACTION",
-		"Input 0",
-		"CANNOT be",
+		"\nInput 0 carries no signature.\nThis CANNOT be broadcast.\n",
 		"same one",     // the txid is the same one a signed version would have
 		cands[0].subst, // the legend that will replace the operator's
 	} {
@@ -178,6 +177,18 @@ func TestTheUnsignedReviewScreenSaysWhatIsWrongAndWhichInput(t *testing.T) {
 	}
 	if strings.Contains(joined, "0 string(s)") {
 		t.Errorf("a tx: record is not a set of strings:\n%s", joined)
+	}
+	// An unsigned input may hold a scriptSig or a witness that signs nothing.
+	for _, never := range []string{"scriptSig", "witness"} {
+		if strings.Contains(joined, never) {
+			t.Errorf("the screen says %q of an input that may have one:\n%s", never, joined)
+		}
+	}
+	c := cands[0]
+	c.unsigned = []int{0, 2, 3}
+	if joined := strings.Join(transactionReviewLines(c), "\n"); !strings.Contains(joined,
+		"\nInputs 0, 2 and 3 carry no signature.\nThis CANNOT be broadcast.\n") {
+		t.Errorf("three unsigned inputs:\n%s", joined)
 	}
 	// The txid IS shown -- it is the value the operator compares -- but it must
 	// never be shown without the sentence that says it is worth nothing here.
