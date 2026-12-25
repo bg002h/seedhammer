@@ -30,7 +30,7 @@ func TestFixShMultisigKeylessSet(t *testing.T) {
 	}
 
 	const keyless = "This policy card has no keys, so a seed cannot be checked against it."
-	const way = "To engrave this card and its key cards without a seed, use Wallet Policy."
+	const way = "For separate key cards use Wallet Policy."
 	const exactlyOne = "Supply exactly one wallet-policy md1 (and no key cards)."
 	for _, tc := range []struct {
 		name    string
