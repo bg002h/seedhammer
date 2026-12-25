@@ -136,9 +136,8 @@ export async function run({ shotURL = "http://127.0.0.1:8732", md1 = [], expect 
 
   // (4) Present the card set.
   //
-  // THE TALLY COUNTS CARDS, NOT CHUNKS, and there is nothing to wait on in
-  // between: a card's intermediate chunks change nothing on screen, and only
-  // the last one of a complete set prints "Card added". Waiting per chunk hangs
+  // Intermediate chunks update progress, but only the last chunk of a
+  // complete card prints "Card added". Waiting for that after each chunk hangs
   // forever on chunk 1 of 8 — measured, that is exactly how this walk first
   // failed. shNFC.present QUEUES, so presenting faster than the flow drains
   // loses nothing.
