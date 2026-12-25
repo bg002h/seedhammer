@@ -397,6 +397,11 @@ prefix:
 			showError(ctx, th, "Build Policy", buildCardNetworkMessage(cn, p, origins))
 			return
 		}
+		var malformed errBuildMalformedOrigin
+		if errors.As(err, &malformed) {
+			showError(ctx, th, "Invalid key origin", malformed.Error())
+			return
+		}
 		var eo errBuildEmptyOrigin
 		if errors.As(err, &eo) {
 			showError(ctx, th, "Key origin missing",
@@ -1272,6 +1277,12 @@ func duplicateSlotPair(all []md.MultisigCosigner) (int, int, bool) {
 	return 0, 0, false
 }
 
+type errBuildMalformedOrigin struct{ slot int }
+
+func (e errBuildMalformedOrigin) Error() string {
+	return fmt.Sprintf("The card for slot @%d has an invalid origin path. Check the path with its signer and export the card again.", e.slot)
+}
+
 // errBuildEmptyOrigin is spec M-1's refusal: a cosigner card declares an origin
 // with NO components -- a depth-0 card, spelt "m". It carries the slot and the
 // card's own spelling, so the refusal can quote the operator's input back rather
@@ -1489,6 +1500,9 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 		}
 		c, cerr := cosignerFromCard(cosigners[gi], p.IncludeFp)
 		if cerr != nil {
+			if _, pathErr := bip32.ParsePath(cosigners[gi].Path); pathErr != nil {
+				return nil, [4]byte{}, nil, errBuildMalformedOrigin{slot}
+			}
 			return nil, [4]byte{}, nil, cerr
 		}
 		all[slot] = c
