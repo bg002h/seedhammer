@@ -155,7 +155,7 @@ Command: `CGO_ENABLED=0 go test -count=1 -v -run 'TestFixSecShPassphraseNfkd' ./
 | TestFixSecShPassphraseNfkdAsciiUnchanged | PASS (control) | PASS |
 | TestFixSecShPassphraseNfkdInvalidUTF8 | FAIL: mixed `MnemonicSeed("\xffcafé") = ff9373f48020e609...` (latin1 matches) | PASS |
 | TestFixSecShPassphraseNfkdLongCombiningRun | FAIL at base, and FAIL with plain `norm.NFKD.AppendString` (U+034F inserted; seed differs from Python) | PASS with `appendNFKD` |
-| TestFixSecShPassphraseNfkdLongRunFast | FAIL on the helper of 7a7f66d (sort after every mark): no result within 20 s; passes only with the sort-once body | PASS (about 21 ms) |
+| TestFixSecShPassphraseNfkdLongRunFast | FAIL on the helper of 7a7f66d (sort after every mark): no result within 20 s; passes only with the sort-once body | PASS (about 21 ms on the original run, machine-dependent; the 20 s timeout is the test) |
 
 Mutations seen on the probe: `norm.NFD` instead of `norm.NFKD` fails Compatibility; `norm.NFKC` fails
 ComposedEqualsDecomposed and InvalidUTF8.
