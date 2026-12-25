@@ -119,6 +119,12 @@ func multisigRestoreLines(md1 []string, tpl md.Template, keys []md.ExpandedKey) 
 	// it costs two lines.
 	lines = []string{"Type:"}
 	lines = append(lines, chunkString(desc4Display(tpl), 20)...)
+	for _, key := range desc.Keys {
+		if key.MasterFingerprint == 0 {
+			lines = append(lines, "Origins missing", "Keep key plates for", "signing paths.")
+			break
+		}
+	}
 	lines = append(lines, "Descriptor:")
 	lines = append(lines, chunkString(desc.Encode(), 20)...)
 	lines = append(lines, "First receive:", recv0, "First change:", change0)
