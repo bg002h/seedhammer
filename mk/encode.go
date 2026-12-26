@@ -54,23 +54,16 @@ func Encode(card Card) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	// After the structural checks, as in Rust's validate_card (check_structure
-	// then check_key_rules). NOT inside encodeBytecode: DerivedChunkSetID
-	// re-encodes an already-DECODED card, which may be a legacy card minted
-	// before the rules, and Rust's canonical payload skips them for exactly
-	// that reason ("canonical_payload_bytes keeps accepting a decoded legacy
-	// card").
+	// After the structural checks, as in Rust's validate_card.
 	if err := checkKeyRules(card); err != nil {
 		return nil, err
 	}
 	return encodeChunks(bytecode)
 }
 
-// checkKeyRules is the port of mk-codec 0.6.0's check_key_rules (mnemonic-key
-// crates/mk-codec/src/bytecode/encode.rs; bug hunt 2026-11-25 SH#4). Before it,
-// Encode minted a card whose stated origin fingerprint contradicts its own
-// xpub -- reachable through the re-mint of an imported card (the composer's,
-// composerMintCard) -- while the Rust encoder refuses it. Decoding is unaffected.
+// checkKeyRules is the port of mk-codec's check_key_rules (mnemonic-key
+// crates/mk-codec/src/bytecode/encode.rs). A card that breaks one is neither
+// written (Encode; the composer's re-mint of a card reaches it) nor read (Decode).
 //
 //   - R2, depth 0: the parent fingerprint must be 00000000.
 //   - R3, depth 0: a present origin fingerprint must be the key's own

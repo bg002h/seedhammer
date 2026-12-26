@@ -97,26 +97,19 @@ func TestEncodeRefusesWhatMkCodec060Refuses(t *testing.T) {
 	}
 }
 
-// A card minted before the rules still decodes (mk-codec 0.6.0 "Decoders:
-// unaffected"), and DerivedChunkSetID -- the canonical re-encode of a DECODED
-// card, Rust's encode_canonical_payload, which skips the key rules -- still
-// answers for it, so the csid warning keeps working on a legacy card.
-func TestKeyRulesLeaveLegacyCardsReadable(t *testing.T) {
+// A card that breaks the rules is not read either, whatever wrote it: a card has
+// one form, and these have none (mk-codec, N30 to N32 of the corpus).
+func TestDecodeRefusesACardThatBreaksTheKeyRules(t *testing.T) {
 	child := keyRulesNeuter(t, deriveTestXpub(t, "m/0'", &chaincfg.MainNetParams))
-	legacy := keyRulesCard("m/0'", "deadbeef", child.String())
-	bytecode, err := encodeBytecode(legacy)
+	bytecode, err := encodeBytecode(keyRulesCard("m/0'", "deadbeef", child.String()))
 	if err != nil {
-		t.Fatalf("encodeBytecode (the canonical payload) refused a legacy card: %v", err)
+		t.Fatal(err)
 	}
 	strs, err := encodeChunks(bytecode)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := Decode(strs)
-	if err != nil || got.Fingerprint != "deadbeef" {
-		t.Fatalf("legacy card: Decode = (%+v, %v)", got, err)
-	}
-	if _, err := DerivedChunkSetID(got); err != nil {
-		t.Fatalf("DerivedChunkSetID on a decoded legacy card: %v", err)
+	if got, err := Decode(strs); !errors.Is(err, errEncodeOriginParentFP) {
+		t.Fatalf("Decode = (%+v, %v), want %v", got, err, errEncodeOriginParentFP)
 	}
 }

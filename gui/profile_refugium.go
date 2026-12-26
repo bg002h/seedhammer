@@ -25,6 +25,10 @@ package gui
 
 const refugiumProfile = true
 
+// firmwareLabel stands before the version on the start screen: the one place
+// where a person can see which of the two builds the machine runs.
+const firmwareLabel = "Refugium: "
+
 // proofTriggersEnabled gates every proof-trigger comparison. It is a separate
 // switch rather than a disabled trigger value because a trigger set to "" would
 // FIRE on an empty passphrase or an empty text field.

@@ -6,12 +6,22 @@ import (
 	"seedhammer.com/bezier"
 	"seedhammer.com/bspline"
 	"seedhammer.com/engrave"
+	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/layout"
 	"seedhammer.com/gui/op"
 	"seedhammer.com/gui/widget"
 )
 
+// qaEngraveFlow moves the head without end, to load the motors. A tag held to
+// the machine is enough to open it, so it asks first, and Back ends it.
 func qaEngraveFlow(ctx *Context) {
+	if !confirmReviewScreen(ctx, &descriptorTheme, "Motor test", []string{
+		"This moves the engraving head\nuntil you press Back.",
+		"Keep your hands away from it.",
+	}) {
+		return
+	}
+	backBtn := &Clickable{Button: Button1}
 	p := ctx.Platform
 	const sz = SquarePlate
 	params := p.EngraverParams()
@@ -26,6 +36,9 @@ func qaEngraveFlow(ctx *Context) {
 	var xLoadVals, yLoadVals maxValue
 	var maxXLoad, maxYLoad int
 	for !ctx.Done {
+		if backBtn.Clicked(ctx) {
+			return
+		}
 		lastSt := e.Status()
 		stats := e.Stats()
 		xload := stats.XLoad
@@ -44,9 +57,11 @@ func qaEngraveFlow(ctx *Context) {
 		if eerr == "" {
 			eerr = lastSt.Error
 		}
+		nav, _ := layoutNavigation(&ctx.B, &descriptorTheme, p.DisplaySize(),
+			NavButton{Clickable: backBtn, Style: StyleSecondary, Icon: assets.IconBack})
 		qa := drawQA(ctx, stats, maxXLoad, maxYLoad, eerr)
 		p.Wakeup()
-		ctx.Frame(qa)
+		ctx.Frame(op.Layer(nav, qa))
 	}
 }
 

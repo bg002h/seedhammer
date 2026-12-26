@@ -217,6 +217,7 @@ func TestBip85DeriveFlow_ScrubsBothMnemonics(t *testing.T) {
 
 		e := newEngraver()
 		p := newPlatform()
+		p.display = sh2DisplaySize
 		p.engraver = e
 		ctx := NewContext(p)
 		done := false

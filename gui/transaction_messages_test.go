@@ -3,6 +3,8 @@ package gui
 import (
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	qr "github.com/seedhammer/kortschak-qr"
 	"seedhammer.com/sysw"
@@ -166,24 +168,34 @@ func TestStoppingMidSetSaysToDiscardThePlate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Drive the engrave loop and BACK out of the first plate's choice screen.
-	c2 := NewContext(newPlatform())
-	frame, quit := runUI(c2, func() { engraveTransactionPlates(c2, &descriptorTheme, plates, titles) })
-	defer quit()
-	if _, ok := frame(); !ok {
-		t.Fatal("no frame")
-	}
-	click(&c2.Router, Button1) // Back out of "Engrave this plate"
-	got, ok := pumpUntil(frame, "DISCARD", 32)
-	if !ok {
-		t.Fatalf("the stop screen never says to discard the plate; last frame was %q", got)
-	}
-	if !uiContains(got, "half cut") {
-		t.Errorf("it must say WHY -- nothing will finish it: %q", got)
-	}
-	if !uiContains(got, "plate 1") {
-		t.Errorf("it must say a re-run starts at plate 1: %q", got)
-	}
+	// Start the first plate, stop the needle, and leave both screens.
+	synctest.Test(t, func(t *testing.T) {
+		c2 := NewContext(newPlatform())
+		frame, quit := runUI(c2, func() { engraveTransactionPlates(c2, &descriptorTheme, plates, titles) })
+		defer quit()
+		frame()
+		click(&c2.Router, Button3) // ENGRAVE
+		frame()
+		press(&c2.Router, Button3) // hold to start
+		frame()
+		time.Sleep(confirmDelay)
+		frame()
+		frame()
+		got, ok := "", false
+		for n := 0; n < 8 && !ok; n++ {
+			click(&c2.Router, Button1)
+			got, ok = pumpUntil(frame, "DISCARD", 8)
+		}
+		if !ok {
+			t.Fatalf("the stop screen never says to discard the plate; last frame was %q", got)
+		}
+		if !uiContains(got, "half cut") {
+			t.Errorf("it must say WHY -- nothing will finish it: %q", got)
+		}
+		if !uiContains(got, "plate 1") {
+			t.Errorf("it must say a re-run starts at plate 1: %q", got)
+		}
+	})
 }
 
 // THE REFUSAL IS UNREACHABLE THROUGH THE CONTAINER, and that is worth an

@@ -13,8 +13,9 @@ import "seedhammer.com/md"
 // md/testdata/vectors/keyed_compose_preset_<archetype>.phrase.txt. If they
 // ever differ, the VECTOR wins and this table changes.
 //
-// THE PARAMETERS ARE THE VECTORS' PARAMETERS, VERBATIM, and that is S0b's
-// ruling rather than a test corpus's accident: the smallest legal shape of
+// THE PARAMETERS ARE THE VECTORS' PARAMETERS, VERBATIM, but for one: the last
+// lock of decaying-multisig is typed by the person (see its entry). That is
+// S0b's ruling rather than a test corpus's accident: the smallest legal shape of
 // each archetype is the honest starter on a device whose only editor is a
 // scroll wheel, and a wider tier is one edit away while a shape the operator
 // did not intend is not. The invocation each entry reproduces is named on it.
@@ -63,6 +64,83 @@ func composerPresetDigest() *md.HashLock {
 		panic("gui: composerPresetDigest: 32 bytes is sha256's width")
 	}
 	return h
+}
+
+// composerIsExampleHash reports whether h is the vectors' example, every byte
+// 0xa8, under any kind. Nobody has a preimage of it, so a path that carries it
+// can never be spent, whether the template brought it or a person typed it.
+func composerIsExampleHash(h *md.HashLock) bool {
+	if h == nil {
+		return false
+	}
+	for _, b := range h.Digest() {
+		if b != 0xa8 {
+			return false
+		}
+	}
+	return true
+}
+
+// composerHeightMissing reports a path whose lock the template left to the
+// person and that has none yet. Height 0 stands for it: no screen can type it and
+// the codec refuses it, so the path can never be composed as it is.
+func composerHeightMissing(p md.SpendPath) bool {
+	return p.Lock != nil && p.Lock.Kind == md.LockAfterHeight && p.Lock.Value == 0
+}
+
+// composerBlocksPerDay is a day at 600 seconds a block, the figure every wait
+// on this device is shown with.
+const composerBlocksPerDay = 144
+
+// composerWaitBlocks is how many blocks after a coin arrives a path of a
+// decaying-multisig wallet opens. No clock and no height is part of it, so the
+// order of two such paths is the same for every coin and at every block speed.
+func composerWaitBlocks(l *md.Lock) uint32 {
+	if l == nil {
+		return 0
+	}
+	return l.Value
+}
+
+// composerLastPath is the index of the path whose lock the template left to the
+// person, or of the list's last path once that one was removed.
+func composerLastPath(st *composerState) int {
+	if st.lastPath > 0 {
+		return st.lastPath - 1
+	}
+	return len(st.list.Paths) - 1
+}
+
+// composerLastPathQuestion is what Done asks when the last path does not open
+// at least a day after every other one, or "". Done has refused every lock that
+// is no wait in blocks before (composerTemplateRefusal).
+func composerLastPathQuestion(st *composerState) string {
+	last := composerLastPath(st)
+	if !st.onlyBlocks || last < 0 {
+		return ""
+	}
+	p := st.list.Paths[last]
+	for i, other := range st.list.Paths {
+		if i != last && composerWaitBlocks(p.Lock) < composerWaitBlocks(other.Lock)+composerBlocksPerDay {
+			return composerCopyLastPathEarly(last+1, p)
+		}
+	}
+	return ""
+}
+
+// composerTemplateRefusal says why the list still cannot be cut because of what
+// a template left to the person, or "". Done asks it, and so does
+// composerCompose, which every address and every plate comes from.
+func composerTemplateRefusal(st *composerState) string {
+	for i, p := range st.list.Paths {
+		switch {
+		case st.onlyBlocks && p.Lock != nil && p.Lock.Kind != md.LockOlderBlocks:
+			return composerCopyOnlyBlocks(i+1, p.Lock.Kind)
+		case composerIsExampleHash(p.Hash):
+			return composerCopyRefuseExampleHash(i + 1)
+		}
+	}
+	return ""
 }
 
 // composerPresets returns the archetypes offered under w (§4d).
@@ -114,10 +192,15 @@ func composerPresets(w md.ComposeWrapper) []composerPreset {
 		//             and_v(v:pkh(@3),after(1000000)))))
 		// older1 locks the FIRST (primary) tier: the primary tier does not
 		// spend immediately, which is the whole of "decaying".
+		//
+		// THE LAST LOCK IS NOT THE VECTOR'S. A fixed block comes closer every day,
+		// and from the day it lies before the waits, the last key alone opens
+		// first. It starts without one (composerHeightMissing), and in this
+		// wallet every lock is a wait in blocks (composerState.onlyBlocks).
 		{"decaying-multisig", md.PathList{Wrapper: w, Paths: []md.SpendPath{
 			{Keys: composerPresetKeys(2, 2), Lock: composerPresetOlder(13140)},
 			{Keys: composerPresetKeys(1, 1), Lock: composerPresetOlder(26280)},
-			{Keys: composerPresetKeys(1, 1), Lock: composerPresetAfter(1_000_000)},
+			{Keys: composerPresetKeys(1, 1), Lock: composerPresetAfter(0)},
 		}}},
 	}
 }

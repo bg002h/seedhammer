@@ -166,6 +166,11 @@ func composerUnspendableDropCause(d composerUnspendableDrop) string {
 // call site that went straight to md.ComposeWith would silently build the NUMS
 // wallet (TestComposerComposesOnlyThroughOneSite).
 func composerCompose(st *composerState, declared []*md.SlotOrigin) (md.Composed, error) {
+	// Done has asked this already; no other way to an address or a plate may
+	// go past it.
+	if body := composerTemplateRefusal(st); body != "" {
+		return md.Composed{}, errors.New(body)
+	}
 	c, err := md.ComposeWithUnspendable(st.list, declared, st.unspendable)
 	if err != nil {
 		return md.Composed{}, err

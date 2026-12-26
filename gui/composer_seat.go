@@ -75,6 +75,15 @@ func composerReleaseSeat(st *composerState, i int) bool {
 		st.sources[src].used = false
 	}
 	st.assigned[i] = composerAssignment{src: -1}
+	// A seat of a seed that a record had moved goes back to the lowest account.
+	for k, a := range st.assigned {
+		if a.src < 0 || st.sources[a.src].kind != composerSourceSeed || composerSeedAccountFor(st, uint8(k), a.src) >= a.account {
+			continue
+		}
+		if back, err := composerSeedDerive(st, uint8(k), a.src); err == nil {
+			st.assigned[k] = back
+		}
+	}
 	return true
 }
 
@@ -87,6 +96,45 @@ func composerReleaseLastSeat(st *composerState) bool {
 		}
 	}
 	return false
+}
+
+// composerSeatSource puts source j into slot i. A record or a card stands at the
+// account it names; a seat of a seed that is at that account moves to the next
+// free one.
+func composerSeatSource(st *composerState, i, j int) error {
+	src := st.sources[j]
+	if src.kind == composerSourceSeed {
+		a, err := composerSeedDerive(st, uint8(i), j)
+		if err != nil {
+			return err
+		}
+		st.assigned[i] = a
+		return nil
+	}
+	st.sources[j].used = true
+	st.assigned[i] = composerAssignment{
+		src: j, origin: src.origin, fingerprint: src.fingerprint,
+		fpPresent: src.fpPresent, xpub: src.xpub,
+	}
+	for k, a := range st.assigned {
+		if k == i || a.src < 0 || st.sources[a.src].kind != composerSourceSeed || !composerSameOriginSeat(a, st.assigned[i]) {
+			continue
+		}
+		moved, err := composerSeedDerive(st, uint8(k), a.src)
+		if err != nil {
+			return err
+		}
+		st.assigned[k] = moved
+	}
+	return nil
+}
+
+// composerSameOriginSeat reports two seats that no reader of the card can tell
+// apart: one origin, without two different fingerprints
+// (composerInvariantViolation).
+func composerSameOriginSeat(a, b composerAssignment) bool {
+	return composerOriginKey(a.origin) == composerOriginKey(b.origin) &&
+		(!a.fpPresent || !b.fpPresent || a.fingerprint == b.fingerprint)
 }
 
 // composerSeatFlow asks for every UNSEATED slot in emitted order.
@@ -140,20 +188,11 @@ func composerSeatFlow(ctx *Context, th *Colors, st *composerState) bool {
 		switch {
 		case sel < len(srcIdx):
 			j := srcIdx[sel]
-			if st.sources[j].kind == composerSourceSeed {
-				a, err := composerSeedDerive(st, slot, j)
-				if err != nil {
-					showError(ctx, th, "Seat keys", "Couldn't derive a key from that seed.")
-					continue
-				}
-				st.assigned[i] = a
-			} else {
-				src := st.sources[j]
-				st.sources[j].used = true
-				st.assigned[i] = composerAssignment{
-					src: j, origin: src.origin, fingerprint: src.fingerprint,
-					fpPresent: src.fpPresent, xpub: src.xpub,
-				}
+			if err := composerSeatSource(st, i, j); err != nil {
+				showError(ctx, th, "Seat keys", "Couldn't derive a key from that seed.")
+				continue
+			}
+			if st.sources[j].kind != composerSourceSeed {
 				// Said here, while Back still gives the key back, and again on
 				// Key mapping (F-521). A seed derives the expected path itself.
 				if body := composerOriginWarning(st, i); body != "" {

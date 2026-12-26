@@ -22,19 +22,10 @@ func bughuntBlock(addr, payload uint32) []byte {
 	return b
 }
 
-// TestBughuntSh219PayloadSizeOverData is bug #19: a block whose payload size
-// is larger than the 476-byte data area. loadBlock computes the leftover
-// footer length as len(footer)-idx (480-idx), which is 1..3 for payload sizes
-// 477..479, then slices footer[len(footer)-4:], which panics with a negative
-// low bound.
-//
-// UF2 specification block layout: "| 32 | 476 | Data, padded with zeros |" and
-// "| 16 | 4 | Number of bytes used in data (often 256) |". A payload size over
-// 476 cannot be valid. The correct behaviour for such a file is an error; this
-// test asserts no panic and that the file is not accepted. (Whether the
-// message names the payload size is not asserted.)
-func TestBughuntSh219PayloadSizeOverData(t *testing.T) {
-	t.Skip("deferred-minor: sh-uf2-payload-size")
+// UF2 block layout: "| 32 | 476 | Data, padded with zeros |" and "| 16 | 4 | Number
+// of bytes used in data (often 256) |". A payload size over 476 is an error.
+func TestSh2Row19(t *testing.T) {
+	t.Skip("deferred-minor: sh2-19")
 	for _, payload := range []uint32{477, 478, 479, 480} {
 		t.Run(fmt.Sprint(payload), func(t *testing.T) {
 			data := append(bughuntBlock(0x10000000, payload), bughuntBlock(0x10000000+payload, payload)...)
@@ -60,15 +51,11 @@ func TestBughuntSh219PayloadSizeOverData(t *testing.T) {
 	}
 }
 
-// TestBughuntSh220StartAddrZero is bug #20: Reader uses StartAddr == 0 as its
-// "not yet set" marker, so an image whose first block is at address 0 resets
-// the contiguity base on its second block and is rejected as non-contiguous.
-//
 // UF2 specification: "`CURRENT.UF2` - the contents of the entire flash of the
-// device, starting at `0x00000000`, with `256` payload size". An image that
-// starts at 0 is therefore a legal UF2 file.
-func TestBughuntSh220StartAddrZero(t *testing.T) {
-	t.Skip("deferred-minor: sh-uf2-start-addr-zero")
+// device, starting at `0x00000000`, with `256` payload size". An image that starts at
+// 0 is read.
+func TestSh2Row20(t *testing.T) {
+	t.Skip("deferred-minor: sh2-20")
 	data := append(bughuntBlock(0, 256), bughuntBlock(256, 256)...)
 	r := NewReader(bytes.NewReader(data), FamilyRP2350ARMSigned)
 	got, err := io.ReadAll(r)

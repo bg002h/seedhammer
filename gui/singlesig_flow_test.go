@@ -89,7 +89,7 @@ func TestEngraveSingleSigFlowFull(t *testing.T) {
 		if c, ok := pumpUntil(frame, "Plates To Cut", 64); !ok {
 			t.Fatalf("the plate census was not shown before the engrave; got %q", c)
 		}
-		click(&ctx.Router, Button3)
+		readAndContinue(ctx, frame)
 		if c, ok := pumpUntil(frame, "Card 1 of 3", 64); !ok {
 			t.Fatalf("full mode did not reach engrave with 3 cards; got %q", c)
 		}
@@ -133,7 +133,7 @@ func TestEngraveSingleSigFlowWatchOnly(t *testing.T) {
 		if c, ok := pumpUntil(frame, "Plates To Cut", 64); !ok {
 			t.Fatalf("the plate census was not shown before the engrave; got %q", c)
 		}
-		click(&ctx.Router, Button3)
+		readAndContinue(ctx, frame)
 		if c, ok := pumpUntil(frame, "Card 1 of 2", 64); !ok {
 			t.Fatalf("watch-only mode did not reach engrave with 2 cards; got %q", c)
 		}

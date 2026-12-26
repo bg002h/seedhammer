@@ -76,6 +76,24 @@ func walletNetwork(slotPaths []bip32.Path, cards ...mk.Card) *chaincfg.Params {
 	return &chaincfg.MainNetParams
 }
 
+// coinTypeLines warn of the slots whose path is a test network's in a wallet that
+// another slot puts on mainnet (slotsNetwork). `md address` refuses such a wallet
+// unless it is told --accept-coin-type-mismatch, and then says the same.
+func coinTypeLines(keys []md.ExpandedKey) []string {
+	paths := keyPaths(keys)
+	if slotsNetwork(paths) != &chaincfg.MainNetParams {
+		return nil
+	}
+	var lines []string
+	for i, p := range paths {
+		if coin, ok := pathCoinType(p); ok && coin == 1 {
+			lines = append(lines, "", fmt.Sprintf("warning: @%d's path %s is a test-network path, and this wallet is for mainnet. "+
+				"A signer or recovery tool that looks only at mainnet paths will not find coins sent here.", keys[i].Index, p))
+		}
+	}
+	return lines
+}
+
 func keyPaths(keys []md.ExpandedKey) []bip32.Path {
 	paths := make([]bip32.Path, len(keys))
 	for i, k := range keys {

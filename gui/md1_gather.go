@@ -200,6 +200,9 @@ func gatheredDescriptorFlow(ctx *Context, th *Colors, collected []string) {
 		}
 		return
 	}
+	if !loadedCardsGate(ctx, th, []bundleCard{{kind: cardMD1, strings: collected}}) {
+		return
+	}
 	// THE REUSE IS ANNOUNCED BEFORE THE ROUTING, not inside one arm of it
 	// (review I-2). It is a fact about the CARD; which arm renders the card is
 	// a fact about this device. Putting it in the expandUnsupported arm alone
@@ -241,6 +244,14 @@ func gatheredDescriptorFlow(ctx *Context, th *Colors, collected []string) {
 		// The order matters: no "display only" flashes past first. Telling an
 		// operator a capability is missing and then offering it is worse than
 		// either, because the sentence they remember is the refusal.
+		//
+		// Two slots with one key get no addresses here either, in the words of
+		// Engrave Wallet Policy; the simple shapes are asked by AdmitDescriptor.
+		if text := duplicateSeatText(tpl, keys); text != "" {
+			showError(ctx, th, "Wallet refused", text)
+			md1DisplayFlow(ctx, th, tpl)
+			return
+		}
 		if at, ok := complexAddressSource(collected, keys); ok {
 			md1PolicyFlow(ctx, th, tpl, policyIDHeader(collected), at)
 			return

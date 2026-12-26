@@ -109,7 +109,7 @@ func TestQRPlanSmallTransactionIsOnePlateAboveTheFloor(t *testing.T) {
 }
 
 // The legend states what the findings say an operator must be told: what the
-// QR carries, and — for a multi-symbol set — that scan order is irrelevant.
+// QR carries, and — for a multi-symbol set — the order to scan in.
 func TestTransactionLegendNamesTheFacts(t *testing.T) {
 	tx := evenTx(t)
 	one := transactionLegend(txCandidate{tx: tx, confirmed: true}, 1, qr.M, true)
@@ -120,8 +120,8 @@ func TestTransactionLegendNamesTheFacts(t *testing.T) {
 		t.Error("legend must say what the QR carries — mt1/codex32 wording would be wrong here")
 	}
 	many := transactionLegend(txCandidate{tx: tx, confirmed: true}, 3, qr.M, true)
-	if !strings.Contains(many, "any order") {
-		t.Error("a multi-symbol legend must say scan order is irrelevant")
+	if !strings.Contains(many, "in plate order") {
+		t.Error("a multi-symbol legend must say in which order to scan")
 	}
 }
 

@@ -66,7 +66,9 @@ type txCandidate struct {
 	strs []string
 	src  syswSource
 	// confirmed: this device parsed the transaction, derived its txid, and
-	// found every input signed. It is what the review screen VOUCHES for.
+	// found every input signed. It is what the review screen VOUCHES for, with
+	// the reserve of plateReserve where the inputs do not show how many
+	// signatures they need.
 	//
 	// IT IS NOT THE SAME QUESTION AS "can this be a QR" -- that is hasBytes().
 	// Conflating them is what made the whole tx: path inert: a signed tx:
@@ -79,7 +81,7 @@ type txCandidate struct {
 	csid uint32
 	// subst is the MANDATORY legend when !confirmed. Empty when confirmed.
 	subst string
-	// unsigned lists the inputs carrying neither a scriptSig nor a witness.
+	// unsigned lists the inputs that are not fully signed (mt.Tx.UnsignedInputs).
 	// Only ever non-empty for a tx: RECORD -- an mt1 set carrying an unsigned
 	// transaction does not decode at all (mt.Decode refuses it), so it arrives
 	// with no tx and no bytes.
@@ -171,6 +173,84 @@ func legendSubstitution(complete bool) string {
 // Kept SHORT deliberately -- it shares plate 1 with a QR symbol, and
 // TestTheUnsignedLegendStillFitsAQRPlate is what stops it growing past that.
 const legendUnsigned = "UNSIGNED INPUT - CANNOT BE BROADCAST - RE-EXPORT"
+
+// legendCountUnknown is the RESERVE on the plate of a transaction with an input
+// that does not show how many signatures it needs (mt.Tx.SignatureCountUnknown).
+// It stands beside the ordinary facts and replaces nothing: a finished 1-of-2
+// looks the same as a half-signed 2-of-2, so refusing would lose the first, and
+// "signed" without a reserve would vouch for the second.
+const legendCountUnknown = "MAY BE HALF-SIGNED - CHECK WITH mt inspect"
+
+// plateReserve is legendCountUnknown where it applies, else "". It is read from
+// the transaction, so every road that fills c.tx has it. A substituted legend
+// says something worse and outranks it.
+func (c txCandidate) plateReserve() string {
+	if c.subst != "" || len(c.tx.SignatureCountUnknown) == 0 {
+		return ""
+	}
+	return legendCountUnknown
+}
+
+// signatureCountLines name the inputs whose count of needed signatures the
+// device cannot see, with the number each one holds. Inputs that hold the same
+// number share a line.
+func signatureCountLines(held []mt.SignaturesHeld) []string {
+	var counts []int
+	inputs := map[int][]int{}
+	for _, h := range held {
+		if _, ok := inputs[h.Held]; !ok {
+			counts = append(counts, h.Held)
+		}
+		inputs[h.Held] = append(inputs[h.Held], h.Input)
+	}
+	lines := make([]string, 0, len(counts)+2)
+	for _, n := range counts {
+		idx := inputs[n]
+		lines = append(lines, fmt.Sprintf("%s %s %d %s%s.", namedInputs(idx), plural(len(idx), "holds", "hold"),
+			n, plural(n, "signature", "signatures"), plural(len(idx), "", " each")))
+	}
+	return append(lines, "This device cannot tell if", "more are needed.")
+}
+
+// sighashLines say what others can change where a signature has a hash type other
+// than SIGHASH_ALL (BIP-143, BIP-341), in the sense of `me sysw pack`'s warnings.
+// Another signature may fix that part, and this device verifies none. Each
+// sentence is a line of its own, so that none is taller than a page.
+func sighashLines(notAll []mt.HashTypeInputs) []string {
+	var lines []string
+	for _, s := range notAll {
+		var name, open string
+		switch s.HashType {
+		case 0x02:
+			name = "SIGHASH_NONE"
+			open = "Others can change where the money goes, unless another signature in the transaction fixes the outputs."
+		case 0x03:
+			name = "SIGHASH_SINGLE"
+			open = "That fixes only the output with the same number as the input. Others can change or add other outputs, " +
+				"unless another signature in the transaction fixes them."
+		case 0x81:
+			name = "SIGHASH_ALL|ANYONECANPAY"
+			open = "Others can add or change other inputs, unless another signature in the transaction fixes them."
+		case 0x82:
+			name = "SIGHASH_NONE|ANYONECANPAY"
+			open = "Others can take the coin of that input and send it to themselves, " +
+				"unless another signature on the same input fixes the outputs."
+		case 0x83:
+			name = "SIGHASH_SINGLE|ANYONECANPAY"
+			open = "That fixes only the output with the same number as the input. Others can use the coin of that input " +
+				"in another transaction, unless another signature on the same input fixes all outputs."
+		default:
+			name = fmt.Sprintf("the undefined hash type 0x%02x", s.HashType)
+			open = "That is no hash type of Bitcoin: no node will pass it on, and this device cannot say what others can change."
+		}
+		lines = append(lines, fmt.Sprintf("WARNING: %s %s signed with %s, not with SIGHASH_ALL.",
+			namedInputs(s.Inputs), plural(len(s.Inputs), "is", "are"), name), open)
+	}
+	if len(lines) > 0 {
+		lines = append(lines, "If you did not choose that, sign the transaction again in your wallet with SIGHASH_ALL.", "")
+	}
+	return lines
+}
 
 // substitutionFor picks the legend that replaces the operator's own, from what
 // ACTUALLY went wrong.
@@ -474,10 +554,10 @@ func payloadTransactions(ctx *Context) (cands []txCandidate, incomplete int) {
 			if !tx.EveryInputSigned {
 				// The signature predicate, on the tx: class, ON THE DEVICE.
 				// sysw.Classify requires only a structural parse, so this
-				// record IS ClassTx and reaches here -- and its txid is
-				// byte-identical to a signed version's, because stripping the
-				// signatures is exactly what the txid ignores. Nothing else on
-				// this screen can tell the two apart.
+				// record IS ClassTx and reaches here -- and when no input has a
+				// scriptSig its txid is that of the signed version, because the
+				// txid ignores the witnesses. Nothing else on this screen can
+				// tell the two apart.
 				cands = append(cands, txCandidate{
 					tx: tx, src: srcPayload, confirmed: false,
 					subst: legendUnsigned, unsigned: tx.UnsignedInputs,
@@ -802,20 +882,19 @@ func transactionGatherFlow(ctx *Context, th *Colors, seed string) (txCandidate, 
 // size, and the source (§3.3.3 F3 — anything not typed names its source).
 func transactionReviewLines(c txCandidate) []string {
 	if !c.confirmed && c.hasBytes() {
-		// A tx: record that PARSES and cannot be BROADCAST. Its txid is the
+		// A tx: record that PARSES and cannot be BROADCAST. Its txid can be the
 		// one the operator expects -- that is the whole hazard -- so the
 		// screen states the txid AND immediately states what it is not worth.
-		lines := []string{"UNSIGNED TRANSACTION", ""}
+		lines := append([]string{"UNSIGNED TRANSACTION", ""}, sighashLines(c.tx.SighashNotAll)...)
 		lines = append(lines, chunkString(c.tx.TxidDisplay, 16)...)
 		lines = append(lines, "",
 			fmt.Sprintf("%d bytes, %d in, %d out", len(c.tx.Raw), c.tx.Inputs, c.tx.Outputs),
-			namedInputs(c.unsigned)+" carr"+plural(len(c.unsigned), "ies", "y"),
-			"neither a scriptSig nor a",
-			"witness. This CANNOT be",
-			"broadcast.",
+			namedInputs(c.unsigned)+" "+plural(len(c.unsigned), "is", "are")+" not fully signed.",
+			"This CANNOT be broadcast.",
 			"",
-			"The txid above is the same one",
-			"a signed version would have.",
+			"Signing keeps this txid only",
+			"if every input is native",
+			"segwit or taproot.",
 			"",
 			"The plate legend WILL be",
 			"replaced with:",
@@ -833,13 +912,10 @@ func transactionReviewLines(c txCandidate) []string {
 			"",
 		}
 		// RULING 2026-08-26, and it goes HERE -- third block, above the
-		// legend -- for the reason G-P3.20 found for the bearer warning:
-		// confirmReviewScreen PAGES, and on the shipped 480x320 panel page one
-		// of this screen holds about seven lines. A warning below the legend
-		// block is a warning the operator can press Continue past without ever
-		// seeing, and this one is the only place the DEDUPED count above it is
-		// explained. `%d string(s)` counts what will be cut; these lines say
-		// what will not.
+		// legend: on the shipped 480x320 panel page one of this screen holds
+		// about seven lines, and this warning is the only place the DEDUPED
+		// count above it is explained. `%d string(s)` counts what will be cut;
+		// these lines say what will not.
 		lines = append(lines, transactionDuplicateLines(c.dupIdx, c.dupTotal, c.src)...)
 		if len(c.dupIdx) > 0 {
 			lines = append(lines, "")
@@ -874,13 +950,8 @@ func transactionReviewLines(c txCandidate) []string {
 			"there are no transaction bytes.",
 		)
 	}
-	// THE BEARER WARNING IS ABOVE THE TXID, and the order is the finding.
-	// confirmReviewScreen PAGES: with the warning last, page 1 held the
-	// question and the four txid lines and nothing else, so an operator who
-	// pressed Continue -- the ordinary thing to do on a screen showing the
-	// number they came to check -- confirmed the cut WITHOUT EVER SEEING IT.
-	// Found by walking the flow (G-P3.20); no assertion on the wording could
-	// see it, because the words were there.
+	// THE BEARER WARNING IS ABOVE THE TXID (G-P3.20): it stands on page one,
+	// beside the question, and not behind the number the operator came to check.
 	lines := []string{
 		"Engrave this transaction?",
 		"",
@@ -888,10 +959,22 @@ func transactionReviewLines(c txCandidate) []string {
 		"plates can broadcast it.",
 		"",
 	}
+	reserve := c.plateReserve()
+	if reserve != "" {
+		// On page one, below the bearer warning and above the txid, for the
+		// same reason. Without the first blank line it is whole there.
+		lines = append(lines[:1], lines[2:]...)
+		lines = append(lines, signatureCountLines(c.tx.SignatureCountUnknown)...)
+		lines = append(lines, "")
+	}
+	lines = append(lines, sighashLines(c.tx.SighashNotAll)...)
 	lines = append(lines, chunkString(c.tx.TxidDisplay, 16)...)
 	lines = append(lines, "",
 		fmt.Sprintf("%d bytes, %d in, %d out", len(c.tx.Raw), c.tx.Inputs, c.tx.Outputs),
 		"Source: "+syswSourceName(c.src))
+	if reserve != "" {
+		lines = append(lines, "", "The plate will also say:", reserve)
+	}
 	// ON A CONFIRMED CANDIDATE THIS BLOCK IS ALL BUT UNREACHABLE, and it is
 	// emitted anyway rather than argued away. mt.Decode compares payload
 	// BYTES, so a set it confirmed cannot hold two indices whose payloads
@@ -907,6 +990,7 @@ func transactionReviewLines(c txCandidate) []string {
 }
 
 func transactionReviewAndEngrave(ctx *Context, th *Colors, c txCandidate) {
+	// Continue waits for the last page, whatever the lines are.
 	if !confirmReviewScreen(ctx, th, "Transaction", transactionReviewLines(c)) {
 		return
 	}
@@ -1024,20 +1108,24 @@ func transactionPostCutLines(c txCandidate, qr bool, plates int) []string {
 		"file them.",
 		"",
 	}
+	// ORDER. A chunk string carries its own number and a set is refused while
+	// one is missing, so text strings go in together and in any order. The bytes
+	// of a QR carry no number a phone shows: joined in another order they are
+	// not the transaction, and `mt inspect` refuses them.
 	if qr {
 		lines = append(lines,
 			"Scan every QR with a phone,",
-			"join the hex, and run",
-			"`mt inspect` on it.")
+			"join the hex in plate order,",
+			"and run `mt inspect` on it.")
 	} else {
 		lines = append(lines,
-			"Type one string into",
-			"`mt verify`, then `mt decode`",
-			"the whole set.")
+			"Type every string into",
+			"`mt verify`, then into",
+			"`mt decode`.",
+			"",
+			"Order does not matter.")
 	}
-	lines = append(lines, "",
-		"Order does not matter.",
-		"")
+	lines = append(lines, "")
 	// B-2 (fold review 2026-08-26): discriminate by CAUSE, not by channel.
 	// This read `c.subst != "" && len(c.strs) == 0` — "arrived as a payload
 	// rather than as loose strings" — so an unsigned SET, which has strings,
@@ -1057,7 +1145,7 @@ func transactionPostCutLines(c txCandidate, qr bool, plates int) []string {
 	// fails and the original prediction is correct.
 	// c.subst != "" keeps CONFIRMED candidates out: they have Raw too, and they
 	// belong in the else branch that names their txid. Dropping it swallowed them
-	// -- caught by TestThePostCutScreenNamesOneCommandAndSaysOrderDoesNotMatter.
+	// -- caught by TestThePostCutScreenNamesOneCommandAndThePlateOrder.
 	if c.subst != "" && (len(c.tx.Raw) > 0 || c.subst == legendUnsigned) {
 		// P5 M-4 — a tx: record admitted with --allow-unsigned-inputs carries a
 		// substituted legend AND engraves QR plates, but its bytes DO decode:
@@ -1100,9 +1188,17 @@ func engraveTransactionPlates(ctx *Context, th *Colors, plates []Plate, titles [
 			Lead:    "Engrave this plate",
 			Choices: []string{"ENGRAVE"},
 		}
-		engraved := false
+		engraved, started := false, false
 		for !engraved {
 			_, ok := cs.Choose(ctx, th)
+			if !ok && !started {
+				showError(ctx, th, "Transaction Incomplete",
+					fmt.Sprintf("Stopped at plate %d of %d. A partial set does not carry the "+
+						"whole transaction.\n\nPlate %d was not cut. A blank in the machine can "+
+						"be used.\n\nA re-run cuts the same plates byte for byte, starting "+
+						"at plate 1.", i+1, len(plates), i+1))
+				return false
+			}
 			if !ok {
 				// SAY "DISCARD IT" (§4.4, G-P3.13). The old text said a re-run
 				// starts at plate 1 and left the operator to infer the rest --
@@ -1120,9 +1216,9 @@ func engraveTransactionPlates(ctx *Context, th *Colors, plates []Plate, titles [
 						i+1, len(plates), i+1, len(plates)))
 				return false
 			}
-			if NewEngraveScreen(ctx, p).Engrave(ctx, &engraveTheme) {
-				engraved = true
-			}
+			scr := NewEngraveScreen(ctx, p)
+			engraved = scr.Engrave(ctx, &engraveTheme)
+			started = started || scr.started
 		}
 	}
 	return true
@@ -1162,6 +1258,10 @@ func planTransactionTextPlates(pl Platform, c txCandidate) ([]Plate, []string, e
 	// control, and the plate is the only surface that outlives the session on a
 	// device with no camera.
 	subst := c.subst
+	if subst == "" {
+		// The strings claim nothing, but the plate outlives the review screen.
+		subst = c.plateReserve()
+	}
 	// Two passes: first count the plates (titles carry n/m), then build.
 	// build constructs the i-th plate holding strs[lo:hi] with title t.
 	build := func(lo, hi int, title string) (Plate, error) {
@@ -1223,8 +1323,10 @@ func planTransactionTextPlates(pl Platform, c txCandidate) ([]Plate, []string, e
 
 // transactionLegend is plate 1's human block, per the measured QR findings:
 // the txid (what the operator compares against the host's report), what the
-// QR carries, and the one operational fact a recoverer must be told — scan
-// order is IRRELEVANT, the order lives inside each symbol.
+// QR carries, and the one operational fact a recoverer must be told — scan in
+// PLATE ORDER. Each symbol carries its place in its Structured Append header,
+// but a phone shows the bytes alone, and bytes joined in another order are not
+// the transaction.
 //
 // IT TAKES THE CANDIDATE, NOT THE TRANSACTION, and that is the whole reason
 // this signature changed. When `c.subst` is set the operator's legend is
@@ -1255,6 +1357,11 @@ func transactionLegend(c txCandidate, symbols int, ecc qr.Level, plateHasQR bool
 		lines = append(lines, c.subst)
 		signedness = "raw bitcoin tx, NOT BROADCASTABLE"
 	}
+	reserve := c.plateReserve()
+	if reserve != "" {
+		lines = append(lines, reserve)
+		signedness = "raw bitcoin tx"
+	}
 	lines = append(lines,
 		"txid "+c.tx.TxidDisplay,
 		fmt.Sprintf("%s, %d bytes, %d qr, ecc %s", signedness, len(c.tx.Raw), symbols, eccName[ecc]),
@@ -1264,15 +1371,17 @@ func transactionLegend(c txCandidate, symbols int, ecc qr.Level, plateHasQR bool
 	if c.subst != "" {
 		// Nothing here is broadcastable, and the plate must not say it is.
 		verb = "to read it back"
+	} else if reserve != "" {
+		verb = "check it, then broadcast"
 	}
 	switch {
 	case !plateHasQR:
 		// The legend plate. The symbols are elsewhere, and saying so is the
 		// whole content of this plate's instruction.
 		lines = append(lines, fmt.Sprintf("the %d qr are on the other plates", symbols),
-			"scan them all, any order, "+verb)
+			"scan them in plate order, "+verb)
 	case symbols > 1:
-		lines = append(lines, "scan all qr, any order, "+verb)
+		lines = append(lines, "scan qr in plate order, "+verb)
 	default:
 		lines = append(lines, "scan this qr, "+verb)
 	}

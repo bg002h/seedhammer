@@ -91,6 +91,59 @@ func TestDerivesSameKeySpellings(t *testing.T) {
 	}
 }
 
+// TestDerivesSameKeyAcrossDepths: an xpub and an xpub made from it are two texts
+// of one key when their paths meet.
+func TestDerivesSameKeyAcrossDepths(t *testing.T) {
+	child := func(k bip380.Key, steps ...uint32) bip380.Key {
+		t.Helper()
+		x := k.ExtendedKey()
+		for _, s := range steps {
+			var err error
+			if x, err = x.Derive(s); err != nil {
+				t.Fatal(err)
+			}
+		}
+		pub, err := x.ECPubKey()
+		if err != nil {
+			t.Fatal(err)
+		}
+		k.KeyData, k.ChainCode = pub.SerializeCompressed(), x.ChainCode()
+		return k
+	}
+	with := func(k bip380.Key, c ...bip380.Derivation) bip380.Key { k.Children = c; return k }
+	p := testKey(t)
+	for _, tc := range []struct {
+		name string
+		a, b bip380.Key
+	}{
+		{"P/<0;1>/* and (P/0)/*", p, with(child(p, 0), wildD(false))},
+		{"P/<0;1>/* and (P/1)/*", p, with(child(p, 1), wildD(false))},
+		{"P/<0;1>/* and (P/2)/*", p, with(child(p, 2), wildD(false))},
+		{"P/7/<0;1>/* and P/7", with(p, childD(7, false), rangeD(0, 1), wildD(false)), child(p, 7)},
+		{"P/7/8/0/* and (P/7/8)/0/*", with(p, childD(7, false), childD(8, false), childD(0, false), wildD(false)), with(child(p, 7, 8), childD(0, false), wildD(false))},
+		{"P/7/<0;1>/* and P/8", with(p, childD(7, false), rangeD(0, 1), wildD(false)), child(p, 8)},
+		{"P/7h/<0;1>/* and P/7", with(p, childD(7, true), rangeD(0, 1), wildD(false)), child(p, 7)},
+		{"P/* and P/0", with(p, wildD(false)), child(p, 0)},
+	} {
+		want := false
+		for _, change := range []bool{false, true} {
+			same := true
+			for _, index := range []uint32{0, 1, 1000} {
+				ka, erra := derivePubKey(tc.a, index, change)
+				kb, errb := derivePubKey(tc.b, index, change)
+				same = same && erra == nil && errb == nil && ka.IsEqual(kb)
+			}
+			want = want || same
+		}
+		if got := DerivesSameKey(tc.a, tc.b); got != want {
+			t.Errorf("%s: DerivesSameKey = %v, the derived keys say %v", tc.name, got, want)
+		}
+		if got := DerivesSameKey(tc.b, tc.a); got != want {
+			t.Errorf("%s, reversed: DerivesSameKey = %v, the derived keys say %v", tc.name, got, want)
+		}
+	}
+}
+
 // TestDerivesSameKeyIgnoresOriginMetadata is review M-1: the exclusion was
 // documented and pinned by nothing, so reinstating the comparison left every
 // test green.

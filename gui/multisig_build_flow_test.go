@@ -142,7 +142,7 @@ func TestMultisigBuildExperimentalWarningAbort(t *testing.T) {
 		var got bool
 		done := false
 		frame, quit := runUI(ctx, func() {
-			got = multisigBuildExperimentalWarning(ctx, &descriptorTheme)
+			got = multisigBuildExperimentalWarning(ctx, &descriptorTheme, false)
 			done = true
 		})
 		defer quit()
@@ -166,11 +166,13 @@ func TestMultisigBuildExperimentalWarningAbort(t *testing.T) {
 // (ConfirmYes -> true), the only route past the warning.
 func TestMultisigBuildExperimentalWarningConfirm(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		ctx := NewContext(newPlatform())
+		p := newPlatform()
+		p.display = sh2DisplaySize
+		ctx := NewContext(p)
 		var got bool
 		done := false
 		frame, quit := runUI(ctx, func() {
-			got = multisigBuildExperimentalWarning(ctx, &descriptorTheme)
+			got = multisigBuildExperimentalWarning(ctx, &descriptorTheme, false)
 			done = true
 		})
 		defer quit()

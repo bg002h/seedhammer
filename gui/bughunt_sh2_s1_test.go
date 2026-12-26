@@ -44,7 +44,7 @@ func TestBughuntSh202SingleSigPassphraseCancel(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx := NewContext(newPlatform())
 		frame, quit := runUI(ctx, func() {
-			singleSigInputs(ctx, &descriptorTheme)
+			singleSigInputs(ctx, &descriptorTheme, new(singleSigAnswers), singleSigSeed)
 		})
 		defer quit()
 		frame()
@@ -161,12 +161,10 @@ func TestBughuntSh204TypedSeedBackHalfTyped(t *testing.T) {
 
 // ---------------------------------------------------------------- #9
 
-// TestBughuntSh209ScannerOverflowSticky: one oversized tag fills the 8 KiB scan
-// buffer; once that tag has been read to its end, the next (small, valid) tag
-// must scan normally. Reported wrong behaviour: the overflow flag is never
-// cleared, so every later Scan on the same scanner returns errScanOverflow.
-func TestBughuntSh209ScannerOverflowSticky(t *testing.T) {
-	t.Skip("deferred-minor: sh-nfc-scanner-overflow-sticky")
+// After a tag larger than the scan buffer was read to its end, the next small tag
+// scans.
+func TestSh2Row9(t *testing.T) {
+	t.Skip("deferred-minor: sh2-9")
 	sc := new(scanner)
 	big := bytes.NewReader(bytes.Repeat([]byte("A"), 9000))
 	first, err := sc.Scan(big)
@@ -332,13 +330,10 @@ func TestBughuntSh232Slip39PassphraseQuestionBack(t *testing.T) {
 
 // ---------------------------------------------------------------- #33
 
-// TestBughuntSh233MultisigVerifyPassphraseCancel: multisigVerifyFlow, first
-// seed typed, "Add passphrase", then Back on the keyboard. Correct: the leg
-// stays on the passphrase step (the comment says Back steps back). Reported
-// wrong behaviour: the leg derives and compares with passphrase "" and reports
-// a verdict.
-func TestBughuntSh233MultisigVerifyPassphraseCancel(t *testing.T) {
-	t.Skip("deferred-minor: sh-multisig-verify-pp-back")
+// multisigVerifyFlow, first seed typed, "Add passphrase", then Back on the
+// keyboard: the leg stays on the passphrase question.
+func TestSh2Row33(t *testing.T) {
+	t.Skip("deferred-minor: sh2-33")
 	skipUnderRefugium(t, refugiumSkipVerify)
 	md1, plates, _ := s5TraceBEngraved(t, false)
 	records := append([]string(nil), md1...)
@@ -368,13 +363,10 @@ func TestBughuntSh233MultisigVerifyPassphraseCancel(t *testing.T) {
 
 // ---------------------------------------------------------------- #42
 
-// TestBughuntSh242BuildWhichMd1Back: buildMultisigPolicyFlow, Back on the
-// "Which md1?" (Full/Template) screen. Correct: abort, like every other choice
-// screen in the flow. Reported wrong behaviour: Back is taken as "Full policy"
-// and the flow continues to the EXPERIMENTAL warning.
+// TestBughuntSh242BuildWhichMd1Back: buildMultisigPolicyFlow, Back on the "Which
+// md1?" screen leaves the program, like every other choice screen in it.
 func TestBughuntSh242BuildWhichMd1Back(t *testing.T) {
-	t.Skip("deferred-minor: sh-build-which-md1-back") // the walk answers the passphrase question
-	records := cosignerCardRecords(t, 4)              // A@0, B@0, C@0, A@1
+	records := cosignerCardRecords(t, 4) // A@0, B@0, C@0, A@1
 	synctest.Test(t, func(t *testing.T) {
 		p := newPlatform()
 		p.display = sh2DisplaySize
@@ -416,7 +408,7 @@ func TestBughuntSh242BuildWhichMd1Back(t *testing.T) {
 		}
 		typeWords(&ctx.Router, frame, fixtureMasterA)
 		for _, s := range []buildWalkStep{
-			{needle: ppQuestion, downs: 0},    // Skip
+			{needle: ppQuestion, downs: 0},    // Skip: the walk answers the passphrase question
 			{needle: "Key sources", downs: 0}, // the slot-source review
 			{needle: "Wallet tie:", downs: 0}, // Policy Review -> continue
 		} {
@@ -446,13 +438,10 @@ func TestBughuntSh242BuildWhichMd1Back(t *testing.T) {
 
 // ---------------------------------------------------------------- #48
 
-// TestBughuntSh248ComposerSeatResumeBack: composerSeatFlow re-entered with @0
-// and @1 already seated (it resumes at @2). Back on @2, the first slot it asks,
-// must return false and keep @1's seat ("Back keeps assignments"; the doc says
-// it returns false on Back from the FIRST slot it asks). Reported wrong
-// behaviour: it releases @1's seat and asks for @1 again.
-func TestBughuntSh248ComposerSeatResumeBack(t *testing.T) {
-	t.Skip("deferred-minor: sh-composer-resume-back-seat")
+// composerSeatFlow entered with @0 and @1 seated resumes at @2, and Back there
+// returns false and keeps @1's seat.
+func TestSh2Row48(t *testing.T) {
+	t.Skip("deferred-minor: sh2-48")
 	synctest.Test(t, func(t *testing.T) {
 		st := &composerState{list: composerTwoPathList()} // 4 slots
 		for range 4 {

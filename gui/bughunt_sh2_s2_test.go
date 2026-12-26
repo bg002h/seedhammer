@@ -46,14 +46,10 @@ func bughuntSh2MD1Chunk(count, index int) string {
 	return codex32.AssembleMD1(syms)
 }
 
-// Bug 5: gui/md1_gather.go offer accepts a chunk whose index is >= the declared
-// total, so complete() can be true with chunk 1 never gathered.
-//
-// Open product question: which status a refused chunk reports (gatherForeign
-// "Different descriptor", or gatherIgnored "Not an md1 descriptor chunk"). This
-// test pins only that it is NOT added.
-func TestBughuntSh205Md1GatherIndexPastTotal(t *testing.T) {
-	t.Skip("deferred-minor: sh-md1-gather-index-past-total")
+// A chunk whose index is not below the declared total is not added. Which status it
+// reports is open.
+func TestSh2Row5(t *testing.T) {
+	t.Skip("deferred-minor: sh2-5")
 	c0 := bughuntSh2MD1Chunk(2, 0)
 	bad := bughuntSh2MD1Chunk(2, 5)
 	c1 := bughuntSh2MD1Chunk(2, 1)
@@ -237,12 +233,9 @@ func TestBughuntSh222PickScreenWrapHidesCursor(t *testing.T) {
 	})
 }
 
-// Bug 23: gui/transaction.go transactionJobTime never carries 60 minutes into
-// the hours, so 7,199 s reads "1 h 60 min". Wording of the correct text is an
-// open product question ("2 h 0 min" vs "2 h"); this test pins only that the
-// minutes field is below 60 and the total is right.
-func TestBughuntSh223JobTimeCarriesMinutesIntoHours(t *testing.T) {
-	t.Skip("deferred-minor: sh-jobtime-60-min")
+// The minutes of a job time stay below 60, and the total is right.
+func TestSh2Row23(t *testing.T) {
+	t.Skip("deferred-minor: sh2-23")
 	const tps = 1000
 	bad := 0
 	firstBad := ""
@@ -268,14 +261,10 @@ func TestBughuntSh223JobTimeCarriesMinutesIntoHours(t *testing.T) {
 	}
 }
 
-// Bug 24: gui/descriptor_duplicate_keys.go truncateForDisplay documents "at
-// most n runes" but returns n runes plus the 3-rune marker. Open product
-// question: the contract. gui/descriptor_duplicate_keys_test.go:281 pins n+3
-// (TestTheDisplayedTitleIsBounded), so the doc may be the wrong half. This test
-// asserts the DOCUMENTED contract, which is the reported wrong behaviour's
-// absence.
-func TestBughuntSh224TruncateForDisplayAtMostN(t *testing.T) {
-	t.Skip("deferred-minor: sh-truncate-doc")
+// truncateForDisplay returns at most n runes, the marker counted. Whether the doc or
+// the code gives way is open: gui/descriptor_duplicate_keys_test.go pins n+3.
+func TestSh2Row24(t *testing.T) {
+	t.Skip("deferred-minor: sh2-24")
 	for _, n := range []int{10, 48} {
 		got := truncateForDisplay(strings.Repeat("a", n+12), n)
 		if r := len([]rune(got)); r > n {
@@ -285,13 +274,10 @@ func TestBughuntSh224TruncateForDisplayAtMostN(t *testing.T) {
 	}
 }
 
-// Bug 45: composerAddPathKeylessRefusal returns "not refused" for the FIRST
-// key-less path under a legacy sh / sh-wsh wrapper, so the operator is taken
-// through the §8a bearer-access confirm and the hash entry before Done refuses
-// the list (md.ErrComposeLegacyWrapperShape). The creation guard's own comment
-// says it exists so nobody types a digest for a path the codec will not admit.
-func TestBughuntSh245LegacyFirstKeylessPathRefusedAtCreation(t *testing.T) {
-	t.Skip("deferred-minor: sh-legacy-keyless-path-at-creation")
+// A path without keys under a legacy sh / sh-wsh wrapper is refused when it is
+// made, the first one too.
+func TestSh2Row45(t *testing.T) {
+	t.Skip("deferred-minor: sh2-45")
 	for _, w := range []md.ComposeWrapper{md.ComposeSh, md.ComposeShWsh} {
 		list := md.PathList{Wrapper: w, Paths: []md.SpendPath{
 			{Keys: &md.KeySet{K: 2, N: 3, Sorted: true}},
@@ -334,16 +320,10 @@ func TestBughuntSh245LegacyFirstKeylessPathRefusedAtCreation(t *testing.T) {
 	}
 }
 
-// Bug 51: payloadTransactions merges a tx: record into a confirmed mt1 set on
-// the txid alone, though its doc says only a BYTE-IDENTICAL record merges. The
-// txid ignores witness data, so an unsigned copy, or a re-signed copy, of the
-// same transaction has the same txid and different bytes, and is dropped.
-//
-// Open product question: whether the differing record should be offered as its
-// own candidate (the doc's contract, asserted here) or the doc should say
-// "same txid". The report grades it as lossless for the engraving.
-func TestBughuntSh251PayloadMergeNeedsIdenticalBytes(t *testing.T) {
-	t.Skip("deferred-minor: sh-payload-merge-same-txid")
+// payloadTransactions merges a tx: record into a confirmed mt1 set when the bytes are
+// the same. Whether a record that differs is offered as its own candidate is open.
+func TestSh2Row51(t *testing.T) {
+	t.Skip("deferred-minor: sh2-51")
 	raw := evenTx(t).Raw
 	resigned := append([]byte(nil), raw...)
 	// A byte inside the 71-byte ECDSA signature: 4 (locktime) + 33 (pubkey) +

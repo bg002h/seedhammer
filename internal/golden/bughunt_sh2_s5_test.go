@@ -12,12 +12,10 @@ import (
 	"seedhammer.com/bspline"
 )
 
-// TestBughuntSh227aRoundTrip: bug-hunt sh2 #27 (first bug). Every spline must
-// survive encodeBSpline -> decodeBSpline, including one whose first knot is
-// engraved and the empty one (the encoder emits a leading zero-count header
-// for both).
-func TestBughuntSh227aRoundTrip(t *testing.T) {
-	t.Skip("deferred-minor: sh-golden-roundtrip")
+// Every spline survives encodeBSpline -> decodeBSpline, one whose first knot is
+// engraved and the empty one too.
+func TestSh2Row27a(t *testing.T) {
+	t.Skip("deferred-minor: sh2-27")
 	k := func(x, y int, tt uint, engrave bool) bspline.Knot {
 		return bspline.Knot{Ctrl: bezier.Pt(x, y), T: tt, Engrave: engrave}
 	}
@@ -43,10 +41,9 @@ func TestBughuntSh227aRoundTrip(t *testing.T) {
 	}
 }
 
-// TestBughuntSh227aCompareBSplineUpdateThenCheck is the same fault through the
-// public API: a golden written with update=true must then compare clean.
-func TestBughuntSh227aCompareBSplineUpdateThenCheck(t *testing.T) {
-	t.Skip("deferred-minor: sh-golden-roundtrip")
+// A golden written with update=true compares clean.
+func TestSh2Row27aPublic(t *testing.T) {
+	t.Skip("deferred-minor: sh2-27")
 	spline := []bspline.Knot{
 		{Ctrl: bezier.Pt(1, 2), T: 3, Engrave: true},
 		{Ctrl: bezier.Pt(5, 2), T: 3, Engrave: true},
@@ -62,11 +59,9 @@ func TestBughuntSh227aCompareBSplineUpdateThenCheck(t *testing.T) {
 	}
 }
 
-// TestBughuntSh227bZeroCountHeader: bug-hunt sh2 #27 (second bug). A header
-// byte with a zero count must not be read as 255 knots. Whether it is an error
-// or is skipped is open; either is accepted here.
-func TestBughuntSh227bZeroCountHeader(t *testing.T) {
-	t.Skip("deferred-minor: sh-golden-zero-count")
+// A header byte with a zero count is an error or is skipped.
+func TestSh2Row27b(t *testing.T) {
+	t.Skip("deferred-minor: sh2-27")
 	// 0x00 = zero-count header; 0x01 = one knot, not engraved; varints
 	// x=1 (0x02), y=2 (0x04), t=3 (0x06).
 	oneKnot := bspline.Knot{Ctrl: bezier.Pt(1, 2), T: 3}
@@ -90,11 +85,9 @@ func TestBughuntSh227bZeroCountHeader(t *testing.T) {
 
 var svgWidth = regexp.MustCompile(`width="(\d+)" height="600"`)
 
-// TestBughuntSh227cVectorizeAspect: bug-hunt sh2 #27 (third bug). The SVG
-// width is 600*aspect; the aspect is an integer division, so a tall plate
-// gets width 0.
-func TestBughuntSh227cVectorizeAspect(t *testing.T) {
-	t.Skip("deferred-minor: sh-golden-svg-aspect")
+// The SVG of a tall plate has a width.
+func TestSh2Row27c(t *testing.T) {
+	t.Skip("deferred-minor: sh2-27")
 	// 100 x 300 plus a 20-unit margin on each side: 140 x 340.
 	bounds := bspline.Bounds{Max: bezier.Pt(100, 300)}
 	var buf bytes.Buffer

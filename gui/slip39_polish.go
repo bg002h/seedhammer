@@ -380,7 +380,9 @@ func engraveSLIP39(ctx *Context, th *Colors, scan slip39words.Share) bool {
 		case slip39Back:
 			return true
 		case slip39Engrave:
-			engraveSLIP39Verbatim(ctx, th, scan)
+			if !engraveSLIP39Verbatim(ctx, th, scan) {
+				continue // Back on the engraving screen
+			}
 			return true
 		case slip39Recover:
 			m, ok := recoverSLIP39Flow(ctx, th, scan)
@@ -411,12 +413,12 @@ func engraveRecoveredSLIP39(ctx *Context, th *Colors, scan slip39words.Share, m 
 		Title: "Recovered Seed",
 		// The Lead IS width-wrapped (widget.Labelw) — put the explanation here.
 		Lead: "How was this backup made? A BIP-39 phrase / this toolkit recovers as a " +
-			"seed. A Trezor or other SLIP-39 wallet should engrave its shares verbatim.",
+			"seed. A Trezor or other SLIP-39 wallet should engrave its shares verbatim, one share at a time.",
 		// The choice buttons are SINGLE-LINE (widget.Label, NOT wrapped), so keep
 		// them short; detail lives in the Lead above.
 		Choices: []string{
-			"BIP-39 seed",    // sel == 0 (default)
-			"Engrave shares", // sel == 1
+			"BIP-39 seed",       // sel == 0 (default)
+			"Engrave 1st share", // sel == 1, the share that was scanned first
 		},
 	}
 	sel, ok := choice.Choose(ctx, th)
@@ -427,8 +429,7 @@ func engraveRecoveredSLIP39(ctx *Context, th *Colors, scan slip39words.Share, m 
 		// Not a constellation backup: engrave the share verbatim (convention-
 		// agnostic, restorable). NO BIP-39 fingerprint here — it would be a
 		// misleading "verification" of a number unrelated to a non-BIP-39 wallet.
-		engraveSLIP39Verbatim(ctx, th, scan)
-		return true
+		return engraveSLIP39Verbatim(ctx, th, scan)
 	}
 	// BIP-39 arm: §5.4 — always-on recovered master-fingerprint check (match
 	// backupWalletFlow's %.8X format). Framed as a check-against-records, NOT a
@@ -488,7 +489,8 @@ func confirmSLIP39Fingerprint(ctx *Context, th *Colors, mfp uint32) bool {
 }
 
 // engraveSLIP39Verbatim engraves a single share's words verbatim onto a plate.
-func engraveSLIP39Verbatim(ctx *Context, th *Colors, scan slip39words.Share) {
+// It returns false when the person went Back on the engraving screen.
+func engraveSLIP39Verbatim(ctx *Context, th *Colors, scan slip39words.Share) bool {
 	seedDesc := backup.Seed{
 		Mnemonic:     scan.Mnemonic, // canonical uppercase words; verbatim
 		ShortestWord: slip39words.ShortestWord,
@@ -500,16 +502,13 @@ func engraveSLIP39Verbatim(ctx *Context, th *Colors, scan slip39words.Share) {
 	seedSide, err := backup.EngraveSeed(params, seedDesc)
 	if err != nil {
 		showError(ctx, th, "Too large", "Share doesn't fit a plate.")
-		return
+		return true
 	}
 	plate, err := toPlate(seedSide, params)
 	if err != nil {
 		showError(ctx, th, "Too large", "Share doesn't fit a plate.")
-		return
+		return true
 	}
-	for {
-		if NewEngraveScreen(ctx, plate).Engrave(ctx, &engraveTheme) {
-			return
-		}
-	}
+	// Back leads out. Opening the screen again would leave only the plug.
+	return NewEngraveScreen(ctx, plate).Engrave(ctx, &engraveTheme) || ctx.Done
 }

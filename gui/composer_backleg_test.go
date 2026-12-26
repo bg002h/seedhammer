@@ -309,7 +309,7 @@ func TestComposerShapeSignatureSeesTheCodecsNumbering(t *testing.T) {
 	var preset md.PathList
 	for _, p := range composerPresets(md.ComposeTr) {
 		if p.name == "decaying-multisig" {
-			preset = p.list
+			preset = composerAtVectorHeight(p.list)
 		}
 	}
 	if len(preset.Paths) == 0 {
@@ -458,6 +458,8 @@ func TestComposerBackLegPresetAsksBeforeDiscardingSeats(t *testing.T) {
 		if got, ok = pumpUntil(frame, "Spend paths", 24); !ok {
 			t.Fatalf("the path list never came back.\nLast frame: %q", got)
 		}
+		// The template asks for its last path's wait.
+		(&composerWalk{t: t, ctx: ctx, frame: frame}).lastWait("26424")
 		click(&ctx.Router, Down, Down, Down, Down, Down) // -> Done
 		click(&ctx.Router, Button3)
 		if _, ok = pumpUntil(frame, "Sorted keys, or your order?", 24); ok {

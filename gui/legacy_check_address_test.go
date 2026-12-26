@@ -44,8 +44,8 @@ func TestLegacyCheckWireShowsRustsAddresses(t *testing.T) {
 			[2]string{"bc1p2ps82seqkfnl6a02eznxqmyqye5ruvdrpagvw6qrg3k6gd7x95mq4cmjyc", "bc1pne93ph6acfeh49mts45l5nvqtqytme5m7nuhmaa20m4y6lptz24s0rmhep"},
 			[2]string{"bc1pga3t0asl8tkt97rjyncf52q6358gws2v32s7kvh7zqedtm4cd6ys5gxv4t", "bc1p2p3nvx74mq4yvgd3t0akhmsdc7qgfhztth7zc7vex2fjjkx3752qjag2kg"}},
 		{"legacy_keyed_compose_tr_extracted_later_four_paths", "keyed_compose_tr_extracted_later_four_paths",
-			[2]string{"bc1pxtgs2egtltsccdg9lwfnanfvvknl7040j9vfhcglgeffw7fnjsns3kh6zy", "bc1pf274rsgf4c3m6wneevrtyksju3dpvng6lpw74vj8c2dnper4rlaqhjhefp"},
-			[2]string{"bc1p5zacakwqcprvxqp4gv53x8wm22fz4pl5q6qu06zkzk27dfn96k3qf98ap0", "bc1px4cj57se2lgargeq28t2p5cxk86t7quza9yga683nkwsmkgcf9ks7t33qj"}},
+			[2]string{"bc1pmk7a2sxwdd9rz6gjvqygp45036yp7vltmgdkjfxnfsgdpvca6w4swp6r7r", "bc1pc3fa5judxuu6fke9425t3whx4jnjp5mrdn7yth9903ut8ep3s47q9855h3"},
+			[2]string{"bc1pvm97ljfrdjgp85t8l9vt6ykm5hr5p7r9jmen9tfn2z2c8kt735usrladqd", "bc1pnx6pr72lewy0se6pef2jlchcmf94a2r06gfffd4q4mfnvua4j8gqssqx0x"}},
 	} {
 		t.Run(tc.file, func(t *testing.T) {
 			raw, err := os.ReadFile(filepath.Join("..", "md", "testdata", "legacy_check", tc.file+".md1.txt"))

@@ -14,6 +14,10 @@ func TestComposerWrapperRefusal(t *testing.T) {
 		return md.SpendPath{Keys: &md.KeySet{K: k, N: n, Sorted: true}}
 	}
 	hash := md.SpendPath{Hash: composerTestLock([32]byte{1})}
+	unset := func(p md.SpendPath, kind md.LockKind) md.SpendPath {
+		p.Lock = &md.Lock{Kind: kind}
+		return p
+	}
 	for _, tc := range []struct {
 		name  string
 		from  md.ComposeWrapper
@@ -28,6 +32,11 @@ func TestComposerWrapperRefusal(t *testing.T) {
 		{"two paths to sh-wsh", md.ComposeWsh, []md.SpendPath{keys(2, 3), keys(1, 1)}, md.ComposeShWsh, composerCopyRefuseLegacyShape()},
 		{"key-less path to tr", md.ComposeWsh, []md.SpendPath{keys(1, 1), hash}, md.ComposeTr, composerCopyRefuseKeylessTr()},
 		{"only a key-less path to tr", md.ComposeWsh, []md.SpendPath{hash}, md.ComposeTr, composerCopyRefuseKeylessTr()},
+		{"a lock without its blocks to sh", md.ComposeWsh, []md.SpendPath{keys(2, 3), unset(keys(1, 3), md.LockOlderBlocks)}, md.ComposeSh, composerCopyRefuseLegacyShape()},
+		{"a lock without its time to sh-wsh", md.ComposeWsh, []md.SpendPath{keys(2, 3), unset(keys(1, 3), md.LockAfterTime)}, md.ComposeShWsh, composerCopyRefuseLegacyShape()},
+		{"one path with a lock without its height to sh", md.ComposeWsh, []md.SpendPath{unset(keys(1, 1), md.LockAfterHeight)}, md.ComposeSh, composerCopyRefuseLegacyShape()},
+		{"a lock without its units, key-less path to tr", md.ComposeWsh, []md.SpendPath{unset(keys(1, 1), md.LockOlderUnits), hash}, md.ComposeTr, composerCopyRefuseKeylessTr()},
+		{"a lock without its blocks to tr", md.ComposeWsh, []md.SpendPath{keys(2, 3), unset(keys(1, 3), md.LockOlderBlocks)}, md.ComposeTr, ""},
 		{"two paths, sh in force", md.ComposeSh, []md.SpendPath{keys(2, 3), keys(1, 1)}, md.ComposeSh, ""},
 	} {
 		list := md.PathList{Wrapper: tc.from, Paths: tc.paths}
@@ -43,6 +52,11 @@ func TestComposerWrapperRefusal(t *testing.T) {
 		}
 		if list.Wrapper != tc.from {
 			t.Errorf("%s: the question changed the list", tc.name)
+		}
+		for _, p := range tc.paths {
+			if p.Lock != nil && p.Lock.Value != 0 {
+				t.Errorf("%s: the question set a lock", tc.name)
+			}
 		}
 	}
 }

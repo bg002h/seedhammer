@@ -108,12 +108,12 @@ func TestBughuntSh236HDKeyIndexAtLeast2p31(t *testing.T) {
 	}
 }
 
-// Bug 37: a range derivation must be written ([low, high], is-hardened)
+// A range derivation is written ([low, high], is-hardened)
 // (BCR-2020-007: "child-range-component = ([child-index, child-index],
-// is-hardened) ; [low, high] where low < high"), and the repo's own parser
-// reads that shape, so a key must survive EncodeKey -> Parse.
-func TestBughuntSh237RangeDerivationShape(t *testing.T) {
-	t.Skip("deferred-minor: sh-ur-range-shape")
+// is-hardened) ; [low, high] where low < high"), and a key survives
+// EncodeKey -> Parse.
+func TestSh2Row37(t *testing.T) {
+	t.Skip("deferred-minor: sh2-37")
 	// Positive control: a plain child and a wildcard round-trip today.
 	ctl := bhKey(0x10)
 	ctl.Children = []bip380.Derivation{
@@ -144,13 +144,13 @@ func TestBughuntSh237RangeDerivationShape(t *testing.T) {
 	}
 }
 
-// Bug 38: the script wrapper must fit its contents. BCR-2020-010's CDDL:
+// The script wrapper fits its contents. BCR-2020-010's CDDL:
 // "public-key-hash = #6.403(key_exp)", "witness-public-key-hash =
 // #6.404(key_exp)" and "witness-script-hash = #6.401(script_exp)", while
 // "sorted-multisig = #6.407(multikey)" is a script_exp, not a key_exp, and a
 // bare crypto-hdkey is a key_exp, not a script_exp.
-func TestBughuntSh238ScriptTypeMismatch(t *testing.T) {
-	t.Skip("deferred-minor: sh-ur-script-type-mismatch")
+func TestSh2Row38(t *testing.T) {
+	t.Skip("deferred-minor: sh2-38")
 	two := []bip380.Key{bhKey(0x10), bhKey(0x20)}
 	desc := func(s bip380.Script, typ bip380.MultisigType, keys []bip380.Key) []byte {
 		d := &bip380.Descriptor{Script: s, Type: typ, Threshold: 1, Keys: keys}

@@ -136,6 +136,7 @@ func expandedKeysToBip380(keys []md.ExpandedKey) ([]bip380.Key, bool) {
 		bkeys = append(bkeys, bip380.Key{
 			Network:           network,
 			MasterFingerprint: fpFromBytes(k.Fingerprint),
+			ZeroOrigin:        k.FingerprintPresent && k.Fingerprint == [4]byte{},
 			DerivationPath:    k.OriginPath, // bip32.Path, in-band hardening (R0-I2).
 			Children:          children,
 			KeyData:           append([]byte(nil), k.Xpub[32:65]...), // compressed pubkey.

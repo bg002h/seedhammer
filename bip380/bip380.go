@@ -26,8 +26,11 @@ type Descriptor struct {
 }
 
 type Key struct {
-	Network           *chaincfg.Params
+	Network *chaincfg.Params
+	// MasterFingerprint is 0 when the master is not known.
 	MasterFingerprint uint32
+	// ZeroOrigin is whether an origin was given with the fingerprint 00000000.
+	ZeroOrigin        bool
 	DerivationPath    bip32.Path
 	Children          []Derivation
 	KeyData           []byte
@@ -232,7 +235,7 @@ func (d *Descriptor) encode(compact bool) string {
 		parens++
 	}
 	for i, k := range d.Keys {
-		if mfp := k.MasterFingerprint; !compact && mfp != 0 {
+		if mfp := k.MasterFingerprint; !compact && (mfp != 0 || k.ZeroOrigin && len(k.DerivationPath) > 0) {
 			res.WriteByte('[')
 			fmt.Fprintf(res, "%.8x", mfp)
 			res.WriteString(k.DerivationPath.Encode())
@@ -398,6 +401,7 @@ func ParseKey(impliedPath bip32.Path, enc []byte) (Key, error) {
 			return Key{}, fmt.Errorf("hdkey: invalid fingerprint: %q", k)
 		}
 		key.MasterFingerprint = binary.BigEndian.Uint32(fp)
+		key.ZeroOrigin = key.MasterFingerprint == 0
 		path, err := bip32.ParsePath("m/" + originAndPath[9:])
 		if err != nil {
 			return Key{}, fmt.Errorf("hdkey: invalid derivation path: %q", k)

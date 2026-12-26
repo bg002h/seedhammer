@@ -37,8 +37,8 @@
 > Whatever you choose to do with this software is your own business. If you break
 > your stuff with it, **you** broke your stuff — not me. There is no support, no
 > warranty, and no obligation on anyone's part to help you put it back. It is
-> dual-licensed MIT OR Unlicense precisely so that you are free to do as you
-> like, entirely at your own risk.
+> in the public domain (the Unlicense) precisely so that you are free to do as
+> you like, entirely at your own risk.
 
 ---
 
@@ -367,7 +367,7 @@ nix run .#build-firmware &&
 #    `git describe`, which would inherit upstream's tags and read as official
 
 # the name it printed after "Built ", without .uf2; later commands reuse $IMG
-IMG="seedhammerii-v0.0.0-bg1a2b3c4" &&
+IMG="seedhammerii-v0.0.0-bg1a2b3c4d5e6f" &&
 
 # sign it
 /path/to/mnemonic-engrave/scripts/sign-firmware.sh "$IMG.uf2" ~/.sh2/sh2-boot-key.pem

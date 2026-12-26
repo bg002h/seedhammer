@@ -414,11 +414,15 @@ type ConfirmWarningScreen struct {
 	pressed    bool
 	warning    Warning
 	confirm    ConfirmDelay
+	// read is set once the end of the body was on the panel.
+	read bool
 }
 
 type Warning struct {
 	scroll  int
 	txtclip int
+	// more is whether the last Layout left a part of the body below the panel.
+	more bool
 
 	// F-208 / R-I: the on-screen scroll arrows. Bound to Up/Down so they
 	// inherit pointer routing (gui/widget.go:70) and press-and-hold
@@ -545,6 +549,7 @@ func (w *Warning) Layout(ctx *Context, th *Colors, dims image.Point, title, txt 
 	if w.scroll < 0 {
 		w.scroll = 0
 	}
+	w.more = scrollArrowDownVisible(bodyClip, bodysz, dims, w.scroll)
 	body = body.Offset(image.Pt(bodyClip.Min.X, bodyClip.Min.Y+scrollFadeDist-w.scroll))
 	body = fadeClip(&ctx.B, body, image.Rectangle(bodyClip))
 
@@ -652,16 +657,24 @@ func (s *ConfirmWarningScreen) Layout(ctx *Context, th *Colors, dims image.Point
 	if cancelBtn.Clicked(ctx) {
 		return op.Op{}, ConfirmNo
 	}
+	// Until the end of the text was on the panel, the button scrolls to it and
+	// confirms nothing.
+	content := s.warning.Layout(ctx, th, dims, s.Title, s.Body)
+	s.read = s.read || !s.warning.more
 	for {
 		if _, ok := confirmBtn.Next(ctx); !ok {
 			break
 		}
 		if confirmBtn.Pressed != s.pressed {
 			s.pressed = confirmBtn.Pressed
-			if s.pressed {
-				s.confirm.Start(ctx, confirmDelay)
-			} else {
+			switch {
+			case !s.pressed:
 				s.confirm = ConfirmDelay{}
+			case s.read:
+				s.confirm.Start(ctx, confirmDelay)
+			default:
+				s.warning.scroll += s.warning.txtclip / 2
+				ctx.Platform.Wakeup()
 			}
 		}
 	}
@@ -669,11 +682,14 @@ func (s *ConfirmWarningScreen) Layout(ctx *Context, th *Colors, dims image.Point
 	if progress == 1 {
 		return op.Op{}, ConfirmYes
 	}
+	icon := s.Icon
+	if !s.read {
+		icon = assets.IconRight
+	}
 	nav, _ := layoutNavigation(&ctx.B, th, dims, []NavButton{
 		{Clickable: cancelBtn, Style: StyleSecondary, Icon: assets.IconBack},
-		{Clickable: confirmBtn, Style: StylePrimary, Icon: s.Icon, Progress: progress},
+		{Clickable: confirmBtn, Style: StylePrimary, Icon: icon, Progress: progress},
 	}...)
-	content := s.warning.Layout(ctx, th, dims, s.Title, s.Body)
 	return op.Layer(nav, content), ConfirmNone
 }
 
@@ -946,6 +962,15 @@ func passphraseNewFlowTitled(ctx *Context, th *Colors, title string, record bool
 	return passphraseKeypad(ctx, th, title, true, record)
 }
 
+// noPassphraseConfirm asks before OK on an empty pad goes on without a
+// passphrase. It opens on the way back to the pad, so a second press of the
+// same button does not answer it.
+func noPassphraseConfirm(ctx *Context, th *Colors, title string) bool {
+	cs := &ChoiceScreen{Title: title, Lead: "No passphrase?", Choices: []string{"Type a passphrase", "No passphrase"}}
+	sel, ok := cs.Choose(ctx, th)
+	return ok && sel == 1
+}
+
 func passphraseKeypad(ctx *Context, th *Colors, title string, making, record bool) (string, bool) {
 	kbd := NewPassphraseKeyboard(ctx)
 	backBtn := &Clickable{Button: Button1}
@@ -962,6 +987,9 @@ func passphraseKeypad(ctx *Context, th *Colors, title string, making, record boo
 					showError(ctx, th, "Passphrase", msg)
 					continue
 				}
+			}
+			if kbd.Fragment == "" && !noPassphraseConfirm(ctx, th, title) {
+				continue
 			}
 			return kbd.Fragment, true
 		}
@@ -2858,7 +2886,7 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 		return
 	}
 	// A string that is a whole wallet card is asked what every road asks.
-	if !checkRunGate(ctx, th, "Engrave", completeCards(str)) {
+	if !loadedCardsGate(ctx, th, completeCards(str)) || !checkRunGate(ctx, th, "Engrave", completeCards(str)) {
 		return
 	}
 	test, mark := slices.Contains(cardTest, true), ""
@@ -2881,6 +2909,9 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 		choices = append([]string{"Inspect key"}, labels...)
 	} else if isMD {
 		title, lead = "md1 descriptor", "Choose action"
+		if h, err := md.ParseChunkHeader(str); err == nil && h.TotalChunks > 1 {
+			lead = fmt.Sprintf("Part %d of %d of a card. The wallet was not checked. Choose action", h.ChunkIndex+1, h.TotalChunks)
+		}
 		choices = append([]string{"Inspect descriptor"}, labels...)
 	}
 	cs := &ChoiceScreen{Title: title, Lead: lead, Choices: choices}
@@ -3001,8 +3032,8 @@ func backupWalletFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic) {
 	}
 }
 
-// backupSeedStringFlow returns false only when the Refugium build's ms1 plate
-// question was answered with Back.
+// backupSeedStringFlow returns false when the person went Back: at the Refugium
+// build's ms1 plate question, or on the engraving screen.
 func backupSeedStringFlow(ctx *Context, th *Colors, s backup.SeedString) bool {
 	params := ctx.Platform.EngraverParams()
 	var p engrave.Engraving
@@ -3038,13 +3069,8 @@ func backupSeedStringFlow(ctx *Context, th *Colors, s backup.SeedString) bool {
 	if err != nil {
 		return true
 	}
-	for !ctx.Done {
-		completed := NewEngraveScreen(ctx, plate).Engrave(ctx, &engraveTheme)
-		if completed {
-			break
-		}
-	}
-	return true
+	// Back leads out. Opening the screen again would leave only the plug.
+	return NewEngraveScreen(ctx, plate).Engrave(ctx, &engraveTheme) || ctx.Done
 }
 
 func descriptorFlow(ctx *Context, th *Colors, desc *bip380.Descriptor) {
@@ -3593,6 +3619,8 @@ type EngraveScreen struct {
 	// validateMdmk, and gui/engraved_hook.go requires a consumer to ignore
 	// those rather than guess. See Plate.id for why this is a number.
 	id uint64
+	// started is whether the needle was sent off once.
+	started bool
 }
 
 func (s *EngraveScreen) Engrave(ctx *Context, th *Colors) bool {
@@ -3640,6 +3668,7 @@ frames:
 			for !ctx.Done {
 				p := confirm.Progress(ctx)
 				if p == 1. {
+					s.started = true
 					s.job.Start()
 					break
 				}

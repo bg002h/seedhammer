@@ -152,6 +152,7 @@ func parseBlueWalletDescriptor(txt string) (*bip380.Descriptor, error) {
 				return nil, fmt.Errorf("bluewallet: invalid xpub: %q", val)
 			}
 			k.MasterFingerprint = binary.BigEndian.Uint32(fp)
+			k.ZeroOrigin = k.MasterFingerprint == 0
 			desc.Keys = append(desc.Keys, k)
 		}
 	}

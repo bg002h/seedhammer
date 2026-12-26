@@ -337,10 +337,6 @@ func bip85DeriveFlow(ctx *Context, th *Colors) {
 				if !ok {
 					continue // Back on the keyboard: stay on the question
 				}
-				if pass == "" {
-					showNotice(ctx, th, "No passphrase", "The passphrase was empty. Choose Skip to use no passphrase, or Add passphrase to enter one.")
-					continue
-				}
 				passphrase = pass
 			}
 			step = stepParams

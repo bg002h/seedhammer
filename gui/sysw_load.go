@@ -10,10 +10,12 @@ import (
 )
 
 // syswHeaderRefusal is the header's own sentence for a container of another
-// version or with a reserved byte set (SPEC_versioning_v0_1 R51), else other.
+// version or with a reserved byte set (SPEC_versioning_v0_1 R51), or with a field
+// set that only a sealed container uses, else other.
 // Read refuses both too: it parses the header to size the region.
 func syswHeaderRefusal(err error, other string) string {
-	if errors.Is(err, sysw.ErrVersion) || errors.Is(err, sysw.ErrReserved) {
+	if errors.Is(err, sysw.ErrVersion) || errors.Is(err, sysw.ErrReserved) ||
+		errors.Is(err, sysw.ErrUnsealedField) {
 		return err.Error()
 	}
 	return other

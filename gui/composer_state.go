@@ -39,6 +39,17 @@ type composerState struct {
 	// present, affecting echoes and refusals only, never an encoded operand.
 	bound composerBound
 
+	// onlyBlocks is set while the list comes from a template that leaves its last
+	// lock to the person (decaying-multisig). Every path then has no lock or a
+	// wait in blocks, and Done asks when the last path does not open last. A list
+	// that a person built takes every lock.
+	onlyBlocks bool
+
+	// lastPath is the number ("Path N") of the path whose lock the template left
+	// open. It follows that path when it is moved, and is 0, for the end of the
+	// list, once it was removed (composerLastPath).
+	lastPath int
+
 	// phraseDigests is the set of digests THIS COMPOSITION derived from a
 	// phrase typed on the device (H5 §2, F-480). Done's §8h form names the
 	// phrase and its method as the backup exactly when a path CURRENTLY carries
@@ -452,6 +463,9 @@ func composerLockShort(l md.Lock) string {
 	case md.LockOlderUnits:
 		return fmt.Sprintf("%d days", composerUnitsToDays(l.Value))
 	case md.LockAfterHeight:
+		if l.Value == 0 {
+			return "wait (type the blocks)"
+		}
 		return fmt.Sprintf("block %d", l.Value)
 	case md.LockAfterTime:
 		return time.Unix(int64(l.Value), 0).UTC().Format("2006-01-02")

@@ -195,10 +195,8 @@ func composerPageLinesAligned(ctx *Context, th *Colors, dims image.Point, lines 
 // goes back, Button2 pages, and the pager icon is drawn ONLY when a second
 // page exists.
 //
-// The icon gate is confirmReviewScreen's ruling, inherited rather than
-// re-argued (gui/multisig_build.go:1919-1931): a control that is present and
-// inert teaches the operator that controls here may be inert, on a device
-// whose other buttons cut steel.
+// The icon gate: a control that is present and inert teaches the operator that
+// controls here may be inert, on a device whose other buttons cut steel.
 func composerReadScreen(ctx *Context, th *Colors, title string, lines []string) bool {
 	backBtn := &Clickable{Button: Button1}
 	contBtn := &Clickable{Button: Button3, AltButton: Center}
@@ -208,11 +206,8 @@ func composerReadScreen(ctx *Context, th *Colors, title string, lines []string) 
 	//
 	// §7e's consent carries the per-path lines, the key-path line, both ids
 	// and receive AND change addresses 0..1 -- and the addresses are the only
-	// thing that proves WHICH wallet this is. The shipped confirmReviewScreen
-	// accepts Button3 on the first frame whatever page is showing, so an
-	// operator could consent to a wallet whose proof was never drawn. That is
-	// inherited behaviour and this is new code, so the composer's own paged
-	// screen does not inherit it.
+	// thing that proves WHICH wallet this is. No operator consents to a wallet
+	// whose proof was never drawn.
 	//
 	// ONCE, not every time: paging back to page 1 does not re-arm the gate.
 	// The operator has seen it; making them page to the end again would be a
@@ -230,9 +225,6 @@ func composerReadScreen(ctx *Context, th *Colors, title string, lines []string) 
 		// a control and giving it a hit area would be the present-and-inert
 		// affordance the icon gate below exists to avoid.
 		body, shown, _ := composerPageLines(ctx, th, dims, lines, start, -1)
-		if start+shown >= len(lines) {
-			seenEnd = true
-		}
 		if pageBtn.Clicked(ctx) {
 			if start+shown < len(lines) {
 				start += shown
@@ -240,6 +232,10 @@ func composerReadScreen(ctx *Context, th *Colors, title string, lines []string) 
 				start = 0
 			}
 			continue
+		}
+		// Below the pager: a page that a second press skips was never drawn.
+		if start+shown >= len(lines) {
+			seenEnd = true
 		}
 		titleOp, _ := layoutTitle(ctx, dims.X, th.Text, title)
 		navs := []NavButton{{Clickable: backBtn, Style: StyleSecondary, Icon: assets.IconBack}}
@@ -250,8 +246,7 @@ func composerReadScreen(ctx *Context, th *Colors, title string, lines []string) 
 			navs = append(navs, NavButton{Clickable: contBtn, Style: StylePrimary, Icon: assets.IconCheckmark})
 		} else {
 			// The Button3 handler is still DRAINED above; what is withheld is
-			// the icon, so the control is never present-and-inert (the ruling
-			// confirmReviewScreen states at gui/multisig_build.go:1919-1925).
+			// the icon, so the control is never present-and-inert.
 			contBtn.Clicked(ctx)
 		}
 		nav, _ := layoutNavigation(&ctx.B, th, dims, navs...)

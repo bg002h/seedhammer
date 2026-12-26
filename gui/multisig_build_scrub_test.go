@@ -62,7 +62,7 @@ func buildDriveToSeed(t *testing.T, ctx *Context, frame func() (string, bool)) {
 	if c, ok := pumpUntil(frame, "Payload cards", 64); !ok {
 		t.Fatalf("the payload review never appeared; got %q", c)
 	}
-	click(&ctx.Router, Button3)
+	readAndContinue(ctx, frame)
 	frame()
 	if c, ok := pumpUntil(frame, "Where from?", 64); !ok {
 		t.Fatalf("the seed source picker never appeared; got %q", c)
@@ -236,7 +236,7 @@ func TestBuildFlowScrubsEverySeedOnEveryExit(t *testing.T) {
 			if c, ok := pumpUntil(frame, "Payload cards", 64); !ok {
 				t.Fatalf("the payload review never appeared; got %q", c)
 			}
-			click(&ctx.Router, Button3)
+			readAndContinue(ctx, frame)
 			frame()
 			if c, ok := pumpUntil(frame, "Where from?", 64); !ok {
 				t.Fatalf("the seed source picker never appeared; got %q", c)
@@ -288,7 +288,7 @@ func TestBuildFlowScrubsEverySeedOnEveryExit(t *testing.T) {
 			if c, ok := pumpUntil(frame, "Key sources", 96); !ok {
 				t.Fatalf("the slot-source review was not reached; got %q", c)
 			}
-			click(&ctx.Router, Button3) // continue past the review
+			readAndContinue(ctx, frame) // continue past the review
 			// The review is PAGED and the stub is on a later page; the title is what
 			// is on screen when it opens.
 			if c, ok := pumpUntil(frame, "Policy Review", 96); !ok {
@@ -364,7 +364,7 @@ func TestSeedEntryScreensNameTheirSlot(t *testing.T) {
 		if c, ok := pumpUntil(frame, "Payload cards", 64); !ok {
 			t.Fatalf("the payload review never appeared; got %q", c)
 		}
-		click(&ctx.Router, Button3)
+		readAndContinue(ctx, frame)
 		frame()
 
 		// WORD-COUNT PICKER. With no ClassMnemonic the source picker has one row

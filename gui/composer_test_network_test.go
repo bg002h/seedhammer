@@ -2,6 +2,7 @@ package gui
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"fmt"
 	"strings"
 	"testing"
@@ -182,7 +183,10 @@ func composerSeated(t *testing.T, sources ...any) *composerState {
 				if err != nil {
 					t.Fatal(err)
 				}
-				st.sources = append(st.sources, composerSource{kind: composerSourceSeed, seedID: id})
+				seed, _ := st.reg.at(id)
+				src := composerSource{kind: composerSourceSeed, seedID: id, fpPresent: true}
+				binary.BigEndian.PutUint32(src.fingerprint[:], seed.MasterFP)
+				st.sources = append(st.sources, src)
 				if st.assigned[i], err = composerSeedDerive(st, uint8(i), i); err != nil {
 					t.Fatal(err)
 				}

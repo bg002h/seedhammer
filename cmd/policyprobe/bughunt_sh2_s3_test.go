@@ -9,13 +9,9 @@ import (
 
 // Bug-hunt triage, sh2 slice S3 (report bughunt-2026-10-31-sh2.md).
 
-// Bug 52: when a chunked md1 set that fails to expand is exactly ONE string
-// long, probe() falls back to md.Decode, which refuses any chunked string with
-// ErrChunkedUnsupported, and reports that sentence in place of the real expand
-// error. The code's own comment says a chunk set that lost a chunk must stay an
-// expand failure whose error is the chunk-set one.
-func TestBughuntSh252OneChunkOfSetKeepsRealError(t *testing.T) {
-	t.Skip("deferred-minor: sh-md1-single-chunk-error")
+// A chunk set that lost a chunk keeps the error of the chunk set.
+func TestSh2Row52(t *testing.T) {
+	t.Skip("deferred-minor: sh2-52")
 	full := vectorChunks(t, "keyed_compose_wsh_timelock_hashlock")
 	if len(full) < 3 {
 		t.Fatalf("fixture has %d chunks, need a real set", len(full))

@@ -11,10 +11,9 @@ func withinHull(c Cubic, p Point) bool {
 		p.Y <= max(c.C0.Y, c.C1.Y, c.C2.Y, c.C3.Y)
 }
 
-// TestBughuntSh241SampleNoOrigin: bug-hunt sh2 #41. Sample must only append
-// points on the curve; with the inner loop skipped it appends the zero Point.
-func TestBughuntSh241SampleNoOrigin(t *testing.T) {
-	t.Skip("deferred-minor: sh-bezier-degenerate-sample")
+// Sample appends only points on the curve.
+func TestSh2Row41(t *testing.T) {
+	t.Skip("deferred-minor: sh2-41")
 	p := Pt(100, 100)
 	tests := []struct {
 		name   string
@@ -45,11 +44,9 @@ func TestBughuntSh241SampleNoOrigin(t *testing.T) {
 	}
 }
 
-// TestBughuntSh243BoundsEmpty: bug-hunt sh2 #43. Empty compared Max.Y with
-// Min.X. (bspline.Bounds.Empty had the same fault, fixed in aef6058; the
-// bezier copy was not.)
-func TestBughuntSh243BoundsEmpty(t *testing.T) {
-	t.Skip("deferred-minor: sh-bounds-empty-inverted")
+// Empty compares each axis with itself.
+func TestSh2Row43(t *testing.T) {
+	t.Skip("deferred-minor: sh2-43")
 	tests := []struct {
 		name string
 		b    Bounds

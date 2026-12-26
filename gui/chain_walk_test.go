@@ -487,7 +487,7 @@ func TestChainFromAMePackedPayloadToACutQRPlate(t *testing.T) {
 		if !uiContains(got, "BEARER") {
 			t.Errorf("...and the bearer warning, on the page it is confirmed from: %q", got)
 		}
-		w.confirm()
+		readAndContinue(w.ctx, w.frame)
 
 		got = w.until("Choose plate kind")
 		if !uiContains(got, "QR PLATES") || !uiContains(got, "TEXT PLATES") {
@@ -705,12 +705,8 @@ func (w *chainWalk) engraveOnePlate() {
 			click(&w.ctx.Router, Button3) // accept the finished plate
 			// AND PUMP, because a click only QUEUES an event: events are
 			// consumed on the UI side of iter.Pull and nothing advances that
-			// but frame(). Without this the accept never lands, Engrave
-			// returns "not completed", and the flow loops into a fresh engrave
-			// job -- measured on the codex32 chain, which then blocked in
-			// backupSeedStringFlow's `for { NewEngraveScreen(...).Engrave(...) }`
-			// until the test timed out, twenty seconds AFTER every assertion in
-			// it had already passed.
+			// but frame(). Without this the accept never lands, and Engrave
+			// returns "not completed".
 			for i := 0; i < 8; i++ {
 				if _, ok := w.frame(); !ok {
 					break
@@ -736,7 +732,7 @@ func TestChainFromAMePackedPayloadToACutTextPlate(t *testing.T) {
 		w.ingest()
 
 		w.until("Engrave this transaction?")
-		w.confirm()
+		readAndContinue(w.ctx, w.frame)
 		w.until("Choose plate kind")
 		w.confirm() // TEXT PLATES is choice 0
 
@@ -779,7 +775,7 @@ func TestChainATxOnlyPayloadOffersNoTextPlates(t *testing.T) {
 	w.ingest()
 
 	w.until("Engrave this transaction?")
-	w.confirm()
+	readAndContinue(w.ctx, w.frame)
 	got := w.until("Choose plate kind")
 	if !uiContains(got, "QR PLATES") {
 		t.Fatalf("QR was not offered for a tx: record: %q", got)

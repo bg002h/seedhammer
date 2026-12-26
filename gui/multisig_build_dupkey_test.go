@@ -332,7 +332,7 @@ func TestBuildFlowDuplicateNeverReachesReview(t *testing.T) {
 		click(&ctx.Router, Button3)
 		frame()
 		pump("Payload cards", 32)
-		click(&ctx.Router, Button3)
+		readAndContinue(ctx, frame)
 		frame()
 		pump("Choose number of words", 32)
 		click(&ctx.Router, Button3)
@@ -341,7 +341,7 @@ func TestBuildFlowDuplicateNeverReachesReview(t *testing.T) {
 		pump("passphrase", 160)
 		click(&ctx.Router, Button3) // Skip
 		pump("Key sources", 64)     // S4's slot-source review, ahead of assembly
-		click(&ctx.Router, Button3)
+		readAndContinue(ctx, frame)
 		pump("Duplicate key", 64)
 		for i, c := range seen {
 			if uiContains(c, "Policy Review") || uiContains(c, "Wallet tie:") {

@@ -8,7 +8,6 @@ import (
 	"seedhammer.com/bip32"
 	"seedhammer.com/bip39"
 	"seedhammer.com/gui/assets"
-	"seedhammer.com/gui/layout"
 	"seedhammer.com/gui/op"
 	"seedhammer.com/gui/widget"
 	"seedhammer.com/mk"
@@ -434,10 +433,6 @@ func deriveXpubFlow(ctx *Context, th *Colors) {
 		}
 		// NOT passphraseFlow: see syswPassphraseFlow.
 		if pass, ok := syswPassphraseFlow(ctx, th); ok {
-			if pass == "" {
-				showNotice(ctx, th, "No passphrase", "The passphrase was empty. Choose Skip to use no passphrase, or Add passphrase to enter one.")
-				continue
-			}
 			passphrase = pass
 			break
 		}
@@ -506,58 +501,7 @@ func xpubVerifyFlow(ctx *Context, th *Colors, card mk.Card) bool {
 	}
 	lines = append(lines, chunkString(card.Xpub, 20)...)
 
-	backBtn := &Clickable{Button: Button1}
-	contBtn := &Clickable{Button: Button3}
-	pageBtn := &Clickable{Button: Button2}
-	dims := ctx.Platform.DisplaySize()
-	lineWidth := dims.X - 2*8
-	screen := layout.Rectangle{Max: dims}
-	_, content := screen.CutTop(leadingSize)
-	content, _ = content.CutBottom(leadingSize)
-	contentTop := content.Min.Y + 8
-	contentBottom := content.Max.Y
-	start := 0
-	for !ctx.Done {
-		if backBtn.Clicked(ctx) {
-			return false
-		}
-		if contBtn.Clicked(ctx) {
-			return true
-		}
-		shown := 0
-		y := contentTop
-		body := make([]op.Op, 0, len(lines))
-		for i := start; i < len(lines); i++ {
-			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, lineWidth, th.Text, lines[i])
-			if i > start && y+sz.Y > contentBottom {
-				break
-			}
-			body = append(body, lbl.Offset(image.Pt((dims.X-sz.X)/2, y)))
-			y += sz.Y + 6
-			shown++
-			if y > contentBottom {
-				break
-			}
-		}
-		if pageBtn.Clicked(ctx) {
-			if start+shown < len(lines) {
-				start += shown
-			} else {
-				start = 0
-			}
-			continue
-		}
-		titleOp, _ := layoutTitle(ctx, dims.X, th.Text, "Verify Xpub")
-		nav, _ := layoutNavigation(&ctx.B, th, dims, []NavButton{
-			{Clickable: backBtn, Style: StyleSecondary, Icon: assets.IconBack},
-			{Clickable: pageBtn, Style: StyleSecondary, Icon: assets.IconRight},
-			{Clickable: contBtn, Style: StylePrimary, Icon: assets.IconCheckmark},
-		}...)
-		frameOps := append([]op.Op{nav, titleOp}, body...)
-		frameOps = append(frameOps, op.Color(&ctx.B, th.Background))
-		ctx.Frame(op.Layer(frameOps...))
-	}
-	return false
+	return confirmReviewScreen(ctx, th, "Verify Xpub", lines)
 }
 
 // multiPlateEngrave sequences the N mk1 chunk strings as N plates ("Plate i of

@@ -267,73 +267,79 @@
     "name": "now-zero-seconds",
     "record": "now:30",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "now-seconds-2^31",
     "record": "now:32313437343833363438",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "now-height-zero",
     "record": "now:313735363638343830302c30",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "now-height-at-time-threshold",
     "record": "now:313735363638343830302c353030303030303030",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "now-trailing-comma",
     "record": "now:313735363638343830302c",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "now-letters",
     "record": "now:616263",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "now-body-not-hex",
     "record": "now:zz",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "now-body-not-utf8",
     "record": "now:ff",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "now-empty",
     "record": "now:",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "now-body-uppercase-hex",
     "record": "now:313735363638343830302C393130303030",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "now-unicode-digits",
     "record": "now:d9a1d9a7d9a5d9a6d9a6d9a8d9a4d9a8d9a0d9a0",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
-    "name": "now-leading-zeros-valid",
+    "name": "now-leading-zeros-refused",
     "record": "now:30303031373536383030",
-    "class": "Now",
-    "host_line": null
+    "class": "Unknown",
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
+  },
+  {
+    "name": "now-height-leading-zero-refused",
+    "record": "now:313735363638343830302c30393130303030",
+    "class": "Unknown",
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "key-body-odd-length",
@@ -345,13 +351,13 @@
     "name": "now-seconds-eleven-digits",
     "record": "now:3031373536363834383030",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "now-height-ten-digits",
     "record": "now:313735363638343830302c30343939393939393939",
     "class": "Unknown",
-    "host_line": "record 0: now: must be <seconds>[,<height>] in range"
+    "host_line": "record 0: now: must be <seconds>[,<height>] in range, without zeros in front"
   },
   {
     "name": "key-origin-component-unhardened-2^31",

@@ -885,7 +885,7 @@ func TestFableOutsideLianaModelNamesTheFirstClass(t *testing.T) {
 		t.Helper()
 		for _, p := range composerPresets(w) {
 			if p.name == name {
-				return p.list
+				return composerAtVectorHeight(p.list)
 			}
 		}
 		t.Fatalf("no preset %q under wrapper %v", name, w)

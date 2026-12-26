@@ -7,21 +7,11 @@ import (
 	"testing"
 )
 
-// TestBughuntSh208Type2LargeTag is bug #8: Reader.Read keeps its block counter
-// in a uint8, so a tag whose capability container advertises more than 255
-// blocks (CC size byte >= 0x80) hits its end block early and the reader
-// returns a clean io.EOF with part of the user memory silently dropped.
-//
-// A single-byte READ page address reaches page 255 at most (sector 0 of the
-// tag), which is user pages 4..255 = 252 blocks = 1008 bytes. The reader must
-// either return at least that much, correctly, or fail with a non-EOF error.
-//
-// OPEN PRODUCT QUESTION (not decided here): whether the reader should issue
-// SECTOR_SELECT to reach the rest of a 2k tag, or stop at 1008 bytes. This
-// test asserts only that the reported wrong behaviour (a clean EOF after 848
-// bytes) is absent.
-func TestBughuntSh208Type2LargeTag(t *testing.T) {
-	t.Skip("deferred-minor: sh-type2-large-tag")
+// The reader returns at least the 1008 bytes that a single-byte READ page address
+// reaches (user pages 4..255 = 252 blocks), or fails with an error that is not EOF.
+// Whether it issues SECTOR_SELECT for the rest of a 2k tag is open.
+func TestSh2Row8(t *testing.T) {
+	t.Skip("deferred-minor: sh2-8")
 	const ccSizeByte = 0xEA // NTAG I2C 2k style: 0xEA*8 = 1872 bytes.
 	data := make([]byte, ccSizeByte*8)
 	for i := range data {

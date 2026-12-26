@@ -218,24 +218,17 @@ var forkbuiltRecordPins = []string{
 	"keyed_wsh_timelock_hashlock",
 }
 
-// elidedOriginDivergence pins BOTH SIDES of the deliberate R0-I1 divergence
-// (D3). For these two the Rust record emits a bare-fingerprint origin (depth 0,
-// which is already right) while the Go port canonical-fills from
-// canonicalOrigin(tree) and renders three components. Both satisfy D1
-// independently.
-//
-// Pinning only the Go half is not enough, and that was measured: a record
-// re-pointed to account 9h — consistently, header and bracket together — passed
-// every other clause and would have shipped a wrong-account descriptor on the
-// two plainest single-key vectors in the corpus. So the record's expected
-// bracket is pinned in full, fingerprint included.
+// elidedOriginDivergence pins BOTH SIDES of a vector whose record carries a
+// bare-fingerprint origin while the Go port canonical-fills from
+// canonicalOrigin(tree). No vector does today: the records of keyed_wpkh and
+// keyed_tr_keyonly carry the three components since descriptor-mnemonic
+// 8435d92f. An entry pins both halves, the record's bracket in full,
+// fingerprint included: a record re-pointed to another account, header and
+// bracket together, passes every other clause.
 var elidedOriginDivergence = map[string]struct {
 	goPath  string // what canonicalOrigin(tree) fills in
 	bracket string // the record's origin bracket, verbatim and complete
-}{
-	"keyed_wpkh":       {goPath: "m/84h/0h/0h", bracket: "[73c5da0a]"},
-	"keyed_tr_keyonly": {goPath: "m/86h/0h/0h", bracket: "[73c5da0a]"},
-}
+}{}
 
 func TestKeyedConformanceDescriptorsAgreeWithTheirTemplates(t *testing.T) {
 	// D5g's membership assertion, as a t.Errorf and NEVER a t.Fatalf: at T1 of
@@ -498,8 +491,7 @@ func assertDescriptorsAgree(t *testing.T, name string, rec keyedConformanceRecor
 					}
 				} else if bracketPath != goPath {
 					t.Errorf("chain %s: origin path for @%d\n  record: %s\n  go:     %s\n"+
-						"(only keyed_wpkh and keyed_tr_keyonly are allowed to diverge here, and both "+
-						"sides of that divergence are pinned)", chain, goSlot, bracketPath, goPath)
+						"(a vector may diverge here only with an entry in elidedOriginDivergence)", chain, goSlot, bracketPath, goPath)
 				}
 			}
 

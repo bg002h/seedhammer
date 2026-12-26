@@ -316,6 +316,13 @@ func TestRefugiumTypedPassphraseIsReturned(t *testing.T) {
 			}
 			runes(&ctx.Router, typed)
 			click(&ctx.Router, Button3)
+			if typed == "" { // asked about once, then returned
+				if c, asked := pumpUntil(frame, "No passphrase?", 8); !asked {
+					quit()
+					t.Fatalf("%s: an empty pad is not asked about: %q", name, c)
+				}
+				click(&ctx.Router, Down, Button3)
+			}
 			for {
 				c, more := frame()
 				if !more {

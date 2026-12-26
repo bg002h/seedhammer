@@ -545,7 +545,7 @@ func TestFableSpecOneSeedTypedTwiceIsCutOnce(t *testing.T) {
 			kind: composerSourceSeed, label: "seed", fingerprint: fp, fpPresent: true, seedID: id,
 		})
 	}
-	st.assigned = make([]composerAssignment, 2)
+	st.assigned = []composerAssignment{{src: -1}, {src: -1}}
 	for i := range st.assigned {
 		a, err := composerSeedDerive(st, uint8(i), i)
 		if err != nil {

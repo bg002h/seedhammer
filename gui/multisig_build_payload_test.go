@@ -399,7 +399,7 @@ func TestBuildIgnoresMd1RecordsInThePayload(t *testing.T) {
 		if !uiContains(c, "supplied 2 cosigner key cards") {
 			t.Errorf("the payload review miscounts with an md1 present: %q", c)
 		}
-		click(&ctx.Router, Button3) // continue past the review
+		readAndContinue(ctx, frame) // continue past the review
 		if c, ok := pumpUntil(frame, "Seed", 32); !ok {
 			t.Fatalf("the build did not get past the cosigner set with an md1 on the "+
 				"payload; screen reads %q", c)
@@ -561,7 +561,7 @@ func TestUnderSupplyRefusalNamesTheHostRoute(t *testing.T) {
 		{"a chunk set that never completed", cosignerSourceLoaded, 1, 2, true,
 			[]string{"missing some of its chunks", "me sysw pack"}},
 		{"no payload at all", cosignerSourceNoPayload, 0, 2, false,
-			[]string{"No payload is loaded", "no card reader", "me sysw pack"}},
+			[]string{"No payload is loaded", "from a payload only", "me sysw pack"}},
 		{"payload not compared", cosignerSourceUncompared, 0, 2, false,
 			[]string{"has not been checked", "digest"}},
 	} {

@@ -254,7 +254,7 @@ func headOf(s string, n int) string {
 // the truncation AND says where. Both directions are asserted, because a check
 // that fails everything is as useless as one that passes everything.
 func TestModalFitCheckCatchesATruncatedBody(t *testing.T) {
-	body := multisigBuildExperimentalWarningBody()
+	body := multisigBuildExperimentalWarningBody(false)
 
 	// Direction 1: the real body is drawn in full.
 	ok, drew, want := bodyDrawnFully(confirmWarningBody(t, body), body)

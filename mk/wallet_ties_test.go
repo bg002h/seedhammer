@@ -12,12 +12,12 @@ import (
 )
 
 // v01CorpusJSON is mnemonic-key's crates/mk-codec/src/test_vectors/v0.1.json at
-// 4d20b756, the cards of version 1. A new copy changes the sum with it.
+// 5fb02fbe, the cards of version 1. A new copy changes the sum with it.
 //
 //go:embed testdata/v0.1.json
 var v01CorpusJSON []byte
 
-const v01CorpusSHA256 = "2ac5d0881abe0d4f4696cc56db1beaf895c2b7158f0d148a2de618d3d4d451d3"
+const v01CorpusSHA256 = "f03453f5a458aced6497f9ae58b6d8e2cc6214f9ecbb4eb0d52382198174851c"
 
 type v01Vector struct {
 	Name     string  `json:"name"`
@@ -48,8 +48,8 @@ func loadV01(t *testing.T) []v01Vector {
 	if err := json.Unmarshal(v01CorpusJSON, &c); err != nil {
 		t.Fatal(err)
 	}
-	if len(c.Vectors) != 46 {
-		t.Fatalf("%d vectors, want 46", len(c.Vectors))
+	if len(c.Vectors) != 53 {
+		t.Fatalf("%d vectors, want 53", len(c.Vectors))
 	}
 	return c.Vectors
 }
@@ -102,8 +102,8 @@ func TestMkCodecCorpus(t *testing.T) {
 			t.Errorf("%s: strings %q", v.Name, strs)
 		}
 	}
-	if read != 21 || refused != 25 {
-		t.Errorf("%d read and %d refused, want 21 and 25", read, refused)
+	if read != 21 || refused != 32 {
+		t.Errorf("%d read and %d refused, want 21 and 32", read, refused)
 	}
 }
 

@@ -22,7 +22,7 @@ import (
 
 const (
 	untiedAddressLine = "The key cards name no wallet. Compare the first two addresses with ones you know."
-	otherWalletText   = "These key cards are not of one wallet. A card of another wallet may be among them. Check them, or continue without address proof and compare the first two addresses on your computer before you trust it."
+	otherWalletText   = "These key cards are not of one wallet. A card of another wallet may be among them. Check them. To go on without address proof, start again with the policy card alone, and compare the first two addresses on your computer before you trust it."
 )
 
 var (
@@ -164,7 +164,7 @@ func Test_device_xpub_card_is_untied(t *testing.T) {
 		chooseEntry(frame, &ctx.Router, 2)
 		chooseEntry(frame, &ctx.Router, 0)
 		reach("Verify Xpub")
-		click(&ctx.Router, Button3)
+		readAndContinue(ctx, frame)
 		s := reach("This card names no wallet.")
 		for _, want := range []string{"Key Card", "This card names no wallet. Nothing on it will show if it is mixed up with a card of another wallet."} {
 			if !uiContains(s, want) {

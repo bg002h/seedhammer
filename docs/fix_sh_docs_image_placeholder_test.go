@@ -21,7 +21,7 @@ import (
 )
 
 // The example name the pages print (PROPOSED text, FIX §2 R1).
-const fixShDocsExampleImg = "seedhammerii-v0.0.0-bg1a2b3c4"
+const fixShDocsExampleImg = "seedhammerii-v0.0.0-bg1a2b3c4d5e6f"
 
 // fixShDocsPages are the two install pages, relative to this package.
 var fixShDocsPages = []string{"../README.md", "custom-firmware.md"}

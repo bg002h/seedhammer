@@ -239,8 +239,7 @@ func TestBuildWalkTypedSeed(t *testing.T) {
 			if s.needle == "Wallet tie:" {
 				// PAGE THE REVIEW THE WAY AN OPERATOR MUST, and this is a fact about
 				// the screen rather than test thoroughness. §0.1 clause 3 puts the
-				// provenance and the origin announcement on the confirmation surface,
-				// which on a screen confirmable from any page means PAGE ONE -- and
+				// provenance and the origin announcement on PAGE ONE -- and
 				// that header plus the stub fills it. Measured on this walk: page one
 				// ends at "@0, no fingerprint:", so the first key begins on page two.
 				// The header cannot be moved to make room for the keys without

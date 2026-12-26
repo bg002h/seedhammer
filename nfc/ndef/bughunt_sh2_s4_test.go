@@ -6,29 +6,13 @@ import (
 	"testing"
 )
 
-// TestBughuntSh218NdefEmptyTextURIRecord is bug #18: for a Text or URI record
-// RecordReader.Read reads the status byte / URI identifier code with
-// r.readByte() without first checking that the record's payload has a byte
-// left. A record whose payload length is 0 therefore "reads" the first byte
-// of the NEXT record's header as its own status byte or identifier code.
-//
-// The report calls such a message valid. It is not: NFC Forum Text RTD
-// Table 2 makes "Status byte" (offset 0, 1 byte) the first field of the
-// payload, and URI RTD Table 2 makes the "URI identifier code" (offset 0,
-// 1 byte) the first field, and says the IRI length is "the length of the
-// payload, and subtracting 1 for the protocol abbreviation code byte". The
-// RTD-valid minimal forms (a status byte or an identifier code and nothing
-// else) are covered by the "rtd-valid-minimal" subtest, which is expected to
-// pass; the "zero-length" subtest asserts the reported wrong behaviour only:
-// a zero-length record must not emit output derived from the next record's
-// header bytes (here its flags byte 0x01, read as the identifier code for
-// "http://www.").
-//
-// OPEN PRODUCT QUESTION (not decided here): what a reader should do with an
-// RTD-invalid zero-length Text/URI record: report an error, skip the record,
-// or treat it as empty. The test accepts all three.
-func TestBughuntSh218NdefEmptyTextURIRecord(t *testing.T) {
-	t.Skip("deferred-minor: sh-ndef-empty-record")
+// A Text or URI record gives only what its own payload holds. NFC Forum Text RTD
+// Table 2 makes "Status byte" (offset 0, 1 byte) the first field of the payload, and
+// URI RTD Table 2 the "URI identifier code", so a payload of length 0 is not valid;
+// the "rtd-valid-minimal" subtest has the shortest valid forms. Whether the reader
+// reports an error, skips the record or treats it as empty is open.
+func TestSh2Row18(t *testing.T) {
+	t.Skip("deferred-minor: sh2-18")
 	// A well-formed record 2 (a middle record with a 32-bit payload length)
 	// whose flags byte, 0x01, is the URI identifier code for "http://www.".
 	record2 := []byte{0x01, 1, 0, 0, 0, 3, 'T', 0x00, 'h', 'i'}

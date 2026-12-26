@@ -3,6 +3,7 @@ package gui
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/op"
@@ -261,6 +262,18 @@ func composerWrapperRefusal(list md.PathList, w md.ComposeWrapper) error {
 		return nil
 	}
 	list.Wrapper = w
+	// A lock whose number is still to be typed is judged as if it were set: it is
+	// refused first, and would hide the reason that no number cures.
+	list.Paths = slices.Clone(list.Paths)
+	for i, p := range list.Paths {
+		if p.Lock != nil && p.Lock.Value == 0 {
+			set := md.Lock{Kind: p.Lock.Kind, Value: 1}
+			if set.Kind == md.LockAfterTime {
+				set.Value = 500_000_000
+			}
+			list.Paths[i].Lock = &set
+		}
+	}
 	_, err := md.ValidatePathList(list)
 	if errors.Is(err, md.ErrComposeKeylessUnderTr) || errors.Is(err, md.ErrComposeLegacyWrapperShape) {
 		return err
@@ -617,6 +630,12 @@ func composerPathEdit(ctx *Context, th *Colors, st *composerState, idx int) {
 			}
 			composerApplyShapeEdit(st, func() {
 				st.list.Paths = append(st.list.Paths[:idx], st.list.Paths[idx+1:]...)
+				switch {
+				case idx+1 == st.lastPath:
+					st.lastPath = 0
+				case idx+1 < st.lastPath:
+					st.lastPath--
+				}
 			})
 			return
 		case 4:
@@ -707,8 +726,15 @@ func composerShapeFlow(ctx *Context, th *Colors, st *composerState) bool {
 				}
 			})
 		default:
+			if body := composerTemplateRefusal(st); body != "" {
+				showError(ctx, th, "Spend paths", body)
+				continue
+			}
 			if _, err := md.ValidatePathList(st.list); err != nil {
 				composerShowRefusal(ctx, th, "Spend paths", err)
+				continue
+			}
+			if !composerLastPathStep(ctx, th, st) {
 				continue
 			}
 			if !composerKeyOrderStep(ctx, th, st) {
@@ -747,6 +773,12 @@ func composerMoveUp(st *composerState, idx int) bool {
 		return false
 	}
 	st.list.Paths[idx-1], st.list.Paths[idx] = st.list.Paths[idx], st.list.Paths[idx-1]
+	switch st.lastPath { // a path's number is its index plus one
+	case idx + 1:
+		st.lastPath = idx
+	case idx:
+		st.lastPath = idx + 1
+	}
 	composerDiscardAssignments(st)
 	return true
 }

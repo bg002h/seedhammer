@@ -54,9 +54,9 @@ func bhControl(t *testing.T, msg []byte) {
 	}
 }
 
-// Bug 10a: SeqLen=0 panics (index out of range) instead of returning an error.
-func TestBughuntSh210aSeqLenZero(t *testing.T) {
-	t.Skip("deferred-minor: sh-ur-fountain-bounds")
+// A part with SeqLen 0 is an error.
+func TestSh2Row10a(t *testing.T) {
+	t.Skip("deferred-minor: sh2-10")
 	msg := []byte("hello fountain world!!")
 	bhControl(t, msg)
 	bad := bhMarshal(t, part{
@@ -72,9 +72,9 @@ func TestBughuntSh210aSeqLenZero(t *testing.T) {
 	}
 }
 
-// Bug 10b: fragments of different Data lengths panic in reducePart.
-func TestBughuntSh210bDataLengthMismatch(t *testing.T) {
-	t.Skip("deferred-minor: sh-ur-fountain-bounds")
+// The fragments of one message have one length.
+func TestSh2Row10b(t *testing.T) {
+	t.Skip("deferred-minor: sh2-10")
 	msg := []byte("hello fountain world!!")
 	bhControl(t, msg)
 	const seqLen = 2
@@ -100,11 +100,9 @@ func TestBughuntSh210bDataLengthMismatch(t *testing.T) {
 
 const bhChild = "BUGHUNT_SH2_S3_FOUNTAIN_CHILD"
 
-// Bug 10c: SeqLen=1<<31 with SeqNum>SeqLen makes chooseFragments allocate
-// SeqLen-sized slices (tens of GB) and the runtime dies out of memory. The
-// attempt is made in a child process under RLIMIT_AS so the test run is safe.
-func TestBughuntSh210cHugeSeqLen(t *testing.T) {
-	t.Skip("deferred-minor: sh-ur-fountain-bounds")
+// SeqLen is bounded. The child process runs under RLIMIT_AS.
+func TestSh2Row10c(t *testing.T) {
+	t.Skip("deferred-minor: sh2-10")
 	if os.Getenv(bhChild) == "1" {
 		bhHugeSeqLenChild()
 		return
@@ -152,10 +150,9 @@ func bhHugeSeqLenChild() {
 	fmt.Printf("BHCHILD-SURVIVED Add returned: %v\n", err)
 }
 
-// Bug 10d: SeqNum=0 is accepted; the fragment index becomes 2^32-1, so the
-// decoder collects a bogus fragment and never completes.
-func TestBughuntSh210dSeqNumZero(t *testing.T) {
-	t.Skip("deferred-minor: sh-ur-fountain-bounds")
+// SeqNum counts from 1.
+func TestSh2Row10d(t *testing.T) {
+	t.Skip("deferred-minor: sh2-10")
 	msg := []byte("hello fountain world!!")
 	bhControl(t, msg)
 	var p part

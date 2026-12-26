@@ -51,6 +51,9 @@ func TestComposerSection8mRefusalsAllFitAndDraw(t *testing.T) {
 		{"§8m two key-less paths", composerCopyRefuseTwoKeylessPaths()},
 		{"§8m legacy wrapper shape", composerCopyRefuseLegacyShape()},
 		{"§8m slot cap", composerCopyRefuseSlotCap()},
+		{"§8m example hash", composerCopyRefuseExampleHash(8)},
+		{"§8m days beside blocks", composerCopyOnlyBlocks(8, md.LockOlderUnits)},
+		{"§8m height beside blocks", composerCopyOnlyBlocks(8, md.LockAfterHeight)},
 	}
 	for _, b := range bodies {
 		assertModalBodyFits(t, b.what, errorScreenBody, b.body)

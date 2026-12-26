@@ -150,6 +150,9 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 		showError(ctx, th, "Engrave Multisig", text)
 		return
 	}
+	if !loadedCardsGate(ctx, th, cards) {
+		return
+	}
 	// tpl/keys are threaded into the restore doc below (t6b-M2) so the policy is
 	// decoded exactly once.
 
@@ -308,8 +311,7 @@ func supplyMultisigPolicyFlow(ctx *Context, th *Colors) {
 	// seating one key at two slots cuts FEWER plates than its matched-slot count
 	// suggests, and clause 3 puts an assumption upstream of steel on the
 	// confirmation surface itself rather than in scrollback. It leads the list
-	// because this screen is confirmable from any page: a note on page three is a
-	// note the operator can commit past without reading.
+	// so that it is read first.
 	//
 	// THE PREDICATE IS THE TAIL'S OWN RETURN, not a re-derivation of it. The tail
 	// is the one place that decides which slots get a plate, so a note that asked

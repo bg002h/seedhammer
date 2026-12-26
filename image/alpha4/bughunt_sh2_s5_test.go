@@ -5,14 +5,10 @@ import (
 	"testing"
 )
 
-// TestBughuntSh225Alpha4WideSpan: bug-hunt sh2 #25. A Rectangle holds int8
-// coordinates, so a span of 128..255 is representable (Rect() round-trips it),
-// but New and PixOffset subtract in int8 and wrap.
-//
-// Open product question: whether a span over 127 should be supported (assumed
-// here) or refused by Rect with a clear error.
-func TestBughuntSh225Alpha4WideSpan(t *testing.T) {
-	t.Skip("deferred-minor: sh-alpha4-wide-span")
+// An image spans up to 255 pixels, as Rect can say it. Whether that is supported or
+// refused is open.
+func TestSh2Row25(t *testing.T) {
+	t.Skip("deferred-minor: sh2-25")
 	r := Rectangle{MinX: -100, MinY: 0, MaxX: 100, MaxY: 10} // 200 x 10
 	if got, want := r.Rect(), image.Rect(-100, 0, 100, 10); got != want {
 		t.Fatalf("precondition: Rect() = %v, want %v", got, want)

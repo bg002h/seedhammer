@@ -116,13 +116,21 @@
               # in. `bg` is the fork owner, matches the bg002h remote, and is a
               # letter no tool will claim to have generated.
               if [ -z "''${VERSION:-}" ]; then
-                SHA=$(${pkgs.git}/bin/git rev-parse --short HEAD)
+                SHA=$(${pkgs.git}/bin/git rev-parse --short=12 HEAD)
+                CHANGES=$(${pkgs.git}/bin/git status --porcelain)
                 DIRTY=""
-                ${pkgs.git}/bin/git diff --quiet HEAD || DIRTY="-dirty"
+                [ -z "$CHANGES" ] || DIRTY="-dirty"
                 VERSION="v0.0.0-bg''${SHA}''${DIRTY}"
               fi
+              # Each build has a file name of its own, or the second one made in
+              # a folder takes the place of the first.
+              PROFILE=""
+              case " $* " in
+                *refugium*) PROFILE="-refugium" ;;
+                *debug*) PROFILE="-debug" ;;
+              esac
               WORKDIR="$(mktemp -d)"
-              OUTPUT="seedhammerii-$VERSION.uf2"
+              OUTPUT="seedhammerii$PROFILE-$VERSION.uf2"
 
               ${pkgs.tinygo}/bin/tinygo build -o "$WORKDIR/firmware.uf2" -ldflags="-X main.Version=$VERSION" ${tinygo-flags} "$@" ./cmd/controller
               # Sign with a dummy key to convince picotool to create the necessary
@@ -140,9 +148,10 @@
 
               VERB="$1"; shift
               if [ -z "''${VERSION:-}" ]; then
-                SHA=$(${pkgs.git}/bin/git rev-parse --short HEAD)
+                SHA=$(${pkgs.git}/bin/git rev-parse --short=12 HEAD)
+                CHANGES=$(${pkgs.git}/bin/git status --porcelain)
                 DIRTY=""
-                ${pkgs.git}/bin/git diff --quiet HEAD || DIRTY="-dirty"
+                [ -z "$CHANGES" ] || DIRTY="-dirty"
                 # Same scheme as build-firmware above, deliberately -- a
                 # tinygo flash/gdb build must stamp what build-firmware would,
                 # or the home screen disagrees with the artifact name.

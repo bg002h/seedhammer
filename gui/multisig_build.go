@@ -4,7 +4,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"image"
 	"slices"
 	"strings"
 
@@ -14,7 +13,6 @@ import (
 	"seedhammer.com/bip39"
 	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/op"
-	"seedhammer.com/gui/widget"
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
 )
@@ -453,7 +451,11 @@ prefix:
 		Lead:    "Which md1?",
 		Choices: []string{"Full policy md1", "Template-only md1"},
 	}
-	if sel, ok := formChoice.Choose(ctx, th); ok && sel == 1 {
+	sel, ok := formChoice.Choose(ctx, th)
+	if !ok {
+		return
+	}
+	if sel == 1 {
 		// Refuse render-gap shapes BEFORE engrave (C4). The build path only
 		// authors sortedmulti (admitted), but the guard is the single gate.
 		if gerr := md.TemplateEngraveShapeGuardChunks(assembledMd1); gerr != nil {
@@ -474,7 +476,7 @@ prefix:
 
 	// (7) The MANDATORY unskippable EXPERIMENTAL warning (I-WARN). Abort the
 	// engrave on Back/ConfirmNo.
-	if !multisigBuildExperimentalWarning(ctx, th) {
+	if !multisigBuildExperimentalWarning(ctx, th, template) {
 		return
 	}
 
@@ -842,10 +844,10 @@ func templateConsentFlow(ctx *Context, th *Colors, name string, tmplMd1 []string
 //
 // The BODY is a separate function so the F-185 class check can render it without
 // driving the whole flow (gui/modal_fits_test.go).
-func multisigBuildExperimentalWarning(ctx *Context, th *Colors) bool {
+func multisigBuildExperimentalWarning(ctx *Context, th *Colors, template bool) bool {
 	warn := &ConfirmWarningScreen{
 		Title: "EXPERIMENTAL",
-		Body:  multisigBuildExperimentalWarningBody(),
+		Body:  multisigBuildExperimentalWarningBody(template),
 		Icon:  assets.IconHammer,
 	}
 	for !ctx.Done {
@@ -897,9 +899,15 @@ func multisigBuildExperimentalWarning(ctx *Context, th *Colors) bool {
 // sentence past the fold is a sentence the operator is never told exists.
 // gui/modal_fits_test.go renders this body and compares the DRAWN FRAME against
 // this string, with 80 characters of headroom to spare.
-func multisigBuildExperimentalWarningBody() string {
+//
+// The program shows a restore document only for a full policy.
+func multisigBuildExperimentalWarningBody(template bool) string {
+	doc := "or the descriptor on the restore doc, "
+	if template {
+		doc = ""
+	}
 	return "Nothing outside this device has checked this policy. Before you fund it, " +
-		"compare the keys you just reviewed, or the descriptor on the restore doc, " +
+		"compare the keys you just reviewed, " + doc +
 		"against the same wallet in your coordinator.\n" +
 		"A matching fingerprint is not that check: a card states its own, and nothing " +
 		"binds it to the key.\n" +
@@ -1673,11 +1681,8 @@ func emptyOriginSlot(all []md.MultisigCosigner) (int, bool) {
 // coordinator both spell them: a truncated or re-encoded form is a comparison
 // the operator cannot finish.
 //
-// THE INSTRUCTION IS PREPENDED, not appended, and that is the census NOTE's
-// precedent rather than a preference. confirmReviewScreen is confirmable from
-// ANY page (Button3 continues wherever the pager is), so a line added at the
-// bottom can be committed past unread; the plate census puts its note first for
-// exactly this reason.
+// THE INSTRUCTION IS PREPENDED, not appended: it says what to do with the lines
+// below it. The plate census puts its note first as well.
 func buildReviewLines(script md.MultisigScript, name string, slots []md.SlotInfo, slotKeys []string, includeFp bool, provenance []string, held []heldSlotOrigin) []string {
 	lines := []string{
 		"Check each key below against your coordinator, or against the card it came " +
@@ -1930,67 +1935,9 @@ func buildReviewFlow(ctx *Context, th *Colors, script md.MultisigScript, name st
 }
 
 // confirmReviewScreen is a paged, read-only confirm screen: Button3 -> true
-// (continue), Button1 -> false (back), Button2 pages. Mirrors bundleReviewFlow.
+// (continue, once the last page was drawn), Button1 -> false (back), Button2
+// pages. It is the composer's: its lines wrap beside the buttons, so none has
+// words behind them.
 func confirmReviewScreen(ctx *Context, th *Colors, title string, lines []string) bool {
-	backBtn := &Clickable{Button: Button1}
-	contBtn := &Clickable{Button: Button3, AltButton: Center}
-	pageBtn := &Clickable{Button: Button2}
-	dims := ctx.Platform.DisplaySize()
-	lineWidth := dims.X - 2*8
-	contentTop := leadingSize + 8
-	contentBottom := dims.Y - leadingSize
-	start := 0
-	for !ctx.Done {
-		if backBtn.Clicked(ctx) {
-			return false
-		}
-		if contBtn.Clicked(ctx) {
-			return true
-		}
-		shown := 0
-		y := contentTop
-		body := make([]op.Op, 0, len(lines))
-		for i := start; i < len(lines); i++ {
-			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, lineWidth, th.Text, lines[i])
-			if i > start && y+sz.Y > contentBottom {
-				break
-			}
-			body = append(body, lbl.Offset(image.Pt((dims.X-sz.X)/2, y)))
-			y += sz.Y + 6
-			shown++
-			if y > contentBottom {
-				break
-			}
-		}
-		if pageBtn.Clicked(ctx) {
-			if start+shown < len(lines) {
-				start += shown
-			} else {
-				start = 0
-			}
-			continue
-		}
-		titleOp, _ := layoutTitle(ctx, dims.X, th.Text, title)
-		// The pager is drawn ONLY when there is a second page. It used to be
-		// unconditional, so a four-line screen -- the payload digest, which is
-		// the screen an operator meets first -- showed a right arrow that did
-		// nothing when pressed. A control that is present and inert teaches the
-		// operator that controls here may be inert, which is expensive on a
-		// device whose other buttons cut steel.
-		//
-		// `shown` is the count this frame's loop actually laid out, so the test
-		// is exact rather than a guess at how many lines fit.
-		navs := []NavButton{
-			{Clickable: backBtn, Style: StyleSecondary, Icon: assets.IconBack},
-		}
-		if start > 0 || shown < len(lines) {
-			navs = append(navs, NavButton{Clickable: pageBtn, Style: StyleSecondary, Icon: assets.IconRight})
-		}
-		navs = append(navs, NavButton{Clickable: contBtn, Style: StylePrimary, Icon: assets.IconCheckmark})
-		nav, _ := layoutNavigation(&ctx.B, th, dims, navs...)
-		frameOps := append([]op.Op{nav, titleOp}, body...)
-		frameOps = append(frameOps, op.Color(&ctx.B, th.Background))
-		ctx.Frame(op.Layer(frameOps...))
-	}
-	return false
+	return composerReadScreen(ctx, th, title, lines)
 }

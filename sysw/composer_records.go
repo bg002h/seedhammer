@@ -285,9 +285,9 @@ func HashRecord(h *md.HashLock) string {
 }
 
 // digitsInRange is the host's digits_in_range: ASCII digits only (no sign, no
-// blank), at most maxDigits of them, value within [lo, hi].
+// blank), at most maxDigits of them and no zero in front, value within [lo, hi].
 func digitsInRange(s string, maxDigits int, lo, hi uint64) (uint32, bool) {
-	if s == "" || len(s) > maxDigits {
+	if s == "" || s[0] == '0' || len(s) > maxDigits {
 		return 0, false
 	}
 	var v uint64

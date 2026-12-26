@@ -242,7 +242,7 @@ func TestBuildFlowAnnouncesTwoSlotsFromOneSeed(t *testing.T) {
 		// the announced origin at face value enters m/48'/0'/0'/2' for both, derives
 		// the wrong key for @1, and either blames the device or registers the wallet
 		// at a path the plate does not carry.
-		click(&ctx.Router, Button3) // confirm the Key-sources review
+		readAndContinue(ctx, frame) // confirm the Key-sources review
 		frame()
 		if c, ok := pumpUntil(frame, "Wallet tie:", 96); !ok {
 			t.Fatalf("the Policy Review was not reached; got %q", c)

@@ -136,6 +136,14 @@ func composerCopyTable() []composerCopyRow {
 			"Legacy wrappers hold one plain multisig only. Use wsh or tr."},
 		{"composerCopyRefuseSlotCap", "8m", composerCopyRefuseSlotCap(),
 			"This wallet already has 32 key slots."},
+		{"composerCopyRefuseExampleHash", "8m", composerCopyRefuseExampleHash(1),
+			"Path 1 has the template's example hash. Nobody has its preimage, so that path could never be spent. Open Path 1, then Hash lock, and set your own hash."},
+		{"composerCopyOnlyBlocks", "8m", composerCopyOnlyBlocks(3, md.LockOlderUnits),
+			"Blocks can come days early or late, so beside days the order of the paths is not certain. In this wallet every lock counts blocks. Open Path 3, then Time lock, and choose a wait in blocks."},
+		{"composerCopyOnlyBlocks", "8m", composerCopyOnlyBlocks(3, md.LockAfterHeight),
+			"A height is the same for every coin, a wait begins with each coin, so the order of the paths is not certain. In this wallet every lock counts blocks from the coin. Open Path 3, then Time lock, and choose a wait in blocks."},
+		{"composerCopyLastPathEarly", "8c", composerCopyLastPathEarly(3, md.SpendPath{Keys: composerPresetKeys(1, 1)}),
+			"Path 3 can open before another path, or on the same day. On it, ONE key alone can spend at any time. Keep it?"},
 		{"composerCopyBelowBoundDate", "8o", composerCopyBelowBoundDate(),
 			"That is before this payload was packed. Choose a later date."},
 		{"composerCopyBelowBoundHeight", "8o", composerCopyBelowBoundHeight(),
@@ -222,7 +230,7 @@ func composerCopyTable() []composerCopyRow {
 			"another path has a different hash: back up every phrase"},
 		{"composerCopyHashlockReconcile", "H2-4.5", composerCopyHashlockReconcile("b867db87..edbc96cb", "hardened", 100, md.KindSha256),
 			"hash  sha256 b867db87..edbc96cb method: hardened   chars: 100 " +
-				"Before you cut plates, run ms hashlock --kind sha256 --method hardened with this phrase on the host and check the digest matches. " +
+				"Before you cut plates, run ms hashlock --kind sha256 --method hardened --hashlock-phrase-stdin with this phrase on the host and check the digest matches. " +
 				"If they differ, do not fund this wallet: build it again."},
 		{"composerCopyHashEveryPathPhrase", "H2-4.7", composerCopyHashEveryPathPhrase(),
 			"HASH ON EVERY PATH Every way to spend this wallet needs a hashlock preimage. It is not on this device and not on these plates. Back up every phrase and its method, and every preimage plate, separately."},
@@ -500,8 +508,11 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 98 SINCE F-519 made the last Back ask before it drops a composition.
 	// 100 SINCE the Hashlock plates flow says why a plate names no wallet.
 	// 101 SINCE that flow says when no md1 holds the preimage under any kind.
-	if declared != 101 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 101 -- "+
+	// 102 SINCE the composer asks for a hash of the person's own.
+	// 103 SINCE Done asks about a template's last path that can open too early.
+	// 104 SINCE that template refuses every lock but a wait in blocks.
+	if declared != 104 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 104 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }

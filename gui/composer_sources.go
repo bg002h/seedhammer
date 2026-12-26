@@ -303,8 +303,10 @@ func composerSeedSource(ctx *Context, th *Colors, st *composerState) (composerSo
 	}, true
 }
 
-// composerSeedAccountFor is §4f's account rule: the slot's ordinal among the
-// slots THIS MASTER fills, in ascending emitted slot index.
+// composerSeedAccountFor is §4f's account rule: the lowest account of THIS MASTER
+// that no other slot holds, whether a seed, a key: record or a card is seated
+// there. With seeds alone, seated from slot @0 on, that is the slot's ordinal among
+// the slots the master fills.
 //
 // KEYED ON THE MASTER, NOT THE SEED ID, and buildSlotSources states the
 // reason at gui/multisig_build.go:593-601: keying on the id would mint the
@@ -315,19 +317,24 @@ func composerSeedSource(ctx *Context, th *Colors, st *composerState) (composerSo
 // numbers on the same struct, and the parameter used to carry the other one's
 // name while every caller passed this one.
 func composerSeedAccountFor(st *composerState, slot uint8, srcIdx int) uint32 {
-	want := st.sources[srcIdx].fingerprint
-	n := uint32(0)
-	for i := 0; i < int(slot) && i < len(st.assigned); i++ {
-		a := st.assigned[i]
-		if a.src < 0 || a.src >= len(st.sources) {
-			continue
+	master := st.sources[srcIdx].fingerprint
+	seat := composerAssignment{fingerprint: master, fpPresent: true}
+	for account := uint32(0); ; account++ {
+		seat.origin = md.DefaultOrigin(st.list.Wrapper, account)
+		held := false
+		for i, a := range st.assigned {
+			switch {
+			case i == int(slot) || a.src < 0 || a.src >= len(st.sources):
+			case st.sources[a.src].kind == composerSourceSeed:
+				held = held || st.sources[a.src].fingerprint == master && a.account == account
+			default:
+				held = held || composerSameOriginSeat(seat, a)
+			}
 		}
-		s := st.sources[a.src]
-		if s.kind == composerSourceSeed && s.fingerprint == want {
-			n++
+		if !held {
+			return account
 		}
 	}
-	return n
 }
 
 // composerSeedDerive fills one assignment from a seed at its own account.
