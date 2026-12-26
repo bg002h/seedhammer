@@ -230,9 +230,6 @@ func composerReadScreen(ctx *Context, th *Colors, title string, lines []string) 
 		// a control and giving it a hit area would be the present-and-inert
 		// affordance the icon gate below exists to avoid.
 		body, shown, _ := composerPageLines(ctx, th, dims, lines, start, -1)
-		if start+shown >= len(lines) {
-			seenEnd = true
-		}
 		if pageBtn.Clicked(ctx) {
 			if start+shown < len(lines) {
 				start += shown
@@ -240,6 +237,10 @@ func composerReadScreen(ctx *Context, th *Colors, title string, lines []string) 
 				start = 0
 			}
 			continue
+		}
+		// Below the pager: a page that a second press skips was never drawn.
+		if start+shown >= len(lines) {
+			seenEnd = true
 		}
 		titleOp, _ := layoutTitle(ctx, dims.X, th.Text, title)
 		navs := []NavButton{{Clickable: backBtn, Style: StyleSecondary, Icon: assets.IconBack}}

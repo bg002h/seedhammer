@@ -114,7 +114,7 @@ func TestThePlanConfirmScreenStatesPlatesAndTime(t *testing.T) {
 	if _, ok := pumpUntil(frame, "Engrave this transaction?", 32); !ok {
 		t.Fatal("no review screen")
 	}
-	click(&ctx.Router, Button3) // confirm the review
+	readAndContinue(ctx, frame) // confirm the review
 	if _, ok := pumpUntil(frame, "Choose plate kind", 32); !ok {
 		t.Fatal("no plate-kind choice")
 	}

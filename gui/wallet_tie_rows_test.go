@@ -164,7 +164,7 @@ func Test_device_xpub_card_is_untied(t *testing.T) {
 		chooseEntry(frame, &ctx.Router, 2)
 		chooseEntry(frame, &ctx.Router, 0)
 		reach("Verify Xpub")
-		click(&ctx.Router, Button3)
+		readAndContinue(ctx, frame)
 		s := reach("This card names no wallet.")
 		for _, want := range []string{"Key Card", "This card names no wallet. Nothing on it will show if it is mixed up with a card of another wallet."} {
 			if !uiContains(s, want) {

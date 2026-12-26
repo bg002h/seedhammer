@@ -487,7 +487,7 @@ func TestChainFromAMePackedPayloadToACutQRPlate(t *testing.T) {
 		if !uiContains(got, "BEARER") {
 			t.Errorf("...and the bearer warning, on the page it is confirmed from: %q", got)
 		}
-		w.confirm()
+		readAndContinue(w.ctx, w.frame)
 
 		got = w.until("Choose plate kind")
 		if !uiContains(got, "QR PLATES") || !uiContains(got, "TEXT PLATES") {
@@ -736,7 +736,7 @@ func TestChainFromAMePackedPayloadToACutTextPlate(t *testing.T) {
 		w.ingest()
 
 		w.until("Engrave this transaction?")
-		w.confirm()
+		readAndContinue(w.ctx, w.frame)
 		w.until("Choose plate kind")
 		w.confirm() // TEXT PLATES is choice 0
 
@@ -779,7 +779,7 @@ func TestChainATxOnlyPayloadOffersNoTextPlates(t *testing.T) {
 	w.ingest()
 
 	w.until("Engrave this transaction?")
-	w.confirm()
+	readAndContinue(w.ctx, w.frame)
 	got := w.until("Choose plate kind")
 	if !uiContains(got, "QR PLATES") {
 		t.Fatalf("QR was not offered for a tx: record: %q", got)

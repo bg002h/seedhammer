@@ -125,7 +125,7 @@ func TestWalkQRPathFromATxRecordToThePostCutScreen(t *testing.T) {
 		if !uiContains(got, "BEARER") {
 			t.Errorf("...and the bearer warning: %q", got)
 		}
-		w.confirm()
+		readAndContinue(w.ctx, w.frame)
 
 		// (2) PLATE KIND. QR is the only form a tx: record can take.
 		got = w.until("Choose plate kind")
@@ -201,7 +201,7 @@ func TestWalkTextPathFromAConfirmedSetToThePostCutScreen(t *testing.T) {
 		if !uiContains(got, "BEARER") {
 			t.Errorf("the bearer warning must be on the first page here too: %q", got)
 		}
-		w.confirm()
+		readAndContinue(w.ctx, w.frame)
 
 		got = w.until("Choose plate kind")
 		if !uiContains(got, "TEXT PLATES") || !uiContains(got, "QR PLATES") {
@@ -304,7 +304,7 @@ func TestWalkAnUnsignedTxRecordIsEngravedUnderTheUnsignedLegend(t *testing.T) {
 		t.Errorf("it must name which input: %q", got)
 	}
 	got = w.paged("CANNOT BE BROADCAST")
-	w.confirm()
+	readAndContinue(w.ctx, w.frame)
 
 	got = w.until("Choose plate kind")
 	if !uiContains(got, "QR PLATES") {

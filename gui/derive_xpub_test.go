@@ -147,7 +147,7 @@ func TestDeriveXpubFlow_UntiedCardThenEngrave(t *testing.T) {
 		if c, ok := pumpUntil(frame, "Verify Xpub", 64); !ok {
 			t.Fatalf("did not reach verify display; got %q", c)
 		}
-		click(&ctx.Router, Button3)
+		readAndContinue(ctx, frame)
 
 		// The untied card is named before any engrave.
 		if c, ok := pumpUntil(frame, "This card names no wallet.", 64); !ok {

@@ -165,13 +165,10 @@ func TestBuildReviewShowsTheKeysItIsAskingToConfirm(t *testing.T) {
 		}
 	}
 
-	// The instruction that makes the keys useful, and it is PREPENDED: this screen
-	// is confirmable from any page, so anything appended can be committed past
-	// unread. Same reason the plate census puts its note first.
+	// The instruction that makes the keys useful, and it is PREPENDED: it says what
+	// to do with the lines below it.
 	if !strings.Contains(strings.ToLower(lines[0]), "check") {
-		t.Errorf("the review's FIRST line does not tell the operator to check the keys; "+
-			"an instruction below the fold on a screen confirmable from page one is an "+
-			"instruction that does not exist:\n%q", lines[0])
+		t.Errorf("the review's FIRST line does not tell the operator to check the keys:\n%q", lines[0])
 	}
 }
 

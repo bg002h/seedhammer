@@ -44,7 +44,7 @@ func TestFixHuntShKeyCardAsksForThePassphraseNote(t *testing.T) {
 				until("Network")
 				click(&ctx.Router, Button3)
 				until("Verify Xpub")
-				click(&ctx.Router, Button3)
+				readAndContinue(ctx, frame)
 				if tc.answer != nil {
 					until(asks)
 					click(&ctx.Router, tc.answer...)

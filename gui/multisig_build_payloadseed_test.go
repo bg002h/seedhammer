@@ -168,7 +168,7 @@ func TestBuildRefusesDuplicateOnAPayloadSourcedSeed(t *testing.T) {
 		if c, ok := pumpUntil(frame, "Payload cards", 64); !ok {
 			t.Fatalf("the payload review never appeared; got %q", c)
 		}
-		click(&ctx.Router, Button3)
+		readAndContinue(ctx, frame)
 		frame()
 		if c, ok := pumpUntil(frame, "Where from?", 64); !ok {
 			t.Fatalf("the seed source picker never appeared; got %q", c)
@@ -187,7 +187,7 @@ func TestBuildRefusesDuplicateOnAPayloadSourcedSeed(t *testing.T) {
 		if c, ok := pumpUntil(frame, "Key sources", 96); !ok {
 			t.Fatalf("the slot-source review was not reached; got %q", c)
 		}
-		click(&ctx.Router, Button3)
+		readAndContinue(ctx, frame)
 		content, ok := pumpUntil(frame, "Duplicate key", 96)
 		if !ok {
 			t.Fatalf("a payload-sourced seed that repeats a payload card's key was "+

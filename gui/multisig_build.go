@@ -1673,11 +1673,8 @@ func emptyOriginSlot(all []md.MultisigCosigner) (int, bool) {
 // coordinator both spell them: a truncated or re-encoded form is a comparison
 // the operator cannot finish.
 //
-// THE INSTRUCTION IS PREPENDED, not appended, and that is the census NOTE's
-// precedent rather than a preference. confirmReviewScreen is confirmable from
-// ANY page (Button3 continues wherever the pager is), so a line added at the
-// bottom can be committed past unread; the plate census puts its note first for
-// exactly this reason.
+// THE INSTRUCTION IS PREPENDED, not appended: it says what to do with the lines
+// below it. The plate census puts its note first as well.
 func buildReviewLines(script md.MultisigScript, name string, slots []md.SlotInfo, slotKeys []string, includeFp bool, provenance []string, held []heldSlotOrigin) []string {
 	lines := []string{
 		"Check each key below against your coordinator, or against the card it came " +
@@ -1931,6 +1928,7 @@ func buildReviewFlow(ctx *Context, th *Colors, script md.MultisigScript, name st
 
 // confirmReviewScreen is a paged, read-only confirm screen: Button3 -> true
 // (continue), Button1 -> false (back), Button2 pages. Mirrors bundleReviewFlow.
+// As on composerReadScreen, Button3 answers only once the last page was drawn.
 func confirmReviewScreen(ctx *Context, th *Colors, title string, lines []string) bool {
 	backBtn := &Clickable{Button: Button1}
 	contBtn := &Clickable{Button: Button3, AltButton: Center}
@@ -1940,11 +1938,12 @@ func confirmReviewScreen(ctx *Context, th *Colors, title string, lines []string)
 	contentTop := leadingSize + 8
 	contentBottom := dims.Y - leadingSize
 	start := 0
+	seenEnd := false
 	for !ctx.Done {
 		if backBtn.Clicked(ctx) {
 			return false
 		}
-		if contBtn.Clicked(ctx) {
+		if seenEnd && contBtn.Clicked(ctx) {
 			return true
 		}
 		shown := 0
@@ -1970,6 +1969,7 @@ func confirmReviewScreen(ctx *Context, th *Colors, title string, lines []string)
 			}
 			continue
 		}
+		seenEnd = seenEnd || start+shown >= len(lines)
 		titleOp, _ := layoutTitle(ctx, dims.X, th.Text, title)
 		// The pager is drawn ONLY when there is a second page. It used to be
 		// unconditional, so a four-line screen -- the payload digest, which is
@@ -1986,7 +1986,11 @@ func confirmReviewScreen(ctx *Context, th *Colors, title string, lines []string)
 		if start > 0 || shown < len(lines) {
 			navs = append(navs, NavButton{Clickable: pageBtn, Style: StyleSecondary, Icon: assets.IconRight})
 		}
-		navs = append(navs, NavButton{Clickable: contBtn, Style: StylePrimary, Icon: assets.IconCheckmark})
+		if seenEnd {
+			navs = append(navs, NavButton{Clickable: contBtn, Style: StylePrimary, Icon: assets.IconCheckmark})
+		} else {
+			contBtn.Clicked(ctx) // drained: the control is not drawn yet
+		}
 		nav, _ := layoutNavigation(&ctx.B, th, dims, navs...)
 		frameOps := append([]op.Op{nav, titleOp}, body...)
 		frameOps = append(frameOps, op.Color(&ctx.B, th.Background))

@@ -1130,7 +1130,7 @@ func TestSingleSigAbortIsTheLastScreenOfTheProgram(t *testing.T) {
 		if c, ok := pumpUntil(frame, "Plates To Cut", 96); !ok {
 			t.Fatalf("the plate census was not shown; got %q", c)
 		}
-		click(&ctx.Router, Button3)
+		readAndContinue(ctx, frame)
 		frame()
 		if c, ok := pumpUntil(frame, "Choose engraving", 96); !ok {
 			t.Fatalf("the engrave-style picker was not reached; got %q", c)

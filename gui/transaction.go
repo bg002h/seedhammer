@@ -871,13 +871,10 @@ func transactionReviewLines(c txCandidate) []string {
 			"",
 		}
 		// RULING 2026-08-26, and it goes HERE -- third block, above the
-		// legend -- for the reason G-P3.20 found for the bearer warning:
-		// confirmReviewScreen PAGES, and on the shipped 480x320 panel page one
-		// of this screen holds about seven lines. A warning below the legend
-		// block is a warning the operator can press Continue past without ever
-		// seeing, and this one is the only place the DEDUPED count above it is
-		// explained. `%d string(s)` counts what will be cut; these lines say
-		// what will not.
+		// legend: on the shipped 480x320 panel page one of this screen holds
+		// about seven lines, and this warning is the only place the DEDUPED
+		// count above it is explained. `%d string(s)` counts what will be cut;
+		// these lines say what will not.
 		lines = append(lines, transactionDuplicateLines(c.dupIdx, c.dupTotal, c.src)...)
 		if len(c.dupIdx) > 0 {
 			lines = append(lines, "")
@@ -912,13 +909,8 @@ func transactionReviewLines(c txCandidate) []string {
 			"there are no transaction bytes.",
 		)
 	}
-	// THE BEARER WARNING IS ABOVE THE TXID, and the order is the finding.
-	// confirmReviewScreen PAGES: with the warning last, page 1 held the
-	// question and the four txid lines and nothing else, so an operator who
-	// pressed Continue -- the ordinary thing to do on a screen showing the
-	// number they came to check -- confirmed the cut WITHOUT EVER SEEING IT.
-	// Found by walking the flow (G-P3.20); no assertion on the wording could
-	// see it, because the words were there.
+	// THE BEARER WARNING IS ABOVE THE TXID (G-P3.20): it stands on page one,
+	// beside the question, and not behind the number the operator came to check.
 	lines := []string{
 		"Engrave this transaction?",
 		"",
@@ -956,13 +948,8 @@ func transactionReviewLines(c txCandidate) []string {
 }
 
 func transactionReviewAndEngrave(ctx *Context, th *Colors, c txCandidate) {
-	review := confirmReviewScreen
-	if c.plateReserve() != "" {
-		// Many inputs can fill more than page one: Continue waits for the last
-		// page.
-		review = composerReadScreen
-	}
-	if !review(ctx, th, "Transaction", transactionReviewLines(c)) {
+	// Continue waits for the last page, whatever the lines are.
+	if !confirmReviewScreen(ctx, th, "Transaction", transactionReviewLines(c)) {
 		return
 	}
 	// QR encodes the RAW TRANSACTION, so it is offered exactly when there ARE
