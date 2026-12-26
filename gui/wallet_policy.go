@@ -309,6 +309,7 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card, ids ...string) (
 	if warning := md.NoKeyWarning(md1); warning != nil {
 		lines = append(append(lines, ""), warning...)
 	}
+	lines = append(lines, coinTypeLines(keys)...)
 	_, derivable := policyAddressAt(md1, tpl, keys)
 	if !derivable && slices.Equal(tieLines, []string{untiedCardsLine}) {
 		// No word on the first addresses where the screen shows none.

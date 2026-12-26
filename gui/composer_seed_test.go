@@ -21,6 +21,7 @@ func TestComposerSeedAccountsAreOrdinalsPerMaster(t *testing.T) {
 	}
 	// Seed 0 at slots @0 and @2; seed 1 at @1.
 	st.assigned[0].src, st.assigned[2].src, st.assigned[1].src = 0, 0, 1
+	st.assigned[2].account = 1
 	if got := composerSeedAccountFor(st, 0, 0); got != 0 {
 		t.Errorf("the FIRST slot a master fills gets account %d, want 0", got)
 	}

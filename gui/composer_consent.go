@@ -246,6 +246,7 @@ func composerConsentLinesFor(chunks []string, listed []int, keyPathNo int, liana
 		return nil, err
 	}
 	lines = append(lines, "", fmt.Sprintf("%s: %x", kind, id), name)
+	lines = append(lines, coinTypeLines(keys)...)
 
 	// ADDRESSES, or a line saying plainly why there are none (D4). Never
 	// silence: an absent address block is indistinguishable from a screen that

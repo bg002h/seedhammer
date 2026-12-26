@@ -244,6 +244,14 @@ func gatheredDescriptorFlow(ctx *Context, th *Colors, collected []string) {
 		// The order matters: no "display only" flashes past first. Telling an
 		// operator a capability is missing and then offering it is worse than
 		// either, because the sentence they remember is the refusal.
+		//
+		// Two slots with one key get no addresses here either, in the words of
+		// Engrave Wallet Policy; the simple shapes are asked by AdmitDescriptor.
+		if text := duplicateSeatText(tpl, keys); text != "" {
+			showError(ctx, th, "Wallet refused", text)
+			md1DisplayFlow(ctx, th, tpl)
+			return
+		}
 		if at, ok := complexAddressSource(collected, keys); ok {
 			md1PolicyFlow(ctx, th, tpl, policyIDHeader(collected), at)
 			return
