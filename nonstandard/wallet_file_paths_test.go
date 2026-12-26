@@ -103,8 +103,10 @@ func TestWalletFileKeysAtTheirOwnPaths(t *testing.T) {
 			hPaths(pathA, pathB, pathC)},
 		{"a derivation comment that says what the header says", with("Derivation: "+pathA, "# derivation: "+pathA, a, pathKey(t, 2, pathA), pathKey(t, 3, pathA)),
 			hPaths(pathA, pathA, pathA)},
-		{"another comment is no path", with("Derivation: "+pathA, "# Derivation: "+pathB, a, pathKey(t, 2, pathA), pathKey(t, 3, pathA)),
+		{"another comment is no path", with("Derivation: "+pathA, "# the derivation: "+pathB, a, pathKey(t, 2, pathA), pathKey(t, 3, pathA)),
 			hPaths(pathA, pathA, pathA)},
+		{"a derivation comment in capitals", with("Derivation: "+pathA, a, "# Derivation: "+pathB, b, "#DERIVATION : "+pathC, c),
+			hPaths(pathA, pathB, pathC)},
 	} {
 		d, err := OutputDescriptor([]byte(tc.file))
 		if err != nil {
@@ -146,6 +148,9 @@ func TestWalletFileDoubtIsRefused(t *testing.T) {
 		{"too few keys", with("Derivation: "+pathA, a, b)},
 		{"too many keys", with("Derivation: "+pathA, a, b, c, pathKey(t, 4, pathA))},
 		{"a key line written twice", with("Derivation: "+pathA, a, a, b, c)},
+		{"a derivation comment in capitals for one key alone", with("Derivation: "+pathA, "# Derivation: "+pathB, bAtB, a, c)},
+		{"a Derivation line after the last key", with("Derivation: "+pathA, a, b, c, "Derivation: "+pathB)},
+		{"a derivation comment after the last key", with("Derivation: "+pathA, a, b, c, "# derivation: "+pathB)},
 	} {
 		if d, err := OutputDescriptor([]byte(tc.file)); err == nil {
 			t.Errorf("%s: read, paths %v", tc.name, originsOf(d))
@@ -176,9 +181,10 @@ func TestWalletFileBothSpellingsOfWrappedSegwit(t *testing.T) {
 }
 
 // Coldcard writes no Format line for P2SH (shared/multisig.py, render_export) and
-// reads a file without one as P2SH. Such a file is read only when it says it is
-// Coldcard's and every path is BIP 45's, so that a file that has lost its line is
-// not read as another wallet.
+// reads a file without one as P2SH. Such a file is read only when Coldcard itself
+// exported it, with the plain xpubs it writes, and every path is BIP 45's. Caravan,
+// Sparrow and Specter head their files as Coldcard's too, but always write the
+// line, for segwit under m/45' as well: without it their file is damaged.
 func TestWalletFileColdcardP2SHHasNoFormatLine(t *testing.T) {
 	file := func(comment string, paths ...string) string {
 		lines := []string{comment, "#", "Name: w", "Policy: 2 of 2"}
@@ -202,9 +208,35 @@ func TestWalletFileColdcardP2SHHasNoFormatLine(t *testing.T) {
 		{"not said to be Coldcard's", file("# Exported from Nunchuk", "m/45'", "m/45'")},
 		{"one path is not BIP 45's", file(coldcard, "m/45'", pathA)},
 		{"paths of P2WSH", file(coldcard, pathA, pathB)},
+		{"written by Caravan", file("# Coldcard Multisig setup file (exported from @caravan/wallets)", "m/45'", "m/45'")},
+		{"written by Sparrow", file("# Coldcard Multisig setup file (created by Sparrow)", "m/45'", "m/45'")},
+		{"written by Specter", file("# Coldcard Multisig setup file (created on Specter Desktop)", "m/45'", "m/45'")},
+		{"no Coldcard's fingerprint", file("# Coldcard Multisig setup file (exported from 0F05694)", "m/45'", "m/45'")},
+		{"keys spelled for P2WSH", spelledForP2WSH(t, file(coldcard, "m/45'", "m/45'"))},
 	} {
 		if d, err := OutputDescriptor([]byte(tc.file)); err == nil {
 			t.Errorf("%s: read as %v", tc.name, d.Script)
 		}
 	}
+}
+
+// spelledForP2WSH is the file with each tpub written as a main net Zpub (SLIP 132).
+func spelledForP2WSH(t *testing.T, file string) string {
+	t.Helper()
+	lines := strings.Split(file, "\n")
+	for i, l := range lines {
+		fp, x, ok := strings.Cut(l, ": tpub")
+		if !ok {
+			continue
+		}
+		k, err := hdkeychain.NewKeyFromString("tpub" + x)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if k, err = k.CloneWithVersion([]byte{0x02, 0xaa, 0x7e, 0xd3}); err != nil {
+			t.Fatal(err)
+		}
+		lines[i] = fp + ": " + k.String()
+	}
+	return strings.Join(lines, "\n")
 }

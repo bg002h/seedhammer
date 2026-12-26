@@ -43,9 +43,10 @@ func descriptorScanFlow(ctx *Context, th *Colors, d *bip380.Descriptor) {
 // platePathLines is the origin of each key as the plate will say it, the keys in
 // the order of the plate.
 func platePathLines(d *bip380.Descriptor) []string {
-	lines := []string{"Check each path before you engrave."}
+	lines := []string{"Compare these paths with your wallet before you engrave."}
 	for i, k := range d.Keys {
-		if k.MasterFingerprint == 0 && !k.ZeroOrigin {
+		// As bip380 writes it: a zero fingerprint stands only before a path.
+		if k.MasterFingerprint == 0 && (!k.ZeroOrigin || len(k.DerivationPath) == 0) {
 			continue
 		}
 		lines = append(lines, fmt.Sprintf("Key %d: [%.8x%s]", i+1, k.MasterFingerprint, k.DerivationPath.Encode()))

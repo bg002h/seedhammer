@@ -3,6 +3,8 @@ package gui
 import (
 	"crypto/sha256"
 	"fmt"
+	"slices"
+	"strings"
 	"testing"
 	"testing/synctest"
 
@@ -90,7 +92,7 @@ func TestWalletFilePathsAreShownBeforeThePlate(t *testing.T) {
 					}
 					return
 				}
-				want := []string{"Paths on the plate", "Check each path before you engrave."}
+				want := []string{"Paths on the plate", "Compare these paths with your wallet before you engrave."}
 				for i, path := range tc.lines {
 					want = append(want, fmt.Sprintf("Key %d: [%08x%s", i+1, fps[i], path))
 				}
@@ -105,6 +107,36 @@ func TestWalletFilePathsAreShownBeforeThePlate(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+// The screen shows an origin where the plate writes one, and nowhere else.
+func TestPlatePathLinesAreTheOriginsOfThePlate(t *testing.T) {
+	d, fps := walletFileOf(t, [2]string{"m/48'/1'/0'/2'", "m/48'/1'/7'/2'"}, [2]string{"m/48'/1'/0'/2'", "m/48'/1'/7'/2'"})
+	for _, tc := range []struct {
+		name string
+		key  func(*bip380.Key)
+		line string // of key 1; "": none
+	}{
+		{"an origin", func(*bip380.Key) {}, fmt.Sprintf("Key 1: [%08x/48h/1h/0h/2h]", fps[0])},
+		{"a zero fingerprint", func(k *bip380.Key) { k.MasterFingerprint, k.ZeroOrigin = 0, true }, "Key 1: [00000000/48h/1h/0h/2h]"},
+		{"a zero fingerprint and no path", func(k *bip380.Key) { k.MasterFingerprint, k.ZeroOrigin, k.DerivationPath = 0, true, nil }, ""},
+		{"no origin", func(k *bip380.Key) { k.MasterFingerprint, k.DerivationPath = 0, nil }, ""},
+	} {
+		e := *d
+		e.Keys = slices.Clone(d.Keys)
+		tc.key(&e.Keys[0])
+		lines := platePathLines(&e)[1:]
+		want := []string{fmt.Sprintf("Key 2: [%08x/48h/1h/7h/2h]", fps[1])}
+		if tc.line != "" {
+			want = append([]string{tc.line}, want...)
+		}
+		if !slices.Equal(lines, want) {
+			t.Errorf("%s: %q, want %q", tc.name, lines, want)
+		}
+		if n := strings.Count(e.Encode(), "["); n != len(want) {
+			t.Errorf("%s: the plate writes %d origins, the screen %d", tc.name, n, len(want))
+		}
 	}
 }
 
