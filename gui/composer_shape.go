@@ -3,6 +3,7 @@ package gui
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/op"
@@ -261,6 +262,18 @@ func composerWrapperRefusal(list md.PathList, w md.ComposeWrapper) error {
 		return nil
 	}
 	list.Wrapper = w
+	// A lock whose number is still to be typed is judged as if it were set: it is
+	// refused first, and would hide the reason that no number cures.
+	list.Paths = slices.Clone(list.Paths)
+	for i, p := range list.Paths {
+		if p.Lock != nil && p.Lock.Value == 0 {
+			set := md.Lock{Kind: p.Lock.Kind, Value: 1}
+			if set.Kind == md.LockAfterTime {
+				set.Value = 500_000_000
+			}
+			list.Paths[i].Lock = &set
+		}
+	}
 	_, err := md.ValidatePathList(list)
 	if errors.Is(err, md.ErrComposeKeylessUnderTr) || errors.Is(err, md.ErrComposeLegacyWrapperShape) {
 		return err

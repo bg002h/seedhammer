@@ -2909,6 +2909,9 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 		choices = append([]string{"Inspect key"}, labels...)
 	} else if isMD {
 		title, lead = "md1 descriptor", "Choose action"
+		if h, err := md.ParseChunkHeader(str); err == nil && h.TotalChunks > 1 {
+			lead = fmt.Sprintf("Part %d of %d of a card. The wallet was not checked. Choose action", h.ChunkIndex+1, h.TotalChunks)
+		}
 		choices = append([]string{"Inspect descriptor"}, labels...)
 	}
 	cs := &ChoiceScreen{Title: title, Lead: lead, Choices: choices}

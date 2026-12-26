@@ -165,6 +165,24 @@ func TestARefusedSeatingNamesAWayThatExists(t *testing.T) {
 	}
 }
 
+// TestAPartOfACardSaysThatTheWalletWasNotChecked: one string of several cannot be
+// asked what the whole card is asked.
+func TestAPartOfACardSaysThatTheWalletWasNotChecked(t *testing.T) {
+	chunks := forkBuiltChunks(t, "keyed_wsh_timelock_hashlock")
+	for name, tc := range map[string]struct {
+		s    string
+		want bool
+	}{"a chunk of an md1": {chunks[1], true}, "a whole md1": {"md1pu3hssqqyq8d3sssqrqcqqu3k7nkx2qktgv", false}, "a chunk of an mk1": {"mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5", false}} {
+		ctx := NewContext(newPlatform())
+		frame, quit := runUI(ctx, func() { mdmkFlow(ctx, &descriptorTheme, mdmkText(tc.s)) })
+		got, _ := pumpUntil(frame, "Choose action", 16)
+		if uiContains(got, "The wallet was not checked.") != tc.want {
+			t.Errorf("%s: want the line: %v; the screen reads %q", name, tc.want, got)
+		}
+		quit()
+	}
+}
+
 // TestAddressIsReadFromATag: the machine reads an address from an NFC tag.
 func TestAddressIsReadFromATag(t *testing.T) {
 	ctx := NewContext(newPlatform())
