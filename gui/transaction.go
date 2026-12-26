@@ -66,7 +66,9 @@ type txCandidate struct {
 	strs []string
 	src  syswSource
 	// confirmed: this device parsed the transaction, derived its txid, and
-	// found every input signed. It is what the review screen VOUCHES for.
+	// found every input signed. It is what the review screen VOUCHES for, with
+	// the reserve of plateReserve where the inputs do not show how many
+	// signatures they need.
 	//
 	// IT IS NOT THE SAME QUESTION AS "can this be a QR" -- that is hasBytes().
 	// Conflating them is what made the whole tx: path inert: a signed tx:
@@ -171,6 +173,44 @@ func legendSubstitution(complete bool) string {
 // Kept SHORT deliberately -- it shares plate 1 with a QR symbol, and
 // TestTheUnsignedLegendStillFitsAQRPlate is what stops it growing past that.
 const legendUnsigned = "UNSIGNED INPUT - CANNOT BE BROADCAST - RE-EXPORT"
+
+// legendCountUnknown is the RESERVE on the plate of a transaction with an input
+// that does not show how many signatures it needs (mt.Tx.SignatureCountUnknown).
+// It stands beside the ordinary facts and replaces nothing: a finished 1-of-2
+// looks the same as a half-signed 2-of-2, so refusing would lose the first, and
+// "signed" without a reserve would vouch for the second.
+const legendCountUnknown = "MAY BE HALF-SIGNED - CHECK WITH mt inspect"
+
+// plateReserve is legendCountUnknown where it applies, else "". It is read from
+// the transaction, so every road that fills c.tx has it. A substituted legend
+// says something worse and outranks it.
+func (c txCandidate) plateReserve() string {
+	if c.subst != "" || len(c.tx.SignatureCountUnknown) == 0 {
+		return ""
+	}
+	return legendCountUnknown
+}
+
+// signatureCountLines name the inputs whose count of needed signatures the
+// device cannot see, with the number each one holds. Inputs that hold the same
+// number share a line.
+func signatureCountLines(held []mt.SignaturesHeld) []string {
+	var counts []int
+	inputs := map[int][]int{}
+	for _, h := range held {
+		if _, ok := inputs[h.Held]; !ok {
+			counts = append(counts, h.Held)
+		}
+		inputs[h.Held] = append(inputs[h.Held], h.Input)
+	}
+	lines := make([]string, 0, len(counts)+2)
+	for _, n := range counts {
+		idx := inputs[n]
+		lines = append(lines, fmt.Sprintf("%s %s %d %s%s.", namedInputs(idx), plural(len(idx), "holds", "hold"),
+			n, plural(n, "signature", "signatures"), plural(len(idx), "", " each")))
+	}
+	return append(lines, "This device cannot tell if", "more are needed.")
+}
 
 // substitutionFor picks the legend that replaces the operator's own, from what
 // ACTUALLY went wrong.
@@ -886,10 +926,21 @@ func transactionReviewLines(c txCandidate) []string {
 		"plates can broadcast it.",
 		"",
 	}
+	reserve := c.plateReserve()
+	if reserve != "" {
+		// On page one, below the bearer warning and above the txid, for the
+		// same reason. Without the first blank line it is whole there.
+		lines = append(lines[:1], lines[2:]...)
+		lines = append(lines, signatureCountLines(c.tx.SignatureCountUnknown)...)
+		lines = append(lines, "")
+	}
 	lines = append(lines, chunkString(c.tx.TxidDisplay, 16)...)
 	lines = append(lines, "",
 		fmt.Sprintf("%d bytes, %d in, %d out", len(c.tx.Raw), c.tx.Inputs, c.tx.Outputs),
 		"Source: "+syswSourceName(c.src))
+	if reserve != "" {
+		lines = append(lines, "", "The plate will also say:", reserve)
+	}
 	// ON A CONFIRMED CANDIDATE THIS BLOCK IS ALL BUT UNREACHABLE, and it is
 	// emitted anyway rather than argued away. mt.Decode compares payload
 	// BYTES, so a set it confirmed cannot hold two indices whose payloads
@@ -905,7 +956,13 @@ func transactionReviewLines(c txCandidate) []string {
 }
 
 func transactionReviewAndEngrave(ctx *Context, th *Colors, c txCandidate) {
-	if !confirmReviewScreen(ctx, th, "Transaction", transactionReviewLines(c)) {
+	review := confirmReviewScreen
+	if c.plateReserve() != "" {
+		// Many inputs can fill more than page one: Continue waits for the last
+		// page.
+		review = composerReadScreen
+	}
+	if !review(ctx, th, "Transaction", transactionReviewLines(c)) {
 		return
 	}
 	// QR encodes the RAW TRANSACTION, so it is offered exactly when there ARE
@@ -1160,6 +1217,10 @@ func planTransactionTextPlates(pl Platform, c txCandidate) ([]Plate, []string, e
 	// control, and the plate is the only surface that outlives the session on a
 	// device with no camera.
 	subst := c.subst
+	if subst == "" {
+		// The strings claim nothing, but the plate outlives the review screen.
+		subst = c.plateReserve()
+	}
 	// Two passes: first count the plates (titles carry n/m), then build.
 	// build constructs the i-th plate holding strs[lo:hi] with title t.
 	build := func(lo, hi int, title string) (Plate, error) {
@@ -1253,6 +1314,11 @@ func transactionLegend(c txCandidate, symbols int, ecc qr.Level, plateHasQR bool
 		lines = append(lines, c.subst)
 		signedness = "raw bitcoin tx, NOT BROADCASTABLE"
 	}
+	reserve := c.plateReserve()
+	if reserve != "" {
+		lines = append(lines, reserve)
+		signedness = "raw bitcoin tx"
+	}
 	lines = append(lines,
 		"txid "+c.tx.TxidDisplay,
 		fmt.Sprintf("%s, %d bytes, %d qr, ecc %s", signedness, len(c.tx.Raw), symbols, eccName[ecc]),
@@ -1262,6 +1328,8 @@ func transactionLegend(c txCandidate, symbols int, ecc qr.Level, plateHasQR bool
 	if c.subst != "" {
 		// Nothing here is broadcastable, and the plate must not say it is.
 		verb = "to read it back"
+	} else if reserve != "" {
+		verb = "check it, then broadcast"
 	}
 	switch {
 	case !plateHasQR:
