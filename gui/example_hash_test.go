@@ -88,6 +88,12 @@ func exampleHashRoads(t *testing.T) []exampleHashRoad {
 // warning came. No address and no choice of a plate may come before it.
 func walkRoad(t *testing.T, r exampleHashRoad, card []string) (warned bool) {
 	t.Helper()
+	return walkRoadTo(t, r, card, exampleHashSentence)
+}
+
+// walkRoadTo is walkRoad for the warning that has sentence.
+func walkRoadTo(t *testing.T, r exampleHashRoad, card []string, sentence string) (warned bool) {
+	t.Helper()
 	p := newPlatform()
 	p.display = sh2DisplaySize
 	ctx := NewContext(p)
@@ -101,7 +107,9 @@ func walkRoad(t *testing.T, r exampleHashRoad, card []string) (warned bool) {
 		}
 		screen = c
 		switch {
-		case uiContains(c, exampleHashSentence):
+		case warned && uiContains(c, r.next): // it may have the sentence too
+			return true
+		case uiContains(c, sentence):
 			if warned {
 				continue // the same screen, until the button is read
 			}
@@ -109,7 +117,7 @@ func walkRoad(t *testing.T, r exampleHashRoad, card []string) (warned bool) {
 			if len(before) > 0 {
 				t.Fatalf("the warning came before %q", before[0])
 			}
-			if !uiContains(c, "The other paths are not touched.") {
+			if sentence == exampleHashSentence && !uiContains(c, "The other paths are not touched.") {
 				t.Errorf("the warning does not speak of the other paths: %q", c)
 			}
 			click(&ctx.Router, Button3)
@@ -222,7 +230,7 @@ func TestLoadedExampleHashSaysWhichWallet(t *testing.T) {
 		p := newPlatform()
 		p.display = sh2DisplaySize
 		ctx := NewContext(p)
-		frame, quit := runUI(ctx, func() { showExampleHashNotices(ctx, &descriptorTheme, tc.cards) })
+		frame, quit := runUI(ctx, func() { loadedCardsGate(ctx, &descriptorTheme, tc.cards) })
 		got, ok := pumpUntil(frame, exampleHashSentence, 8)
 		if !ok || uiContains(got, name) != tc.named {
 			t.Errorf("%d cards: named is %v, want %v: %q", len(tc.cards), !tc.named, tc.named, got)

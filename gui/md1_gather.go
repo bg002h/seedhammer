@@ -200,7 +200,9 @@ func gatheredDescriptorFlow(ctx *Context, th *Colors, collected []string) {
 		}
 		return
 	}
-	showExampleHashNotices(ctx, th, []bundleCard{{kind: cardMD1, strings: collected}})
+	if !loadedCardsGate(ctx, th, []bundleCard{{kind: cardMD1, strings: collected}}) {
+		return
+	}
 	// THE REUSE IS ANNOUNCED BEFORE THE ROUTING, not inside one arm of it
 	// (review I-2). It is a fact about the CARD; which arm renders the card is
 	// a fact about this device. Putting it in the expandUnsupported arm alone

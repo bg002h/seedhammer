@@ -151,7 +151,9 @@ func walletPolicyFlow(ctx *Context, th *Colors) {
 			showError(ctx, th, title, err.Error())
 			continue
 		}
-		showExampleHashNotices(ctx, th, cards)
+		if !loadedCardsGate(ctx, th, cards) {
+			continue // Back → re-gather, cards intact.
+		}
 		if !walletPolicyConsentScreen(ctx, th, title, lines) {
 			continue // Back → re-gather, cards intact.
 		}
@@ -303,6 +305,10 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card, ids ...string) (
 		return nil, errors.New(text)
 	}
 	lines = append(lines, md1Summary(tpl)...)
+	// Above the addresses: what is paid to them can go without a signature.
+	if warning := md.NoKeyWarning(md1); warning != nil {
+		lines = append(append(lines, ""), warning...)
+	}
 	_, derivable := policyAddressAt(md1, tpl, keys)
 	if !derivable && slices.Equal(tieLines, []string{untiedCardsLine}) {
 		// No word on the first addresses where the screen shows none.

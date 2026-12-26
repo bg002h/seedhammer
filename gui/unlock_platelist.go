@@ -117,8 +117,7 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 			// its key cards, whichever plate is chosen.
 			if !asked {
 				cards := completeCards(unlockCardStrings(plates)...)
-				showExampleHashNotices(ctx, th, cards)
-				if !checkRunGate(ctx, th, unlockTitle, cards) {
+				if !loadedCardsGate(ctx, th, cards) || !checkRunGate(ctx, th, unlockTitle, cards) {
 					continue
 				}
 				var goOn bool

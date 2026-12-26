@@ -1,6 +1,7 @@
 package md
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -186,6 +187,7 @@ type maxDepthCard struct {
 	tr     bool
 	spine  bool // a key-leaf spine: TapLeavesChunks must describe it
 	liana  bool
+	over   bool // over the satisfaction limits: it has no script
 }
 
 func maxDepthCards(t *testing.T) []maxDepthCard {
@@ -193,7 +195,7 @@ func maxDepthCards(t *testing.T) []maxDepthCard {
 	var cards []maxDepthCard
 	for _, c := range depthCases(t) {
 		chunks, _ := depthCard(t, c.tree)
-		cards = append(cards, maxDepthCard{name: c.name, chunks: chunks, tr: c.tree.tag == tagTr})
+		cards = append(cards, maxDepthCard{name: c.name, chunks: chunks, tr: c.tree.tag == tagTr, over: !treeTypeChecks(c.tree)})
 	}
 	for _, ik := range []InternalKeyKind{InternalKeyNUMS, InternalKeyLianaUnspendable} {
 		chunks, _ := depthCardKeys(t, keyLeafSpine(ik), 32)
@@ -250,7 +252,11 @@ func cardEntryPoints(c maxDepthCard) []error {
 	_, err = PolicyShapeChunks(c.chunks)
 	must("PolicyShapeChunks", err)
 	_, err = EmitWitnessScriptChunks(c.chunks, segwitKeys)
-	if !c.tr {
+	if c.over {
+		if !errors.Is(err, ErrScriptUnsupported) {
+			errs = append(errs, fmt.Errorf("%s: over the limits, EmitWitnessScriptChunks: %v", c.name, err))
+		}
+	} else if !c.tr {
 		must("EmitWitnessScriptChunks", err)
 	}
 	_, _, _, err = EmitTapLeavesChunks(c.chunks, tapKeys)
@@ -265,6 +271,7 @@ func cardEntryPoints(c maxDepthCard) []error {
 	if c.liana {
 		must("LianaUnspendableKeyFor", err)
 	}
+	NoKeyWarning(c.chunks)
 	_, _, err = DuplicateKeySlotChunks(c.chunks)
 	must("DuplicateKeySlotChunks", err)
 	must("TemplateEngraveShapeGuardChunks", TemplateEngraveShapeGuardChunks(c.chunks))
