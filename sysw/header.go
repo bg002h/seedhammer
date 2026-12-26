@@ -18,6 +18,8 @@ var (
 	ErrAEAD           = errors.New("sysw: unknown aead")
 	ErrSectionTooLong = errors.New("sysw: section too long")
 	ErrIterations     = errors.New("sysw: iteration count out of range")
+	// ErrUnsealedField matches every unsealedFieldError.
+	ErrUnsealedField = errors.New("sysw: a field that only a sealed container uses is set")
 )
 
 // versionError refuses a container of another version.
@@ -28,6 +30,17 @@ func (v versionError) Error() string {
 }
 
 func (versionError) Is(target error) bool { return target == ErrVersion }
+
+// unsealedFieldError refuses a container in which nothing is encrypted and this
+// field, which only a sealed one uses, is not zero. The words are the host's
+// (me-cli sysw/wire.rs `WireError::holder_text`).
+type unsealedFieldError string
+
+func (f unsealedFieldError) Error() string {
+	return "payload: " + string(f) + " must be zero when nothing is encrypted"
+}
+
+func (unsealedFieldError) Is(target error) bool { return target == ErrUnsealedField }
 
 // ParseHeader bound-checks before anything else uses these numbers.
 //
@@ -76,6 +89,18 @@ func ParseHeader(buf []byte) (Header, error) {
 		}
 		if h.Iterations < MinIterations || h.Iterations > MaxIterations {
 			return Header{}, fmt.Errorf("%w: %d", ErrIterations, h.Iterations)
+		}
+		return h, nil
+	}
+	// One payload has one container: a byte here would be read by nobody.
+	for _, f := range [...]struct {
+		name     string
+		from, to int
+	}{{"kdf", 9, 10}, {"aead", 10, 11}, {"iterations", 12, 16}, {"salt", 16, 32}, {"iv", 32, 44}} {
+		for _, b := range buf[f.from:f.to] {
+			if b != 0 {
+				return Header{}, unsealedFieldError(f.name)
+			}
 		}
 	}
 	return h, nil

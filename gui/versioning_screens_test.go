@@ -343,6 +343,7 @@ func TestVersioningContainer(t *testing.T) {
 	}{
 		{"version", 8, 2, "payload version 2 is not one this release reads (it reads 1)"},
 		{"reserved", 11, 1, "payload: reserved bits are not 0"},
+		{"unsealed", 15, 1, "payload: iterations must be zero when nothing is encrypted"},
 	} {
 		blob := plaintextContainer("text:00")
 		blob[tc.at] = tc.to
