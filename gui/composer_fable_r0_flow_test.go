@@ -11,6 +11,7 @@ package gui
 import (
 	"encoding/binary"
 	"encoding/hex"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -118,14 +119,14 @@ func fableTypeSeed(t *testing.T, ctx *Context, frame func() (string, bool)) {
 
 // ─── 1. Key order: "Keep my order" is reversed by Back + Done + forward ──────
 
-// TestFableSpecKeyOrderSurvivesBackFromTheStubScreen: §7b "Back preserves
+// TestFableSpecKeyOrderSurvivesBackFromTheTieScreen: §7b "Back preserves
 // everything" and §8b "fires once per key set where sorted was legal and
 // declined". The operator declines sorted with a hold-to-confirm, reaches the
-// stub screen, steps Back to re-read the list, takes Done again and leaves the
+// tie screen, steps Back to re-read the list, takes Done again and leaves the
 // re-asked "Key order" screen by the forward button -- the control that has
 // advanced every other screen. The policy the consent renders must still be
 // the unsorted one they confirmed.
-func TestFableSpecKeyOrderSurvivesBackFromTheStubScreen(t *testing.T) {
+func TestFableSpecKeyOrderSurvivesBackFromTheTieScreen(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		p := newPlatform()
 		p.display = sh2DisplaySize
@@ -146,8 +147,8 @@ func TestFableSpecKeyOrderSurvivesBackFromTheStubScreen(t *testing.T) {
 			t.Fatalf("§8b never fired on the decline.\nLast frame: %q", got)
 		}
 		fableHold(ctx, frame)
-		if got, ok := pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("no stub screen.\nLast frame: %q", got)
+		if got, ok := pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("no wallet tie screen.\nLast frame: %q", got)
 		}
 		click(&ctx.Router, Button1) // Back, to the path list
 		fableDone(t, ctx, frame, 1)
@@ -160,9 +161,9 @@ func TestFableSpecKeyOrderSurvivesBackFromTheStubScreen(t *testing.T) {
 		if experimentalAgain {
 			fableHold(ctx, frame)
 		}
-		got, ok := pumpUntil(frame, "mk1 stub (template)", 32)
+		got, ok := pumpUntil(frame, "Wallet tie: needs every key", 32)
 		if !ok {
-			t.Fatalf("no second stub screen.\nLast frame: %q", got)
+			t.Fatalf("no second tie screen.\nLast frame: %q", got)
 		}
 		bannerFired := uiContains(got, "The shape changed")
 		composerPageToEnd(t, ctx, frame)
@@ -179,12 +180,12 @@ func TestFableSpecKeyOrderSurvivesBackFromTheStubScreen(t *testing.T) {
 		if err != nil || len(shape.Branches) != 1 {
 			t.Fatalf("consent chunks do not describe one branch: %v", err)
 		}
-		t.Logf("second pass: §8b re-fired=%v, stub banner=%v, consent has UNSORTED mark=%v, decoded Sorted=%v",
+		t.Logf("second pass: §8b re-fired=%v, tie banner=%v, consent has UNSORTED mark=%v, decoded Sorted=%v",
 			experimentalAgain, bannerFired, uiContains(got, "UNSORTED"), shape.Branches[0].Sorted)
 		if shape.Branches[0].Sorted {
-			t.Errorf("the operator hold-confirmed 'Keep my order'; after Back from the stub "+
+			t.Errorf("the operator hold-confirmed 'Keep my order'; after Back from the tie screen "+
 				"screen and Done again, the forward button on 'Key order' silently made the "+
-				"policy sortedmulti (§8b re-fired=%v, only signal: stub banner %q=%v). "+
+				"policy sortedmulti (§8b re-fired=%v, only signal: changed-id banner %q=%v). "+
 				"Consent chunks: %q", experimentalAgain, "The shape changed", bannerFired, *captured)
 		}
 	})
@@ -212,8 +213,8 @@ func TestFableSpecBackOnThePassphraseKeyboardIsADecline(t *testing.T) {
 		fableDone(t, ctx, frame, 1)
 		pumpUntil(frame, "Sorted keys, or your order?", 24)
 		click(&ctx.Router, Button3) // Sorted
-		if got, ok := pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("no stub screen.\nLast frame: %q", got)
+		if got, ok := pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("no wallet tie screen.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
 		if got, ok := pumpUntil(frame, "Slot @0", 24); !ok {
@@ -427,7 +428,7 @@ func TestFableSpecEngraveModeIsAskedOnlyForSeedDerivedSlots(t *testing.T) {
 		fableDone(t, ctx, frame, 1)
 		pumpUntil(frame, "Sorted keys, or your order?", 24)
 		click(&ctx.Router, Button3)
-		pumpUntil(frame, "mk1 stub (template)", 32)
+		pumpUntil(frame, "Wallet tie: needs every key", 32)
 		composerPageToEnd(t, ctx, frame)
 		pumpUntil(frame, "Slot @0", 24)
 		click(&ctx.Router, Down, Down) // Type a seed
@@ -446,8 +447,8 @@ func TestFableSpecEngraveModeIsAskedOnlyForSeedDerivedSlots(t *testing.T) {
 			t.Fatalf("no mapping review.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
-		if got, ok := pumpUntil(frame, "mk1 stub (policy)", 32); !ok {
-			t.Fatalf("no keyed stub screen.\nLast frame: %q", got)
+		if got, ok := pumpUntil(frame, "Wallet tie: ", 32); !ok {
+			t.Fatalf("no keyed wallet tie screen.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
 		if got, ok := pumpUntil(frame, "Script:", 32); !ok {
@@ -819,8 +820,8 @@ func TestFableKeyThenSeedThenBackReachesThePlannerAsShown(t *testing.T) {
 		fableDone(t, ctx, frame, 1)
 		pumpUntil(frame, "Sorted keys, or your order?", 24)
 		click(&ctx.Router, Button3)
-		if got, ok := pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("no stub screen.\nLast frame: %q", got)
+		if got, ok := pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("no wallet tie screen.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
 
@@ -875,8 +876,8 @@ func TestFableKeyThenSeedThenBackReachesThePlannerAsShown(t *testing.T) {
 			t.Logf("§8g page: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
-		if got, ok = pumpUntil(frame, "mk1 stub (policy)", 32); !ok {
-			t.Fatalf("no keyed stub screen.\nLast frame: %q", got)
+		if got, ok = pumpUntil(frame, "Wallet tie: ", 32); !ok {
+			t.Fatalf("no keyed wallet tie screen.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
 		if got, ok = pumpUntil(frame, "Script:", 32); !ok {
@@ -966,8 +967,7 @@ func TestFableKeyThenSeedThenBackReachesThePlannerAsShown(t *testing.T) {
 		if len(cards) != 2 {
 			t.Fatalf("%d cards engraved, want 2", len(cards))
 		}
-		tstub, _ := md.FormAwareStubChunks(md1Lines)
-		kstub, _ := md.FormAwareStubChunks(*captured)
+		ties := tiesOf(t, *captured)
 		// mk.Decode renders hardening as `h`; the wire carries no notation.
 		for i, want := range []struct{ path, xpub string }{
 			{"m/48h/0h/0h/2h", composerTestXpubA},
@@ -978,13 +978,8 @@ func TestFableKeyThenSeedThenBackReachesThePlannerAsShown(t *testing.T) {
 				t.Errorf("card %d: path %s fp %s xpub %s; want %s 73c5da0a %s",
 					i, c.Path, c.Fingerprint, c.Xpub, want.path, want.xpub)
 			}
-			hasT, hasK := false, false
-			for _, s := range c.Stubs {
-				hasT = hasT || s == tstub
-				hasK = hasK || s == kstub
-			}
-			if !hasT || !hasK {
-				t.Errorf("card %d stubs %x lack template %x / policy %x", i, c.Stubs, tstub, kstub)
+			if !slices.Equal(c.WalletTies, ties) {
+				t.Errorf("card %d names %x, want %x", i, c.WalletTies, ties)
 			}
 		}
 		// The consent chunks (the keyed policy) hold the same two keys.
@@ -1035,8 +1030,8 @@ func TestFableSpecBackOnThePassphraseQuestionUnRegistersTheSeed(t *testing.T) {
 		fableDone(t, ctx, frame, 1)
 		pumpUntil(frame, "Sorted keys, or your order?", 24)
 		click(&ctx.Router, Button3) // Sorted
-		if got, ok := pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("no stub screen.\nLast frame: %q", got)
+		if got, ok := pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("no wallet tie screen.\nLast frame: %q", got)
 		}
 		composerPageToEnd(t, ctx, frame)
 		if got, ok := pumpUntil(frame, "Slot @0", 24); !ok {

@@ -235,12 +235,9 @@ func hashlockPlateFormWords(p hashlockPlate) string {
 // no locator at all is a bearer phrase in plain text with no digest, no path
 // and no payload position.
 //
-// stub is the 8 hex characters of the mk1 stub, or "" when none can be
-// computed; stubIsPolicy chooses between composer_stub.go:54's and :67's own
-// literals, so the plate and the screen the operator copied into their notebook
-// use the same words. payloadMatch is the 0-based index of the payload hash:
-// record this digest equals, or -1.
-func hashlockPlateLocator(path int, digest *md.HashLock, stub string, stubIsPolicy bool, payloadMatch int) []string {
+// wallet is walletNameLine's row, or "" when none can be computed. payloadMatch
+// is the 0-based index of the payload hash: record this digest equals, or -1.
+func hashlockPlateLocator(path int, digest *md.HashLock, wallet string, payloadMatch int) []string {
 	var out []string
 	if path > 0 {
 		out = append(out, fmt.Sprintf("path %d", path))
@@ -250,12 +247,8 @@ func hashlockPlateLocator(path int, digest *md.HashLock, stub string, stubIsPoli
 	// -- either adds an eleventh row and blows the budget at every font rung.
 	// Measured at 35 characters: fits at 3.0 mm, 10 rows, 1.20 mm spare.
 	out = append(out, "hash  "+digest.Kind().Token()+" "+hashlockFirst8Last8(digest))
-	if stub != "" {
-		label := "mk1 stub (template): "
-		if stubIsPolicy {
-			label = "mk1 stub (policy): "
-		}
-		out = append(out, label+stub)
+	if wallet != "" {
+		out = append(out, wallet)
 	}
 	if payloadMatch >= 0 {
 		out = append(out, fmt.Sprintf("matches hash %d in the payload", payloadMatch+1))
@@ -264,22 +257,20 @@ func hashlockPlateLocator(path int, digest *md.HashLock, stub string, stubIsPoli
 }
 
 // composerHashlockLocator is hashlockPlateLocator for a COMPOSER-NATIVE plate:
-// the path is known, and the stub is the policy's when every slot is seated and
-// the template's otherwise. No payload position is printed -- §6.3 scopes that
+// the path is known, and the wallet is named by its tie when every slot is seated
+// and by its template id otherwise. No payload position is printed -- §6.3 scopes that
 // row to the Hashlock plates flow, where the record's own index is the only
 // locator there is.
 func composerHashlockLocator(p hashlockPlate, template, keyed []string) []string {
-	chunks, isPolicy := template, false
+	chunks := template
 	if len(keyed) > 0 {
-		chunks, isPolicy = keyed, true
+		chunks = keyed
 	}
-	stub := ""
+	wallet := ""
 	if len(chunks) > 0 {
-		if s, err := md.FormAwareStubChunks(chunks); err == nil {
-			stub = fmt.Sprintf("%x", s)
-		}
+		wallet, _ = walletNameLine(chunks)
 	}
-	return hashlockPlateLocator(p.path, p.lock, stub, isPolicy, -1)
+	return hashlockPlateLocator(p.path, p.lock, wallet, -1)
 }
 
 // composerBuildHashlockPlate turns one decision into the plate backup engraves.

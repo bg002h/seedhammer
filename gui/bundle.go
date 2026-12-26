@@ -42,6 +42,7 @@ type bundleCard struct {
 	label   string   // "mk1 key" / "md1 descriptor", for the review screen
 	strings []string // verbatim chunk strings in index order (or [single])
 	summary string   // a one-line metadata summary for the review screen
+	notes   []string // lines under the card on the plate census
 
 	// device-csid-warning Contract 3: computed ONCE, at offerChunkedMK1 set
 	// completion, for a cardMK1 whose wire-declared chunk_set_id disagrees

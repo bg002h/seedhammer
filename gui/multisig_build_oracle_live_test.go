@@ -92,7 +92,7 @@ func s2OracleMD(t *testing.T) string {
 // makes it safe for the untagged suite to trust it.
 func TestAssembledMd1MatchesThePrimaryByteForByte(t *testing.T) {
 	bin := s2OracleMD(t)
-	got, xpubs, stub := s2TraceAPolicy(t)
+	got, xpubs, tie := s2TraceAPolicy(t)
 
 	args := s2MDArgs(xpubs)
 	out, err := exec.Command(bin, args...).Output()
@@ -180,5 +180,5 @@ func TestAssembledMd1MatchesThePrimaryByteForByte(t *testing.T) {
 			"re-mint it with `./scripts/oracle-live.sh -update`, do not edit it.\n%v", err)
 	}
 	t.Logf("%d md1 chunk(s) byte-identical to the primary and to the committed golden; "+
-		"policy stub %x", len(got), stub)
+		"wallet tie %x", len(got), tie)
 }

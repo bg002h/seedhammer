@@ -9,15 +9,15 @@ import "testing"
 func TestFixShMultisigKeylessSingleString(t *testing.T) {
 	const tmpl = "md1pqjtvyyyhqqxppcgsc97v883w6pfqqqqqqvqqqqqpql7k2e6rxrd8s4"
 	keys := []string{
-		"mk1qp5lhtzqqsqmq26yqdeutks2lcztpqyqsqygpqyqsqygpqyqsqyg8qyqsqyqfz9jrcqqqqqqy7mptmv27r09awfl80jf6zktzqgy9uq6t8fq",
-		"mk1qp5lhtzphj7a2d84fj3g3ujkhe3tcgzlc0pnr7qrjcc4xdakk203mevvcydc5rz5nle3sm3q9l4jn0zjvyy3he8envs6w0y9wv4tge7rwudp",
-		"mk1qp5lhtzza6um6ld98ha4mh5mfg",
-		"mk1qpgx3xzqqsqmq26yqvqqqqqplcztpqyqsqygpqyqsqygpqyqsqyg8qyqsqyqfz9jrcqqqqqq6lsfkntz9ggrcvyqq3yzgzhlmz0v3kwaf6cq",
-		"mk1qpgx3xzp223dftdmemgsjhngm2cv5x5dka7wxkczuqk2fq75xg9wkhtgxamnarwuxw9lrwvkf8kwhdddjgzp56thkxuyz239uepq82ujtjc6",
-		"mk1qpgx3xzz5fhjjpss849ln0s6ld",
-		"mk1qpzfklzqqsqmq26yqvqqqqqzlcztpqyqsqygpqyqsqygpqyqsqyg8qyqsqyqfz9jrcqqqqqqy2qyjndq5m68s648lvhmcpxhxqdw0544qdma",
-		"mk1qpzfklzpd2x9rrkyphe36dv8japh43lktf5c0csz8x0ue7yug4fmduwyznj2ccfvkv95rgs8szw4e6crs076v4jr23dpyhvgrjvysw050gdy",
-		"mk1qpzfklzzdha5qnd0g9mdvprhcx",
+		"mk1ppppqkzqpcqa839zapeutks2lcztpqyqsqygpqyqsqygpqyqsqyg8qyqsqyqfz9jrcqqqqqqy7mptmv27r09awfl80jf69pyqwfmvds7v59z",
+		"mk1ppppqkzphj7a2d84fj3g3ujkhe3tcgzlc0pnr7qrjcc4xdakk203mevvcydc5rz5nle3sm3q9l4jn0zjvyy3he8envssskcn7hy2f9kngdme",
+		"mk1ppppqkzzg94wx5sq4yscff3ctr",
+		"mk1ppr0m3zqpcqa839zaqqqqqqplcztpqyqsqygpqyqsqygpqyqsqyg8qyqsqyqfz9jrcqqqqqq6lsfkntz9ggrcvyqq3yzgh9jdy7k2pshyr99",
+		"mk1ppr0m3zp223dftdmemgsjhngm2cv5x5dka7wxkczuqk2fq75xg9wkhtgxamnarwuxw9lrwvkf8kwhdddjgzp56thkxupk9tmj7ds3fw365qq",
+		"mk1ppr0m3zz7ud7g42zzfqj3jjeel",
+		"mk1ppvhykzqpcqa839zaqqqqqqzlcztpqyqsqygpqyqsqygpqyqsqyg8qyqsqyqfz9jrcqqqqqqy2qyjndq5m68s648lvhmcrwz4lrjaw77k9ww",
+		"mk1ppvhykzpd2x9rrkyphe36dv8japh43lktf5c0csz8x0ue7yug4fmduwyznj2ccfvkv95rgs8szw4e6crs076v4jr23dx2wkvf6rcsdzy5a2x",
+		"mk1ppvhykzze9h3x3cfu8wallp85g",
 	}
 	for _, tc := range []struct {
 		name    string
@@ -50,7 +50,7 @@ func TestFixShMultisigKeylessSingleString(t *testing.T) {
 			if !ok {
 				t.Fatalf("Wallet Policy does not take %d cards", len(g.cards))
 			}
-			keyCards, err := walletPolicyKeyCards(g.cards)
+			keyCards, _, err := walletPolicyKeyCards(g.cards)
 			if err != nil {
 				t.Fatalf("key cards: %v", err)
 			}

@@ -177,7 +177,7 @@ func TestKitMenuRefusedShowsReasonThenMenu(t *testing.T) {
 	for _, tc := range []struct{ vec, sentence string }{
 		{"kit-text", "Record 3 of this payload is not an md1, mk1 or mr1 string (it is: free text), so this payload is not a kit."},
 		{"kit-upper", "Record 1 of this payload is an mr1 string with capital letters; the mr1 strings of a kit are all lowercase, as mr prints them."},
-		{"kit-mk1-split", "The mk1 card that begins mk1qppc9 is split: record 4 of this payload sits between its strings but is not part of it. Keep each card's strings together."},
+		{"kit-mk1-split", "The mk1 card that begins mk1pp02l is split: record 4 of this payload sits between its strings but is not part of it. Keep each card's strings together."},
 	} {
 		ctx := NewContext(kitPlatform(nil))
 		ctx.sysw = sessionWith(kitVectorRecords(t, tc.vec)...)
@@ -343,7 +343,7 @@ func TestKitListEntries(t *testing.T) {
 		t.Fatalf("no list; got %q", content)
 	}
 	kitSentences(t, content, "Engrave Kit", "6 cards, 6 plates. Start at:",
-		"Card 1 of 6: mr1, begins mr1patpl, ends sk7h", "Card 2 of 6: mk1, begins mk1qppc9, ends 0uvz")
+		"Card 1 of 6: mr1, begins mr1patpl, ends sk7h", "Card 2 of 6: mk1, begins mk1pp02l, ends a2zv")
 	if uiContains(content, "(cut)") {
 		t.Errorf("a fresh list marks a card cut: %q", content)
 	}

@@ -23,7 +23,7 @@ func suppliedWalletCard(t *testing.T, phrases ...string) []string {
 		}
 		cs = append(cs, md.MultisigCosigner{ChainCode: cc, CompressedPubkey: pk, Fingerprint: fpBytes(fp), FpPresent: true})
 	}
-	card, _, _, err := md.EncodeMultisig(md.EncodeMultisigRequest{Cosigners: cs, K: 2, Script: md.MultisigWsh,
+	card, _, err := md.EncodeMultisig(md.EncodeMultisigRequest{Cosigners: cs, K: 2, Script: md.MultisigWsh,
 		OriginMode: md.OriginShared, SharedOrigin: originComponents(multisigSharedOrigin())})
 	if err != nil {
 		t.Fatal(err)
@@ -151,12 +151,13 @@ func TestSuppliedTemplateWithKeyCardsRefusedOnEveryRoad(t *testing.T) {
 		name  string
 		cards []string
 		want  string // "" for a wallet that is let through
+		note  string // the screen before that
 	}{
-		{"good", strs(keyCards), ""},
-		{"key cards not all there", strs(twice[:1]), ""},
-		{"one key on two cards", strs(twice), "hold the same key"},
-		{"four slots, one card missing", strsOf(tmpl4, keyCards4[:3]), ""},
-		{"one key on two cards, a slot without a card", strsOf(tmpl4, twice4[:3]), "hold the same key"},
+		{"good", strs(keyCards), "", ""},
+		{"key cards not all there", strs(twice[:1]), "", "was not compared: the key of slot @1 is missing."},
+		{"one key on two cards", strs(twice), "hold the same key", ""},
+		{"four slots, one card missing", strsOf(tmpl4, keyCards4[:3]), "", "was not compared: the key of slot @3 is missing."},
+		{"one key on two cards, a slot without a card", strsOf(tmpl4, twice4[:3]), "hold the same key", ""},
 	} {
 		for _, r := range roads {
 			t.Run(w.name+"/"+r.name, func(t *testing.T) {
@@ -168,6 +169,12 @@ func TestSuppliedTemplateWithKeyCardsRefusedOnEveryRoad(t *testing.T) {
 				if r.done != "" {
 					if c, ok := pumpUntil(frame, r.done, 64); !ok {
 						t.Fatalf("the cards were not taken: %q", c)
+					}
+					click(&ctx.Router, Button3)
+				}
+				if w.note != "" {
+					if c, ok := pumpUntil(frame, w.note, 64); !ok {
+						t.Fatalf("want %q; got %q", w.note, c)
 					}
 					click(&ctx.Router, Button3)
 				}

@@ -52,7 +52,7 @@ func TestComposerTestNetworkCardsReadBack(t *testing.T) {
 		fableDone(t, ctx, frame, 1)
 		reach("Sorted keys, or your order?")
 		click(&ctx.Router, Button3)
-		reach("mk1 stub (template)")
+		reach("Wallet tie: needs every key")
 		composerPageToEnd(t, ctx, frame)
 		reach("Slot @0")
 		click(&ctx.Router, Button3)
@@ -60,7 +60,7 @@ func TestComposerTestNetworkCardsReadBack(t *testing.T) {
 		click(&ctx.Router, Button3)
 		reach("Key mapping")
 		composerPageToEnd(t, ctx, frame)
-		reach("mk1 stub (policy)")
+		reach("Wallet tie: ")
 		if s, ok := composerPageUntil(t, ctx, frame, "mk encode --xpub <tpub>", 6); !ok {
 			t.Errorf("the printed mk encode command does not ask for a tpub: %q", s)
 		}
@@ -130,16 +130,16 @@ func TestComposerTestNetworkCardsReadBack(t *testing.T) {
 // md 0.25.0:
 //
 //	mk encode --xpub tpub... --origin-fingerprint <fp> --origin-path "m/48'/1'/0'/2'" \
-//	  --policy-id-stub aad0e0e0 --policy-id-stub 90664c62
+//	  --from-md1 <each md1 string>
 //	md address --network testnet [--change] <the md1 template> --from-mk1 <the four mk1 strings>
 func TestComposerTestNetworkCardsAgreeWithTheTools(t *testing.T) {
 	_, out := composerOutput(t, composerSeated(t,
 		composerKeyRecordAt(t, originsUser, "m/48'/1'/0'/2'"), composerKeyRecordAt(t, originsLegal, "m/48'/1'/0'/2'")))
 	for _, want := range []string{
-		"mk1qpzx7ppqqsp2458quzgxvnrzw0za5zs4qs6c0na6c9yrj820h67ajelp4ac5czvh6w8u7ecttn5axqwqgs9mesak5g8twdjg2f2pxvhk9e59\n" +
-			"mk1qpzx7pppwgwqx45w58ekq5v3dmgmdyxrncf23ecxqwegp0fsee0js8efrzj4xca2zx7pcgq33r5wkaluwrhq\n" +
-			"mk1qpyds8pqqsp2458quzgxvnrzhp5gmug4qs6c0nm8mptkmf7zsff25ln06q7wk7l6f48tsl2g2xj04z27ad0fad4l835u5zw2jlucl60chy3r\n" +
-			"mk1qpyds8pp2z2s8ytvlc5wgu7wxkh490l0n0ntfuzpv3z8lzke5d6z3qlr9jcunmw5yds8ntqs76dp93gwvavg\n",
+		"mk1pplmc9pqpcqsxgtyuaeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vslpntqrtsqkttm3\n" +
+			"mk1pplmc9pp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4tl0qkkfcedr68qazvzys\n" +
+			"mk1ppqvdupqpcqsxgtyu7ux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezqxw9xulkntur3s6\n" +
+			"mk1ppqvduppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6sp3h3eaywh848t5slen6\n",
 		"First receive:\ntb1q8ehr5wd4f8v24vhrcvhsrmc9wrgm05ts2ux5l26ec4vg9lrhnc2sevm3ye\n" +
 			"First change:\ntb1qp8twrey5p9jw9fz009g4jt6m5e0fqatnlt3en4tmxjndfsgdazwqe5a0fm",
 	} {
@@ -208,7 +208,7 @@ func composerOutput(t *testing.T, st *composerState) (cards []mk.Card, out strin
 	if err != nil {
 		t.Fatal(err)
 	}
-	minted, err := composerMintCards(st, template, keyed)
+	minted, err := composerMintCards(st, template, tiesOf(t, keyed), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +236,8 @@ func composerOutput(t *testing.T, st *composerState) (cards []mk.Card, out strin
 }
 
 // Everything the composer writes for a wallet that is not on a test network is
-// what it was before the test-network cards: the digests were taken at 14837489.
+// what it was before the test-network cards. The digests of 14837489 changed once,
+// with the wallet ties: only the mk1 strings became others.
 func TestComposerMainnetOutputUnchanged(t *testing.T) {
 	user, legal := composerKeyRecordAt(t, originsUser, "m/48'/0'/0'/2'"), composerKeyRecordAt(t, originsLegal, "m/48'/0'/0'/2'")
 	legalCard, err := mk.Encode(netCard(t, originsLegal, "m/48'/0'/0'/2'", "mainnet"))
@@ -250,19 +251,19 @@ func TestComposerMainnetOutputUnchanged(t *testing.T) {
 		want    string
 	}{
 		{"key records", []any{user, legal},
-			"cb9f68f9fe54ea92025a8fe83623d40885bd88df48d1b7a2d93718aa30d332f6"},
+			"fcd73c8f619c829f17e5481afd5c356b3ae8df0c58100724b8da1ff4fd1a4d28"},
 		{"seed and key record", []any{"seed", legal},
-			"cb9f68f9fe54ea92025a8fe83623d40885bd88df48d1b7a2d93718aa30d332f6"},
+			"fcd73c8f619c829f17e5481afd5c356b3ae8df0c58100724b8da1ff4fd1a4d28"},
 		{"seed at two slots", []any{"seed", "seed"},
-			"d0f26afe787eeee6c4d9612a7d9cc9e491ce8138487c50236fc02f35af89a19d"},
+			"58b09513aa5b8b6870f89c823e85d337f0fafe5f2600e8850b9f0435459baaee"},
 		{"key card", []any{user, legalCard},
-			"814fc918396fc39fea9fc5b81fed548cf7164317d350cecc81e50f36d06f457f"},
+			"fcd73c8f619c829f17e5481afd5c356b3ae8df0c58100724b8da1ff4fd1a4d28"},
 		{"seed, and a key at coin type 1", []any{"seed", legalTest},
-			"f640090ac4526b1016f89c1d0242c491b101dac3008982ef69b94fb75c541675"},
+			"27e99496704472067368052d53a2290c6bcadb14c9cca649f230a95003a62c28"},
 		{"a key at coin type 1 and an open slot", []any{legalTest, ""},
-			"747436ae2d4c7a6e9b33212d8c02b173e07f04f2f4b1c93a97cf3730822466f7"},
+			"d52f684af4f5eb9e127533cef3feb3141a69e891f2f8c763dec5f4aeddc922d4"},
 		{"no coin type", []any{composerKeyRecordAt(t, originsUser, "m/48'/2'/0'/2'"), composerKeyRecordAt(t, originsLegal, "m/48'/2'/0'/2'")},
-			"1bcc0c337bb1f5c6de13f9943f357245a5a3fe6ef744854499e2e2fb85da2c30"},
+			"4bf183509e026e1b51a4e10c5a30ec4a1c67cc13e303581be53f8cfb9850617a"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			st := composerSeated(t, c.sources...)
@@ -279,7 +280,7 @@ func TestComposerMainnetOutputUnchanged(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			lines, err := composerStubLines(template, keyed, composerStubUnchanged)
+			lines, err := composerTieLines(template, keyed, composerTieUnchanged)
 			if err != nil {
 				t.Fatal(err)
 			}

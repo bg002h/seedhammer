@@ -11,8 +11,8 @@ import (
 //
 // WHERE IT SITS, and why there. Between composerShapeFlow and
 // composerTemplateChunksFor, in composerFlow's forward leg: the kind changes
-// the tree, hence the template chunks, hence the Template-ID and the mk1 stub
-// the stub screen tells the operator to COPY ONTO STEEL and mint cosigner
+// the tree, hence the template chunks, hence the Template-ID and the tie that
+// the wallet tie screen tells the operator to COPY ONTO STEEL and mint cosigner
 // cards from. Placed any later, those would already have been computed for the
 // other wallet.
 //
@@ -21,7 +21,7 @@ import (
 // needs chunks. That is not circular: composing is PURE
 // (md.ComposeWithUnspendable(...).Chunks()), so this file composes once for
 // itself to evaluate the predicate, and the flow composes again afterwards for
-// the stub screen. Nothing is shared between the two calls.
+// the wallet tie screen. Nothing is shared between the two calls.
 //
 // THE RESET IS THE PREDICATE, NOT AN EDIT DETECTOR. composerShapeSignature is
 // blind to exactly the edits that flip it (a lock, a hash, a key count that
@@ -109,8 +109,8 @@ func composerUnspendableRows(st *composerState) []string {
 var composerUnspendableKinds = []md.UnspendableKind{md.UnspendableNums, md.UnspendableLiana}
 
 // composerUnspendableStep is §0b's screen and its reset. true = go on to the
-// stub screen; false = Back, which returns to the path list (composerFlow's
-// `continue`), the same place Back from the stub screen goes.
+// wallet tie screen; false = Back, which returns to the path list (composerFlow's
+// `continue`), the same place Back from the wallet tie screen goes.
 //
 // THE DEFAULT ROW IS SEEDED ONCE PER ENTRY, FROM st.unspendable -- never from
 // a constant. composerPickScreenFrom reads `initial` once, so a re-entry after
@@ -161,8 +161,8 @@ func composerUnspendableDropCause(d composerUnspendableDrop) string {
 }
 
 // composerCompose is the ONE place the composer lowers its path list, so the
-// operator's key-path choice reaches every artifact: the template the stub
-// screen shows, the keyed policy, and the cards minted from them. A second
+// operator's key-path choice reaches every artifact: the template the wallet
+// tie screen shows, the keyed policy, and the cards minted from them. A second
 // call site that went straight to md.ComposeWith would silently build the NUMS
 // wallet (TestComposerComposesOnlyThroughOneSite).
 func composerCompose(st *composerState, declared []*md.SlotOrigin) (md.Composed, error) {
@@ -174,7 +174,7 @@ func composerCompose(st *composerState, declared []*md.SlotOrigin) (md.Composed,
 	// §6 row 3; md-cli warns on the same signal, Composed::unspendable_request_
 	// unmet). composerUnspendableStep resets the kind whenever conjunct 1 fails,
 	// so this cannot fire through the flow today -- and it runs HERE, before
-	// the stub screen shows an id, rather than only at consent, where the
+	// the wallet tie screen shows an id, rather than only at consent, where the
 	// self-check's biconditional is the later belt (R0 m1).
 	// The error's text IS the §8y body: composerShowRefusal draws err.Error()
 	// for an error composerRefusalBody does not map.

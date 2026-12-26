@@ -9,62 +9,62 @@
       {
         "name": "ms",
         "commit": "d49d5c099bab89a1738f0d0c3df9306b354d62c3",
-        "sha256": "9727689c5ee049c0135a386d7db1c0b58d45f239aced0ade7f6f288c5b1202e5",
+        "sha256": "36e979bc0c0650d21675fb468760f50a077f08b2b2121bc9fc1165bccdabe8a0",
         "version": "ms 0.16.0"
       },
       {
         "name": "mk",
-        "commit": "a38a908e143c2c4bd6405997d62385b3df01615f",
-        "sha256": "030ca21851126964553e18be876e5d6e6edb917f02bd3dec01a5d217b01d3641",
-        "version": "mk 0.13.0"
+        "commit": "f91f77ecbe674a1fd39ccdc295d49d49d0559682",
+        "sha256": "1224b9f4a90ca04b0217343045e0e784ae41031c9664a3f710a3e71d1c3a283d",
+        "version": "mk 0.24.0"
       }
     ],
     "args": [
       "ms derive --phrase <seed words: see the inputs file> --template bip48-p2wsh --account 0 --network mainnet --json",
-      "mk encode --xpub <account xpub from ms derive> --origin-path m/48'/0'/0'/2' --origin-fingerprint <master fp from ms derive> --policy-id-stub 5b48af35 --group-size 0"
+      "mk encode --xpub <account xpub from ms derive> --origin-path m/48'/0'/0'/2' --origin-fingerprint <master fp from ms derive> --untied --group-size 0"
     ],
-    "derived_at": "2026-08-15T23:25:36Z"
+    "derived_at": "2026-12-26T10:46:06Z"
   },
   "artifacts": [
     {
       "kind": "mk1",
       "label": "payload:masterA (card A@0)",
-      "string": "mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2",
+      "string": "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj",
       "origin": "m/48'/0'/0'/2'",
       "fingerprint": "73c5da0a"
     },
     {
       "kind": "mk1",
       "label": "payload:masterA (card A@0)",
-      "string": "mk1qpd8cwpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zlrp6yv6kc36tw",
+      "string": "mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy",
       "origin": "m/48'/0'/0'/2'",
       "fingerprint": "73c5da0a"
     },
     {
       "kind": "mk1",
       "label": "payload:masterB (card B@0)",
-      "string": "mk1qpmm93pqqsq4kj90xkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5stuxqtzdn4uxkd",
+      "string": "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh",
       "origin": "m/48'/0'/0'/2'",
       "fingerprint": "b8688df1"
     },
     {
       "kind": "mk1",
       "label": "payload:masterB (card B@0)",
-      "string": "mk1qpmm93ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl0vk8mlv7lzva7w6nage",
+      "string": "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0",
       "origin": "m/48'/0'/0'/2'",
       "fingerprint": "b8688df1"
     },
     {
       "kind": "mk1",
       "label": "payload:masterC (card C@0)",
-      "string": "mk1qp073xpqqsq4kj90x55xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4zlyyf7spk75exfku",
+      "string": "mk1ppx57lpqps5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z7tw6q2yvu88v4vnrfgcpkm2",
       "origin": "m/48'/0'/0'/2'",
       "fingerprint": "28645006"
     },
     {
       "kind": "mk1",
       "label": "payload:masterC (card C@0)",
-      "string": "mk1qp073xpp09hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46ffl6ymp2sa0x397e56ypk",
+      "string": "mk1ppx57lppg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg6nma2alxj09ds573x6n",
       "origin": "m/48'/0'/0'/2'",
       "fingerprint": "28645006"
     }

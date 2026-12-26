@@ -294,6 +294,7 @@ func TestBuildFlowScrubsEverySeedOnEveryExit(t *testing.T) {
 			if c, ok := pumpUntil(frame, "Policy Review", 96); !ok {
 				t.Fatalf("the policy review was not reached; got %q", c)
 			}
+			readToEnd(&ctx.Router, frame)
 			click(&ctx.Router, Button3)
 			if c, ok := pumpUntil(frame, "Which md1?", 64); !ok {
 				t.Fatalf("the wallet-policy form was not reached; got %q", c)
@@ -482,7 +483,7 @@ func TestPerSeedPassphraseBindsToItsOwnSeed(t *testing.T) {
 			Network:     "mainnet",
 			Path:        multisigSharedOrigin().String(),
 			Fingerprint: fmt.Sprintf("%08x", fp),
-			Stubs:       [][4]byte{fixtureStub},
+			WalletTies:  [][4]byte{fixtureTie},
 			Xpub:        xpub,
 		}
 	}

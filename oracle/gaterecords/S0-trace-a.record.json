@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "stage": "S0",
-  "recorded_at": "2026-08-15T23:25:36Z",
+  "recorded_at": "2026-12-26T10:46:06Z",
   "oracles": [
     {
       "name": "md",
-      "commit": "5a0a4f41017d71d47f70684c145702d4ca0c3aa9",
+      "commit": "cac1b41d7e904607e70e4c236f6bc24d9f83c30c",
       "method": "binary-sha256",
-      "reported_version": "md 0.13.0",
+      "reported_version": "md 0.28.0",
       "version_matches_pin": true
     },
     {
       "name": "mk",
-      "commit": "a38a908e143c2c4bd6405997d62385b3df01615f",
+      "commit": "f91f77ecbe674a1fd39ccdc295d49d49d0559682",
       "method": "binary-sha256",
-      "reported_version": "mk 0.13.0",
+      "reported_version": "mk 0.24.0",
       "version_matches_pin": true
     },
     {
@@ -57,32 +57,26 @@
   },
   "payload": {
     "name": "cmd/emu/sysw_cards_payload.bin",
-    "digest": "2527 1e58 3f3e aa03 ae18 f359 c72b 76e3"
+    "digest": "22bb 7788 f204 5f1d fc1a 1677 beed 305c"
   },
   "walk": {
     "file": "S0-trace-a.walk.json",
-    "sha256": "2dc9c5252d0ec188c961de56ed3ddbff5a73199cc7889fcc194c2c9453b0b5a3",
+    "sha256": "dd41f580bf230dead0333a9f9e444dd16afc765dd431f09c1b0efb3d7e51ea2a",
     "pace": 2048,
-    "elapsed_sec": 181,
+    "elapsed_sec": 41,
     "census": {
       "strings": [
-        "mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2",
-        "mk1qpd8cwpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zlrp6yv6kc36tw",
-        "mk1qpmm93pqqsq4kj90xkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5stuxqtzdn4uxkd",
-        "mk1qpmm93ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl0vk8mlv7lzva7w6nage",
-        "mk1qp073xpqqsq4kj90x55xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4zlyyf7spk75exfku",
-        "mk1qp073xpp09hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46ffl6ymp2sa0x397e56ypk"
+        "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj\nmk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy",
+        "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh\nmk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0",
+        "mk1ppx57lpqps5xg5qxq5zg3vs7yxvkgrq39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893lkxup4z7tw6q2yvu88v4vnrfgcpkm2\nmk1ppx57lppg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg6nma2alxj09ds573x6n"
       ],
-      "announced": 18,
+      "announced": 3,
       "unattributed": 0
     },
     "plate_digests": [
-      "6ec130299512ae30",
-      "ce88ff4863fdff30",
-      "a2ba7792d7ac9fc0",
-      "55b380890d0b2dff",
-      "c965ef76e4057cbe",
-      "088f93514efd88cb"
+      "ba113706c54ede60",
+      "9975560f9e753a79",
+      "aa545de86b7f7bcb"
     ]
   }
 }

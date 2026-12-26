@@ -32,11 +32,11 @@ import (
 func s5TraceBEngraved(t *testing.T, full bool) (md1 []string, mk1Plates [][]string, ms1Plates []string) {
 	t.Helper()
 	p, reg, sources, self, cards := s5TraceB(t)
-	out, _, _, err := assembleBuildPolicy(p, self, cards)
+	out, _, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}
-	_, _, cardsOut, err := buildEngraveTail(sources, p.Script, reg, s5Net, cards, out, full)
+	_, _, cardsOut, err := buildEngraveTail(sources, p.Script, reg, s5Net, cards, out, tiesOf(t, out), full)
 	if err != nil {
 		t.Fatalf("buildEngraveTail(full=%v): %v", full, err)
 	}
@@ -76,7 +76,7 @@ func s5ReDerivedLegs(t *testing.T, phrase string, md1 []string, ms1Readback stri
 	}
 	out := make([]verifyLeg, 0, len(slots))
 	for _, s := range slots {
-		b, derr := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, keys[s].OriginPath, md1, full)
+		b, derr := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, keys[s].OriginPath, md1, tiesOf(t, md1), full)
 		if derr != nil {
 			t.Fatalf("deriveMultisigLeg(@%d): %v", s, derr)
 		}

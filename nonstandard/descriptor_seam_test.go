@@ -377,7 +377,7 @@ func walletIDOf(d *bip380.Descriptor) (string, error) {
 			Origin:           origin,
 		}
 	}
-	strs, _, _, err := md.EncodeMultisig(md.EncodeMultisigRequest{
+	strs, _, err := md.EncodeMultisig(md.EncodeMultisigRequest{
 		Cosigners:  cos,
 		K:          uint8(d.Threshold),
 		Script:     script,

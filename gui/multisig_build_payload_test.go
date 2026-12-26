@@ -439,7 +439,7 @@ func TestBuildSlotOrderIsPayloadRecordOrder(t *testing.T) {
 	// so "record order" cannot be confused with "the first two".
 	chosen := []int{0, 2}
 	picked := []mk.Card{cards[0], cards[2]}
-	_, _, slots, err := assembleBuildPolicy(p, selfKeyAt(1, selfXpub, selfFP, multisigSharedOrigin()), picked)
+	_, slots, err := assembleBuildPolicy(p, selfKeyAt(1, selfXpub, selfFP, multisigSharedOrigin()), picked)
 	if err != nil {
 		t.Fatalf("assembleBuildPolicy: %v", err)
 	}
@@ -477,7 +477,7 @@ func TestBuildSlotOrderIsPayloadRecordOrder(t *testing.T) {
 
 	// And the review screen SHOWS it — §0.1 clause 3 puts the announcement on
 	// the confirmation surface, not in scrollback.
-	lines := buildReviewLines(md.MultisigWsh, [4]byte{1, 2, 3, 4}, slots, nil, true,
+	lines := buildReviewLines(md.MultisigWsh, "wallet tie: 01020304", slots, nil, true,
 		buildProvenanceLines(origins, len(cards)), nil)
 	joined := strings.Join(lines, "\n")
 	for _, want := range []string{"@0", "@2", "payload", "1 and 3", "of 3"} {

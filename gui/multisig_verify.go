@@ -381,8 +381,8 @@ func verifyFreshSlots(expected, filled []int, covered map[int]bool) ([]int, erro
 //     plate to master A's leg and report a mismatch on an honest readback.
 //   - it must leave the comparison with real work to do, or "the plate that
 //     matches" is a tautology. It does: bundle.Verify still checks the master
-//     fingerprint, the ORIGIN PATH, the md1 exact string, the mk1<->md1 stub
-//     binding on BOTH sides, and the ms1's recovered entropy and wordlist. A
+//     fingerprint, the ORIGIN PATH, the md1 exact string, the wallets
+//     that the key card names, and the ms1's recovered entropy and wordlist. A
 //     plate carrying the right key at a lying origin pairs here and fails there.
 //
 // A plate that does not decode pairs with nothing, so it surfaces as its leg's
@@ -422,7 +422,7 @@ func verifyMultisigLegs(legs []verifyLeg, mk1s [][]string, md1 []string) error {
 // them are legitimately unclaimed and refusing over that would report a FAILURE
 // for an operator who did nothing wrong. Everything else is unchanged: each leg
 // still has to find its plate, and that plate still has to pass the fingerprint,
-// origin, md1 and stub-binding checks in bundle.Verify.
+// origin, tie and md1 checks in bundle.Verify.
 func verifyMultisigLegsPartial(legs []verifyLeg, mk1s [][]string, md1 []string) ([]bool, error) {
 	if len(legs) == 0 {
 		return nil, errVerifyNoLegs
@@ -462,6 +462,9 @@ func verifyMultisigLegsPartial(legs []verifyLeg, mk1s [][]string, md1 []string) 
 // NO EM-DASH: it is a zero-pixel glyph in the body face and a line carrying one
 // does not draw at all (F-78/F-151).
 func multisigVerifyFailureText(err error) string {
+	if errors.Is(err, bundle.ErrOtherWallet) {
+		return bundle.ErrOtherWallet.Error()
+	}
 	var noPlate errVerifyLegHasNoPlate
 	if errors.As(err, &noPlate) {
 		return fmt.Sprintf("No read-back key plate carries slot @%d's key. Either that "+
@@ -653,8 +656,8 @@ func verifyClaimPlate(want []string, mk1s [][]string, claimed []bool) (int, bool
 // EXECUTED, and it is exactly the false GREEN the design gate killed the
 // plate-COUNT design with, moved up one level from slot identity to policy
 // identity: engrave wallet P (3-of-4, expectation [2]), present wallet P' -- the
-// SAME four cosigners at 2-of-4, byte-valid, with its own policy-id stub binding
-// its own plates -- and every check passes, because each one compares P' against
+// SAME four cosigners at 2-of-4, byte-valid, with plates that name
+// its own wallet -- and every check passes, because each one compares P' against
 // P'. Final screen: "Verify OK", over a plate this run did not cut, while the
 // plate and md1 this run DID cut were never read. The realistic reach is the
 // operator this verify exists for: a re-cut after changing k, with the
@@ -1114,7 +1117,7 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 				cardNet = &chaincfg.MainNetParams
 			}
 			b, derr := deriveMultisigLeg(reMnemonic, passphrase, cardNet,
-				keys[s].OriginPath, readbackMd1, full)
+				keys[s].OriginPath, readbackMd1, rec.ties, full)
 			if derr != nil {
 				showError(ctx, th, "Verify Bundle", "Couldn't re-derive the bundle from the seed.")
 				return verifyFailed
@@ -1176,7 +1179,7 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 	// unreachable on this path -- so the screen reported `len(legs)`, a count of
 	// slots RE-DERIVED FROM A TYPED SEED, as a count of "key plates checked". A
 	// foreign mk1 among the presented plates was never decoded, never xpub-matched
-	// and never stub-bound, and the operator read it as verified.
+	// and its ties never compared, and the operator read it as verified.
 	//
 	// The forward half of the bijection runs; only the "every plate must be
 	// claimed" sweep is skipped, because a run that stopped early legitimately has

@@ -29,25 +29,25 @@ func composerTemplateChunks(t *testing.T) []string {
 	return chunks
 }
 
-// TestComposerStubLinesTeachTheStubAndTheOrigins is §7c: the labels are
+// TestComposerTieLinesTeachTheTieAndTheOrigins is §7c: the labels are
 // LITERAL, the mk encode command is present, §8d is present, and every
 // unseated slot names the origin a card must declare to seat there.
-func TestComposerStubLinesTeachTheStubAndTheOrigins(t *testing.T) {
+func TestComposerTieLinesTeachTheTieAndTheOrigins(t *testing.T) {
 	chunks := composerTemplateChunks(t)
-	lines, err := composerStubLines(chunks, nil, composerStubUnchanged)
+	lines, err := composerTieLines(chunks, nil, composerTieUnchanged)
 	if err != nil {
-		t.Fatalf("composerStubLines: %v", err)
+		t.Fatalf("composerTieLines: %v", err)
 	}
 	joined := strings.Join(lines, "\n")
 	for _, want := range []string{
 		"Template-ID:",
-		"mk1 stub (template):",
+		"Wallet tie: needs every key",
 		"mk encode --xpub",
-		"--policy-id-stub",
+		"--untied",
 		composerCopyOwnWallet(),
 	} {
 		if !strings.Contains(joined, want) {
-			t.Errorf("the stub screen does not say %q:\n%s", want, joined)
+			t.Errorf("the wallet tie screen does not say %q:\n%s", want, joined)
 		}
 	}
 	// FOUR SLOTS, FOUR EXPECTED-ORIGIN LINES, each at a DISTINCT account: the
@@ -73,18 +73,18 @@ func TestComposerStubLinesTeachTheStubAndTheOrigins(t *testing.T) {
 	}
 }
 
-// TestComposerStubScreenSaysTheIdChangedAfterAnEdit is §8s's first body and
+// TestComposerTieScreenSaysTheIdChangedAfterAnEdit is §8s's first body and
 // §12 item 5's condition test for it.
-func TestComposerStubScreenSaysTheIdChangedAfterAnEdit(t *testing.T) {
+func TestComposerTieScreenSaysTheIdChangedAfterAnEdit(t *testing.T) {
 	chunks := composerTemplateChunks(t)
-	fresh, err := composerStubLines(chunks, nil, composerStubUnchanged)
+	fresh, err := composerTieLines(chunks, nil, composerTieUnchanged)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Contains(strings.Join(fresh, "\n"), composerCopyIdChanged()) {
 		t.Error("a first showing carries the changed-id line, which would be false")
 	}
-	after, err := composerStubLines(chunks, nil, composerStubIdMoved)
+	after, err := composerTieLines(chunks, nil, composerTieIdMoved)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,10 +95,10 @@ func TestComposerStubScreenSaysTheIdChangedAfterAnEdit(t *testing.T) {
 	assertModalBodyFits(t, "the §8d own-wallet line", errorScreenBody, composerCopyOwnWallet())
 }
 
-// TestComposerStubScreenIsPagedAtItsMeasuredCapacity is §12 item 5's rule for
+// TestComposerTieScreenIsPagedAtItsMeasuredCapacity is §12 item 5's rule for
 // a variable-length screen: assert the PAGING, since a fits assertion cannot
 // pin a body with no single source string.
-func TestComposerStubScreenIsPagedAtItsMeasuredCapacity(t *testing.T) {
+func TestComposerTieScreenIsPagedAtItsMeasuredCapacity(t *testing.T) {
 	// A 32-slot template: the grammar's maximum, and the case the screen
 	// exists to survive.
 	list := md.PathList{Wrapper: md.ComposeWsh}
@@ -113,7 +113,7 @@ func TestComposerStubScreenIsPagedAtItsMeasuredCapacity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines, err := composerStubLines(chunks, nil, composerStubUnchanged)
+	lines, err := composerTieLines(chunks, nil, composerTieUnchanged)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,9 +122,9 @@ func TestComposerStubScreenIsPagedAtItsMeasuredCapacity(t *testing.T) {
 	ctx := NewContext(p)
 	_, shown, _ := composerPageLines(ctx, &descriptorTheme, sh2DisplaySize, lines, 0, -1)
 	if shown >= len(lines) {
-		t.Fatalf("a 32-slot stub screen claims all %d lines fit one frame; it must page", len(lines))
+		t.Fatalf("a 32-slot wallet tie screen claims all %d lines fit one frame; it must page", len(lines))
 	}
-	t.Logf("stub screen: %d lines for 32 slots, %d per frame, %d pages",
+	t.Logf("wallet tie screen: %d lines for 32 slots, %d per frame, %d pages",
 		len(lines), shown, (len(lines)+shown-1)/shown)
 	// And the LAST page is reachable: paging forward by the reported count
 	// terminates rather than looping short of the end.
@@ -147,40 +147,23 @@ func TestComposerStubScreenIsPagedAtItsMeasuredCapacity(t *testing.T) {
 		p.display = sh2DisplaySize
 		ctx := NewContext(p)
 		frame, _, ink, quit := runUITouchRaster(ctx, func() {
-			composerStubFlow(ctx, &descriptorTheme, chunks, nil, composerStubUnchanged)
+			composerTieFlow(ctx, &descriptorTheme, chunks, nil, composerTieUnchanged)
 		})
 		defer quit()
 		content, ok := frame()
 		if !ok {
-			t.Fatal("the stub screen never drew")
+			t.Fatal("the wallet tie screen never drew")
 		}
-		assertFrameHasBody(t, ink(), "the composer stub-teaching screen")
-		if !uiContains(content, "mk1 stub (template):") {
-			t.Errorf("the first frame does not carry the stub label.\nFrame: %q", content)
+		assertFrameHasBody(t, ink(), "the composer wallet tie screen")
+		if !uiContains(content, "Wallet tie: needs every key") {
+			t.Errorf("the first frame does not carry the wallet tie line.\nFrame: %q", content)
 		}
 	})
 }
 
-// TestComposerTemplateEngraveScreenUsesTheStubLabel pins the §7c relabelling
-// on the SHIPPED screen: its 4-byte value is a STUB, and calling it
-// "Template-ID" beside a 16-byte id of the same name is how an operator comes
-// to compare the wrong one against a coordinator.
-func TestComposerTemplateEngraveScreenUsesTheStubLabel(t *testing.T) {
-	lines := templateConsentLines(md.Template{N: 3, Renderable: true, Policy: md.PolicySortedMulti, K: 2},
-		[4]byte{0xde, 0xad, 0xbe, 0xef}, 0, md.PolicyShape{})
-	joined := strings.Join(lines, "\n")
-	if !strings.Contains(joined, "mk1 stub (template): deadbeef") {
-		t.Errorf("the template-engrave screen does not label its 4-byte value as a stub:\n%s", joined)
-	}
-	if strings.Contains(joined, "Template-ID: deadbeef") {
-		t.Errorf("the template-engrave screen still calls a 4-byte stub Template-ID, which "+
-			"is the label md.WalletIdKind gives the 16-byte id:\n%s", joined)
-	}
-}
-
 // TestComposerIdChangedComparesIdsNotChunks is journey I-5 / F-520: the §8s
-// banner claims "this id changed" and "cards minted with the old stub will not
-// seat here", and both are propositions about the ID.
+// banner claims "this id changed" and "a key card made before this names
+// another wallet", and both are propositions about the ID.
 //
 // The predicate compared CHUNK STRINGS, which is a different question. A
 // journey walk measured the banner firing on a revisit where the Template-ID
@@ -204,12 +187,12 @@ func TestComposerTemplateEngraveScreenUsesTheStubLabel(t *testing.T) {
 // deltaWalk mirrors composerFlow's own use of the pair: compare against memory,
 // then record what this reading advertised. A test that compared without
 // recording would be testing a caller nobody writes.
-func deltaWalk(readings ...[]string) []composerStubChange {
+func deltaWalk(readings ...[]string) []composerTieChange {
 	seen := composerOriginMemory{}
 	var shown []string
-	out := make([]composerStubChange, 0, len(readings))
+	out := make([]composerTieChange, 0, len(readings))
 	for _, r := range readings {
-		change, advertised := composerStubDelta(shown, seen, r)
+		change, advertised := composerTieDelta(shown, seen, r)
 		seen.remember(advertised)
 		shown = r
 		out = append(out, change)
@@ -217,7 +200,7 @@ func deltaWalk(readings ...[]string) []composerStubChange {
 	return out
 }
 
-func TestComposerStubDeltaNamesWhatMoved(t *testing.T) {
+func TestComposerTieDeltaNamesWhatMoved(t *testing.T) {
 	chunksFor := func(t *testing.T, list md.PathList) []string {
 		t.Helper()
 		c, err := md.Compose(list)
@@ -238,7 +221,7 @@ func TestComposerStubDeltaNamesWhatMoved(t *testing.T) {
 	}}
 
 	t.Run("never shown one is not a change", func(t *testing.T) {
-		if got := deltaWalk(chunksFor(t, oneKey)); got[0] != composerStubUnchanged {
+		if got := deltaWalk(chunksFor(t, oneKey)); got[0] != composerTieUnchanged {
 			t.Error("the first visit reported a changed id; there was nothing to change from")
 		}
 	})
@@ -246,7 +229,7 @@ func TestComposerStubDeltaNamesWhatMoved(t *testing.T) {
 	t.Run("same shape re-derived is not a change", func(t *testing.T) {
 		a := chunksFor(t, oneKey)
 		b := chunksFor(t, oneKey)
-		if got := deltaWalk(a, b); got[1] != composerStubUnchanged {
+		if got := deltaWalk(a, b); got[1] != composerTieUnchanged {
 			t.Error("re-deriving an untouched shape reported a changed id. This is the " +
 				"false statement F-520 measured, on the screen whose job is to be " +
 				"copied onto steel: an operator who has already minted cosigner " +
@@ -255,7 +238,7 @@ func TestComposerStubDeltaNamesWhatMoved(t *testing.T) {
 	})
 
 	t.Run("a genuinely different shape is a change", func(t *testing.T) {
-		if got := deltaWalk(chunksFor(t, oneKey), chunksFor(t, twoOfThree)); got[1] != composerStubIdMoved {
+		if got := deltaWalk(chunksFor(t, oneKey), chunksFor(t, twoOfThree)); got[1] != composerTieIdMoved {
 			t.Error("editing 1 key to 2-of-3 did not report a changed id; the banner " +
 				"would be silent on the day it is true")
 		}
@@ -264,13 +247,13 @@ func TestComposerStubDeltaNamesWhatMoved(t *testing.T) {
 	t.Run("an unreadable id is reported as changed", func(t *testing.T) {
 		// Between a spurious warning and a missing one on a screen that is
 		// about to become steel, the spurious one is the survivable mistake.
-		if got := deltaWalk([]string{"md1notacard"}, chunksFor(t, oneKey)); got[1] != composerStubIdMoved {
+		if got := deltaWalk([]string{"md1notacard"}, chunksFor(t, oneKey)); got[1] != composerTieIdMoved {
 			t.Error("an unreadable prior set was silently treated as unchanged")
 		}
 	})
 }
 
-// TestComposerStubDeltaCatchesOriginDriftUnderOneId is review I-2, and it is the
+// TestComposerTieDeltaCatchesOriginDriftUnderOneId is review I-2, and it is the
 // case that made narrowing this predicate to the id alone a mistake.
 //
 // The Template-ID is origin-invariant BY CONSTRUCTION -- md/template_id.go
@@ -291,9 +274,9 @@ func TestComposerStubDeltaNamesWhatMoved(t *testing.T) {
 // the cards DO seat and there was nothing to warn about." That claim is what
 // this test falsifies.
 //
-// MUTATION: drop the origin comparison from composerStubDelta and this reports
+// MUTATION: drop the origin comparison from composerTieDelta and this reports
 // Unchanged -- the silence the operator would have engraved against.
-func TestComposerStubDeltaCatchesOriginDriftUnderOneId(t *testing.T) {
+func TestComposerTieDeltaCatchesOriginDriftUnderOneId(t *testing.T) {
 	list := md.PathList{Wrapper: md.ComposeWsh, Paths: []md.SpendPath{
 		{Keys: &md.KeySet{K: 2, N: 3, Sorted: true}},
 	}}
@@ -358,8 +341,8 @@ func TestComposerStubDeltaCatchesOriginDriftUnderOneId(t *testing.T) {
 			beforeOrigins, afterOrigins)
 	}
 
-	if got := deltaWalk(before, after)[1]; got != composerStubOriginsMoved {
-		t.Errorf("composerStubDelta = %v, want composerStubOriginsMoved.\n"+
+	if got := deltaWalk(before, after)[1]; got != composerTieOriginsMoved {
+		t.Errorf("composerTieDelta = %v, want composerTieOriginsMoved.\n"+
 			"The id did not move and the origins did. An operator who minted a "+
 			"cosigner card against\n  %v\nwould come back to\n  %v\nand be told "+
 			"nothing; the card fails slotMatchesCard with errSeatNoSlot.",
@@ -367,9 +350,9 @@ func TestComposerStubDeltaCatchesOriginDriftUnderOneId(t *testing.T) {
 	}
 
 	// And the screen must SAY origins, not id -- the whole point of the split.
-	lines, err := composerStubLines(after, nil, deltaWalk(before, after)[1])
+	lines, err := composerTieLines(after, nil, deltaWalk(before, after)[1])
 	if err != nil {
-		t.Fatalf("composerStubLines: %v", err)
+		t.Fatalf("composerTieLines: %v", err)
 	}
 	joined := strings.Join(lines, "\n")
 	if !strings.Contains(joined, composerCopyOriginsChanged()) {
@@ -380,7 +363,7 @@ func TestComposerStubDeltaCatchesOriginDriftUnderOneId(t *testing.T) {
 	}
 }
 
-// TestComposerStubDeltaIgnoresSeatingASoleSlot is the false positive the fold's
+// TestComposerTieDeltaIgnoresSeatingASoleSlot is the false positive the fold's
 // own re-review found: the fix for review I-2 introduced one while removing
 // another.
 //
@@ -395,10 +378,10 @@ func TestComposerStubDeltaCatchesOriginDriftUnderOneId(t *testing.T) {
 // Only instructions are compared.
 //
 // MUTATION: stop skipping seated slots in composerAdvertisedOrigins and this
-// reports OriginsMoved. TestComposerStubDeltaCatchesOriginDriftUnderOneId is
+// reports OriginsMoved. TestComposerTieDeltaCatchesOriginDriftUnderOneId is
 // the other half and must stay green under the fix -- there the slots that move
 // are @1 and @2, both unseated.
-func TestComposerStubDeltaIgnoresSeatingASoleSlot(t *testing.T) {
+func TestComposerTieDeltaIgnoresSeatingASoleSlot(t *testing.T) {
 	list := md.PathList{Wrapper: md.ComposeWsh, Paths: []md.SpendPath{
 		{Keys: &md.KeySet{K: 1, N: 1}},
 	}}
@@ -426,8 +409,8 @@ func TestComposerStubDeltaIgnoresSeatingASoleSlot(t *testing.T) {
 	if slices.Equal(before, after) {
 		t.Fatal("seating the sole slot changed nothing on the wire: the fixture proves nothing")
 	}
-	if got := deltaWalk(before, after)[1]; got != composerStubUnchanged {
-		lines, err := composerStubLines(after, nil, got)
+	if got := deltaWalk(before, after)[1]; got != composerTieUnchanged {
+		lines, err := composerTieLines(after, nil, got)
 		if err == nil {
 			t.Errorf("seating the ONLY slot reported %v and the screen says:\n%s\n"+
 				"There is no unseated slot left to mint a card for, so this warns "+
@@ -438,7 +421,7 @@ func TestComposerStubDeltaIgnoresSeatingASoleSlot(t *testing.T) {
 	}
 }
 
-// TestComposerStubDeltaSurvivesAFullySeatedGap is review I-4, and it is the
+// TestComposerTieDeltaSurvivesAFullySeatedGap is review I-4, and it is the
 // case an intersection-of-adjacent-readings rule cannot see.
 //
 // The walk, one id throughout, no shape edit at any point:
@@ -461,7 +444,7 @@ func TestComposerStubDeltaIgnoresSeatingASoleSlot(t *testing.T) {
 // MUTATION: make composerOriginMemory.remember prune slots missing from `now`,
 // or compare against the previous reading instead of the memory, and E3 goes
 // silent.
-func TestComposerStubDeltaSurvivesAFullySeatedGap(t *testing.T) {
+func TestComposerTieDeltaSurvivesAFullySeatedGap(t *testing.T) {
 	list := md.PathList{Wrapper: md.ComposeWsh, Paths: []md.SpendPath{
 		{Keys: &md.KeySet{K: 2, N: 3, Sorted: true}},
 	}}
@@ -528,7 +511,7 @@ func TestComposerStubDeltaSurvivesAFullySeatedGap(t *testing.T) {
 	}
 
 	got := deltaWalk(e1, e2, e3)
-	if got[2] != composerStubOriginsMoved {
+	if got[2] != composerTieOriginsMoved {
 		t.Errorf("E3 reported %v, want OriginsMoved.\n"+
 			"A cosigner minted a card for @2 at %s, every slot was then seated, "+
 			"and @2 now asks for %s. The card matches no slot and is refused with "+
@@ -537,13 +520,13 @@ func TestComposerStubDeltaSurvivesAFullySeatedGap(t *testing.T) {
 	}
 }
 
-// TestComposerStubFlowTellsBackApartFromNeverDrawing is review N-1 / F-528.
+// TestComposerTieFlowTellsBackApartFromNeverDrawing is review N-1 / F-528.
 //
-// composerStubFlow returned ONE false for two different events: the operator
+// composerTieFlow returned ONE false for two different events: the operator
 // stepped Back, and the lines could not be built so an error screen went up
 // instead. The caller records what the operator was SHOWN — the chunk set
 // behind the stub, and the origin each slot advertised — and it recorded on
-// both, so after a render failure the device believed it had displayed a stub
+// both, so after a render failure the device believed it had displayed an id
 // nobody saw. A later §8s banner then speaks of "cards minted with the old
 // stub" for a stub that was never on screen.
 //
@@ -553,7 +536,7 @@ func TestComposerStubDeltaSurvivesAFullySeatedGap(t *testing.T) {
 //
 // MUTATION: return `true` for the second value on the error path and the
 // "never drew" case fails.
-func TestComposerStubFlowTellsBackApartFromNeverDrawing(t *testing.T) {
+func TestComposerTieFlowTellsBackApartFromNeverDrawing(t *testing.T) {
 	t.Run("unreadable chunks never draw the stub", func(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			p := newPlatform()
@@ -561,8 +544,8 @@ func TestComposerStubFlowTellsBackApartFromNeverDrawing(t *testing.T) {
 			ctx := NewContext(p)
 			var forward, drew bool
 			frame, quit := runUI(ctx, func() {
-				forward, drew = composerStubFlow(ctx, &descriptorTheme,
-					[]string{"md1notacard"}, nil, composerStubUnchanged)
+				forward, drew = composerTieFlow(ctx, &descriptorTheme,
+					[]string{"md1notacard"}, nil, composerTieUnchanged)
 			})
 			defer quit()
 			if got, ok := pumpUntil(frame, "Couldn't read back", 24); !ok {
@@ -571,7 +554,7 @@ func TestComposerStubFlowTellsBackApartFromNeverDrawing(t *testing.T) {
 			// DISMISS IT AND LET THE CALL RETURN before reading the results.
 			// Without this the assertions below read the zero values of
 			// variables the goroutine has not assigned yet, and the test passes
-			// whatever composerStubFlow returns -- measured: mutating the error
+			// whatever composerTieFlow returns -- measured: mutating the error
 			// path to `return false, true` left it green.
 			click(&ctx.Router, Button3)
 			for i := 0; i < 12; i++ {
@@ -581,9 +564,9 @@ func TestComposerStubFlowTellsBackApartFromNeverDrawing(t *testing.T) {
 				t.Error("a render failure reported forward progress")
 			}
 			if drew {
-				t.Error("a render failure reported that the stub screen was SHOWN; the " +
+				t.Error("a render failure reported that the wallet tie screen was SHOWN; the " +
 					"caller records what was shown, so the device would believe it " +
-					"displayed a stub nobody saw")
+					"displayed an id nobody saw")
 			}
 		})
 	})
@@ -606,18 +589,18 @@ func TestComposerStubFlowTellsBackApartFromNeverDrawing(t *testing.T) {
 			ctx := NewContext(p)
 			var drew bool
 			frame, quit := runUI(ctx, func() {
-				_, drew = composerStubFlow(ctx, &descriptorTheme, chunks, nil, composerStubUnchanged)
+				_, drew = composerTieFlow(ctx, &descriptorTheme, chunks, nil, composerTieUnchanged)
 			})
 			defer quit()
-			if got, ok := pumpUntil(frame, "mk1 stub (template):", 24); !ok {
-				t.Fatalf("the stub screen never drew.\nLast frame: %q", got)
+			if got, ok := pumpUntil(frame, "Wallet tie: needs every key", 24); !ok {
+				t.Fatalf("the wallet tie screen never drew.\nLast frame: %q", got)
 			}
 			click(&ctx.Router, Button1) // Back out so the goroutine finishes
 			for i := 0; i < 8; i++ {
 				frame()
 			}
 			if !drew {
-				t.Error("the stub screen drew and reported that it had not")
+				t.Error("the wallet tie screen drew and reported that it had not")
 			}
 		})
 	})

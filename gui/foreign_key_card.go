@@ -13,9 +13,8 @@ import (
 // counted as verified, is named, and is cut only after a yes.
 
 // foreignKeyCards reports, card by card, which key cards are of none of the
-// md1 cards in the set. A policy with all its keys says itself which keys it
-// has; one without them is bound to its key cards by its stub. A set with no
-// md1 has nothing to compare with.
+// md1 cards in the set (ownKeyCards). A set with no md1 has nothing to compare
+// with.
 func foreignKeyCards(cards []bundleCard) ([]bool, error) {
 	foreign := make([]bool, len(cards))
 	for i, c := range cards {
@@ -48,14 +47,7 @@ func keyCardOfPolicy(md1 []string, card mk.Card) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if holdsKeyOf(keys, card) {
-		return true, nil
-	}
-	if len(keys) > 0 && allSlotsHaveXpub(keys) {
-		return false, nil
-	}
-	stub, err := md1Stub(md1)
-	return err == nil && hasStub(card.Stubs, stub), err
+	return len(ownKeyCards(keys, []mk.Card{card})) > 0, nil
 }
 
 // bundleChooseCards is the review and, for each foreign key card, the question
@@ -68,7 +60,7 @@ func bundleChooseCards(ctx *Context, th *Colors, title string, cards []bundleCar
 		return nil, false
 	}
 	for !ctx.Done {
-		if !bundleReviewFlow(ctx, th, cards, foreign) {
+		if !bundleReviewFlow(ctx, th, cards, foreign, checkRun(cards).sure) {
 			return nil, false
 		}
 		if chosen, ok := foreignKeyCardsChoice(ctx, th, cards, foreign); ok {

@@ -117,7 +117,7 @@ var errSupplyNoMatchedSlot = errors.New("multisig supply: the seed matched no sl
 // call, so deriving several legs from one mnemonic costs no extra seed exposure.
 // The caller still owns the mnemonic and scrubs it on every exit path (I-7).
 func supplyEngraveTail(m bip39.Mnemonic, passphrase string, net *chaincfg.Params,
-	keys []md.ExpandedKey, matched []int, suppliedMd1 []string, full bool,
+	keys []md.ExpandedKey, matched []int, suppliedMd1 []string, ties [][4]byte, full bool,
 ) ([]int, []bundleCard, error) {
 	var (
 		slots []int
@@ -135,7 +135,7 @@ func supplyEngraveTail(m bip39.Mnemonic, passphrase string, net *chaincfg.Params
 			return nil, nil, fmt.Errorf("multisig supply: matched slot @%d is not in this "+
 				"policy's %d slot(s)", s, len(keys))
 		}
-		b, err := deriveMultisigLeg(m, passphrase, net, keys[s].OriginPath, suppliedMd1, full)
+		b, err := deriveMultisigLeg(m, passphrase, net, keys[s].OriginPath, suppliedMd1, ties, full)
 		if err != nil {
 			return nil, nil, err
 		}

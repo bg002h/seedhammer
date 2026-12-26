@@ -2,6 +2,7 @@ package gui
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -15,7 +16,7 @@ import (
 // ─── Task 6: single-sig template-engrave transform ───────────────────────────
 
 // TestTemplateizeBundle: templateizeBundle strips the md1 to a keyless template
-// and re-mints the mk1 stub on the template's WDT-Id, so the resulting bundle
+// and leaves the mk1, so the resulting bundle
 // VERIFIES against itself (the device's own readback, C2) and the md1 is keyless.
 func TestTemplateizeBundle(t *testing.T) {
 	m := abandonAboutMnemonic()
@@ -45,31 +46,13 @@ func TestTemplateizeBundle(t *testing.T) {
 		t.Fatalf("template bundle own-readback verify failed: %v (want PASS)", err)
 	}
 
-	// The mk1 stub now roots on the WDT-Id (form-aware), and the md1 is keyless:
-	// the full md1's stub (WalletPolicyId) must DIFFER from the template stub.
-	fullStub, err := md.FormAwareStubChunks(full.MD1)
-	if err != nil {
-		t.Fatal(err)
+	// D1: the key card stays the same, letter for letter.
+	if !slices.Equal(tmpl.MK1, full.MK1) {
+		t.Errorf("templateize changed the key card: %q, was %q", tmpl.MK1, full.MK1)
 	}
-	tmplStub, err := md.FormAwareStubChunks(tmpl.MD1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if fullStub == tmplStub {
-		t.Error("template stub equals full-policy stub; the strip did not change the id space")
-	}
-	// The re-minted mk1 carries the template stub.
 	card, err := mk.Decode(tmpl.MK1)
-	if err != nil {
-		t.Fatalf("mk.Decode template mk1: %v", err)
-	}
-	if len(card.Stubs) != 1 || card.Stubs[0] != tmplStub {
-		t.Fatalf("template mk1 stubs = %v, want [%x]", card.Stubs, tmplStub)
-	}
-	// xpub/path/fingerprint preserved from the full card.
-	fullCard, _ := mk.Decode(full.MK1)
-	if card.Xpub != fullCard.Xpub || card.Path != fullCard.Path || card.Fingerprint != fullCard.Fingerprint {
-		t.Error("templateize altered the mk1 xpub/path/fingerprint (only the stub should change)")
+	if err != nil || !slices.Equal(card.WalletTies, tiesOf(t, full.MD1)) {
+		t.Errorf("the key card names %x (%v), want %x", card.WalletTies, err, tiesOf(t, full.MD1))
 	}
 }
 
@@ -141,8 +124,7 @@ func TestEngraveSingleSigFlowTemplate(t *testing.T) {
 // TestMultisigBuildTemplateBinding (C2, build path): assemble a 2-of-3
 // wsh-sortedmulti on-device, strip it to a keyless template, derive the
 // operator's self leg over the TEMPLATE md1 (as buildMultisigPolicyFlow does),
-// and confirm the self mk1 binds to the template's WDT-Id (NOT the full
-// WalletPolicyId). This is the multisig build-path own-readback.
+// and confirm the self mk1 names the wallet of the full policy. This is the multisig build-path own-readback.
 func TestMultisigBuildTemplateBinding(t *testing.T) {
 	chunks := suppliedMultisigMd1(t)
 	_, keys, err := md.ExpandWalletPolicyChunks(chunks)
@@ -154,10 +136,10 @@ func TestMultisigBuildTemplateBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("deriveAccountXpub(self): %v", err)
 	}
-	card0 := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: xpubFromExpandedKey(t, keys[0]), Stubs: [][4]byte{{0, 0, 0, 0}}}
-	card2 := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: xpubFromExpandedKey(t, keys[2]), Stubs: [][4]byte{{0, 0, 0, 0}}}
+	card0 := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: xpubFromExpandedKey(t, keys[0])}
+	card2 := mk.Card{Network: "mainnet", Path: "m/48h/0h/0h/2h", Xpub: xpubFromExpandedKey(t, keys[2])}
 	p := buildPolicyParams{Script: md.MultisigWsh, N: 3, K: 2, SelfSlots: []int{1}, IncludeFp: false}
-	assembled, fullStub, _, err := assembleBuildPolicy(p, selfKeyAt(1, selfXpub, selfMasterFP, multisigSharedOrigin()), []mk.Card{card0, card2})
+	assembled, _, err := assembleBuildPolicy(p, selfKeyAt(1, selfXpub, selfMasterFP, multisigSharedOrigin()), []mk.Card{card0, card2})
 	if err != nil {
 		t.Fatalf("assembleBuildPolicy: %v", err)
 	}
@@ -168,24 +150,17 @@ func TestMultisigBuildTemplateBinding(t *testing.T) {
 	if err != nil {
 		t.Fatalf("StripToTemplate: %v", err)
 	}
-	b, err := deriveMultisigLeg(self, "", &chaincfg.MainNetParams, multisigSharedOrigin(), tmplMd1, false)
+	b, err := deriveMultisigLeg(self, "", &chaincfg.MainNetParams, multisigSharedOrigin(), tmplMd1, tiesOf(t, assembled), false)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg(template): %v", err)
 	}
 
-	tmplStub, err := md.FormAwareStubChunks(tmplMd1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if tmplStub == fullStub {
-		t.Error("template stub equals the full WalletPolicyId stub; strip did not change id space")
-	}
 	card, err := mk.Decode(b.MK1)
 	if err != nil {
 		t.Fatalf("mk.Decode: %v", err)
 	}
-	if len(card.Stubs) != 1 || card.Stubs[0] != tmplStub {
-		t.Fatalf("self mk1 stubs = %v, want [%x] (WDT-Id, C2)", card.Stubs, tmplStub)
+	if !slices.Equal(card.WalletTies, tiesOf(t, assembled)) {
+		t.Fatalf("self mk1 names %x, want %x", card.WalletTies, tiesOf(t, assembled))
 	}
 	// The template md1 is keyless.
 	dt, err := md.DecodeChunks(tmplMd1)
@@ -207,8 +182,11 @@ func TestTemplateConsentLines(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stub, _ := md.FormAwareStubChunks(wsh)
-	lines := templateConsentLines(tmplWsh, stub, 0, md.PolicyShape{})
+	name, err := walletNameLine(wsh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := templateConsentLines(tmplWsh, name, 0, md.PolicyShape{})
 	if !containsLineSubstr(lines, "sortedmulti") {
 		t.Errorf("classifiable consent missing k-of-N label: %v", lines)
 	}
@@ -226,12 +204,11 @@ func TestTemplateConsentLines(t *testing.T) {
 		t.Fatal("tr4 must be PolicyComplex / non-renderable")
 	}
 	depth, _ := md.TapTreeDepthChunks(tr4)
-	stub4, _ := md.FormAwareStubChunks(tr4)
 	shape4, err := md.PolicyShapeChunks(tr4)
 	if err != nil {
 		t.Fatalf("PolicyShapeChunks: %v", err)
 	}
-	lines4 := templateConsentLines(tmplTr4, stub4, depth, shape4)
+	lines4 := templateConsentLines(tmplTr4, "template id starts: deadbeef", depth, shape4)
 	if !containsLineSubstr(lines4, "COMPLEX POLICY") {
 		t.Errorf("complex consent missing honest-minimal header: %v", lines4)
 	}
@@ -295,7 +272,7 @@ func TestComplexConsentShowsAStructuralSummary(t *testing.T) {
 			{K: 2, N: 3, Keys: 3, Depth: 1, Timelock: true},
 		},
 	}
-	lines := templateConsentLines(md.Template{N: 4}, [4]byte{0xde, 0xad, 0xbe, 0xef}, 2, shape)
+	lines := templateConsentLines(md.Template{N: 4}, "template id starts: deadbeef", 2, shape)
 	joined := strings.Join(lines, "\n")
 
 	// THE KEY-PATH LINE IS THE ONE THAT MUST NOT BE MISSING: a spendable
@@ -338,7 +315,7 @@ func TestIncompleteShapeShowsNoSummaryAtAll(t *testing.T) {
 		KeyPath:  md.KeyPathSpendable,
 		Branches: []md.Branch{{K: 2, N: 3, Keys: 3}},
 	}
-	lines := templateConsentLines(md.Template{N: 3}, [4]byte{1, 2, 3, 4}, 1, partial)
+	lines := templateConsentLines(md.Template{N: 3}, "template id starts: 01020304", 1, partial)
 	joined := strings.Join(lines, "\n")
 
 	if !strings.Contains(joined, "Cannot fully display on-device.") {

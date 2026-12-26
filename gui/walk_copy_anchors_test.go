@@ -112,6 +112,13 @@ func TestEmulatorWalksQuoteCopyThatStillExists(t *testing.T) {
 	corpus = append(corpus, normalizeDrawn(composerHashPhraseRow(1, nil)),
 		normalizeDrawn(composerConsentHashLine(digest)))
 
+	// The tie line of the consent screen and the cards that go with it.
+	tieLines, err := composerTieLines(exampleTemplate(t, exampleKeyCards(t)), nil, composerTieUnchanged)
+	if err != nil {
+		t.Fatal(err)
+	}
+	corpus = append(corpus, normalizeDrawn(strings.Join(tieLines, " ")))
+
 	for _, walk := range []string{"walk_hashlock_phrase.js", "shots_composer.js"} {
 		raw, err := os.ReadFile(filepath.Join("..", "cmd", "emu", walk))
 		if err != nil {
@@ -237,7 +244,6 @@ var notComposerCopy = map[string]string{
 	"Seat keys into this template?":       "screen title, menu row, computed summary or another program's copy",
 	"SeedHammer":                          "screen title, menu row, computed summary or another program's copy",
 	"Spend paths":                         "screen title, menu row, computed summary or another program's copy",
-	"Stamp BOTH stubs on each key card:":  "screen title, menu row, computed summary or another program's copy",
 	"TEXT ONLY":                           "screen title, menu row, computed summary or another program's copy",
 	"TYPE IT":                             "screen title, menu row, computed summary or another program's copy",
 	"Template plus key cards":             "screen title, menu row, computed summary or another program's copy",

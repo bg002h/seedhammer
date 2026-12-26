@@ -7,7 +7,7 @@ import (
 	"seedhammer.com/sysw"
 )
 
-// R49: a hashlock plate takes its mk1 stub from the payload's md1. When that
+// R49: a hashlock plate takes its wallet row from the payload's md1. When that
 // card is not read, the flow says why before it lists a plate without a stub.
 func TestVersioningHashlockStubUnread(t *testing.T) {
 	row := vrRow(t, "md1", "md1-content-version-2")

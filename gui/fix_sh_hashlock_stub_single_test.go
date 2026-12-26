@@ -11,9 +11,8 @@ import (
 )
 
 // The Hashlock plates flow reads a payload md1 that is one unchunked string.
-// The stubs are the host's (md 0.25.0 `md inspect`, mk 0.21.0 `mk encode
-// --from-md1`): the first four bytes of the Template-ID for a key-less card,
-// of the Policy-ID for a keyed one. A keyed card never fits one string.
+// The ids are the host's (md 0.25.0 `md inspect`): the first four bytes of the
+// Template-ID for a key-less card. A keyed card never fits one string.
 func TestFixShHashlockPlateStubOneString(t *testing.T) {
 	const (
 		// wsh(and_v(v:pk(@0/<0;1>/*),sha256(<digest of hashlockAnchorPhrase>)))
@@ -30,8 +29,8 @@ func TestFixShHashlockPlateStubOneString(t *testing.T) {
 		md1  []string
 		want string // the plate's stub row; empty for no row
 	}{
-		{"one-string, hashlock in it", []string{locked}, "mk1 stub (template): f3cd311a"},
-		// A policy that does not hold the plate's digest gives no stub: the
+		{"one-string, hashlock in it", []string{locked}, "template id starts: f3cd311a"},
+		// A policy that does not hold the plate's digest names no wallet: the
 		// steel would name a wallet this preimage does not open
 		// (sh-hashlock-plate-stub-unrelated-policy).
 		{"one-string, single-sig", []string{single}, ""},
@@ -68,7 +67,7 @@ func TestFixShHashlockPlateStubOneString(t *testing.T) {
 				if tc.want == "" {
 					says := "holds a hash of this preimage" // no md1 here holds it
 					if slices.Contains(tc.md1, locked) {
-						says = "No mk1 stub on this plate"
+						says = "This plate names no wallet"
 					}
 					if c, ok := pumpUntil(frame, says, 24); !ok {
 						t.Fatalf("the missing stub is not said: %q", c)
@@ -90,13 +89,15 @@ func TestFixShHashlockPlateStubOneString(t *testing.T) {
 				}
 				rows := built[0].Locator
 				t.Logf("locator: %q", rows)
-				stubs := slices.DeleteFunc(slices.Clone(rows), func(r string) bool { return !strings.HasPrefix(r, "mk1 stub") })
+				names := slices.DeleteFunc(slices.Clone(rows), func(r string) bool {
+					return !strings.HasPrefix(r, "template id") && !strings.HasPrefix(r, "wallet tie")
+				})
 				var want []string
 				if tc.want != "" {
 					want = []string{tc.want}
 				}
-				if !slices.Equal(stubs, want) {
-					t.Errorf("stub rows = %q, want %q", stubs, want)
+				if !slices.Equal(names, want) {
+					t.Errorf("wallet rows = %q, want %q", names, want)
 				}
 				click(&ctx.Router, Button1)
 			})

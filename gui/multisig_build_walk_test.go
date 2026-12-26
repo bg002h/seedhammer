@@ -218,7 +218,7 @@ func TestBuildWalkTypedSeed(t *testing.T) {
 		rest := []buildWalkStep{
 			{needle: ppQuestion, downs: 0},    // Skip
 			{needle: "Key sources", downs: 0}, // S4's slot-source review
-			{needle: "Policy stub", downs: 0}, // Policy Review -> continue
+			{needle: "Wallet tie:", downs: 0}, // Policy Review -> continue
 			{needle: "Which md1?", downs: 0},  // Full policy md1
 		}
 		reviewFrame := ""
@@ -228,7 +228,7 @@ func TestBuildWalkTypedSeed(t *testing.T) {
 			if !ok {
 				t.Fatalf("walk never reached %q; screen reads %q", s.needle, content)
 			}
-			if s.needle == "Policy stub" {
+			if s.needle == "Wallet tie:" {
 				reviewFrame = content
 			}
 			t.Logf("INK %-34q %d", s.needle, ink())
@@ -236,7 +236,7 @@ func TestBuildWalkTypedSeed(t *testing.T) {
 				t.Errorf("%q drew only %d ink pixels (floor %d, title-only %d)",
 					s.needle, ink(), buildWalkRasterFloor, floorFor)
 			}
-			if s.needle == "Policy stub" {
+			if s.needle == "Wallet tie:" {
 				// PAGE THE REVIEW THE WAY AN OPERATOR MUST, and this is a fact about
 				// the screen rather than test thoroughness. §0.1 clause 3 puts the
 				// provenance and the origin announcement on the confirmation surface,

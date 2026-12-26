@@ -19,12 +19,12 @@ func fp4(fp uint32) [4]byte {
 }
 
 // TestDeriveSingleSigBundleWpkh: the abandon-test seed at m/84'/0'/0' (BIP-84
-// wpkh) derives ms1+mk1+md1 with a POLICY-BOUND, non-zero mk1 stub. We assert
+// wpkh) derives ms1+mk1+md1 with an mk1 tied to its wallet. We assert
 // the DECODED mk1 fields (network/path/fingerprint/xpub) match T4's known card
-// AND the stub == WalletPolicyIDStubChunks(md1) (R0-m1 — NOT raw-string vs T4's
-// golden, since the bound stub changes the bytes); md1 round-trips to the wpkh
+// AND the tie == WalletTie(md1) (R0-m1 — NOT raw-string vs T4's
+// golden, since the tie changes the bytes); md1 round-trips to the wpkh
 // wallet-policy with the masterFP embedded; ms1 decodes to the seed entropy;
-// bundle.Verify(b, b) == nil (self-consistent incl. the stub binding).
+// bundle.Verify(b, b) == nil (self-consistent incl. the tie).
 func TestDeriveSingleSigBundleWpkh(t *testing.T) {
 	m := abandonAboutMnemonic()
 	path := singleSigPath(84)
@@ -64,19 +64,16 @@ func TestDeriveSingleSigBundleWpkh(t *testing.T) {
 	if card.Xpub != knownAccountXpub84 {
 		t.Fatalf("mk1 xpub mismatch:\n got %s\nwant %s", card.Xpub, knownAccountXpub84)
 	}
-	// The bound, NON-ZERO stub == WalletPolicyIDStubChunks(md1).
-	wantStub, err := md.WalletPolicyIDStubChunks(b.MD1)
+	// D1: the card names the md1's wallet.
+	wantTie, err := md.WalletTie(b.MD1)
 	if err != nil {
-		t.Fatalf("WalletPolicyIDStubChunks: %v", err)
+		t.Fatalf("WalletTie: %v", err)
 	}
-	if wantStub == ([4]byte{}) {
-		t.Fatal("computed stub is zero; the policy-id stub must be non-zero")
+	if wantTie == ([4]byte{}) {
+		t.Fatal("the tie is zero")
 	}
-	if len(card.Stubs) != 1 || card.Stubs[0] != wantStub {
-		t.Fatalf("mk1 stubs = %v, want exactly [%v] (policy-bound)", card.Stubs, wantStub)
-	}
-	if card.Stubs[0] == ([4]byte{0, 0, 0, 0}) {
-		t.Fatal("mk1 stub is the T4 placeholder [0,0,0,0]; want the policy-bound stub")
+	if len(card.WalletTies) != 1 || card.WalletTies[0] != wantTie {
+		t.Fatalf("mk1 ties = %x, want exactly [%x]", card.WalletTies, wantTie)
 	}
 
 	// md1: round-trips to a wpkh wallet policy with the masterFP embedded
@@ -111,7 +108,7 @@ func TestDeriveSingleSigBundleWpkh(t *testing.T) {
 		t.Fatalf("ms1 entropy = %x, want %x", ent, m.Entropy())
 	}
 
-	// Self-consistent: verify the bundle against itself (incl. stub binding).
+	// Self-consistent: verify the bundle against itself (incl. the tie).
 	if err := bundle.Verify(b, b); err != nil {
 		t.Fatalf("bundle.Verify(b, b): %v (want nil)", err)
 	}
@@ -141,12 +138,12 @@ func TestDeriveSingleSigBundleShWpkh(t *testing.T) {
 	if card.Path != "m/49h/0h/0h" {
 		t.Fatalf("mk1 path = %q, want m/49h/0h/0h", card.Path)
 	}
-	wantStub, err := md.WalletPolicyIDStubChunks(b.MD1)
+	wantTie, err := md.WalletTie(b.MD1)
 	if err != nil {
-		t.Fatalf("WalletPolicyIDStubChunks: %v", err)
+		t.Fatalf("WalletTie: %v", err)
 	}
-	if len(card.Stubs) != 1 || card.Stubs[0] != wantStub || card.Stubs[0] == ([4]byte{0, 0, 0, 0}) {
-		t.Fatalf("mk1 stub not policy-bound: %v (want %v, non-zero)", card.Stubs, wantStub)
+	if len(card.WalletTies) != 1 || card.WalletTies[0] != wantTie || card.WalletTies[0] == ([4]byte{0, 0, 0, 0}) {
+		t.Fatalf("mk1 ties %x, want %x, non-zero", card.WalletTies, wantTie)
 	}
 
 	tpl, keys, err := md.ExpandWalletPolicyChunks(b.MD1)
@@ -170,7 +167,7 @@ func TestDeriveSingleSigBundleShWpkh(t *testing.T) {
 // md1 byte-match the vendored abandon-seed wpkh golden (bundle/verify_test.go) —
 // these legs are the encoders under test (codex32.EncodeMS1 / md.EncodeSingleSig)
 // and are deterministic. The mk1 leg is asserted by its DECODED fields + the
-// bound stub (R0-m1), NOT by raw-string vs the vendored golden: the vendored
+// tie (R0-m1), NOT by raw-string vs the vendored golden: the vendored
 // wpkhMK1 decodes to the same card but was emitted by an earlier mk.Encode and
 // is not byte-identical to the current deterministic encoder (re-encoding the
 // golden's own decoded card reproduces THIS bundle's mk1, not the vendored
@@ -199,8 +196,8 @@ func TestDeriveSingleSigBundleMatchesGoldenWpkh(t *testing.T) {
 			t.Fatalf("md1[%d] mismatch:\n got %s\nwant %s", i, b.MD1[i], wantMD1[i])
 		}
 	}
-	// mk1: decoded fields + bound stub (R0-m1). The mk1 must round-trip and carry
-	// the SAME bound stub as the vendored golden card (proving the binding is the
+	// mk1: decoded fields + tie (R0-m1). The mk1 must round-trip and carry
+	// the SAME tie as the vendored golden card (proving the binding is the
 	// same), even though the byte string differs by encoder version.
 	card, err := mk.Decode(b.MK1)
 	if err != nil {
@@ -209,9 +206,9 @@ func TestDeriveSingleSigBundleMatchesGoldenWpkh(t *testing.T) {
 	if card.Fingerprint != "73c5da0a" || card.Xpub != knownAccountXpub84 || card.Path != "m/84h/0h/0h" {
 		t.Fatalf("mk1 decoded fields mismatch: %+v", card)
 	}
-	stub, _ := md.WalletPolicyIDStubChunks(b.MD1)
-	if len(card.Stubs) != 1 || card.Stubs[0] != stub {
-		t.Fatalf("mk1 stub %v not bound to md1 stub %v", card.Stubs, stub)
+	tie, _ := md.WalletTie(b.MD1)
+	if len(card.WalletTies) != 1 || card.WalletTies[0] != tie {
+		t.Fatalf("mk1 ties %x, the md1's wallet %x", card.WalletTies, tie)
 	}
 	_ = masterFP
 }

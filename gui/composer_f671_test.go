@@ -136,8 +136,8 @@ func f671ConsentForSeedEverywhere(t *testing.T) (mapping, consent string) {
 			t.Fatalf("no key-path choice.\nLast frame: %q", got)
 		}
 		f671TapRow(t, ctx, frame, drawer, 1) // Liana key
-		if got, ok = pumpUntil(frame, "mk1 stub (template)", 32); !ok {
-			t.Fatalf("no stub screen.\nLast frame: %q", got)
+		if got, ok = pumpUntil(frame, "Wallet tie: needs every key", 32); !ok {
+			t.Fatalf("no wallet tie screen.\nLast frame: %q", got)
 		}
 		f671ReadToEnd(t, ctx, frame, drawer, got)
 
@@ -177,8 +177,8 @@ func f671ConsentForSeedEverywhere(t *testing.T) (mapping, consent string) {
 			t.Fatalf("no mapping review.\nLast frame: %q", got)
 		}
 		mapping = f671ReadToEnd(t, ctx, frame, drawer, got)
-		if got, ok = pumpUntil(frame, "mk1 stub (policy)", 32); !ok {
-			t.Fatalf("no keyed stub screen.\nLast frame: %q", got)
+		if got, ok = pumpUntil(frame, "Wallet tie: ", 32); !ok {
+			t.Fatalf("no keyed wallet tie screen.\nLast frame: %q", got)
 		}
 		f671ReadToEnd(t, ctx, frame, drawer, got)
 		if got, ok = pumpUntil(frame, "Script:", 32); !ok {
@@ -227,7 +227,7 @@ func TestComposerConsentDoesNotClaimLianaImportsASameSeedWallet(t *testing.T) {
 
 // TestComposerKeyPathChoiceDoesNotClaimLianaImportsASameSeedSeating is F-671's
 // second print site. The key-path choice sits before seating, so on first
-// entry nothing is seated and its Liana row stands; but Back from the stub,
+// entry nothing is seated and its Liana row stands; but Back from the tie screen,
 // the mapping review or the consent returns through it with the seating kept,
 // and then its "Liana ... import it" is the same false claim.
 //

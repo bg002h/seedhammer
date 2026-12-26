@@ -114,7 +114,7 @@ func TestVerifyNamesThePassphraseBeforeCondemningTheSeed(t *testing.T) {
 // from the switch's shape.
 func TestVerifyPassphraseArmIsDecidedByARederivation(t *testing.T) {
 	p, _, _, self, cards := s5TraceB(t)
-	assembled, _, _, err := assembleBuildPolicy(p, self, cards)
+	assembled, _, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}

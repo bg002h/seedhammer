@@ -236,13 +236,12 @@ func TestVendoredExpectationsWereDerivedFromThePinnedToolchain(t *testing.T) {
 func TestPlateCountIsDerivedFromTheInputs(t *testing.T) {
 	for _, c := range loadExpectations(t) {
 		n := len(c.Expect.Artifacts)
-		if n != len(c.Record.Walk.Census.Strings) {
-			t.Errorf("%s: the inputs require %d plate(s); the record holds %d",
-				c.Name, n, len(c.Record.Walk.Census.Strings))
+		plates := c.Record.Walk.Census.Strings
+		if got := len(CensusStrings(plates)); n != got {
+			t.Errorf("%s: the inputs require %d string(s); the record holds %d", c.Name, n, got)
 		}
-		if n != len(c.Record.Walk.Digests) {
-			t.Errorf("%s: %d derived artifact(s) but %d plate digest(s)",
-				c.Name, n, len(c.Record.Walk.Digests))
+		if len(plates) != len(c.Record.Walk.Digests) {
+			t.Errorf("%s: %d plate(s) but %d plate digest(s)", c.Name, len(plates), len(c.Record.Walk.Digests))
 		}
 	}
 }
@@ -312,10 +311,10 @@ func TestCompareCensusCatchesAMutatedString(t *testing.T) {
 	got[plate] = string(b)
 	err := CompareCensus(want, got)
 	if err == nil {
-		t.Fatal("a one-character mutation in plate 2 was accepted; the byte comparison is not comparing")
+		t.Fatal("a one-character mutation in string 2 was accepted; the byte comparison is not comparing")
 	}
-	if !strings.Contains(err.Error(), "plate 2") {
-		t.Errorf("the refusal must name the plate that differs; got: %v", err)
+	if !strings.Contains(err.Error(), "string 2") {
+		t.Errorf("the refusal must name the string that differs; got: %v", err)
 	}
 	// And both strings in full — a truncated message renders them identical.
 	if !strings.Contains(err.Error(), orig) || !strings.Contains(err.Error(), got[plate]) {
@@ -398,7 +397,7 @@ func TestLoadExpectRefusesAnEmptyExpectation(t *testing.T) {
 // one fired proves only that one of them exists, and would stay green while the
 // first was removed and the second later "simplified" away.
 func TestDeriveRefusesAnUnknownKind(t *testing.T) {
-	_, err := DeriveExpected(Expect{Kind: "no-such-kind", PolicyIDStub: "5b48af35"},
+	_, err := DeriveExpected(Expect{Kind: "no-such-kind", WalletTie: "5b48af35"},
 		InputTuple{Origins: []string{"m/48h/0h/0h/2h"}}, []Seed{{Label: "x", Words: "y"}}, Bins{})
 	if err == nil {
 		t.Fatal("an unknown expectation kind was accepted")
@@ -451,10 +450,8 @@ func TestDeriveRefusesAnOriginItCannotName(t *testing.T) {
 // ms 0.16.0 on 2026-08-15 for the three BIP-39 published-vector masters at
 // m/48'/0'/0'/2', 2-of-3 wsh — not invented to make a parser pass.
 
-// mdRealStdout is exactly what `md encode … --group-size 0 --force-chunked
-// --policy-id-fingerprint` printed for Trace A's policy. Note the header line
-// FIRST and the policy-id line LAST: the artifacts are in the middle, which is
-// why "skip the first line" would have been a wrong fix.
+// mdRealStdout is what md 0.13.0 printed for Trace A's policy; later ones print the
+// same strings without the header line.
 const mdRealStdout = `chunk-set-id: 0x30d86
 md1plccepgqyzfdsssj5qqcy8pzrptc0za6p372zc9gwrh7h9q2hyxs7s5yl6smtcxsqaxu8d8puywch
 md1plccepgxz9m806prlsm794tkxqs6806lhaeh6reknylagmwyjycf8044xtt9flsvsakymy0vpa2t6
@@ -462,7 +459,6 @@ md1plccepgflkvt6f6cthyl995uegwmm4s4r09ca2gzst5yk9agjwux8epphg2njh8vewy2wwzpsp4wq
 md1plccepg04pugvazuhsxwt3qdt2f9njdjzxjf3pk2mwxeza6dduqqnvtpl3vsgcjum8k7a4mf53lgc
 md1plccepgjvs58sls39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893l5jya9amx3kg48k
 md1plccepgkxup4z7tw6q2yvs4fk9pjhxf00s49ugex8rue307wdslgcj5r8x9t5jsqav7jdd5emhdm0
-policy-id-fingerprint: 0x06215ac0
 `
 
 // TestArtifactKindsForNamesTheFlowsEngraveOrder pins the kind table itself.
@@ -614,45 +610,38 @@ func TestCheckFingerprintScopeHoldsInBothDirections(t *testing.T) {
 // TestParseMdStdoutRefusesTheHeaderAsAnArtifact — the trap mkEncode's comment
 // predicted before any md step existed.
 func TestParseMdStdoutRefusesTheHeaderAsAnArtifact(t *testing.T) {
-	chunks, stub, err := parseMdStdout([]byte(mdRealStdout))
+	chunks, err := parseMdStdout([]byte(mdRealStdout))
 	if err != nil {
 		t.Fatalf("the pinned md's REAL stdout was refused: %v", err)
 	}
 	if len(chunks) != 6 {
 		t.Errorf("parsed %d chunk(s) from md's real output, want 6", len(chunks))
 	}
-	// THE ADOPTION DIRECTION, asserted rather than assumed: neither non-artifact
-	// line may appear anywhere in the artifact set.
+	// THE ADOPTION DIRECTION, asserted rather than assumed: the header line
+	// may not appear anywhere in the artifact set.
 	for i, c := range chunks {
 		if !strings.HasPrefix(c, "md1") {
 			t.Errorf("chunk %d is %q, which is not an md1 string — a non-artifact line was adopted", i, c)
 		}
-		if strings.Contains(c, "chunk-set-id") || strings.Contains(c, "policy-id-fingerprint") {
-			t.Errorf("chunk %d is %q — md's own header/trailer was collected as an expected "+
+		if strings.Contains(c, "chunk-set-id") {
+			t.Errorf("chunk %d is %q — md's own header was collected as an expected "+
 				"engraved string", i, c)
 		}
 	}
-	if stub != "06215ac0" {
-		t.Errorf("policy id parsed as %q, want 06215ac0 (the value the S2 golden's own live test "+
-			"logs for this policy)", stub)
-	}
-
 	for _, tc := range []struct{ name, body string }{
 		// A THIRD header line md does not print today. This is the case the
 		// prefix-matching design exists for: an unrecognised line must refuse,
 		// not be adopted and not be silently skipped.
 		{"an unknown header line", "surprise: 0x1\n" + mdRealStdout},
 		{"an unknown trailer line", mdRealStdout + "note: rebuild me\n"},
-		{"no md1 lines at all", "chunk-set-id: 0x30d86\npolicy-id-fingerprint: 0x06215ac0\n"},
-		{"no policy-id line", strings.ReplaceAll(mdRealStdout, "policy-id-fingerprint: 0x06215ac0\n", "")},
-		{"a policy id that is not a stub", strings.ReplaceAll(mdRealStdout, "0x06215ac0", "0xZZ")},
-		{"two policy-id lines", mdRealStdout + "policy-id-fingerprint: 0x06215ac1\n"},
+		{"no md1 lines at all", "chunk-set-id: 0x30d86\n"},
+		{"a policy id", mdRealStdout + "policy-id-fingerprint: 0x06215ac0\n"},
 		{"empty", ""},
 		// THE SEPARATOR TRAP at the bytes: --group-size was not passed.
-		{"a separated md1", "chunk-set-id: 0x1\nmd1fx rvxzs pqjtv\npolicy-id-fingerprint: 0x06215ac0\n"},
+		{"a separated md1", "chunk-set-id: 0x1\nmd1fx rvxzs pqjtv\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, _, err := parseMdStdout([]byte(tc.body)); err == nil {
+			if _, err := parseMdStdout([]byte(tc.body)); err == nil {
 				t.Fatal("accepted stdout this gate must refuse")
 			}
 		})
@@ -933,7 +922,7 @@ func TestBuiltPolicyRefusalsAreReachableWithoutAToolchain(t *testing.T) {
 		}, {
 			// Cosigner-cards must not silently accept a field it has no use for.
 			name: "cosigner cards given held_slots",
-			e:    Expect{Kind: KindCosignerCards, PolicyIDStub: "5b48af35", HeldSlots: []int{0}},
+			e:    Expect{Kind: KindCosignerCards, WalletTie: "5b48af35", HeldSlots: []int{0}},
 			in:   base, seeds: threeSeeds,
 			want: "engraves GATHERED cards verbatim",
 		},
@@ -1037,8 +1026,8 @@ func TestCompareCensusCatchesAMultiKindReorder(t *testing.T) {
 	if err == nil {
 		t.Fatal("a census with the secret plate and the descriptor swapped was accepted")
 	}
-	if !strings.Contains(err.Error(), "plate 0") || !strings.Contains(err.Error(), "plate 2") {
-		t.Errorf("the refusal must name both plates that differ; got: %v", err)
+	if !strings.Contains(err.Error(), "string 0") || !strings.Contains(err.Error(), "string 2") {
+		t.Errorf("the refusal must name both strings that differ; got: %v", err)
 	}
 }
 

@@ -29,7 +29,7 @@ func TestMainnetCardRefusedInTestWallet(t *testing.T) {
 	} {
 		t.Run("read back, "+c.name, func(t *testing.T) {
 			for _, md1 := range [][]string{tmpl, full} {
-				_, err := seatKeyCards(md1, stubbed(t, md1, user, c.card))
+				_, err := seatKeyCards(md1, tiedTo(t, md1, user, c.card))
 				if err == nil {
 					t.Fatal("accepted")
 				}
@@ -41,12 +41,12 @@ func TestMainnetCardRefusedInTestWallet(t *testing.T) {
 		a := netCard(t, originsUser, "m/270028'/1'/0'", "testnet")
 		b := netCard(t, originsLegal, "m/270028'/1'/1'", "mainnet")
 		_, tmpl := netWallet(t, a, b)
-		_, err := walletPolicyConsentLines(tmpl, stubbed(t, tmpl, a, b))
+		_, err := walletPolicyConsentLines(tmpl, tiedTo(t, tmpl, a, b))
 		wantRefusal(t, err, "The key card for slot @1"+refusal)
 	})
 	t.Run("build", func(t *testing.T) {
 		p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}, SelfFromCard: true}
-		out, _, _, err := assembleBuildPolicy(p, nil, []mk.Card{user, netCard(t, originsLegal, "m/48'/1'/1'/2'", "mainnet")})
+		out, _, err := assembleBuildPolicy(p, nil, []mk.Card{user, netCard(t, originsLegal, "m/48'/1'/1'/2'", "mainnet")})
 		if out != nil {
 			t.Error("a refused build returned md1 strings")
 		}
@@ -78,7 +78,7 @@ func TestTestNetworkPlateMark(t *testing.T) {
 		user := netCard(t, originsUser, "m/48'/"+network.coin+"'/0'/2'", network.name)
 		full, _ := netWallet(t, user, netCard(t, originsLegal, "m/48'/"+network.coin+"'/1'/2'", network.name))
 		leg, err := deriveMultisigLeg(words, "", &chaincfg.MainNetParams,
-			bip32.Path{48 + h, uint32(network.coin[0]-'0') + h, h, 2 + h}, full, true)
+			bip32.Path{48 + h, uint32(network.coin[0]-'0') + h, h, 2 + h}, full, tiesOf(t, full), true)
 		if err != nil {
 			t.Fatal(err)
 		}

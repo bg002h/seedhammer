@@ -672,8 +672,8 @@ export async function run() {
   await chooseRow(listRows - 1, "Template-ID", "Done");
   mustNot(window.shScreen(), "Sorted keys, or your order?",
     "the key-order question was asked on a TWO-path list (composerSortedIsLegal)");
-  const stub = await readPages("the Template screen");
-  out.stubPages = stub.pages.length;
+  const tie = await readPages("the Template screen");
+  out.tiePages = tie.pages.length;
   await tap(CONFIRM, 500);
 
   // ── (c) unseated, then the consent ────────────────────────────────────────

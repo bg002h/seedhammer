@@ -6,7 +6,7 @@ import (
 
 	"seedhammer.com/bundle"
 	"seedhammer.com/gui/widget"
-	"seedhammer.com/md"
+	"seedhammer.com/mk"
 )
 
 // F3 of the promise hunt of 2026-12-24: the key card of another wallet is not
@@ -35,11 +35,12 @@ func TestFixHuntShForeignKeyCards(t *testing.T) {
 		return out
 	}
 	goodT := template(good)
-	stub, err := md.FormAwareStubChunks(good.MD1)
+	card, err := mk.Decode(other.MK1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	claims, err := reStubMk1(other.MK1, stub)
+	card.WalletTies = tiesOf(t, good.MD1)
+	claims, err := mk.Encode(card)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,10 +51,10 @@ func TestFixHuntShForeignKeyCards(t *testing.T) {
 	}{
 		{"its own card", [][]string{good.MD1, good.MK1}, []bool{false, false}},
 		{"another wallet's", [][]string{good.MD1, other.MK1}, []bool{false, true}},
-		{"another key under this stub", [][]string{good.MD1, claims}, []bool{false, true}},
-		{"its own key under another stub", [][]string{good.MD1, goodT.MK1}, []bool{false, false}},
+		{"another key that names this wallet", [][]string{good.MD1, claims}, []bool{false, true}},
 		{"a template and its card", [][]string{goodT.MD1, goodT.MK1}, []bool{false, false}},
-		{"a template and another card", [][]string{goodT.MD1, other.MK1}, []bool{false, true}},
+		// It fits the template's one slot: the run is refused (checkRun), not asked.
+		{"a template and another card", [][]string{goodT.MD1, other.MK1}, []bool{false, false}},
 		{"no policy", [][]string{good.MK1, other.MK1}, []bool{false, false}},
 		{"two policies", [][]string{good.MD1, other.MD1, other.MK1}, []bool{false, false, false}},
 	} {
@@ -122,6 +123,7 @@ func TestFixHuntShForeignKeyCardIsAsked(t *testing.T) {
 				click(&ctx.Router, Button3)
 				if door == "policy" {
 					until("Policy-ID")
+					readToEnd(&ctx.Router, frame)
 					click(&ctx.Router, Button3)
 				}
 				review := until("cards verified")
@@ -137,6 +139,7 @@ func TestFixHuntShForeignKeyCardIsAsked(t *testing.T) {
 						t.Errorf("the other wallet's card is not named: %q", review)
 					}
 				}
+				readToEnd(&ctx.Router, frame)
 				click(&ctx.Router, Button3)
 				if tc.answer != nil {
 					until(question)

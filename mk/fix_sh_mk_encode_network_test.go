@@ -11,7 +11,7 @@ import (
 // xpub version; a non-empty Card.Network that disagrees is refused.
 
 func fixNetCard(network, path string, xpub string) Card {
-	return Card{Network: network, Path: path, Fingerprint: "73c5da0a", Stubs: [][4]byte{{1, 2, 3, 4}}, Xpub: xpub}
+	return Card{Network: network, Path: path, Fingerprint: "73c5da0a", WalletTies: [][4]byte{{1, 2, 3, 4}}, Xpub: xpub}
 }
 
 // R1: "mainnet" with a tpub is refused.

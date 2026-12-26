@@ -173,6 +173,17 @@ export function assertNoNFC(where) {
   return n;
 }
 
+// Pages a review through its last page, until the first one is back.
+async function readToEnd() {
+  const PAGE = [453, 160];
+  const first = window.shScreen();
+  for (let i = 0; i < 20; i++) {
+    await tap(PAGE, 250);
+    if (window.shScreen() === first) return;
+  }
+  throw new Error(`the review never came back to its first page: ${JSON.stringify(first)}`);
+}
+
 /**
  * Drive the engrave tail until the VERIFY OFFER is on screen.
  *
@@ -188,6 +199,7 @@ async function runEngraveTail({ pollMs = 75, settleMs = 150 }) {
   const acts = [], digests = [];
   const NOWHERE = [5, 5];
 
+  await readToEnd();                     // the checkmark comes with the last page
   await tap(CONFIRM, 400);               // past the Policy Review
 
   // (6b) THE WALLET-POLICY FORM, and this is F-172. "Full policy md1" is row 0;
@@ -424,7 +436,7 @@ export async function run({ payload = "cards", n = 3, k = 2, selfSlot = 0,
 
   // S4's KEY-SOURCES REVIEW, the other screen this driver walked past. It is
   // UNCONDITIONAL (buildSlotSourceReviewFlow, step 4a of
-  // gui/multisig_build.go), so racing straight for the policy stub could only
+  // gui/multisig_build.go), so racing straight for the wallet tie could only
   // ever time out. Same cause as the two above: edited by S5, last run before S4.
   const beforeAssembly = await raceFor(
     [NEEDLE_KEY_SOURCES, NEEDLE_GATE_FAIL, "Duplicate key"], 20000);
@@ -438,7 +450,7 @@ export async function run({ payload = "cards", n = 3, k = 2, selfSlot = 0,
 
   // THE FORK. Both are legitimate outcomes of this payload; only one is this
   // walk's, and reaching the other is a FAILURE rather than a silent retry.
-  const arm = await raceFor(["Duplicate key", "Policy stub"], 20000);
+  const arm = await raceFor(["Duplicate key", "Check each key below"], 20000);
   if (arm === "Duplicate key") {
     throw new Error(`the build was refused as a duplicate: picks ${JSON.stringify(picks)} ` +
       `selected the self key's own card. Screen: ${JSON.stringify(window.shScreen())}`);

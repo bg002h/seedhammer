@@ -1,6 +1,6 @@
 // Package bundle composes the headless single-sig constellation pieces (md1
 // policy card, mk1 key card, ms1 secret card) for the T6a verify-bundle flow.
-// It is the only place md + mk + codex32 are composed (md cannot import mk).
+// It is the only place mk + codex32 are composed.
 // No GUI here (that is T6a-2); this is the deterministic comparator core.
 package bundle
 
@@ -8,9 +8,9 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"slices"
 
 	"seedhammer.com/codex32"
-	"seedhammer.com/md"
 	"seedhammer.com/mk"
 )
 
@@ -22,25 +22,17 @@ type Bundle struct {
 	MD1 []string
 }
 
+// ErrOtherWallet: the key card read back has the key of the card just cut, and
+// not its wallet ties (G6). Its text is shown as it is.
+var ErrOtherWallet = errors.New("The key card names another wallet than the one just cut.")
+
 // Verify is the deterministic verify-bundle comparator (R0-I6): it compares a
 // freshly-derived bundle against a read-back bundle on the master fingerprint,
-// account xpub, origin path, the md1 exact string, the ms1 RECOVERED ENTROPY
-// (not the string), and — within each bundle — the mk1↔md1 stub binding
-// (mk1.policy_id_stub == md.WalletPolicyIDStub(md1); the cards belong together).
-// It returns nil on full agreement, or an error naming the FIRST diverging
-// field. Any entropy buffers it copies are scrubbed before return.
+// account xpub, origin path, the wallet ties of the key card, the md1 exact
+// string and the ms1 RECOVERED ENTROPY (not the string). It returns nil on full
+// agreement, or an error naming the FIRST diverging field. Any entropy buffers
+// it copies are scrubbed before return.
 func Verify(derived, readback Bundle) error {
-	// Stub binding FIRST, on BOTH bundles — a card set whose mk1 does not bind to
-	// its md1 is malformed regardless of cross-bundle agreement (the key card
-	// does not belong to this policy).
-	if err := checkStubBinding("derived", derived); err != nil {
-		return err
-	}
-	if err := checkStubBinding("readback", readback); err != nil {
-		return err
-	}
-
-	// mk1: master fingerprint, account xpub, origin path.
 	dCard, err := mk.Decode(derived.MK1)
 	if err != nil {
 		return fmt.Errorf("verify: derived mk1 decode: %w", err)
@@ -49,6 +41,8 @@ func Verify(derived, readback Bundle) error {
 	if err != nil {
 		return fmt.Errorf("verify: readback mk1 decode: %w", err)
 	}
+	// The key before the ties: a mistyped seed or passphrase makes another
+	// wallet too, and then the card is not the one at fault.
 	if dCard.Fingerprint != rCard.Fingerprint {
 		return fmt.Errorf("verify: fingerprint mismatch (derived %s, readback %s)", dCard.Fingerprint, rCard.Fingerprint)
 	}
@@ -57,6 +51,11 @@ func Verify(derived, readback Bundle) error {
 	}
 	if dCard.Path != rCard.Path {
 		return fmt.Errorf("verify: origin path mismatch (derived %s, readback %s)", dCard.Path, rCard.Path)
+	}
+	// Decode gives the ties ascending and each once. An untied card is held to be
+	// untied.
+	if !slices.Equal(dCard.WalletTies, rCard.WalletTies) {
+		return ErrOtherWallet
 	}
 
 	// md1: deterministic exact-string match (subsumes the embedded
@@ -67,7 +66,7 @@ func Verify(derived, readback Bundle) error {
 
 	// ms1 (T6a-2 watch-only extension, R0-C1): a watch-only bundle carries NO ms1
 	// (the public mk1+md1 read back over NFC; no secret). When BOTH sides have an
-	// empty MS1 the ms1 leg is SKIPPED — the mk1/md1/stub-binding legs above
+	// empty MS1 the ms1 leg is SKIPPED — the mk1/md1 legs above
 	// already establish the public cards belong together. An ms1 present on ONE
 	// side only is a presence mismatch (the operator typed an ms1 for a watch-only
 	// verify, or omitted it for a full one) → error, never a silent skip.
@@ -104,27 +103,6 @@ func Verify(derived, readback Bundle) error {
 		return errors.New("verify: ms1 wordlist/language mismatch")
 	}
 	return nil
-}
-
-// checkStubBinding asserts the bundle's mk1 carries a policy_id_stub equal to
-// the md1's FORM-AWARE stub — a keyed wallet-policy roots on its WalletPolicyId,
-// a keyless template on its WalletDescriptorTemplateId (md.FormAwareStubChunks,
-// C2). The cards belong to one policy.
-func checkStubBinding(which string, b Bundle) error {
-	card, err := mk.Decode(b.MK1)
-	if err != nil {
-		return fmt.Errorf("verify: %s mk1 decode: %w", which, err)
-	}
-	stub, err := md.FormAwareStubChunks(b.MD1)
-	if err != nil {
-		return fmt.Errorf("verify: %s md1 stub: %w", which, err)
-	}
-	for _, s := range card.Stubs {
-		if s == stub {
-			return nil
-		}
-	}
-	return fmt.Errorf("verify: %s mk1/md1 stub mismatch (key card does not bind to this policy)", which)
 }
 
 // ms1Entropy decodes an ms1 secret string to its recovered BIP-39 entropy and

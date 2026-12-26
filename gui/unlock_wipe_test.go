@@ -240,7 +240,7 @@ func TestUnlockFlowWipesOnTheCtxDoneAndErrorExits(t *testing.T) {
 		unlockEngraveHook = func(_ string, rec []byte) { held = append(held, rec) }
 		t.Cleanup(func() { unlockEngraveHook = nil })
 
-		v := sealVector(t, "D")
+		v := strangersVector(t, "D")
 		h := newUnlockHarness(t, payloadReaderFrom(t, v.blob(t)))
 		h.toPassphrase(true)
 		h.typePassphrase(vectorPassphrase(t, v))
@@ -254,6 +254,7 @@ func TestUnlockFlowWipesOnTheCtxDoneAndErrorExits(t *testing.T) {
 		h.tapNav(Button3)
 		h.mustReach("mk1 1/2")
 		h.tapNav(Button3) // OK, so unlockEngraveHook hands over a PUBLIC record
+		h.pastTieNotes()
 		h.mustReach("Choose engraving")
 		if len(held) == 0 {
 			t.Fatal("the engrave path never handed the test a record buffer")

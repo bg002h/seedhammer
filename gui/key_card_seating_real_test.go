@@ -11,26 +11,22 @@ import (
 // logic and nothing about the path an operator's card actually takes:
 // scan -> chunk-assemble -> mk.Decode -> seat. This closes that gap, and the
 // cards below are minted by the `mk` CLI from the conformance vector's own
-// xpubs, stubbed on the template's id.
-//
-// THEY CARRY AN EXPLICIT STUB because `mk encode --from-md1` could not read the
-// md1 of the day they were minted: `mk` vendored an older md-codec (F-127's
-// class).
+// xpubs, tied to the wallet that they make with the template (`mk encode --tie`).
 
 func TestSeatingFromRealMk1Strings(t *testing.T) {
 	template := []string{
 		"md1pk2q7sqq9pfdsssjjtvyyw2sqrqf9gpxleexutu36v6",
 	}
 	keyCardStrings := [][]string{
-		{"mk1qps997pqqsqu3l58e4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp58hnsjj45r23mkyz", "mk1qps997pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xq5hej2njucewfzexjue"},
-		{"mk1qpnwagzqqsqu3l58e4eutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7dhh8v5jgjcp9w4f", "mk1qpnwagzp68w6hzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m3ekgdx7w6lf6vp27h4", "mk1qpnwagzzh29asc49q7gmzkpymx"},
+		{"mk1ppkm4apqpcqec45d4deutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5t663435lvlyn569", "mk1ppkm4app806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xmwh4nzjug7yfvv2x7p9"},
+		{"mk1pppkg2zqpcqec45d4deutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7qm90zyrvlevvgun", "mk1pppkg2zp68w6hzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m3s6cvv6ty2qrzyrnmw", "mk1pppkg2zzjzjt2qr2qax4fqrduu"},
 	}
 
 	var cards []bundleCard
 	for _, cs := range keyCardStrings {
 		cards = append(cards, bundleCard{kind: cardMK1, strings: cs})
 	}
-	decoded, err := walletPolicyKeyCards(cards)
+	decoded, _, err := walletPolicyKeyCards(cards)
 	if err != nil {
 		t.Fatalf("a real mk1 card set did not decode: %v", err)
 	}
@@ -69,12 +65,12 @@ func TestOneCardFillsTwoSlotsAtDifferentUseSites(t *testing.T) {
 		"md1p7s9pqqqypfdsssj5qqcyxppgz6vpgtqz9ye76r5zuu9d",
 	}
 	cardStrings := []string{
-		"mk1qpsrpvpqqsq7k3qrv3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5u7459ydp5mne0my",
-		"mk1qpsrpvpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xqv9j48zyp9thcewjz0a",
+		"mk1pprn8apqpcqugj3a74eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5jlwu7aw74t4ahc5",
+		"mk1pprn8app806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9ywvlhxrgsajzq9mjj5ed",
 	}
 	const want = "bc1qsa6qqvkypr9v8ve5z54t8yjtn99ws48w8umyyzyhxy8n6p4msemslqyh88"
 
-	decoded, err := walletPolicyKeyCards([]bundleCard{{kind: cardMK1, strings: cardStrings}})
+	decoded, _, err := walletPolicyKeyCards([]bundleCard{{kind: cardMK1, strings: cardStrings}})
 	if err != nil {
 		t.Fatalf("the card did not decode: %v", err)
 	}

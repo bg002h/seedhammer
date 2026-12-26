@@ -8,6 +8,7 @@ import (
 	"seedhammer.com/bip39"
 	"seedhammer.com/bundle"
 	"seedhammer.com/md"
+	"seedhammer.com/mk"
 	"seedhammer.com/passphrase"
 )
 
@@ -455,16 +456,14 @@ func singleSigPassphrasePlateOffer(ctx *Context, th *Colors, mnemonic bip39.Mnem
 		showError(ctx, th, "Passphrase Plate", "Couldn't derive the bare-seed fingerprint.")
 		return passphrasePlateNotCut
 	}
-	// S6b spec 2.4: "wallet policy id" is md.FormAwareStubChunks -- NOT
-	// md.WalletPolicyIDStub, the keyed-only branch reached through
-	// FormAwareStub. "Template-only md1" is a reachable choice on this same
-	// flow, and the keyed function would mint 4 bytes matching no card this
-	// run cut. b is the caller's FINAL bundle (post-templateizeBundle if
-	// chosen), so this is computed from the post-template md1 (spec 2.4c).
-	var policyID string
-	if stub, serr := md.FormAwareStubChunks(b.MD1); serr == nil {
-		policyID = fmt.Sprintf("%X", stub[:])
+	// The tie that the run's key card names. The md1 can be a template, which has
+	// no keys to work it out from.
+	card, err := mk.Decode(b.MK1)
+	if err != nil || len(card.WalletTies) != 1 {
+		showError(ctx, th, "Passphrase Plate", "Couldn't read the key card of this run.")
+		return passphrasePlateNotCut
 	}
+	tie := fmt.Sprintf("%x", card.WalletTies[0])
 	return engravePassphraseFlowPreloaded(ctx, th, []byte(pass),
-		fmt.Sprintf("%.8X", seedFP), fmt.Sprintf("%.8X", masterFP), policyID)
+		fmt.Sprintf("%.8X", seedFP), fmt.Sprintf("%.8X", masterFP), tie)
 }

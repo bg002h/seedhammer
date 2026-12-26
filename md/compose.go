@@ -469,9 +469,6 @@ func (c Composed) Experimental() []ComposeExperimental { return c.experimental }
 // force_chunked vectors are).
 func (c Composed) Chunks() ([]string, error) { return split(c.d) }
 
-// Stub is the form-aware 4-byte stub a key card carries for this artifact.
-func (c Composed) Stub() ([4]byte, error) { return FormAwareStub(c.d) }
-
 // TemplateID is the key-independent wallet descriptor template id.
 func (c Composed) TemplateID() ([16]byte, error) { return WalletDescriptorTemplateId(c.d) }
 

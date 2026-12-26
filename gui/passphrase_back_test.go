@@ -187,7 +187,7 @@ func TestPassphraseBackMultisigVerify(t *testing.T) {
 	if !ok {
 		t.Fatal("no slot")
 	}
-	b, err := deriveMultisigLeg(typedPPMnemonic(t), s5Passphrase, &chaincfg.MainNetParams, origin, md1, false)
+	b, err := deriveMultisigLeg(typedPPMnemonic(t), s5Passphrase, &chaincfg.MainNetParams, origin, md1, tiesOf(t, md1), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +195,7 @@ func TestPassphraseBackMultisigVerify(t *testing.T) {
 		ctx := NewContext(typedPPPlatform())
 		ctx.syswBundleSeeds = append(append([]string(nil), md1...), b.MK1...)
 		frame, quit := runUI(ctx, func() {
-			multisigVerifyFlow(ctx, &descriptorTheme, false, []int{idx}, md1, &verifyRecord{})
+			multisigVerifyFlow(ctx, &descriptorTheme, false, []int{idx}, md1, &verifyRecord{ties: cutTies(md1)})
 		})
 		defer quit()
 		if c, ok := pumpUntil(frame, "mk1 keys:", 32); !ok {

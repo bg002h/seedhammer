@@ -23,7 +23,7 @@ func vrListings(t *testing.T) []vrListing {
 	var out []vrListing
 	for _, id := range [][2]string{
 		{"md1", "md1-field-4-set"}, {"md1", "md1-content-version-2"}, {"md1", "md1-version-2-set"},
-		{"mk1", "mk1-content-version-1"}, {"mk1", "mk1-content-reserved-1"}, {"mk1", "mk1-version-1-set"},
+		{"mk1", "mk1-content-version-2"}, {"mk1", "mk1-content-reserved-09"}, {"mk1", "mk1-version-0-set"},
 	} {
 		row := vrRow(t, id[0], id[1])
 		s := row.Strings
@@ -47,7 +47,7 @@ func vrListings(t *testing.T) []vrListing {
 		strs       []string
 	}{
 		{"reserved", "mk1: reserved bits are not 0", vrTwinReserved},
-		{"version", "mk1: the strings say version 0 and their content says version 1", vrTwinVersion},
+		{"version", "mk1: the strings say version 1 and their content says version 2", vrTwinVersion},
 	} {
 		x := twin.strs
 		out = append(out,

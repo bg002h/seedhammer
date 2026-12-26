@@ -70,7 +70,8 @@ func unreadByName(err error) bool {
 	)
 	return errors.As(err, &msKeys) || errors.As(err, &many) || errors.As(err, &wire) || errors.As(err, &mdDiffer) || errors.As(err, &field) ||
 		errors.As(err, &mkWire) || errors.As(err, &mkDiffer) ||
-		errors.As(err, &mkType) || errors.Is(err, mk.ErrReservedBits)
+		errors.As(err, &mkType) || errors.Is(err, mk.ErrReservedBits) ||
+		errors.Is(err, mk.ErrTieCountZero) || errors.Is(err, mk.ErrTiesNotInOrder)
 }
 
 // cardError is the header's refusal of one md1 or mk1 record, or nil.

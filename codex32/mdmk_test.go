@@ -11,8 +11,8 @@ import (
 // long code, BCH(108,93,8)); mk1Regular has a 77-char data part (regular code).
 const (
 	md1Regular = "md1pqqgqpsqw3qj3kpgceney"
-	mk1Regular = "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x"
-	mk1Long    = "mk1qp0zgpzp3xqgpqqgqjyty8ssyqcq0tdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtddq2vfczmkedtrj2rjl6la2h9ek48q"
+	mk1Regular = "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5"
+	mk1Long    = "mk1pp0zgpzp3xqgpqqgqjyty8ssyqcq0tdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtddq2vfczmkedtrjs6upjkmyxyh5mgx"
 )
 
 func TestMDMKValid(t *testing.T) {

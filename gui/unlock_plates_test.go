@@ -240,13 +240,14 @@ func TestPlateListShowsTheSealedSuffixOnDuplicateLabels(t *testing.T) {
 // the tin when it is not, which is §6.4's hazard wearing a label.
 func TestPlateListMarksCutAfterACompletedEngraveAndNotAfterACancelledOne(t *testing.T) {
 	t.Run("cancelled", func(t *testing.T) {
-		plates := asPlates(plateRecords(t, "E"))
+		plates := asPlates(strangerRecords(t, "E"))
 		frame, drawer, _, ctx, quit := runPlateList(t, newPlatform(), plates)
 		defer quit()
 		if _, ok := frame(); !ok {
 			t.Fatal("the plate list produced no frame")
 		}
 		tapNavSlot(t, ctx, drawer(), Button3) // OK on the first entry
+		passTieNotes(t, ctx, frame)
 		if c, ok := pumpUntil(frame, "Choose engraving", 32); !ok {
 			t.Fatalf("OK did not reach the variant choice; got %q", c)
 		}
@@ -261,7 +262,7 @@ func TestPlateListMarksCutAfterACompletedEngraveAndNotAfterACancelledOne(t *test
 	})
 
 	t.Run("completed", func(t *testing.T) {
-		plates := asPlates(plateRecords(t, "E"))
+		plates := asPlates(strangerRecords(t, "E"))
 		p := newPlatform()
 		p.engraver = newEngraver()
 		frame, drawer, _, ctx, quit := runPlateList(t, p, plates)
@@ -270,6 +271,7 @@ func TestPlateListMarksCutAfterACompletedEngraveAndNotAfterACancelledOne(t *test
 			t.Fatal("the plate list produced no frame")
 		}
 		tapNavSlot(t, ctx, drawer(), Button3) // OK
+		passTieNotes(t, ctx, frame)
 		if c, ok := pumpUntil(frame, "Choose engraving", 32); !ok {
 			t.Fatalf("OK did not reach the variant choice; got %q", c)
 		}
@@ -428,7 +430,7 @@ func TestUnlockFlowWipesEveryRecordOnExit(t *testing.T) {
 	unlockEngraveHook = func(_ string, rec []byte) { held = append(held, rec) }
 	t.Cleanup(func() { unlockEngraveHook = nil })
 
-	v := sealVector(t, "D")
+	v := strangersVector(t, "D")
 	h := newUnlockHarness(t, payloadReaderFrom(t, v.blob(t)))
 	h.toPassphrase(true)
 	h.typePassphrase(vectorPassphrase(t, v))
@@ -444,6 +446,7 @@ func TestUnlockFlowWipesEveryRecordOnExit(t *testing.T) {
 	// The plate list.
 	h.mustReach("mk1 1/2")
 	h.tapNav(Button3) // OK -- fires unlockEngraveHook with a PUBLIC record
+	h.pastTieNotes()
 	h.mustReach("Choose engraving")
 	if len(held) == 0 {
 		t.Fatal("the engrave path never handed the test a record buffer")

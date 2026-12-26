@@ -1,7 +1,6 @@
 package gui
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 
@@ -72,66 +71,6 @@ func suppliedWalletRefusal(tpl md.Template, keys []md.ExpandedKey) string {
 		return text
 	}
 	return md1WalletRefusal(tpl, keys)
-}
-
-// cardsWalletRefusal is suppliedWalletRefusal for the md1 cards of cards, or "".
-// A key-less policy is asked with the keys of its key cards. An md1 that does
-// not expand is not judged here.
-func cardsWalletRefusal(cards []bundleCard) string {
-	for _, c := range cards {
-		if c.kind != cardMD1 {
-			continue
-		}
-		tpl, keys, err := md1Expand(c.strings)
-		if err != nil {
-			continue
-		}
-		if templateIsKeyless(keys) {
-			seated, text := seatedCardKeys(c.strings, keys, cards)
-			if text != "" {
-				return text
-			}
-			if seated != nil {
-				keys = seated
-			}
-		}
-		if text := suppliedWalletRefusal(tpl, keys); text != "" {
-			return text
-		}
-	}
-	return ""
-}
-
-// seatedCardKeys seats the key cards of a key-less policy as Wallet Policy does,
-// and gives the sentence of a seating that it refuses. cards may hold the key
-// cards of other wallets: only those that name this policy are seated. When they
-// are not all there, the keys are those of the cards that are, so that one key
-// at two slots is still refused. slots are the policy's keys without them.
-func seatedCardKeys(md1 []string, slots []md.ExpandedKey, cards []bundleCard) ([]md.ExpandedKey, string) {
-	stub, err := md.FormAwareStubChunks(md1)
-	if err != nil {
-		return nil, ""
-	}
-	var own []mk.Card
-	for _, c := range cards {
-		if c.kind != cardMK1 {
-			continue
-		}
-		if card, err := mk.Decode(c.strings); err == nil && hasStub(card.Stubs, stub) {
-			own = append(own, card)
-		}
-	}
-	if len(own) == 0 {
-		return nil, ""
-	}
-	keys, err := seatKeyCards(md1, own)
-	switch {
-	case errors.Is(err, errSeatSlotUnfilled):
-		return presentCardKeys(slots, own), ""
-	case err != nil:
-		return nil, seatRefusalMessage(err).Error()
-	}
-	return keys, ""
 }
 
 // presentCardKeys fills each slot that one of cards matches. The cards have been

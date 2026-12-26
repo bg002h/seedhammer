@@ -20,16 +20,16 @@ import (
 // moves the spec is stale until it is re-pasted. W-3 moved one:
 //
 //	                    3cc71d9b      after the W-3 band fix
-//	stub_screen         7 per frame   6 per frame  (6 pages -> 7)
+//	tie_screen          7 per frame   6 per frame  (6 pages -> 7)
 //	pick_list           7             7
 //	consent             7             7
 //	descriptor_plate    596 chars     596 chars
 //
-// The stub screen lost a row because `Template-ID: <32 hex>` no longer fits one
+// The wallet tie screen lost a row because `Template-ID: <32 hex>` no longer fits one
 // line inside the band left of the navigation column, so it WRAPS to two -- the
 // honest cost of not drawing the last hex digit under the Back button. The spec
 // sentence "all three paged screens hold 7 rows per frame" is false from this
-// commit; the stub screen holds 6.
+// commit; the wallet tie screen holds 6.
 func TestComposerMeasureSection13Numbers(t *testing.T) {
 	p := newPlatform()
 	p.display = sh2DisplaySize
@@ -49,7 +49,7 @@ func TestComposerMeasureSection13Numbers(t *testing.T) {
 		}
 	}
 
-	// (a) THE STUB SCREEN at the grammar's maximum: 32 slots.
+	// (a) THE TIE SCREEN at the grammar's maximum: 32 slots.
 	maxList := md.PathList{Wrapper: md.ComposeWsh}
 	for i := 0; i < 4; i++ {
 		maxList.Paths = append(maxList.Paths, md.SpendPath{Keys: &md.KeySet{K: 1, N: 8}})
@@ -62,11 +62,11 @@ func TestComposerMeasureSection13Numbers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stub, err := composerStubLines(chunks, nil, composerStubIdMoved)
+	stub, err := composerTieLines(chunks, nil, composerTieIdMoved)
 	if err != nil {
 		t.Fatal(err)
 	}
-	measure("stub_screen", stub)
+	measure("tie_screen", stub)
 
 	// (b) THE PICK LIST at a payload the composer plausibly meets: 32 keys.
 	rows := make([]string, 0, 34)

@@ -244,7 +244,7 @@ func TestBuildFlowAnnouncesTwoSlotsFromOneSeed(t *testing.T) {
 		// at a path the plate does not carry.
 		click(&ctx.Router, Button3) // confirm the Key-sources review
 		frame()
-		if c, ok := pumpUntil(frame, "Policy stub", 96); !ok {
+		if c, ok := pumpUntil(frame, "Wallet tie:", 96); !ok {
 			t.Fatalf("the Policy Review was not reached; got %q", c)
 		}
 		want0 := derivedSlotOrigin(md.MultisigWsh, 0).String()
@@ -294,7 +294,7 @@ func TestGateStillFiresAfterOriginsDiverge(t *testing.T) {
 			// And the assembler accepted a policy whose two slots declare DIFFERENT
 			// origins. Before S5 this exact input was refused by S2's interim "Key
 			// origin mismatch", one screen later.
-			content, ok := pumpUntil(frame, "Policy stub", 64)
+			content, ok := pumpUntil(frame, "Wallet tie:", 64)
 			if !ok {
 				t.Fatalf("a `both` slot whose card declares %s, carrying the key that seed "+
 					"derives AT %s, did not reach the policy review; got %q.\n"+
@@ -303,8 +303,8 @@ func TestGateStillFiresAfterOriginsDiverge(t *testing.T) {
 			}
 			// The review must NOT be reporting the shared origin for a build whose
 			// slots diverge -- that would mean the origins never diverged at all.
-			if !uiContains(content, "Policy stub") {
-				t.Fatalf("the policy review frame does not carry the stub: %q", content)
+			if !uiContains(content, "Wallet tie:") {
+				t.Fatalf("the policy review frame does not carry the tie: %q", content)
 			}
 		})
 	})

@@ -23,7 +23,7 @@ func TestNoCoinTypeFollowsTheKeyCards(t *testing.T) {
 			reg, id := netRegistry(t)
 			p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}, SelfFromCard: true}
 			sources := buildSlotSources(p, []int{id}, []int{0, 1}, reg)
-			full, _, _, err := assembleBuildPolicy(p, nil, cards)
+			full, _, err := assembleBuildPolicy(p, nil, cards)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -32,7 +32,7 @@ func TestNoCoinTypeFollowsTheKeyCards(t *testing.T) {
 				t.Fatal(err)
 			}
 			for form, md1 := range map[string][]string{"full policy": full, "template": tmpl} {
-				legs, _, _, err := buildEngraveTail(sources, p.Script, reg, &chaincfg.MainNetParams, cards, md1, false)
+				legs, _, _, err := buildEngraveTail(sources, p.Script, reg, &chaincfg.MainNetParams, cards, md1, tiesOf(t, full), false)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -43,7 +43,7 @@ func TestNoCoinTypeFollowsTheKeyCards(t *testing.T) {
 				if own.Network != c.network || !strings.HasPrefix(own.Xpub, c.prefix) || own.Xpub != cards[0].Xpub {
 					t.Errorf("%s: own card %s %.4s, want %s %s", form, own.Network, own.Xpub, c.network, c.prefix)
 				}
-				lines, err := walletPolicyConsentLines(md1, []mk.Card{own, stubbed(t, md1, cards[1])[0]})
+				lines, err := walletPolicyConsentLines(md1, []mk.Card{own, tiedTo(t, full, cards[1])[0]})
 				if err != nil {
 					t.Fatalf("%s: read back: %v", form, err)
 				}
@@ -63,11 +63,11 @@ func TestVerifyOfATestWalletWithNoCoinType(t *testing.T) {
 	cards := []mk.Card{netCard(t, originsUser, "m/45'", "testnet"), netCard(t, originsLegal, "m/45'/0'", "testnet")}
 	reg, id := netRegistry(t)
 	p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}, SelfFromCard: true}
-	full, _, _, err := assembleBuildPolicy(p, nil, cards)
+	full, _, err := assembleBuildPolicy(p, nil, cards)
 	if err != nil {
 		t.Fatal(err)
 	}
-	legs, _, _, err := buildEngraveTail(buildSlotSources(p, []int{id}, []int{0, 1}, reg), p.Script, reg, &chaincfg.MainNetParams, cards, full, false)
+	legs, _, _, err := buildEngraveTail(buildSlotSources(p, []int{id}, []int{0, 1}, reg), p.Script, reg, &chaincfg.MainNetParams, cards, full, tiesOf(t, full), false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestVerifyOfATestWalletWithNoCoinType(t *testing.T) {
 		ctx := NewContext(pl)
 		ctx.syswBundleSeeds = append(slices.Clone(full), legs[0].MK1...)
 		frame, quit := runUI(ctx, func() {
-			multisigVerifyFlow(ctx, &descriptorTheme, false, []int{0}, full, &verifyRecord{cardNet: c.net})
+			multisigVerifyFlow(ctx, &descriptorTheme, false, []int{0}, full, &verifyRecord{cardNet: c.net, ties: cutTies(full)})
 		})
 		pumpUntil(frame, "mk1 keys:", 64)
 		click(&ctx.Router, Button3) // Done adding cards
@@ -102,11 +102,11 @@ func TestNoCoinTypeMainnetCardBesideATestCardRefused(t *testing.T) {
 	test, main := netCard(t, originsUser, "m/45'", "testnet"), netCard(t, originsLegal, "m/45'/0'", "mainnet")
 	_, tmpl := netWallet(t, test, main)
 	for _, cards := range [][]mk.Card{{test, main}, {main, test}} {
-		_, err := walletPolicyConsentLines(tmpl, stubbed(t, tmpl, cards...))
+		_, err := walletPolicyConsentLines(tmpl, tiedTo(t, tmpl, cards...))
 		wantRefusal(t, err, "The key card for slot @1"+refusal)
 	}
 	p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}, SelfFromCard: true}
-	_, _, _, err := assembleBuildPolicy(p, nil, []mk.Card{test, main})
+	_, _, err := assembleBuildPolicy(p, nil, []mk.Card{test, main})
 	assertBuildNetworkRefusal(t, err, p, buildCosignerOrigins(p, []int{0, 1}), "The key card for slot @1 (payload card 2)"+refusal)
 }
 

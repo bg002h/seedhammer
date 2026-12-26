@@ -121,17 +121,24 @@ func keyCardsNetworkError(keys []md.ExpandedKey, cards, own []mk.Card) error {
 	return nil
 }
 
-// ownKeyCards are the key cards of an md1's own wallet: bound to it by its stub,
-// or holding one of its keys. A card of another wallet says nothing about the
-// network of this one.
-func ownKeyCards(stub [4]byte, keys []md.ExpandedKey, cards []mk.Card) []mk.Card {
+// ownKeyCards are the key cards of an md1's own wallet: those that hold one of
+// its keys, or fit a place that has no key by path and fingerprint. A card of
+// another wallet says nothing about the network of this one.
+func ownKeyCards(keys []md.ExpandedKey, cards []mk.Card) []mk.Card {
 	var own []mk.Card
 	for _, c := range cards {
-		if holdsKeyOf(keys, c) || hasStub(c.Stubs, stub) {
+		if holdsKeyOf(keys, c) || fitsAnOpenSlot(keys, c) {
 			own = append(own, c)
 		}
 	}
 	return own
+}
+
+func fitsAnOpenSlot(keys []md.ExpandedKey, c mk.Card) bool {
+	return slices.ContainsFunc(keys, func(k md.ExpandedKey) bool {
+		ok, err := slotMatchesCard(k, c)
+		return !k.XpubPresent && ok && err == nil
+	})
 }
 
 // holdsKeyOf reports whether c's key is the key of one of the slots.
@@ -140,16 +147,6 @@ func holdsKeyOf(keys []md.ExpandedKey, c mk.Card) bool {
 	return err == nil && slices.ContainsFunc(keys, func(k md.ExpandedKey) bool {
 		return k.XpubPresent && [32]byte(k.Xpub[:32]) == cc && [33]byte(k.Xpub[32:]) == pk
 	})
-}
-
-// md1Stub is md.FormAwareStubChunks for either form of an md1 card.
-func md1Stub(strs []string) ([4]byte, error) {
-	if len(strs) == 1 {
-		if h, err := md.ParseChunkHeader(strs[0]); err == nil && !h.Chunked {
-			return md.FormAwareStubString(strs[0])
-		}
-	}
-	return md.FormAwareStubChunks(strs)
 }
 
 // md1Keys expands an md1 card in either form a card can have: a chunk set, or
@@ -210,11 +207,7 @@ func testNetworkCards(cards []bundleCard) ([]bool, error) {
 		if err != nil {
 			return nil, errors.New("Couldn't decode the supplied wallet policy.")
 		}
-		stub, err := md1Stub(cards[i].strings)
-		if err != nil {
-			return nil, errors.New("Couldn't decode the supplied wallet policy.")
-		}
-		own := ownKeyCards(stub, keys, keyCards)
+		own := ownKeyCards(keys, keyCards)
 		test[i] = len(own) > 0 && !slices.ContainsFunc(own, composerCardIsMainnet)
 	}
 	testCards := 0

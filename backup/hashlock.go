@@ -97,7 +97,7 @@ var ErrHashlockQRForm = errors.New("backup: a QR is legal only on the phrase for
 //
 // The split decides the ENGRAVER, not the wrap. A secret row goes through the
 // constant-time passphrase stringer, exactly as the passphrase plate's own body
-// does; the method line and the locator carry a digest, a stub and a parameter
+// does; the method line and the locator carry a digest, a wallet's tie and a parameter
 // set, none of which is secret, and they go through the ordinary variable-time
 // engrave.String the passphrase plate's metadata bands already use.
 type hashlockRow struct {
@@ -131,7 +131,7 @@ type hashlockLayout struct {
 // word boundaries, and that is forced rather than chosen: a 100-character
 // phrase and a 75-character ms1 string are SINGLE TOKENS, so a word wrapper has
 // nothing to break them on and would either fail or overflow. The visible
-// consequence is that an 8-hex stub splits mid-token at the narrow rungs, which
+// consequence is that an 8-hex tie splits mid-token at the narrow rungs, which
 // is accepted.
 func hashlockWrap(s string, n int) []string {
 	if n <= 0 {

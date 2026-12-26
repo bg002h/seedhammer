@@ -15,13 +15,13 @@ import (
 
 // ─── T6b: derive the operator's leg of a SUPPLIED multisig bundle ────────────
 //
-// deriveMultisigLeg builds the operator's mk1 (policy-bound to the SUPPLIED md1)
+// deriveMultisigLeg builds the operator's mk1 (with ties, the wallets it names)
 // and ms1 (full only) for the matched slot. The md1 leg is the SUPPLIED chunk
 // strings VERBATIM (I-2 — the device never re-encodes a multisig descriptor).
 //
 // mk1.Path is the matched slot origin (so compactFromXpub's depth/child gate
-// passes — the xpub was derived AT this origin). mk1.Stubs is the policy_id_stub
-// of the SUPPLIED md1 (I-4 — binds the key card to the supplied policy).
+// passes — the xpub was derived AT this origin). ties come from the caller: an
+// md1 cut as a template has no keys to work them out from.
 // The card's version is that of the network the wallet's slots name
 // (slotsNetwork); net decides only for a wallet none of whose slots has a coin
 // type.
@@ -37,7 +37,7 @@ import (
 // The caller scrubs the mnemonic []Word.
 var errMultisigInvalidSeed = errors.New("multisig: invalid seed mnemonic")
 
-func deriveMultisigLeg(m bip39.Mnemonic, passphrase string, net *chaincfg.Params, origin bip32.Path, suppliedMd1 []string, full bool) (bundle.Bundle, error) {
+func deriveMultisigLeg(m bip39.Mnemonic, passphrase string, net *chaincfg.Params, origin bip32.Path, suppliedMd1 []string, ties [][4]byte, full bool) (bundle.Bundle, error) {
 	if !m.Valid() {
 		return bundle.Bundle{}, errMultisigInvalidSeed
 	}
@@ -59,17 +59,11 @@ func deriveMultisigLeg(m bip39.Mnemonic, passphrase string, net *chaincfg.Params
 		return bundle.Bundle{}, err
 	}
 
-	// Form-aware stub (C2): keyed → WalletPolicyId, keyless template → WDT-Id.
-	stub, err := md.FormAwareStubChunks(suppliedMd1)
-	if err != nil {
-		return bundle.Bundle{}, err
-	}
-
 	mk1, err := mk.Encode(mk.Card{
 		Network:     network, // LABEL only (not serialized; Encode checks it).
 		Path:        origin.String(),
 		Fingerprint: fmt.Sprintf("%08x", masterFP),
-		Stubs:       [][4]byte{stub},
+		WalletTies:  ties,
 		Xpub:        xpub,
 	})
 	if err != nil {

@@ -194,14 +194,14 @@ func fixHuntMultisigMiscut(t *testing.T, stopEarly bool) {
 	if !ok {
 		t.Fatal("no slot")
 	}
-	b, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, md1, true)
+	b, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, md1, tiesOf(t, md1), true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	p := newPlatform()
 	p.display = sh2DisplaySize
 	ctx := NewContext(p)
-	var rec verifyRecord
+	rec := verifyRecord{ties: cutTies(md1)}
 	var res multisigVerifyResult
 	expected, checked, want := []int{idx}, []int{idx}, verifyFailed
 	present := plates[s5PlateFor(t, plates, verifyLeg{Slot: idx, B: b})]

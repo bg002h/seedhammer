@@ -38,7 +38,7 @@ func keyFP(t *testing.T, k *hdkeychain.ExtendedKey) string {
 }
 
 func keyRulesCard(path, fp, xpub string) Card {
-	return Card{Path: path, Fingerprint: fp, Stubs: [][4]byte{{1, 2, 3, 4}}, Xpub: xpub}
+	return Card{Path: path, Fingerprint: fp, WalletTies: [][4]byte{{1, 2, 3, 4}}, Xpub: xpub}
 }
 
 func TestEncodeRefusesWhatMkCodec060Refuses(t *testing.T) {

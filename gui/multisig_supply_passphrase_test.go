@@ -69,7 +69,7 @@ func s5PassphrasedSupplyPolicy(t *testing.T) (md1 []string, keys []md.ExpandedKe
 		t.Fatalf("buildSelfKeys: %v", err)
 	}
 	cards := []mk.Card{dupTestCard(t, 1)} // B@0, the other cosigner
-	md1, _, _, err = assembleBuildPolicy(p, self, cards)
+	md1, _, err = assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("the passphrased 2-of-2 did not assemble: %v", err)
 	}

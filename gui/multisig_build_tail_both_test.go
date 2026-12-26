@@ -91,11 +91,11 @@ func s5BothSlotBuild(t *testing.T) (assembled []string, cards []mk.Card, cardsOu
 			"the tail's `both` arm is unreachable and this test is vacuous", gerr)
 	}
 
-	assembled, _, _, err = assembleBuildPolicy(p, self, cards)
+	assembled, _, err = assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("the `both` 2-of-2 did not assemble: %v", err)
 	}
-	_, _, cardsOut, err = buildEngraveTail(sources, p.Script, reg, gateNet, cards, assembled, false)
+	_, _, cardsOut, err = buildEngraveTail(sources, p.Script, reg, gateNet, cards, assembled, tiesOf(t, assembled), false)
 	if err != nil {
 		t.Fatalf("buildEngraveTail: %v", err)
 	}

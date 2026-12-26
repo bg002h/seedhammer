@@ -119,9 +119,9 @@ func composerCopyTable() []composerCopyRow {
 		{"composerCopyPersonInTwoPaths", "8k", composerCopyPersonInTwoPaths(),
 			"One person in two paths needs two keys: a second account from the same seed, or a second card."},
 		{"composerCopyNothingChecked", "8l", composerCopyNothingChecked(),
-			"Nothing outside this device has checked this policy. Before you fund it, restore these plates in your coordinator and compare your own first receive address."},
+			"Nothing outside this device has checked this policy. Before you fund it, restore these plates in your coordinator and compare your own first two receive addresses."},
 		{"composerCopyNothingCheckedKeyless", "8l", composerCopyNothingCheckedKeyless(),
-			"Nothing outside this device has checked this template. It has no keys, so it has no addresses. On your computer, use a current md and run md inspect on its md1 strings and compare the Template-ID. Before you fund the wallet, restore it with its key cards and compare a receive address."},
+			"Nothing outside this device has checked this template. It has no keys, so it has no addresses. On your computer, use a current md and run md inspect on its md1 strings and compare the Template-ID. Before you fund the wallet, restore it with its key cards and compare the first two receive addresses."},
 		{"composerCopyRefuseNoKeyedPath", "8m", composerCopyRefuseNoKeyedPath(),
 			"Every wallet needs at least one path with a key."},
 		{"composerCopyRefuseLockOnly", "8m", composerCopyRefuseLockOnly(),
@@ -157,7 +157,7 @@ func composerCopyTable() []composerCopyRow {
 		{"composerCopyPayloadNotLoaded", "8r", composerCopyPayloadNotLoaded(),
 			"A payload is in flash but not loaded. Load it from the carousel first."},
 		{"composerCopyIdChanged", "8s", composerCopyIdChanged(),
-			"The shape changed, so this id changed. Cards minted with the old stub will not seat here."},
+			"The shape changed, so this id changed. A key card made before this names another wallet."},
 		{"composerCopyDuplicateKeys", "8s", composerCopyDuplicateKeys(1, md.DuplicateRefusedByCore),
 			"Check before funding: slot @1 repeats in one script, and Bitcoin Core refuses such a descriptor."},
 		{"composerCopyDuplicateKeys", "8s", composerCopyDuplicateKeys(2, md.DuplicateFewerKeys),
@@ -290,10 +290,10 @@ func composerCopyTable() []composerCopyRow {
 			"2 records can be cut as preimage plates. Whoever holds one can spend its path."},
 		{"composerCopyHashlockPlatesEmpty", "H6-5.2", composerCopyHashlockPlatesEmpty(),
 			"This payload holds no preimage or phrase record to cut."},
-		{"composerCopyHashlockPlatesNoStub", "H6-5.2", composerCopyHashlockPlatesNoStub(),
-			"No mk1 stub on this plate: the payload's md1 is not one wallet policy that holds this hash. Write down which wallet it opens."},
+		{"composerCopyHashlockPlatesNoWallet", "H6-5.2", composerCopyHashlockPlatesNoWallet(),
+			"This plate names no wallet: the payload's md1 is not one wallet policy that holds this hash. Write down which wallet it opens."},
 		{"composerCopyHashlockPlatesNotInPolicy", "H6-5.2", composerCopyHashlockPlatesNotInPolicy(md.KindSha256),
-			"This device read no wallet policy in the payload that holds a hash of this preimage (sha256, hash256, ripemd160 or hash160). The plate will say sha256 and have no mk1 stub. Check that this is the right preimage before you cut."},
+			"This device read no wallet policy in the payload that holds a hash of this preimage (sha256, hash256, ripemd160 or hash160). The plate will say sha256 and name no wallet. Check that this is the right preimage before you cut."},
 		{"composerCopyHashlockPlatesNotCut", "H6-5.2", composerCopyHashlockPlatesNotCut(),
 			"That plate was not cut. The record is still in this payload, so you can cut it again from this list."},
 		{"composerCopyPreimagesLoaded", "H6-5.2", composerCopyPreimagesLoaded(2),
@@ -429,7 +429,7 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 75 SINCE review I-2 split §8s's changed-id line in two. The id line cannot
 	// state the case where the id is UNCHANGED and the per-slot origins moved --
 	// which seating can do, because the Template-ID is origin-invariant by
-	// construction -- and a card minted for a stale origin passes the stub check
+	// construction -- and a card minted for a stale origin passes the seating
 	// and is refused by slotMatchesCard. Two failures at two layers need two
 	// sentences, or the operator is sent to look in the wrong place.
 	// 76 SINCE F-514: the device derived a fundable address, in silence, for a
@@ -498,7 +498,7 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 96 SINCE F-522 gave the key-less template its own final gate.
 	// 97 SINCE F-521 added the warning for a key of another script's path.
 	// 98 SINCE F-519 made the last Back ask before it drops a composition.
-	// 100 SINCE the Hashlock plates flow says why a plate has no mk1 stub.
+	// 100 SINCE the Hashlock plates flow says why a plate names no wallet.
 	// 101 SINCE that flow says when no md1 holds the preimage under any kind.
 	if declared != 101 {
 		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 101 -- "+

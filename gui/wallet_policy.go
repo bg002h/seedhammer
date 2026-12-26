@@ -3,6 +3,7 @@ package gui
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"seedhammer.com/mk"
@@ -140,17 +141,17 @@ func walletPolicyFlow(ctx *Context, th *Colors) {
 			showError(ctx, th, title, "Supply exactly one wallet policy (md1) card.")
 			continue
 		}
-		keyCards, err := walletPolicyKeyCards(cards)
+		keyCards, ids, err := walletPolicyKeyCards(cards)
 		if err != nil {
 			showError(ctx, th, title, "Couldn't read one of the key cards.")
 			continue
 		}
-		lines, err := walletPolicyConsentLines(md1, keyCards)
+		lines, err := walletPolicyConsentLines(md1, keyCards, ids...)
 		if err != nil {
 			showError(ctx, th, title, err.Error())
 			continue
 		}
-		if !confirmReviewScreen(ctx, th, title, lines) {
+		if !walletPolicyConsentScreen(ctx, th, title, lines) {
 			continue // Back → re-gather, cards intact.
 		}
 		chosen, ok := bundleChooseCards(ctx, th, title, cards)
@@ -160,6 +161,12 @@ func walletPolicyFlow(ctx *Context, th *Colors) {
 		bundleEngrave(ctx, th, title, chosen, "", "")
 		return
 	}
+}
+
+// walletPolicyConsentScreen shows the proof. Its lines stay clear of the buttons,
+// and it goes on only once the last page, with the addresses, was shown.
+func walletPolicyConsentScreen(ctx *Context, th *Colors, title string, lines []string) bool {
+	return composerReadScreen(ctx, th, title, lines)
 }
 
 // walletPolicyMd1 picks the ONE wallet-policy md1 out of the gathered set.
@@ -189,8 +196,11 @@ func walletPolicyMd1(cards []bundleCard) ([]string, bool) {
 }
 
 // walletPolicyConsentLines is the proof (plan D2), in the order an operator
-// checks it: which wallet, what shape, where it pays.
-func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error) {
+// checks it: which wallet, what shape, what the key cards name, where it pays.
+// ids are the set ids of keyCards.
+func walletPolicyConsentLines(md1 []string, keyCards []mk.Card, ids ...string) ([]string, error) {
+	read := readKeyCards(keyCards, ids)
+	var tieLines []string
 	tpl, keys, err := md.ExpandWalletPolicyChunks(md1)
 	if err != nil {
 		return nil, errors.New(unreadCardOr(err, "Couldn't decode the supplied wallet policy."))
@@ -207,21 +217,34 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error
 	// silently replace one the policy declared.
 	if len(keyCards) > 0 && templateIsKeyless(keys) {
 		seated, err := seatKeyCards(md1, keyCards)
+		if errors.Is(err, errSeatSlotUnfilled) {
+			if line := noCommonWalletLine(read); line != "" {
+				return nil, errors.New(line + "\n\n" + seatRefusalMessage(err).Error())
+			}
+		}
+		if err != nil {
+			return nil, seatRefusalMessage(err)
+		}
+		tieLines, err = seatedCardsLines(md1, seated, read)
 		if err != nil {
 			return nil, seatRefusalMessage(err)
 		}
 		keys = seated
 		markTestKeys(keys, keyCards)
 	} else {
-		stub, err := md.FormAwareStubChunks(md1)
-		if err != nil {
-			return nil, errors.New("Couldn't decode the supplied wallet policy.")
-		}
-		own := ownKeyCards(stub, keys, keyCards)
+		own := ownKeyCards(keys, keyCards)
 		if err := keyCardsNetworkError(keys, keyCards, own); err != nil {
 			return nil, seatRefusalMessage(err)
 		}
 		markTestKeys(keys, own)
+		others, notes, err := policyCards(md1, keys, read)
+		if err != nil {
+			return nil, seatRefusalMessage(err)
+		}
+		tieLines = notes
+		for _, c := range others {
+			tieLines = append(tieLines, namesAnotherWalletLine(c.id))
+		}
 	}
 
 	// THE ID, NAMED. The kind comes from the codec rather than from a guess
@@ -279,8 +302,15 @@ func walletPolicyConsentLines(md1 []string, keyCards []mk.Card) ([]string, error
 		return nil, errors.New(text)
 	}
 	lines = append(lines, md1Summary(tpl)...)
-	lines = append(lines, walletPolicyAddressLines(md1, tpl, keys)...)
-	return lines, nil
+	_, derivable := policyAddressAt(md1, tpl, keys)
+	if !derivable && slices.Equal(tieLines, []string{untiedCardsLine}) {
+		// No word on the first addresses where the screen shows none.
+		return append(lines, noAddressLines(md1, keys)...), nil
+	}
+	if len(tieLines) > 0 {
+		lines = append(append(lines, ""), tieLines...)
+	}
+	return append(lines, walletPolicyAddressLines(md1, tpl, keys)...), nil
 }
 
 // addrProofPerChain is how many addresses per chain the consent screen shows.
@@ -452,20 +482,25 @@ func templateIsKeyless(keys []md.ExpandedKey) bool {
 	return len(keys) > 0
 }
 
-// walletPolicyKeyCards decodes the mk1 key cards out of the gathered set.
-func walletPolicyKeyCards(cards []bundleCard) ([]mk.Card, error) {
-	var out []mk.Card
+// walletPolicyKeyCards decodes the mk1 key cards out of the gathered set, each
+// with the set id its strings carry.
+func walletPolicyKeyCards(cards []bundleCard) (out []mk.Card, ids []string, err error) {
 	for _, c := range cards {
 		if c.kind != cardMK1 {
 			continue
 		}
 		card, err := mk.Decode(c.strings)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
+		}
+		h, err := mk.ParseHeader(c.strings[0])
+		if err != nil {
+			return nil, nil, err
 		}
 		out = append(out, card)
+		ids = append(ids, fmt.Sprintf("%05x", h.ChunkSetID))
 	}
-	return out, nil
+	return out, ids, nil
 }
 
 // seatRefusalMessage turns a typed seating refusal into the sentence an
@@ -481,14 +516,13 @@ func seatRefusalMessage(err error) error {
 		return errors.New(cardNetworkRefusal(network.who, network.mainnet))
 	}
 	switch {
-	case errors.Is(err, errSeatNotThisPolicy):
-		// The likeliest cause by far, and it is not operator error: a key card
-		// minted for the FULL policy carries the POLICY id stub, while a keyless
-		// template's stub is the TEMPLATE id. Same wallet, two different stubs.
+	case errors.Is(err, errSeatOtherWallet):
 		return errors.New(
-			"A key card doesn't belong to this policy. Note that key cards made " +
-				"for the full-policy card carry a different stub than a " +
-				"template-only card expects.")
+			"These key cards are not of one wallet. A card of another wallet may be " +
+				"among them. Check them, or continue without address proof and compare the " +
+				"first two addresses on your computer before you trust it.")
+	case errors.Is(err, errSeatTieUnknown):
+		return errors.New(uncomparedTieText)
 	case errors.Is(err, errSeatNoSlot):
 		return errors.New(
 			"A key card's derivation path matches no slot in this policy. " +
@@ -496,7 +530,8 @@ func seatRefusalMessage(err error) error {
 	case errors.Is(err, errSeatSlotUnfilled):
 		return errors.New(
 			"Some slots have no key card yet. Gather one card per slot, or " +
-				"skip and continue without address proof.")
+				"skip and continue without address proof, and compare the first two " +
+				"addresses on your computer.")
 	case errors.Is(err, errSeatSlotContested):
 		// The undecidable case, and the one where guessing would be invisible.
 		// It happens when the template declares no fingerprints and two slots

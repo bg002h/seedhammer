@@ -1,8 +1,9 @@
 // Package mk decodes mk1 (account-xpub) constellation strings into the
 // account metadata they carry: network, derivation path, origin fingerprint,
-// policy-id stubs, and the BIP-32 account xpub. mk1 is PUBLIC; this package
+// wallet ties, and the BIP-32 account xpub. mk1 is PUBLIC; this package
 // performs no secret handling. Wire format: mnemonic-key/crates/mk-codec
-// (historical family_token "mk-codec 0.2"; the wire layout is unchanged through 0.6.0).
+// (version 1 of the format, mnemonic-key 4d20b756; SPEC_mk1_optional_wallet_tie_v0_4
+// section 3.3). Its corpora are in testdata/.
 //
 // PROVENANCE PIN (Rust-primary rule). Encode's mint-time refusals track
 // mk-codec 0.6.0's check_key_rules (mnemonic-key 113d8b6, unreleased at the
@@ -30,7 +31,8 @@ var (
 	errUnexpectedEnd          = errors.New("mk: unexpected end of data")
 	errTrailingBytes          = errors.New("mk: trailing bytes after xpub")
 	ErrReservedBits           = errors.New("mk1: reserved bits are not 0")
-	errStubCount              = errors.New("mk: stub_count must be >= 1")
+	ErrTieCountZero           = errors.New("mk1: the card says that it names a wallet, and names none")
+	ErrTiesNotInOrder         = errors.New("mk1: the wallets on the card are not in order")
 	errMalformedPadding       = errors.New("mk: malformed payload padding")
 	errChunkedHeaderMalformed = errors.New("mk: chunked header malformed")
 	errMixedHeaderTypes       = errors.New("mk: mixed header types in chunk set")
@@ -42,7 +44,7 @@ var (
 )
 
 const (
-	mkVersionV01      = 0x00
+	mkVersion         = 0x01
 	typeSingle        = 0x00
 	typeChunked       = 0x01
 	singleHeaderSyms  = 2
@@ -54,7 +56,7 @@ const (
 type VersionError struct{ Got int }
 
 func (e *VersionError) Error() string {
-	return fmt.Sprintf("mk1 version %d is not one this release reads (it reads 0)", e.Got)
+	return fmt.Sprintf("mk1 version %d is not one this release reads (it reads 1)", e.Got)
 }
 
 // VersionDisagreesError refuses a card whose content names another version than
@@ -77,7 +79,7 @@ func checkVersion(syms []byte) error {
 	if len(syms) == 0 {
 		return errUnexpectedEnd
 	}
-	if v := int(syms[0] & 0x1f); v != mkVersionV01 {
+	if v := int(syms[0] & 0x1f); v != mkVersion {
 		return &VersionError{Got: v}
 	}
 	return nil
@@ -160,7 +162,8 @@ func fiveBitToBytes(syms []byte) ([]byte, error) {
 
 const (
 	fingerprintFlagMask   = 0x04
-	reservedMask          = 0x03 // bits 0,1
+	tieFlagMask           = 0x02
+	reservedMask          = 0x01
 	explicitPathIndicator = 0xFE
 	maxPathComponents     = 10
 	xpubCompactBytes      = 73
@@ -173,7 +176,7 @@ type Card struct {
 	Network     string    // "mainnet" | "testnet"; Decode names it from the xpub version; Encode accepts "" or the matching name
 	Path        string    // e.g. "m/48'/0'/0'/2'" ("m" for depth-0)
 	Fingerprint string    // 8 lowercase hex, or "" if absent
-	Stubs       [][4]byte // policy-id stubs (len >= 1)
+	WalletTies  [][4]byte // the wallets the card names, ascending; empty: it names none
 	Xpub        string    // base58 "xpub…"/"tpub…"
 }
 
@@ -286,28 +289,36 @@ func decodeBytecode(b []byte) (Card, error) {
 	if err != nil {
 		return Card{}, err
 	}
-	if v := int(hdr[0] >> 3); v != mkVersionV01 {
-		return Card{}, &VersionDisagreesError{Strings: mkVersionV01, Content: v}
+	if v := int(hdr[0] >> 3); v != mkVersion {
+		return Card{}, &VersionDisagreesError{Strings: mkVersion, Content: v}
 	}
 	if hdr[0]&reservedMask != 0 {
 		return Card{}, ErrReservedBits
 	}
 	fpPresent := hdr[0]&fingerprintFlagMask != 0
-	scb, err := read(1)
-	if err != nil {
-		return Card{}, err
-	}
-	stubCount := int(scb[0])
-	if stubCount == 0 {
-		return Card{}, errStubCount
-	}
-	stubs := make([][4]byte, stubCount)
-	for i := range stubs {
-		sb, err := read(4)
+	// The bit alone says whether the card names a wallet (F3).
+	var ties [][4]byte
+	if hdr[0]&tieFlagMask != 0 {
+		count, err := read(1)
 		if err != nil {
 			return Card{}, err
 		}
-		copy(stubs[i][:], sb)
+		if count[0] == 0 {
+			return Card{}, ErrTieCountZero
+		}
+		ties = make([][4]byte, count[0])
+		for i := range ties {
+			b, err := read(4)
+			if err != nil {
+				return Card{}, err
+			}
+			copy(ties[i][:], b)
+		}
+		for i := 1; i < len(ties); i++ {
+			if bytes.Compare(ties[i-1][:], ties[i][:]) >= 0 {
+				return Card{}, ErrTiesNotInOrder
+			}
+		}
 	}
 	fp := ""
 	if fpPresent {
@@ -332,7 +343,7 @@ func decodeBytecode(b []byte) (Card, error) {
 	if err != nil {
 		return Card{}, err
 	}
-	return Card{Network: network, Path: pathString(comps), Fingerprint: fp, Stubs: stubs, Xpub: xpub}, nil
+	return Card{Network: network, Path: pathString(comps), Fingerprint: fp, WalletTies: ties, Xpub: xpub}, nil
 }
 
 func h(i uint32) uint32 { return i | hardenedBit }

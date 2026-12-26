@@ -29,7 +29,7 @@ import (
 // 3-of-4, and P', the same four keys at threshold 2-of-4.
 //
 // P' IS A DIFFERENT WALLET, not a corrupted P: it is byte-valid, self-consistent
-// and its plates were cut by its own (earlier) run, with its own policy-id stub
+// and its plates were cut by its own (earlier) run, with its own wallet tie
 // binding every key card to it. That is what makes it the attack -- every
 // in-policy check the verify performs compares P' against P' and agrees.
 //
@@ -38,19 +38,19 @@ import (
 func s5PolicyPair(t *testing.T) (engravedMd1, otherMd1, otherPlate []string, slot int) {
 	t.Helper()
 	p, reg, sources, self, cards := s5TraceB(t)
-	engravedMd1, _, _, err := assembleBuildPolicy(p, self, cards)
+	engravedMd1, _, err := assembleBuildPolicy(p, self, cards)
 	if err != nil {
 		t.Fatalf("Trace B did not assemble: %v", err)
 	}
 	sibling := p
 	sibling.K = 2
-	otherMd1, _, _, err = assembleBuildPolicy(sibling, self, cards)
+	otherMd1, _, err = assembleBuildPolicy(sibling, self, cards)
 	if err != nil {
 		t.Fatalf("the 2-of-4 sibling did not assemble: %v", err)
 	}
 
 	// THE PREMISE, MEASURED. Two DIFFERENT wallets: a different spending
-	// threshold, so different md1 bytes and a different policy-id stub. If these
+	// threshold, so different md1 bytes and a different wallet tie. If these
 	// ever became equal this test would be substituting a policy for itself and
 	// would prove nothing.
 	if strings.Join(engravedMd1, "|") == strings.Join(otherMd1, "|") {
@@ -88,7 +88,7 @@ func s5PolicyPair(t *testing.T) (engravedMd1, otherMd1, otherPlate []string, slo
 
 	// The plate the SIBLING's own run cut for that slot, taken from the
 	// production tail rather than hand-built.
-	_, _, cardsOut, err := buildEngraveTail(sources, sibling.Script, reg, s5Net, cards, otherMd1, false)
+	_, _, cardsOut, err := buildEngraveTail(sources, sibling.Script, reg, s5Net, cards, otherMd1, tiesOf(t, otherMd1), false)
 	if err != nil {
 		t.Fatalf("buildEngraveTail(sibling): %v", err)
 	}
@@ -98,7 +98,7 @@ func s5PolicyPair(t *testing.T) (engravedMd1, otherMd1, otherPlate []string, slo
 			plates = append(plates, c.strings)
 		}
 	}
-	b, err := deriveMultisigLeg(m, "", s5Net, otherKeys[slot].OriginPath, otherMd1, false)
+	b, err := deriveMultisigLeg(m, "", s5Net, otherKeys[slot].OriginPath, otherMd1, tiesOf(t, otherMd1), false)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg(sibling @%d): %v", slot, err)
 	}
@@ -176,7 +176,7 @@ func s5DriveVerifyTwoSeeds(t *testing.T, records []string, expected []int, engra
 	ctx.syswBundleSeeds = append([]string(nil), records...)
 
 	frame, quit := runUI(ctx, func() {
-		multisigVerifyFlow(ctx, &descriptorTheme, false, expected, engravedMd1, &verifyRecord{})
+		multisigVerifyFlow(ctx, &descriptorTheme, false, expected, engravedMd1, &verifyRecord{ties: cutTies(engravedMd1)})
 	})
 	defer quit()
 

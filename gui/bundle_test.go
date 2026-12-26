@@ -39,7 +39,7 @@ func singleMD1(tb testing.TB) string {
 func singleMK1Fixture(tb testing.TB) string {
 	tb.Helper()
 	const alphabet = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
-	dataSyms := []byte{0x00, 0x00} // version 0, single card type 0
+	dataSyms := []byte{0x01, 0x00} // version 1, single card type 0
 	for i := 0; i < 10; i++ {      // 10 filler fragment syms → data-part len 28
 		dataSyms = append(dataSyms, byte(i%32))
 	}

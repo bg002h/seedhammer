@@ -378,7 +378,7 @@ prefix:
 	}
 
 	// (5) Assemble via the SOLE md1 producer md.EncodeMultisig.
-	assembledMd1, stub, slots, err := assembleBuildPolicy(p, self, cosigners)
+	assembledMd1, slots, err := assembleBuildPolicy(p, self, cosigners)
 	if err != nil {
 		// SPEC §4.1's refusal is NAMED, not folded into the generic failure. The
 		// generic text ("Couldn't assemble the wallet policy.") describes a device
@@ -412,7 +412,7 @@ prefix:
 		return
 	}
 
-	// (6) Review the (stub, slots) ordering handle (I-ORDER), carrying S1's §0.1
+	// (6) Review the (tie, slots) ordering handle (I-ORDER), carrying S1's §0.1
 	// announcement of which payload cards filled which slots. Back -> abort.
 	//
 	// AND THE KEYS, from S5. Before this the screen showed "@0 (no fp)" on the
@@ -431,7 +431,12 @@ prefix:
 				"again; if it happens twice, rewrite the payload on the host with `me sysw pack`.")
 		return
 	}
-	if !buildReviewFlow(ctx, th, p.Script, stub, slots, slotKeys, p.IncludeFp,
+	name, err := walletNameLine(assembledMd1)
+	if err != nil {
+		showError(ctx, th, "Build Policy", "Couldn't compute this policy's wallet id.")
+		return
+	}
+	if !buildReviewFlow(ctx, th, p.Script, name, slots, slotKeys, p.IncludeFp,
 		buildProvenanceLines(origins, len(mk1s)), heldSlotOrigins(p.SelfSlots, slotOrigins)) {
 		return
 	}
@@ -460,7 +465,7 @@ prefix:
 			showError(ctx, th, "Build Policy", "Couldn't build the template bundle.")
 			return
 		}
-		if !templateConsentFlow(ctx, th, tmplMd1) {
+		if !templateConsentFlow(ctx, th, name, tmplMd1) {
 			return
 		}
 		engraveMd1 = tmplMd1
@@ -492,10 +497,14 @@ prefix:
 
 	// (9) Derive the operator's leg PER HELD SLOT, at that slot's own origin, over
 	// the engrave md1 (full policy OR the stripped template; flows EXACTLY like a
-	// supplied md1; deriveMultisigLeg binds mk1.Stubs form-aware — WalletPolicyId
-	// for full, WDT-Id for template, C2) and engrave.
+	// supplied md1), and engrave. The key cards name the wallet of the full policy in
+	// both forms (D1).
+	ties, ok := newCardTies(ctx, th, assembledMd1)
+	if !ok {
+		return
+	}
 	legs, engravedSlots, cardsOut, terr := buildEngraveTail(sources, p.Script, reg,
-		&chaincfg.MainNetParams, cosigners, engraveMd1, full)
+		&chaincfg.MainNetParams, cosigners, engraveMd1, ties, full)
 	if terr != nil {
 		showError(ctx, th, "Build Policy", "Couldn't derive the bundle from the seed.")
 		return
@@ -564,6 +573,7 @@ prefix:
 	// erased by a later one that passed.
 	var rec verifyRecord
 	rec.cardNet = walletNetwork(nil, cosigners...)
+	rec.ties = ties
 	if !template && len(legs) > 0 {
 		lead, choices := "Verify the engraved plates?", []string{"Verify now", "Skip"}
 		for {
@@ -799,8 +809,8 @@ func buildSeedForSlot(ctx *Context, th *Colors, reg *seedRegistry, slot int) (in
 // OR honest-minimal complex + depth-≥2 experimental gate) for a stripped
 // template md1, then the loud warning. Returns false on Back/abort (fall back to
 // full policy / cancel). It classifies the template via md.DecodeChunks +
-// md.TapTreeDepthChunks and roots the displayed template-id on the WDT-Id stub.
-func templateConsentFlow(ctx *Context, th *Colors, tmplMd1 []string) bool {
+// md.TapTreeDepthChunks, and shows name, the walletNameLine of the policy with its keys.
+func templateConsentFlow(ctx *Context, th *Colors, name string, tmplMd1 []string) bool {
 	tmpl, err := md.DecodeChunks(tmplMd1)
 	if err != nil {
 		showError(ctx, th, "Build Policy", "Couldn't classify the template policy.")
@@ -811,11 +821,6 @@ func templateConsentFlow(ctx *Context, th *Colors, tmplMd1 []string) bool {
 		showError(ctx, th, "Build Policy", "Couldn't classify the template policy.")
 		return false
 	}
-	stub, err := md.FormAwareStubChunks(tmplMd1)
-	if err != nil {
-		showError(ctx, th, "Build Policy", "Couldn't compute the template id.")
-		return false
-	}
 	// The structural summary (Stage 2). A failure here is NOT fatal: the
 	// consent screen falls back to the honest-minimal form, which is what it
 	// showed before the summary existed. Refusing to engrave because a
@@ -824,14 +829,14 @@ func templateConsentFlow(ctx *Context, th *Colors, tmplMd1 []string) bool {
 	if err != nil {
 		shape = md.PolicyShape{}
 	}
-	return confirmReviewScreen(ctx, th, "Template-only md1", templateConsentLines(tmpl, stub, depth, shape))
+	return composerReadScreen(ctx, th, "Template-only md1", templateConsentLines(tmpl, name, depth, shape))
 }
 
 // multisigBuildExperimentalWarning is the MANDATORY, unskippable, operator-
 // acknowledged warning shown immediately before any Build-path engrave (I-WARN):
 // the device-authored policy is NOT validated end-to-end (no coordinator /
 // hardware round-trip), so the operator MUST verify the assembled descriptor +
-// the shown stub/per-slot fingerprints against their coordinator BEFORE funding.
+// the shown tie/per-slot fingerprints against their coordinator BEFORE funding.
 // Hold to confirm; Back/ConfirmNo returns false and the caller ABORTS the
 // engrave. There is no skip/setting path. Mirrors childSeedWarning.
 //
@@ -860,7 +865,7 @@ func multisigBuildExperimentalWarning(ctx *Context, th *Colors) bool {
 // multisigBuildExperimentalWarningBody is the warning's text.
 //
 // IT USED TO TEACH A CHECK THAT CANNOT CHECK. The shipped body said "verify the
-// assembled descriptor and the shown policy stub + per-slot fingerprints against
+// assembled descriptor and the shown wallet tie + per-slot fingerprints against
 // your coordinator/wallet BEFORE funding", and the fingerprint half of that is
 // void twice over:
 //
@@ -899,7 +904,7 @@ func multisigBuildExperimentalWarningBody() string {
 		"A matching fingerprint is not that check: a card states its own, and nothing " +
 		"binds it to the key.\n" +
 		"What settles it is restoring these plates in your coordinator and seeing your " +
-		"own first receive address.\n\nHold button to confirm."
+		"own first two receive addresses.\n\nHold button to confirm."
 }
 
 // buildCosignerCards filters the gathered cards down to EXACTLY `want` cosigner
@@ -1453,19 +1458,19 @@ func cosignerFromCard(card mk.Card, includeFp bool) (md.MultisigCosigner, error)
 // order, ascending. Before S5 this was a single (selfXpub, selfMasterFP) pair at
 // p.SelfSlot -- a shape that cannot express Trace B, where the operator holds
 // three slots across two masters.
-func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk.Card) (out []string, stub [4]byte, slots []md.SlotInfo, err error) {
+func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk.Card) (out []string, slots []md.SlotInfo, err error) {
 	if p.N < 1 {
-		return nil, [4]byte{}, nil, errBuildSlotCount
+		return nil, nil, errBuildSlotCount
 	}
 	// Defensive bounds: the @S picker is bounded to 0..n-1, but assembleBuildPolicy
 	// must never panic on an out-of-range or repeated held slot (fuzz/robustness).
 	bySlot := make(map[int]heldSlotKey, len(self))
 	for _, h := range self {
 		if h.Slot < 0 || h.Slot >= p.N {
-			return nil, [4]byte{}, nil, errBuildSlotCount
+			return nil, nil, errBuildSlotCount
 		}
 		if _, dup := bySlot[h.Slot]; dup {
-			return nil, [4]byte{}, nil, errBuildSlotCount
+			return nil, nil, errBuildSlotCount
 		}
 		bySlot[h.Slot] = h
 	}
@@ -1475,7 +1480,7 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 	// -- the ruling that forbids assuming n-1 (F-173) is about the PAYLOAD's
 	// supply, never about the assembled set.
 	if len(cosigners) != p.N-len(self) {
-		return nil, [4]byte{}, nil, errBuildSlotCount
+		return nil, nil, errBuildSlotCount
 	}
 
 	all := make([]md.MultisigCosigner, p.N)
@@ -1484,7 +1489,7 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 		if h, held := bySlot[slot]; held {
 			selfCC, selfPK, _, derr := decodeXpubBytes(h.Xpub)
 			if derr != nil {
-				return nil, [4]byte{}, nil, derr
+				return nil, nil, derr
 			}
 			c := md.MultisigCosigner{
 				ChainCode:        selfCC,
@@ -1501,9 +1506,9 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 		c, cerr := cosignerFromCard(cosigners[gi], p.IncludeFp)
 		if cerr != nil {
 			if _, pathErr := bip32.ParsePath(cosigners[gi].Path); pathErr != nil {
-				return nil, [4]byte{}, nil, errBuildMalformedOrigin{slot}
+				return nil, nil, errBuildMalformedOrigin{slot}
 			}
-			return nil, [4]byte{}, nil, cerr
+			return nil, nil, cerr
 		}
 		all[slot] = c
 		gi++
@@ -1525,7 +1530,7 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 	// screen renders every slot "(no fp)", so a wallet one master can spend alone
 	// looks exactly like a wallet three masters share.
 	if a, b, dup := duplicateSlotPair(all); dup {
-		return nil, [4]byte{}, nil, errBuildDuplicateKey{SlotA: a, SlotB: b}
+		return nil, nil, errBuildDuplicateKey{SlotA: a, SlotB: b}
 	}
 
 	// A supplied key card on a foreign network, over every slot of the set, the
@@ -1540,7 +1545,7 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 		}
 		path, perr := bip32.ParsePath(cosigners[gi].Path)
 		if perr != nil {
-			return nil, [4]byte{}, nil, perr
+			return nil, nil, perr
 		}
 		slotPaths = append(slotPaths, path)
 		cardSlots = append(cardSlots, slot)
@@ -1548,7 +1553,7 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 	}
 	for i, slot := range cardSlots {
 		if c := cosigners[i]; keyCardNetworkRefused(slotPaths, c, cosigners...) {
-			return nil, [4]byte{}, nil, errBuildCardNetwork{Slot: slot, Mainnet: composerCardIsMainnet(c)}
+			return nil, nil, errBuildCardNetwork{Slot: slot, Mainnet: composerCardIsMainnet(c)}
 		}
 	}
 
@@ -1579,7 +1584,7 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 	} else {
 		req.OriginMode = md.OriginDivergent
 	}
-	out, stub, slots, err = md.EncodeMultisig(req)
+	out, slots, err = md.EncodeMultisig(req)
 	if err != nil {
 		// SPEC M-1, NAMED RATHER THAN GENERIC. A depth-0 card ("m") parses to a
 		// ZERO-component origin, which md refuses in either mode
@@ -1600,11 +1605,11 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 				}
 				gi++
 			}
-			return nil, [4]byte{}, nil, errBuildEmptyOrigin{Slot: slot, Declared: declared}
+			return nil, nil, errBuildEmptyOrigin{Slot: slot, Declared: declared}
 		}
-		return nil, [4]byte{}, nil, err
+		return nil, nil, err
 	}
-	return out, stub, slots, nil
+	return out, slots, nil
 }
 
 // commonOrigin reports the ONE origin every cosigner declares, or ok=false when
@@ -1642,13 +1647,13 @@ func emptyOriginSlot(all []md.MultisigCosigner) (int, bool) {
 	return 0, false
 }
 
-// buildReviewLines renders the (stub, slots) ordering-verification handle
-// (I-ORDER): the 4-byte policy stub, each slot @N -> fingerprint (or "no fp"
+// buildReviewLines renders the (tie, slots) ordering-verification handle
+// (I-ORDER): the wallet tie, each slot @N -> fingerprint (or "no fp"
 // under the homogeneous Omit choice), and the M1 note that the fp-presence
 // choice changes the WalletPolicyId — so the operator records/matches the right
 // id against their coordinator BEFORE funding.
 // `provenance` carries S1's §0.1 announcement (which payload cards filled which
-// slots) and is placed FIRST, above the stub: it is the one line on this screen
+// slots) and is placed FIRST, above the tie: it is the one line on this screen
 // whose subject is an assumption the device made rather than a parameter the
 // operator picked, and §0.1 clause 3 puts such an announcement on the
 // confirmation surface itself, not below the fold. Empty for a set that reached
@@ -1656,7 +1661,7 @@ func emptyOriginSlot(all []md.MultisigCosigner) (int, bool) {
 //
 // `script` drives §0.1a's ORIGIN announcement, which is the second assumption on
 // this screen and the one nobody owned until 2026-08-15. It sits with the
-// provenance line, above the stub, for the same clause-3 reason.
+// provenance line, above the tie, for the same clause-3 reason.
 //
 // `slotKeys` IS THE POLICY'S CONTENTS, and until S5 this screen did not show
 // them. It printed "@0 fp xxxxxxxx", or on the DEFAULT path -- fingerprints are
@@ -1673,7 +1678,7 @@ func emptyOriginSlot(all []md.MultisigCosigner) (int, bool) {
 // ANY page (Button3 continues wherever the pager is), so a line added at the
 // bottom can be committed past unread; the plate census puts its note first for
 // exactly this reason.
-func buildReviewLines(script md.MultisigScript, stub [4]byte, slots []md.SlotInfo, slotKeys []string, includeFp bool, provenance []string, held []heldSlotOrigin) []string {
+func buildReviewLines(script md.MultisigScript, name string, slots []md.SlotInfo, slotKeys []string, includeFp bool, provenance []string, held []heldSlotOrigin) []string {
 	lines := []string{
 		"Check each key below against your coordinator, or against the card it came " +
 			"from, before you continue.",
@@ -1681,7 +1686,7 @@ func buildReviewLines(script md.MultisigScript, stub [4]byte, slots []md.SlotInf
 	lines = append(lines, provenance...)
 	lines = append(lines, buildOriginAnnouncement(script, held)...)
 	lines = append(lines,
-		fmt.Sprintf("Policy stub: %x", stub),
+		strings.ToUpper(name[:1])+name[1:],
 		"Slots:",
 	)
 	for i, s := range slots {
@@ -1916,12 +1921,12 @@ func heldOriginSummary(script md.MultisigScript, held []heldSlotOrigin) (scalar,
 	return "", joinAnd(parts)
 }
 
-// buildReviewFlow displays the read-only (stub, slots) review and lets the
-// operator Continue (Button3 -> true) or Back (Button1 -> false). Reuses the
-// paged read-only restore-doc screen idiom.
-func buildReviewFlow(ctx *Context, th *Colors, script md.MultisigScript, stub [4]byte, slots []md.SlotInfo, slotKeys []string, includeFp bool, provenance []string, held []heldSlotOrigin) bool {
-	lines := buildReviewLines(script, stub, slots, slotKeys, includeFp, provenance, held)
-	return confirmReviewScreen(ctx, th, "Policy Review", lines)
+// buildReviewFlow displays the read-only (tie, slots) review and lets the
+// operator Continue (Button3 -> true, once the last page was shown) or Back
+// (Button1 -> false).
+func buildReviewFlow(ctx *Context, th *Colors, script md.MultisigScript, name string, slots []md.SlotInfo, slotKeys []string, includeFp bool, provenance []string, held []heldSlotOrigin) bool {
+	lines := buildReviewLines(script, name, slots, slotKeys, includeFp, provenance, held)
+	return composerReadScreen(ctx, th, "Policy Review", lines)
 }
 
 // confirmReviewScreen is a paged, read-only confirm screen: Button3 -> true

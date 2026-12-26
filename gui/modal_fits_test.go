@@ -392,7 +392,7 @@ func TestModalsThisBlockTouchesAreDrawnInFull(t *testing.T) {
 		{"H6 §5.3, the preimage-plate refusal", composerCopyPreimagePlateRefusal()},
 		{"H6 §5.2, the Hashlock plates flow's own abort", composerCopyHashlockPlatesNotCut()},
 		{"H6 §5.2, the empty-payload refusal", composerCopyHashlockPlatesEmpty()},
-		{"H6 §5.2, no mk1 stub from the payload's md1", composerCopyHashlockPlatesNoStub()},
+		{"H6 §5.2, no wallet from the payload's md1", composerCopyHashlockPlatesNoWallet()},
 		{"H6 §5.2, no md1 holds the preimage", composerCopyHashlockPlatesNotInPolicy(md.KindRipemd160)},
 		{"verify, three ms1 plates with corrected letters", verifyMiscutBody([]ms1Miscut{
 			{slots: []int{0, 1, 2}, letters: 4}, {slots: []int{3, 4, 5}, letters: 4}, {slots: []int{6, 7, 8}, letters: 4}})},
@@ -481,9 +481,10 @@ func TestConfirmScreensThisBlockTouchesAreDrawnInFull(t *testing.T) {
 const (
 	consentPlateAlone  = "This plate alone cannot restore the wallet."
 	consentKeepCards   = "Keep every key card with it."
-	consentNoteAddress = "For mnemonic restore keep the seed and note one receive address."
+	consentKeepSeed    = "For mnemonic restore keep the seed."
+	consentNoteAddress = "Note the first two receive addresses from your wallet app, to check a restore."
 	consentMayNotRead  = "This machine may not be able to read the set back."
-	// The fourth as templateConsentLines passes it, with its line break.
+	// The fifth as templateConsentLines passes it, with its line break.
 	consentMayNotReadDrawn = "This machine may not be able to\nread the set back."
 )
 
@@ -517,7 +518,7 @@ func drawnOnOnePage(pages []string, sentence string) bool {
 	return false
 }
 
-// No line of the four sentences reaches the navigation buttons: a centred line
+// No line of the five sentences reaches the navigation buttons: a centred line
 // wider than the panel less two button widths runs under them, and the text
 // assertions below would still pass.
 func TestTemplateConsentTextClearsTheButtons(t *testing.T) {
@@ -526,7 +527,7 @@ func TestTemplateConsentTextClearsTheButtons(t *testing.T) {
 	n := 0
 	for _, line := range templateWarningLines(consentMayNotReadDrawn) {
 		sentence := strings.ReplaceAll(line, "\n", " ")
-		if sentence != consentPlateAlone && sentence != consentKeepCards &&
+		if sentence != consentPlateAlone && sentence != consentKeepCards && sentence != consentKeepSeed &&
 			sentence != consentNoteAddress && sentence != consentMayNotRead {
 			continue
 		}
@@ -537,11 +538,11 @@ func TestTemplateConsentTextClearsTheButtons(t *testing.T) {
 			t.Errorf("%q is %d px wide, the buttons leave %d", line, sz.X, limit)
 		}
 	}
-	if n != 4 {
-		t.Errorf("%d of the four sentences found", n)
+	if n != 5 {
+		t.Errorf("%d of the five sentences found", n)
 	}
 	// The older lines too: the added ones move them down beside the buttons.
-	for _, line := range templateConsentLines(md.Template{}, [4]byte{}, 0, md.PolicyShape{}) {
+	for _, line := range templateConsentLines(md.Template{}, "template id starts: deadbeef", 0, md.PolicyShape{}) {
 		_, sz := widget.Labelw(&ctx.B, ctx.Styles.body, 4*sh2DisplaySize.X, descriptorTheme.Text, line)
 		if sz.X > limit {
 			t.Errorf("%q is %d px wide, the buttons leave %d", line, sz.X, limit)
@@ -549,7 +550,7 @@ func TestTemplateConsentTextClearsTheButtons(t *testing.T) {
 	}
 }
 
-// The multisig consent: all four sentences, each drawn whole on a page.
+// The multisig consent: all five sentences, each drawn whole on a page.
 func TestMultisigTemplateConsentText(t *testing.T) {
 	for _, c := range []struct{ name, file string }{
 		{"wsh sortedmulti", "../md/testdata/template/wsh_sortedmulti.tmpl.md1.txt"},
@@ -562,7 +563,7 @@ func TestMultisigTemplateConsentText(t *testing.T) {
 				p.display = sh2DisplaySize
 				ctx := NewContext(p)
 				frame, quit := runUI(ctx, func() {
-					templateConsentFlow(ctx, &descriptorTheme, tmpl)
+					templateConsentFlow(ctx, &descriptorTheme, "wallet tie: 7cb27ebf", tmpl)
 				})
 				defer quit()
 				first, ok := frame()
@@ -570,7 +571,7 @@ func TestMultisigTemplateConsentText(t *testing.T) {
 					t.Fatal("no consent screen")
 				}
 				pages := reviewPages(t, ctx, frame, first)
-				for _, s := range []string{consentPlateAlone, consentKeepCards, consentNoteAddress, consentMayNotRead} {
+				for _, s := range []string{consentPlateAlone, consentKeepCards, consentKeepSeed, consentNoteAddress, consentMayNotRead} {
 					if !drawnOnOnePage(pages, s) {
 						t.Errorf("no page draws %q; pages: %q", s, pages)
 					}
@@ -580,8 +581,8 @@ func TestMultisigTemplateConsentText(t *testing.T) {
 	}
 }
 
-// The single-sig consent, as the program shows it: the first three sentences.
-// The fourth is false there (TestSingleSigTemplateSetReadsBack).
+// The single-sig consent, as the program shows it: the first four sentences.
+// The fifth is false there (TestSingleSigTemplateSetReadsBack).
 func TestSingleSigTemplateConsentText(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		p := newPlatform()
@@ -611,7 +612,10 @@ func TestSingleSigTemplateConsentText(t *testing.T) {
 			t.Fatalf("template consent not shown; got %q", first)
 		}
 		pages := reviewPages(t, ctx, frame, first)
-		for _, s := range []string{consentPlateAlone, consentKeepCards, consentNoteAddress} {
+		if len(pages) != 1 {
+			t.Errorf("%d pages: this screen takes the checkmark before its last page is shown", len(pages))
+		}
+		for _, s := range []string{consentPlateAlone, consentKeepCards, consentKeepSeed, consentNoteAddress} {
 			if !drawnOnOnePage(pages, s) {
 				t.Errorf("no page draws %q; pages: %q", s, pages)
 			}

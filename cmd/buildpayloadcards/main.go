@@ -37,11 +37,6 @@ const (
 	masterC = "letter advice cage absurd amount doctor acoustic avoid letter advice cage above"
 )
 
-// stub is a placeholder policy-id stub. mk1 requires one; buildCosignerCards
-// decodes the card and does not check it, so a fixed value keeps these cards
-// usable for any policy a walk builds. Not a real wallet's id.
-var stub = [4]byte{0x5b, 0x48, 0xaf, 0x35}
-
 type card struct {
 	label    string
 	mnemonic string
@@ -108,11 +103,11 @@ func main() {
 		if err != nil {
 			fatal("neuter %s: %v", w.label, err)
 		}
+		// No wallet tie: these keys are of no wallet until a walk builds one.
 		strs, err := mk.Encode(mk.Card{
 			Network:     "mainnet",
 			Path:        pathStr,
 			Fingerprint: mfp,
-			Stubs:       [][4]byte{stub},
 			Xpub:        pub.String(),
 		})
 		if err != nil {

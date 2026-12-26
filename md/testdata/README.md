@@ -171,17 +171,13 @@ and @1 (fingerprint 73c5da0a), encoded by the Rust primary at descriptor-mnemoni
     md encode --force-chunked "<the .template>" --key @0=<xpub> --key @1=<xpub> \
       --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a
 
-It exists because `gap_tr_leaf_pkh` stopped being a gap: Stage 2's `pk_h` arm
-derives it (`gui/policy_address_test.go`, `TestThePkhTapLeafGapIsCLOSED`), and
-`TestWalletPolicyConsentNeverHidesTheAbsenceOfAddresses` needed a KEYED shape the
-emitter still refuses to show the "can't derive" consent wording on. `andor` is
-that shape (`md/script_emit.go` has no `tagAndOr` arm). No `.conformance.json`:
-nothing asserts its addresses, and the `keyed_*` globs do not enrol `gap_*`. When
-an `andor` arm lands, this test fails; unlike its two predecessors this fixture
-carries no vendored Rust addresses, so whoever closes the gap must first generate
-`gap_wsh_andor.conformance.json` from the primary (`md address` at the pinned
-commit) to have ground truth to be right against.
-
+It was the keyed shape that the emitter still refused, until the emitter got its
+`andor` arm with the key card tie (2026-12-25): `md compile` writes `andor` for the
+plainest recovery wallets, and without the arm the device could compare none of
+their key cards. The arm is held by `md/testdata/andor_vectors.tsv`, whose ties and
+addresses are the primary's and whose addresses Bitcoin Core 31.1 derived too. The
+"can't derive" wording has the fork-built `gap_wsh_raw_pkh` now, a card with a raw
+key hash (`md/underivable_fixture_test.go`).
 
 ## `md/testdata/forkbuilt/` — fixtures that are NOT vendored (F-615)
 
@@ -194,6 +190,7 @@ different reasons, and they retire on different days:
 | --- | --- | --- |
 | `keyed_tr_multi_a.md1.txt`, `keyed_tr_sortedmulti_a.md1.txt` | **Pins (F-533/F-529, fork `476249f`).** These two ARE vendored today and are byte-identical copies. F-529 records that a re-vendor from the primary would DELETE them — and they are the only witnesses F-533's BIP-388 key-path-and-leaf refusal has, so the refusal would become unreproducible the day the corpus catches up. | Never on a schedule. They stay until F-533's refusal is retired or the primary ships the vectors again permanently. |
 | `dup_seat_wsh_sortedmulti_k1.md1.txt`, `dup_seat_wsh_sortedmulti_k2.md1.txt`, `dup_seat_wsh_sortedmulti_k1_keyless.md1.txt` | **Fork-native (F-531).** The repeated-seat shape they carry cannot be produced by any shipped encoder, so there is nothing to vendor. `md/dup_seat_fixture_test.go` rebuilds them from the tree as an anti-decay gate. | Only with F-531's refusal. |
+| `gap_wsh_raw_pkh.md1.txt` | **Fork-native.** A keyed policy that decodes and has no script on this device; no tool writes one. `md/underivable_fixture_test.go` rebuilds it. | When another shape stands for "can't derive". |
 
 Two gates keep the pins honest, both in `md/f533_pinned_vectors_test.go`:
 

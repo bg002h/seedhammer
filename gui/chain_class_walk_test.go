@@ -545,7 +545,7 @@ func TestChainMdMkFromTheEmulatorsOwnPayloadToFourPlates(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := newChainWalkFlow(t, "chain-mdmk", buildMultisigPolicyFlow)
 		defer w.quit()
-		// The blob carries master A's mnemonic beside the nine mk1 chunks, so
+		// The blob carries master A's mnemonic beside the eight mk1 chunks, so
 		// it IS secret-bearing and the F1 screens are walked here too.
 		w.assertF1(true)
 		w.eng.keepWordsIn(t)
@@ -602,7 +602,7 @@ func TestChainMdMkFromTheEmulatorsOwnPayloadToFourPlates(t *testing.T) {
 		rest := []chainMdMkStep{
 			{ppQuestion, 0, "Skip"},
 			{"Key sources", 0, "the slot-source review"},
-			{"Policy stub", 0, "the Policy Review"},
+			{"Wallet tie:", 0, "the Policy Review"},
 			{"Which md1?", 0, "the full policy md1"},
 		}
 		for _, s := range rest {
@@ -634,6 +634,9 @@ func TestChainMdMkFromTheEmulatorsOwnPayloadToFourPlates(t *testing.T) {
 			for i := 0; i < s.downs; i++ {
 				click(&w.ctx.Router, Down)
 				w.frame()
+			}
+			if s.needle == "Wallet tie:" {
+				readToEnd(&w.ctx.Router, w.frame)
 			}
 			w.confirm()
 		}

@@ -26,16 +26,16 @@ type Passphrase struct {
 	// SeedFP and CombinedFP are canonical 8-hex-digit fingerprints, or empty.
 	SeedFP     string
 	CombinedFP string
-	// PolicyID is the canonical 8-hex-digit wallet-policy-id / WDT-id stub
-	// (S6b spec 2.4), pre-formatted by the caller, or empty. backup takes no
-	// dependency on md: the caller passes hex, exactly as it already does for
-	// the fingerprints. Rendered only on the DERIVED footer (R-H); the
-	// standalone/typed path has no descriptor and never sets this.
-	PolicyID string
+	// WalletTie is the wallet's tie in 8 hex digits, pre-formatted by the
+	// caller, or empty. backup takes no dependency on md: the caller passes hex,
+	// exactly as it already does for the fingerprints. Rendered only on the
+	// DERIVED footer (R-H); the standalone/typed path has no descriptor and never
+	// sets this.
+	WalletTie string
 	// Derived records the PROVENANCE of SeedFP/CombinedFP: true when this
 	// device derived them itself, false (the zero value) when the operator
 	// typed them. This is what SELECTS the footer text (S6b R-D, spec
-	// 2.3d) -- NEVER PolicyID's presence. Keying on PolicyID instead would
+	// 2.3d) -- NEVER WalletTie's presence. Keying on WalletTie instead would
 	// let a future path that preloads fingerprints without a descriptor
 	// print "DERIVED" over values it never checked, and would let a policy
 	// id reaching this struct without Derived set silently annex itself
@@ -103,13 +103,13 @@ func passphraseQRCode(plate Passphrase) (*qr.Code, error) {
 }
 
 func EngravePassphrase(params engrave.Params, plate Passphrase) (engrave.Engraving, error) {
-	// Only the derived footer renders a policy ID. Typed metadata never
-	// acquires derived status just because an ID was supplied.
+	// Only the derived footer renders a wallet tie. Typed metadata never
+	// acquires derived status just because a tie was supplied.
 	valid := func(s string) bool {
 		_, err := passphrase.ValidateFingerprint(s)
 		return len(s) == passphrase.FingerprintLen && err == nil
 	}
-	if (plate.SeedFP != "" && !valid(plate.SeedFP)) || (plate.CombinedFP != "" && !valid(plate.CombinedFP)) || (plate.Derived && !valid(plate.PolicyID)) {
+	if (plate.SeedFP != "" && !valid(plate.SeedFP)) || (plate.CombinedFP != "" && !valid(plate.CombinedFP)) || (plate.Derived && !valid(plate.WalletTie)) {
 		return nil, passphrase.ErrBadFingerprint
 	}
 	var qrc *engrave.ConstantQRCmd
@@ -184,46 +184,17 @@ const passphraseLegend = string(SpaceMark) + " = SPACE"
 const passphraseFooter = "FINGERPRINTS TYPED, NOT VERIFIED"
 
 // passphraseFooterDerivedPrefix and passphraseFooterDerivedSuffix build the
-// PRELOADED path's footer (S6b R-H, WITH A MEASURED CORRECTION -- see
-// below): "POLICY <8 hex, grouped>  DERIVED", 25 characters. The policy id
-// rides IN this line because R-H rejected every alternative that would need
-// a third band line: a free band slot cannot be relied on (present
-// unpredictably, keyed to whether the passphrase has a space), and every
-// other option was worse.
-//
-// CORRECTION TO R-H'S LITERAL STRING (S6b P3 implementation finding).
-// R-H specified "POLICY 1A2B 3C4D  DERIVED, NOT TYPED" (36 chars, 72mm) as
-// fitting "the 42-character band" per SPIKE_s6b_q2_results.md §3b. That
-// figure measures a DIFFERENT, LOOSER bound than the one this file already
-// enforces: §3b's "42 characters" is the point text run off the 85mm
-// PLATE'S edges entirely (537600 device units); this file's own
-// PRE-EXISTING TestPassphraseBandBudget pins a tighter, independently-
-// derived cap from "spec 4.3: no metadata line may exceed 64mm" (409600
-// units), sized to clear the 10mm corner screw-hole bands by 0.5mm on each
-// side -- a 2-D geometric constraint, not merely "does it fall off the
-// plate". SPIKE §3b's own table lists the EXISTING 32-char
-// "FINGERPRINTS TYPED, NOT VERIFIED" line at exactly 409600 units -- i.e.
-// already AT the 64mm ceiling with zero spare -- but the spike's narrative
-// framed 42 characters as the budget without cross-checking that number
-// against this file's own test. R-H's 36-character string measures 460800
-// units: 51200 units (8mm) OVER the 64mm cap, into the screw-hole zone,
-// confirmed by actually running TestPassphraseBandBudget against it (RED).
-//
-// This 25-character form keeps R-H's chosen prefix format (POLICY + the
-// grouped hex, the same double-space separator SPIKE's own table uses
-// elsewhere) and drops only ", NOT TYPED": "DERIVED" is already a positive,
-// true claim on this path, and the acceptance screen preceding it already
-// states the source in those words (S6b spec 2.2: "this session's own
-// derivation"). It is NOT an operator-approved wording the way R-M's arm
-// was -- flagged in the P3 report for confirmation at the phase gate,
-// exactly as a spec defect found in implementation is supposed to be.
+// PRELOADED path's footer (S6b R-H): "wallet tie: <8 hex>  DERIVED", 29
+// characters. The tie rides IN this line because R-H rejected every alternative
+// that would need a third band line. No metadata line may exceed 64mm, which is
+// 32 characters (TestPassphraseBandBudget): the corner screw holes are beside it.
 const (
-	passphraseFooterDerivedPrefix = "POLICY "
+	passphraseFooterDerivedPrefix = "wallet tie: "
 	passphraseFooterDerivedSuffix = "  DERIVED"
 )
 
 // PassphraseFooterFor selects S6b's footer TEXT. It reads plate.Derived, a
-// recorded PROVENANCE -- NEVER plate.PolicyID's presence (spec 2.3d, R-D):
+// recorded PROVENANCE -- NEVER plate.WalletTie's presence (spec 2.3d, R-D):
 // see the field doc on Passphrase.Derived for why that distinction is
 // normative rather than stylistic.
 //
@@ -240,7 +211,7 @@ func PassphraseFooterFor(plate Passphrase) string {
 	if !plate.Derived {
 		return passphraseFooter
 	}
-	return passphraseFooterDerivedPrefix + passphrase.GroupFingerprint(plate.PolicyID) + passphraseFooterDerivedSuffix
+	return passphraseFooterDerivedPrefix + plate.WalletTie + passphraseFooterDerivedSuffix
 }
 
 // passphraseLayoutFor lays out plate, reserving room for a qrDim-module QR.

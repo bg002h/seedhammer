@@ -72,7 +72,7 @@ func sharedOrigin4828() []PathComponent {
 }
 
 // TestEncodeMultisigSmoke: a 2-of-3 wsh(sortedmulti) over three distinct keys
-// encodes to >=2 chunks, the returned stub == WalletPolicyIDStubChunks(out), and
+// encodes to >=2 chunks, it has a wallet tie, and
 // the slots reflect cosigner order with the right fp-presence.
 func TestEncodeMultisigSmoke(t *testing.T) {
 	cc, pk := mkXpub65(t, "101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f", "03a9394a2f1a4f99613a716956c8540f6dba6f18931c2639107221b267d740af23")
@@ -88,7 +88,7 @@ func TestEncodeMultisigSmoke(t *testing.T) {
 		OriginMode:   OriginShared,
 		SharedOrigin: sharedOrigin4828(),
 	}
-	out, stub, slots, err := EncodeMultisig(req)
+	out, slots, err := EncodeMultisig(req)
 	if err != nil {
 		t.Fatalf("EncodeMultisig: %v", err)
 	}
@@ -100,12 +100,8 @@ func TestEncodeMultisigSmoke(t *testing.T) {
 			t.Fatalf("chunk not ValidMD: %s", s)
 		}
 	}
-	wantStub, err := WalletPolicyIDStubChunks(out)
-	if err != nil {
-		t.Fatalf("WalletPolicyIDStubChunks: %v", err)
-	}
-	if stub != wantStub {
-		t.Fatalf("returned stub %x != WalletPolicyIDStubChunks(out) %x", stub, wantStub)
+	if tie, err := WalletTie(out); err != nil || tie == ([4]byte{}) {
+		t.Fatalf("WalletTie = %x, %v", tie, err)
 	}
 	if len(slots) != 3 {
 		t.Fatalf("want 3 slots, got %d", len(slots))
@@ -293,7 +289,7 @@ func TestEncodeMultisigFullPolicyParity(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			m := loadMultisigMeta(t, name)
 			req := reqFromMeta(t, m)
-			out, stub, _, err := EncodeMultisig(req)
+			out, _, err := EncodeMultisig(req)
 			if err != nil {
 				t.Fatalf("EncodeMultisig: %v", err)
 			}
@@ -320,9 +316,6 @@ func TestEncodeMultisigFullPolicyParity(t *testing.T) {
 			id, _ := WalletPolicyIdChunks(out)
 			if hex.EncodeToString(id[:]) != m.WPID {
 				t.Fatalf("WalletPolicyId: got %x want %s", id, m.WPID)
-			}
-			if hex.EncodeToString(stub[:]) != m.Stub {
-				t.Fatalf("stub: got %x want %s", stub, m.Stub)
 			}
 			tpl, _, err := ExpandWalletPolicyChunks(out)
 			if err != nil {
@@ -379,7 +372,7 @@ func TestEncodeMultisigT6bByteExact(t *testing.T) {
 		},
 		K: 2, Script: MultisigWsh, OriginMode: OriginShared, SharedOrigin: sharedOrigin4828(),
 	}
-	out, stub, slots, err := EncodeMultisig(req)
+	out, slots, err := EncodeMultisig(req)
 	if err != nil {
 		t.Fatalf("EncodeMultisig: %v", err)
 	}
@@ -394,9 +387,6 @@ func TestEncodeMultisigT6bByteExact(t *testing.T) {
 	id, _ := WalletPolicyIdChunks(out)
 	if hex.EncodeToString(id[:]) != "7b716421db8b9f462967d04e0f8a3fd5" {
 		t.Fatalf("WalletPolicyId = %x, want 7b716421db8b9f462967d04e0f8a3fd5", id)
-	}
-	if hex.EncodeToString(stub[:]) != "7b716421" {
-		t.Fatalf("stub = %x, want 7b716421", stub)
 	}
 	for i, s := range slots {
 		if s.FpPresent {
@@ -414,7 +404,7 @@ func TestEncodeMultisigRoundTrip(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			m := loadMultisigMeta(t, name)
 			req := reqFromMeta(t, m)
-			out, stub, slots, err := EncodeMultisig(req)
+			out, slots, err := EncodeMultisig(req)
 			if err != nil {
 				t.Fatalf("EncodeMultisig: %v", err)
 			}
@@ -464,9 +454,6 @@ func TestEncodeMultisigRoundTrip(t *testing.T) {
 			if idChunks != idDesc {
 				t.Fatalf("WalletPolicyIdChunks %x != WalletPolicyId(Reassemble) %x", idChunks, idDesc)
 			}
-			if [4]byte(idChunks[:4]) != stub {
-				t.Fatalf("stub %x != id prefix %x", stub, idChunks[:4])
-			}
 			// slots reflect order + fp presence.
 			for i, s := range slots {
 				if int(s.Index) != i || s.FpPresent != req.Cosigners[i].FpPresent {
@@ -513,7 +500,7 @@ func TestEncodeMultisigRefuse(t *testing.T) {
 		{"bad-origin-mode", mkReq(func(r *EncodeMultisigRequest) { r.OriginMode = OriginMode(99) }), errMultisigBadOriginMode},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, _, _, err := EncodeMultisig(tc.req)
+			_, _, err := EncodeMultisig(tc.req)
 			if err == nil {
 				t.Fatalf("%s: got nil error, want %v", tc.name, tc.wantErr)
 			}
@@ -541,7 +528,7 @@ func TestEncodeMultisigRefuse(t *testing.T) {
 // entry, so EncodeMultisig's output is always a KEYED wallet policy — and
 // nothing is ever seated onto a keyed card, because it carries its own keys.
 //
-// Asserted through FormAwareStub, which is the codec's own answer to "which
+// Asserted through FormAwareIdChunks, which is the codec's own answer to "which
 // form is this": a keyed policy roots on WalletPolicyId, a keyless template on
 // WalletDescriptorTemplateId. Deliberately NOT asserted by reading the type
 // definition, which is what "structural rather than careful" would otherwise
@@ -567,50 +554,22 @@ func TestEncodeMultisigAlwaysEmitsAKeyedCard(t *testing.T) {
 		OriginMode:   OriginShared,
 		SharedOrigin: sharedOrigin4828(),
 	}
-	out, stub, _, err := EncodeMultisig(req)
+	out, _, err := EncodeMultisig(req)
 	if err != nil {
 		t.Fatalf("EncodeMultisig: %v", err)
 	}
 
-	policyStub, err := WalletPolicyIDStubChunks(out)
+	// The answer is read back off the WIRE: the device engraves strings, and it
+	// is the strings a restorer will hold.
+	if id, kind, err := FormAwareIdChunks(out); err != nil || kind != WalletIdPolicy {
+		t.Fatalf("EncodeMultisig emitted a KEYLESS template (%s %x, %v), so the device can now "+
+			"engrave a backup that cannot be seated. F-227's advisory is due here too.", kind, id, err)
+	}
+	keyless, err := StripToTemplate(out)
 	if err != nil {
-		t.Fatalf("WalletPolicyIDStubChunks: %v", err)
+		t.Fatal(err)
 	}
-
-	// THE ASSERTION BELOW MUST BE ABLE TO FAIL. It compares the form-aware stub
-	// against the WalletPolicyId, which discriminates nothing if the two id
-	// spaces happen to agree for this descriptor. Prove they disagree first, or
-	// the rest of this test is decoration that would pass for a keyless card.
-	d, err := Reassemble(out)
-	if err != nil {
-		t.Fatalf("Reassemble: %v", err)
-	}
-	templateStub, err := WalletDescriptorTemplateIdStub(d)
-	if err != nil {
-		t.Fatalf("WalletDescriptorTemplateIdStub: %v", err)
-	}
-	if templateStub == policyStub {
-		t.Fatalf("the two id spaces agree for this descriptor (%x), so this test "+
-			"cannot tell a keyed card from a keyless one — pick a different fixture",
-			policyStub)
-	}
-
-	if stub != policyStub {
-		t.Fatalf("EncodeMultisig emitted a card whose form-aware stub (%x) is NOT the "+
-			"WalletPolicyId (%x) — it produced a KEYLESS template, so the device can now "+
-			"engrave a backup that cannot be seated. F-227's advisory is due here too.",
-			stub, policyStub)
-	}
-
-	// And the same answer read back off the WIRE, not from the in-memory
-	// descriptor — the device engraves strings, and it is the strings a
-	// restorer will hold.
-	wireStub, err := FormAwareStubChunks(out)
-	if err != nil {
-		t.Fatalf("FormAwareStubChunks: %v", err)
-	}
-	if wireStub != policyStub {
-		t.Fatalf("the engraved chunks read back as a keyless template (stub %x, "+
-			"WalletPolicyId %x)", wireStub, policyStub)
+	if _, kind, err := FormAwareIdChunks(keyless); err != nil || kind != WalletIdTemplate {
+		t.Fatalf("a keyless card reads as %s, %v: this test cannot tell the two apart", kind, err)
 	}
 }

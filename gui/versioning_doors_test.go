@@ -13,7 +13,7 @@ import (
 func TestVersioningCardNotEngraved(t *testing.T) {
 	for _, id := range [][2]string{
 		{"md1", "md1-version-2-single"}, {"md1", "md1-version-2-set"},
-		{"md1", "md1-field-4-single"}, {"mk1", "mk1-version-1-set"},
+		{"md1", "md1-field-4-single"}, {"mk1", "mk1-version-0-set"},
 	} {
 		row := vrRow(t, id[0], id[1])
 		s := row.Strings[0]
@@ -36,7 +36,7 @@ func TestVersioningCardNotEngraved(t *testing.T) {
 // would otherwise say it holds none.
 func TestVersioningPayloadDoorsName(t *testing.T) {
 	for _, id := range [][2]string{
-		{"md1", "md1-content-version-2"}, {"mk1", "mk1-version-1-set"}, {"mt1", "mt1-version-0-set"},
+		{"md1", "md1-content-version-2"}, {"mk1", "mk1-version-0-set"}, {"mt1", "mt1-version-0-set"},
 	} {
 		row := vrRow(t, id[0], id[1])
 		s := sessionWith(row.Strings...)
@@ -61,7 +61,7 @@ func TestVersioningPayloadDoorsName(t *testing.T) {
 
 // Build Policy names the unread card before it says how many cards it holds.
 func TestVersioningBuildNamesUnread(t *testing.T) {
-	row := vrRow(t, "mk1", "mk1-version-1-set")
+	row := vrRow(t, "mk1", "mk1-version-0-set")
 	synctest.Test(t, func(t *testing.T) {
 		p := newPlatform()
 		p.display = sh2DisplaySize
@@ -97,8 +97,8 @@ func TestVersioningFaultsSameEverywhere(t *testing.T) {
 	var cards []card
 	for _, id := range [][2]string{
 		{"md1", "md1-version-2-set"}, {"md1", "md1-content-version-2"}, {"md1", "md1-field-4-single"},
-		{"mk1", "mk1-version-1-set"}, {"mk1", "mk1-content-version-1"},
-		{"mk1", "mk1-content-reserved-1"}, {"mk1", "mk1-content-reserved-2"}, {"mk1", "mk1-content-reserved-3"},
+		{"mk1", "mk1-version-0-set"}, {"mk1", "mk1-content-version-2"},
+		{"mk1", "mk1-content-reserved-09"}, {"mk1", "mk1-content-reserved-0b"}, {"mk1", "mk1-content-reserved-0d"},
 	} {
 		r := vrRow(t, id[0], id[1])
 		cards = append(cards, card{r.Strings, r.Sentence})

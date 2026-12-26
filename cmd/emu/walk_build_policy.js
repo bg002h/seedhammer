@@ -141,6 +141,17 @@ const ENGRAVE_HANDLERS = [
   { name: "choose-variant", match: "Chooseengraving", act: "confirm" },
 ];
 
+// Pages a review through its last page, until the first one is back.
+async function readToEnd() {
+  const PAGE = [453, 160];
+  const first = window.shScreen();
+  for (let i = 0; i < 20; i++) {
+    await tap(PAGE, 250);
+    if (window.shScreen() === first) return;
+  }
+  throw new Error(`the review never came back to its first page: ${JSON.stringify(first)}`);
+}
+
 /**
  * Drive the engrave tail from the policy review to a completed bundle.
  *
@@ -158,6 +169,7 @@ const ENGRAVE_HANDLERS = [
 async function runEngraveTail({ plates, pollMs = 75, settleMs = 150 }) {
   const acts = [], digests = [];
   const NOWHERE = [5, 5];
+  await readToEnd();                     // the checkmark comes with the last page
   await tap(CONFIRM, 400);               // past the Policy Review
   await waitFor("Which md1?");
   await tap(CONFIRM, 400);               // Full policy md1 (row 0)
@@ -558,9 +570,9 @@ export async function run({ payload = "cards", n = 3, k = 2, selfSlot = 0, inclu
     // it got one screen further each time. S4 added an UNCONDITIONAL review of
     // the slot assignment between the gate and assembly
     // (buildSlotSourceReviewFlow, gui/multisig_build.go step 4a), so racing
-    // straight for the policy stub could only ever time out:
+    // straight for the wallet tie could only ever time out:
     //
-    //   none of ["Duplicate key","Policy stub"] appeared within 15000ms; screen
+    //   none of ["Duplicate key","Wallet tie:"] appeared within 15000ms; screen
     //   reads "KeysourcesWhereeachkeycomesfrom:@0yours:derivedfromyourseed..."
     //
     // Three screens, one cause: this file was edited by S5 and last RUN before
@@ -580,7 +592,7 @@ export async function run({ payload = "cards", n = 3, k = 2, selfSlot = 0, inclu
     // default taps take cards A@0 and A@1, and A@0 is master A's own account-0
     // key, so the assembled set repeats the self key. SKIP, SKIP reaches Trace
     // A's B@0 + C@0 instead.
-    const dupSeen = await raceFor(["Duplicate key", "Policy stub"], 15000);
+    const dupSeen = await raceFor(["Duplicate key", "Check each key below"], 15000);
     if (dupSeen === "Duplicate key") {
       refusal = window.shScreen();
       if (expect !== "duplicate") {

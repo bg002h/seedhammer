@@ -324,7 +324,7 @@ func composerMappingReview(ctx *Context, th *Colors, st *composerState) bool {
 	return composerReadScreen(ctx, th, "Key mapping", composerMappingLines(st))
 }
 
-// Match the stub screen without changing the path serialized on key cards.
+// Match the wallet tie screen without changing the path serialized on key cards.
 func composerDisplayOrigin(path []md.PathComponent) string {
 	return strings.ReplaceAll(composerOriginText(path), "'", "h")
 }

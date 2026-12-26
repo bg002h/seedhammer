@@ -20,17 +20,14 @@ import (
 // why the import block above already carries what that half needs.
 //
 // THE COMPOSER DOES NOT CALL seatKeyCards, and §7d says why: that function
-// seats a template that ALREADY declares its origins, by declaration match,
-// for cards that ALREADY carry the template's stub (gui/key_card_seating.go
-// :53-73). A composed template has no declarations yet and no card carries
-// its stub, so layer 1 would refuse every card before an origin was ever
-// compared. Seating here is SLOT-DIRECTED instead: the operator is asked, per
+// seats a template that ALREADY declares its origins, by declaration match. A
+// composed template has no declarations yet. Seating here is SLOT-DIRECTED instead: the operator is asked, per
 // emitted slot, which key goes in it, and seatKeyCards is what verifies the
 // result afterwards (§12 item 6).
 //
-// CARD STUBS ARE IGNORED AT SEATING for the same reason. They are APPENDED
-// when the card is re-minted, so one card seats into either engraved form and
-// stays indexed to the wallets it already belonged to.
+// A CARD'S TIES ARE NOT READ AT SEATING: the wallet is not made yet. The new
+// wallet's tie is ADDED when the card is cut again, so the card keeps the wallets
+// it already named (D3).
 //
 // THIS FILE CONSUMES FROM THE PAYLOAD, so its two functions are registered in
 // gui/sysw_admit_oracle_test.go's syswConsumers and each HARD-CODES the one

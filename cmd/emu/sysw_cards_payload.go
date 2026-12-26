@@ -19,13 +19,13 @@
 // still read as consistent.
 //
 // RECORD INVENTORY — stated here because not stating it is exactly how the
-// first blob's gap survived. Ten records, in this order:
+// first blob's gap survived. Nine records, in this order:
 //
 //	@0..@1   mk1  master A, m/48'/0'/0'/2'   (2 chunks)
-//	@2..@4   mk1  master A, m/48'/0'/1'/2'   (3 chunks)
-//	@5..@6   mk1  master B, m/48'/0'/0'/2'   (2 chunks)
-//	@7..@8   mk1  master C, m/48'/0'/0'/2'   (2 chunks)
-//	@9       ClassMnemonic — master A
+//	@2..@3   mk1  master A, m/48'/0'/1'/2'   (2 chunks)
+//	@4..@5   mk1  master B, m/48'/0'/0'/2'   (2 chunks)
+//	@6..@7   mk1  master C, m/48'/0'/0'/2'   (2 chunks)
+//	@8       ClassMnemonic — master A
 //
 // WHICH STAGE NEEDS WHAT. Deleting any line strands that stage's walk:
 //
@@ -64,7 +64,7 @@ var syswCardsPayload string
 // syswCardsDigest is what `me sysw show` prints for that blob, and therefore
 // what the device shows an operator comparing it. Pinned by
 // TestSyswCardsPayloadMatchesItsDigest so the two cannot drift.
-const syswCardsDigest = "2527 1e58 3f3e aa03 ae18 f359 c72b 76e3"
+const syswCardsDigest = "22bb 7788 f204 5f1d fc1a 1677 beed 305c"
 
 // syswCardsReader serves the cosigner-card payload. Same shape as
 // embeddedSyswReader; a separate type because a walk chooses BETWEEN them, and

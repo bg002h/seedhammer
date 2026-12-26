@@ -67,7 +67,10 @@ func TestBuildFlowTestCardsReachTheVerifyAndTheRestoreDocument(t *testing.T) {
 		driveWords(&ctx.Router, fixtureMasterA)
 		next("passphrase") // Skip
 		next("Key sources")
-		next("Policy stub")
+		reach("Wallet tie:")
+		readToEnd(&ctx.Router, frame)
+		click(&ctx.Router, Button3)
+		frame()
 		next("Which md1?") // the full policy
 		reach("EXPERIMENTAL")
 		press(&ctx.Router, Button3)

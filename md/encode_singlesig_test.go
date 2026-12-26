@@ -21,7 +21,6 @@ type singlesigMeta struct {
 	Pubkey     string `json:"compressed_pubkey"`
 	PayloadHex string `json:"payload_hex"`
 	WPID       string `json:"wallet_policy_id"`
-	Stub       string `json:"wallet_policy_id_stub"`
 }
 
 func loadSinglesigMeta(t *testing.T, set string) singlesigMeta {

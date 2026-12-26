@@ -12,6 +12,7 @@ import (
 	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/op"
 	"seedhammer.com/gui/widget"
+	"seedhammer.com/mk"
 	"seedhammer.com/sysw"
 )
 
@@ -58,8 +59,7 @@ func bundleFlow(ctx *Context, th *Colors) {
 			return // Back / empty bundle.
 		}
 		// The gather cannot drop one card, so a refused wallet ends the program.
-		if text := cardsWalletRefusal(cards); text != "" {
-			showError(ctx, th, "Engrave Bundle", text)
+		if !checkRunGate(ctx, th, "Engrave Bundle", cards) {
 			return
 		}
 		// device-csid-warning Contract 3: notice modal at gather set completion.
@@ -402,83 +402,47 @@ func bundleDoneDecision(g *bundleGatherer) bundleDoneOutcome {
 
 // ─── Phase 2: review / confirm ───────────────────────────────────────────────
 
-// bundleReviewFlow shows the accumulated bundle (count + per-card type +
-// verified summary) and lets the operator Confirm (Button3 → true) or Back
-// (Button1 → false, resume adding). Read-only; every listed card is already
-// integrity-verified (I-1). The cards that foreign marks (foreignKeyCards; nil
-// for none) are not counted and are listed apart.
-func bundleReviewFlow(ctx *Context, th *Colors, cards []bundleCard, foreign []bool) bool {
-	var lines, others []string
+// bundleReviewLines is the review's list.
+func bundleReviewLines(cards []bundleCard, foreign, sure []bool) []string {
+	var lines, unsure, others []string
 	verified := 0
 	for i, c := range cards {
+		row := fmt.Sprintf("%d. %s", i+1, c.label)
 		var summary []string
 		if c.summary != "" {
 			summary = chunkString(c.summary, 24)
 		}
-		if foreign != nil && foreign[i] {
-			others = append(others, fmt.Sprintf("%d. %s%s", i+1, c.label, csidMarker(c)))
-			others = append(others, summary...)
-			continue
+		switch {
+		case foreign != nil && foreign[i]:
+			others = append(append(others, row+csidMarker(c)), summary...)
+		case sure != nil && !sure[i]:
+			unsure = append(append(unsure, row+csidMarker(c)), summary...)
+			if card, err := mk.Decode(c.strings); err == nil {
+				unsure = append(unsure, cardNamesLines(card)...)
+			}
+		default:
+			verified++
+			lines = append(append(lines, row+" OK"+csidMarker(c)), summary...)
 		}
-		verified++
-		lines = append(lines, fmt.Sprintf("%d. %s OK%s", i+1, c.label, csidMarker(c)))
-		lines = append(lines, summary...)
 	}
 	lines = append([]string{fmt.Sprintf("%d cards verified:", verified)}, lines...)
+	if len(unsure) > 0 {
+		lines = append(append(lines, "Read, but not compared with a wallet:"), unsure...)
+	}
 	if len(others) > 0 {
-		lines = append(lines, "NOT of this wallet policy:")
-		lines = append(lines, others...)
+		lines = append(append(lines, "NOT of this wallet policy:"), others...)
 	}
+	return lines
+}
 
-	backBtn := &Clickable{Button: Button1}
-	contBtn := &Clickable{Button: Button3, AltButton: Center}
-	pageBtn := &Clickable{Button: Button2}
-	dims := ctx.Platform.DisplaySize()
-	lineWidth := dims.X - 2*8
-	contentTop := leadingSize + 8
-	contentBottom := dims.Y - leadingSize
-	start := 0
-	for !ctx.Done {
-		if backBtn.Clicked(ctx) {
-			return false
-		}
-		if contBtn.Clicked(ctx) {
-			return true
-		}
-		shown := 0
-		y := contentTop
-		body := make([]op.Op, 0, len(lines))
-		for i := start; i < len(lines); i++ {
-			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, lineWidth, th.Text, lines[i])
-			if i > start && y+sz.Y > contentBottom {
-				break
-			}
-			body = append(body, lbl.Offset(image.Pt((dims.X-sz.X)/2, y)))
-			y += sz.Y + 6
-			shown++
-			if y > contentBottom {
-				break
-			}
-		}
-		if pageBtn.Clicked(ctx) {
-			if start+shown < len(lines) {
-				start += shown
-			} else {
-				start = 0
-			}
-			continue
-		}
-		titleOp, _ := layoutTitle(ctx, dims.X, th.Text, "Bundle")
-		nav, _ := layoutNavigation(&ctx.B, th, dims, []NavButton{
-			{Clickable: backBtn, Style: StyleSecondary, Icon: assets.IconBack},
-			{Clickable: pageBtn, Style: StyleSecondary, Icon: assets.IconRight},
-			{Clickable: contBtn, Style: StylePrimary, Icon: assets.IconCheckmark},
-		}...)
-		frameOps := append([]op.Op{nav, titleOp}, body...)
-		frameOps = append(frameOps, op.Color(&ctx.B, th.Background))
-		ctx.Frame(op.Layer(frameOps...))
-	}
-	return false
+// bundleReviewFlow shows the accumulated bundle (count + per-card type +
+// verified summary) and lets the operator Confirm (Button3 → true, once the last
+// page was shown) or Back (Button1 → false, resume adding). Read-only; every listed card is already
+// integrity-verified (I-1). The cards that foreign marks (foreignKeyCards; nil
+// for none) are not counted and are listed apart, and so are the key cards that
+// sure (runCheck) is false for.
+func bundleReviewFlow(ctx *Context, th *Colors, cards []bundleCard, foreign, sure []bool) bool {
+	return composerReadScreen(ctx, th, "Bundle", bundleReviewLines(cards, foreign, sure))
 }
 
 // ─── Phase 3: guided verbatim engrave ────────────────────────────────────────
@@ -1013,15 +977,16 @@ func kitCardCut(s *syswSession, plan []bundlePlate, k int) bool {
 // after a run stopped by Back on the card it stopped in.
 func kitListFlow(ctx *Context, th *Colors) {
 	sel := 0
+	checked := false
 	for !ctx.Done {
 		v := kitCards(ctx.sysw)
 		if !v.eligible {
 			return
 		}
-		if text := cardsWalletRefusal(v.cards); text != "" {
-			showError(ctx, th, "Engrave Kit", text)
+		if !checked && !checkRunGate(ctx, th, "Engrave Kit", v.cards) {
 			return
 		}
+		checked = true // the kit's cards stay the same while the list is open
 		plan := kitPlatePlan(ctx.Platform.EngraverParams(), v.cards)
 		start, ok := kitPickCard(ctx, th, v, plan, sel)
 		if !ok {

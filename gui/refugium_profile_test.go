@@ -15,6 +15,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -290,7 +291,7 @@ func TestRefugiumVerifyFlowsRefuseTheReadback(t *testing.T) {
 		if got {
 			t.Fatal("singleSigVerifyFlow reported success")
 		}
-		if *rec != (verifyRecord{}) {
+		if !reflect.DeepEqual(*rec, verifyRecord{}) {
 			t.Fatalf("the verify record was written: %+v", *rec)
 		}
 	})

@@ -91,6 +91,33 @@ var ErrScriptUnsupported = errors.New("md: script fragment not supported for emi
 type emitEnv struct {
 	keys map[uint8][]byte
 	tap  bool
+	// sortedKeys, when set, gives the keys of one sortedmulti or sortedmulti_a
+	// in place of `keys`. The wallet tie takes them at another index
+	// (wallet_tie.go); no address does.
+	sortedKeys func(indices []uint8) map[uint8][]byte
+}
+
+// multiKeys are the keys of a multisig fragment in script order.
+func (e emitEnv) multiKeys(tg tag, indices []uint8) ([][]byte, bool) {
+	sorted := tg == tagSortedMulti || tg == tagSortedMultiA
+	keys := e.keys
+	if sorted && e.sortedKeys != nil {
+		keys = e.sortedKeys(indices)
+	}
+	ks := make([][]byte, 0, len(indices))
+	for _, i := range indices {
+		k, ok := keys[i]
+		if !ok {
+			return nil, false
+		}
+		ks = append(ks, k)
+	}
+	// The DERIVED keys are sorted, so the order depends on the address index: it
+	// cannot be precomputed from the template.
+	if sorted {
+		sortByteSlices(ks)
+	}
+	return ks, true
 }
 
 // EmitWitnessScriptChunks decodes an md1 chunk set and emits the segwit-v0
@@ -107,6 +134,11 @@ func EmitWitnessScriptChunks(strs []string, keys map[uint8][]byte) ([]byte, erro
 	}
 	b, ok := d.tree.body.(childrenBody)
 	if !ok || len(b.children) != 1 {
+		return nil, ErrScriptUnsupported
+	}
+	// The emitter writes the opcodes of any tree. One that is not miniscript has
+	// no script in the Rust primary, and what it would give here is no wallet's.
+	if !treeConverts(d.tree, false) {
 		return nil, ErrScriptUnsupported
 	}
 	var out []byte
@@ -384,6 +416,17 @@ func emitStep(n node, e emitEnv, out *[]byte) ([]emitItem, error) {
 		}
 		return []emitItem{emitNode(c.children[0]), emitOps(opIFDUP, opNOTIF), emitNode(c.children[1]), emitOps(opENDIF)}, nil
 
+	case tagAndOr:
+		// `andor(X,Y,Z)` — X OP_NOTIF Z OP_ELSE Y OP_ENDIF (BIP-379): the third
+		// child is written before the second. `md compile` picks it for the
+		// plainest recovery wallets.
+		c, ok := n.body.(childrenBody)
+		if !ok || len(c.children) != 3 {
+			return nil, ErrScriptUnsupported
+		}
+		return []emitItem{emitNode(c.children[0]), emitOps(opNOTIF), emitNode(c.children[2]),
+			emitOps(opELSE), emitNode(c.children[1]), emitOps(opENDIF)}, nil
+
 	case tagThresh:
 		// `thresh(k,X1,...,Xn)` — X1 (Xi OP_ADD)... <k> OP_EQUAL.
 		//
@@ -514,16 +557,9 @@ func emitStep(n node, e emitEnv, out *[]byte) ([]emitItem, error) {
 		if !ok {
 			return nil, ErrScriptUnsupported
 		}
-		ks := make([][]byte, 0, len(b.indices))
-		for _, i := range b.indices {
-			k, ok := e.keys[i]
-			if !ok {
-				return nil, ErrScriptUnsupported
-			}
-			ks = append(ks, k)
-		}
-		if n.tag == tagSortedMulti {
-			sortByteSlices(ks)
+		ks, ok := e.multiKeys(n.tag, b.indices)
+		if !ok {
+			return nil, ErrScriptUnsupported
 		}
 		pushNumber(out, uint32(b.k))
 		for _, k := range ks {
@@ -547,18 +583,9 @@ func emitStep(n node, e emitEnv, out *[]byte) ([]emitItem, error) {
 		if !ok {
 			return nil, ErrScriptUnsupported
 		}
-		ks := make([][]byte, 0, len(b.indices))
-		for _, i := range b.indices {
-			k, ok := e.keys[i]
-			if !ok {
-				return nil, ErrScriptUnsupported
-			}
-			ks = append(ks, k)
-		}
-		// sortedmulti_a sorts the DERIVED keys, so the order depends on the
-		// address index — it cannot be precomputed from the template.
-		if n.tag == tagSortedMultiA {
-			sortByteSlices(ks)
+		ks, ok := e.multiKeys(n.tag, b.indices)
+		if !ok {
+			return nil, ErrScriptUnsupported
 		}
 		for i, k := range ks {
 			pushData(out, k)

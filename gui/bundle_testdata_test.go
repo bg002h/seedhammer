@@ -66,7 +66,6 @@ func mk1CardA(tb testing.TB) []string {
 		Network:     "mainnet",
 		Path:        "m/84'/0'/0'",
 		Fingerprint: "73c5da0a",
-		Stubs:       [][4]byte{{0, 0, 0, 0}},
 		Xpub:        bundleXpubA,
 	})
 }
@@ -79,7 +78,6 @@ func mk1CardB(tb testing.TB) []string {
 		Network:     "mainnet",
 		Path:        "m/84'/0'/0'",
 		Fingerprint: "1a2b3c4d",
-		Stubs:       [][4]byte{{0, 0, 0, 0}},
 		Xpub:        bundleXpubA,
 	})
 }

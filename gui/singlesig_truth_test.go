@@ -1896,7 +1896,7 @@ func s6aMultisigFullOneSlotVerify(t *testing.T) (rec verifyRecord, policyKeys in
 	if !ok {
 		t.Fatal("findUserSlot: master A matches no slot of Trace B")
 	}
-	b, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, md1, true)
+	b, err := deriveMultisigLeg(m, "", &chaincfg.MainNetParams, origin, md1, tiesOf(t, md1), true)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg(@%d): %v", idx, err)
 	}
@@ -1910,6 +1910,7 @@ func s6aMultisigFullOneSlotVerify(t *testing.T) (rec verifyRecord, policyKeys in
 	p.display = sh2DisplaySize
 	ctx := NewContext(p)
 	ctx.syswBundleSeeds = records
+	rec.ties = cutTies(md1)
 	frame, quit := runUI(ctx, func() {
 		multisigVerifyFlow(ctx, &descriptorTheme, true /* FULL */, []int{idx}, md1, &rec)
 	})
@@ -2227,7 +2228,7 @@ func TestMultisigVerifyRecordsWhatItObserved(t *testing.T) {
 			t.Fatalf("deriving a foreign mk1: %v", err)
 		}
 		records := append(append([]string(nil), md1...), foreign.MK1...)
-		var rec verifyRecord
+		rec := verifyRecord{ties: cutTies(md1)}
 		last, _ := s5DriveVerifyRec(t, records, []int{slot}, md1, fixtureMasterA, &rec)
 		if !uiContains(last, "Verify Failed") {
 			t.Fatalf("a foreign key plate did not FAIL the verify; the screen reads %q", last)

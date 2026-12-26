@@ -20,8 +20,7 @@ import (
 // valid, md1 cards with DIFFERENT WalletPolicyId — only the order matching the
 // coordinator's policy binds. The caller (Phase B) owns coordinator-matching
 // order. To let a caller verify ordering BEFORE engraving to steel, EncodeMultisig
-// returns the assigned per-slot @N→fingerprint map and the 4-byte
-// WalletPolicyIDStub (== WalletPolicyIDStubChunks(out)).
+// returns the assigned per-slot @N→fingerprint map.
 
 // MultisigScript selects the top-level wrapper over sortedmulti.
 type MultisigScript int
@@ -104,16 +103,15 @@ var (
 
 // EncodeMultisig assembles a sortedmulti k-of-n wallet-policy md1 over the given
 // cosigners in CALLER ORDER (which fixes @0..@{n-1}; see the ordering contract on
-// the package doc above). It returns the chunked md1 strings (>=2), the 4-byte
-// WalletPolicyIDStub, and the per-slot @N→fingerprint map (SlotInfo), plus an
+// the package doc above). It returns the chunked md1 strings (>=2) and the per-slot @N→fingerprint map (SlotInfo), plus an
 // error. It refuses unsupported shapes/params via typed errors (k/n bounds and
 // k<=n are enforced by the shipped split pipeline; this function adds the
 // origin-mode and script-kind guards).
-func EncodeMultisig(req EncodeMultisigRequest) (out []string, stub [4]byte, slots []SlotInfo, err error) {
+func EncodeMultisig(req EncodeMultisigRequest) (out []string, slots []SlotInfo, err error) {
 	n := len(req.Cosigners)
 
 	if err := checkOriginKeyConsistency(req); err != nil {
-		return nil, [4]byte{}, nil, err
+		return nil, nil, err
 	}
 
 	// Build the path declaration per the EXPLICIT origin mode.
@@ -121,7 +119,7 @@ func EncodeMultisig(req EncodeMultisigRequest) (out []string, stub [4]byte, slot
 	switch req.OriginMode {
 	case OriginShared:
 		if len(req.SharedOrigin) == 0 {
-			return nil, [4]byte{}, nil, errMultisigEmptySharedOrigin
+			return nil, nil, errMultisigEmptySharedOrigin
 		}
 		so := originPath{components: toComponents(req.SharedOrigin)}
 		pd = pathDecl{n: uint8(n), shared: &so}
@@ -129,19 +127,19 @@ func EncodeMultisig(req EncodeMultisigRequest) (out []string, stub [4]byte, slot
 		paths := make([]originPath, n)
 		for i, c := range req.Cosigners {
 			if len(c.Origin) == 0 {
-				return nil, [4]byte{}, nil, errMultisigEmptyDivergent
+				return nil, nil, errMultisigEmptyDivergent
 			}
 			paths[i] = originPath{components: toComponents(c.Origin)}
 		}
 		pd = pathDecl{n: uint8(n), divergent: paths}
 	default:
-		return nil, [4]byte{}, nil, errMultisigBadOriginMode
+		return nil, nil, errMultisigBadOriginMode
 	}
 
 	// The multisig tree per wrapper (sortedmulti{k, [0..n-1]} in cosigner order).
 	tree, terr := multiSigTree(req.Script, req.K, n)
 	if terr != nil {
-		return nil, [4]byte{}, nil, terr
+		return nil, nil, terr
 	}
 
 	// N pubkey TLV entries (idx-ascending, cosigner order) + optional per-cosigner
@@ -180,14 +178,9 @@ func EncodeMultisig(req EncodeMultisigRequest) (out []string, stub [4]byte, slot
 
 	out, err = split(d)
 	if err != nil {
-		return nil, [4]byte{}, nil, err
+		return nil, nil, err
 	}
-	// Form-aware stub (C2): keyed → WalletPolicyId, keyless template → WDT-Id.
-	stub, err = FormAwareStub(d)
-	if err != nil {
-		return nil, [4]byte{}, nil, err
-	}
-	return out, stub, slots, nil
+	return out, slots, nil
 }
 
 // toComponents converts the public RAW []PathComponent into the internal

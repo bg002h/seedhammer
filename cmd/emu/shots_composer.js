@@ -545,17 +545,18 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
     proven.push("key-order asked on a one-path list");
     await chooseRow(0, "Template-ID", "Sorted (usual)");
 
-    const stub = await readAllPages(shotURL, "k02-stub-p");
-    taken.push(...stub.names);
-    if (stub.pages.length !== 2) {
-      throw new Error(`the stub screen paged ${stub.pages.length} time(s); the plan expects 2 ` +
-        `(the ids, then the per-slot expected origins).\n${JSON.stringify(stub.pages)}`);
+    const tie = await readAllPages(shotURL, "k02-tie-p");
+    taken.push(...tie.names);
+    if (tie.pages.length !== 2) {
+      throw new Error(`the wallet tie screen paged ${tie.pages.length} time(s); the plan expects 2 ` +
+        `(the ids, then the per-slot expected origins).\n${JSON.stringify(tie.pages)}`);
     }
-    must(stub.joined, `Template-ID: ${expect.templateId}`, "the stub screen's Template-ID");
-    must(stub.joined, `mk1 stub (template): ${expect.templateStub}`, "the mk1 template stub");
-    must(stub.joined, "Slot @0 expects a key at m/48h/0h/0h/3h", "slot @0's expected origin");
-    must(stub.joined, "Slot @1 expects a key at m/48h/0h/1h/3h", "slot @1's expected origin");
-    must(stub.joined, "Slot @2 expects a key at m/48h/0h/2h/3h", "slot @2's expected origin");
+    must(tie.joined, `Template-ID: ${expect.templateId}`, "the wallet tie screen's Template-ID");
+    must(tie.joined, "Wallet tie: needs every key", "the key-less tie line");
+    must(tie.joined, "--untied", "the command for a card without a wallet");
+    must(tie.joined, "Slot @0 expects a key at m/48h/0h/0h/3h", "slot @0's expected origin");
+    must(tie.joined, "Slot @1 expects a key at m/48h/0h/1h/3h", "slot @1's expected origin");
+    must(tie.joined, "Slot @2 expects a key at m/48h/0h/2h/3h", "slot @2's expected origin");
 
     // With NO sources the seating step asks whether to seat at all (r0 I-4).
     await tap(CONFIRM, 450);
@@ -567,7 +568,7 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
     must(consent.joined, "Path 1: 2-of-3", "the consent's path line");
     must(consent.joined, "KEY PATH: NONE (NUMS)", "the consent's key-path line");
     must(consent.joined, `Template-ID: ${expect.templateId}`, "the consent's Template-ID");
-    must(consent.joined, `mk1 stub (template): ${expect.templateStub}`, "the consent's stub");
+    must(consent.joined, `template id starts: ${expect.templateId.slice(0, 8)}`, "the consent's short id");
     // "Template has no keys", not "Keyless template": the composed template
     // carries a Keys entry per slot (origins, no xpub), so noAddressLines takes
     // its !allSlotsHaveXpub arm. Measured at the F-449 stage-3 base, where the
@@ -608,18 +609,18 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
 
     return {
       arm, shots: taken, elapsedSec: Math.round((performance.now() - t0) / 1000),
-      stubPages: stub.pages.length, consentPages: consent.pages.length,
+      tiePages: tie.pages.length, consentPages: consent.pages.length,
       censusClaim: claim, engraved: flat, variants: tail.variants,
       variantRowsTaken: tail.taken,
       digests: tail.digests, needlesProven: proven,
-      matched: { templateId: expect.templateId, templateStub: expect.templateStub,
+      matched: { templateId: expect.templateId,
                  strings: flat },
     };
   }
 
   if (arm === "liana") {
     // F-449 stage 4, SPEC_liana_unspendable_internal_key §0b on the emulator:
-    // the key-path CHOICE, reached BY TOUCH, placed before the stub screen,
+    // the key-path CHOICE, reached BY TOUCH, placed before the wallet tie screen,
     // seeded from the current value on re-entry, and the Liana-key template
     // engraved byte for byte equal to `md compose --unspendable liana`. No
     // payload, as the keyless arm: the template alone is the artifact, and
@@ -637,12 +638,12 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
     const pathList = window.shScreen();
     must(pathList, "Path 1: 2-of-3", "the kofn-recovery primary");
 
-    // PLACEMENT: after Done comes the key-path choice, not the stub screen.
+    // PLACEMENT: after Done comes the key-path choice, not the wallet tie screen.
     // Two paths, so no key-order question sits between them.
     const nRows = window.shTargets().length;
     await chooseRow(nRows - 1, "Which key path?", "Done");
     const choice = window.shScreen();
-    mustNot(choice, "Template-ID", "the stub screen drew before the key-path choice");
+    mustNot(choice, "Template-ID", "the wallet tie screen drew before the key-path choice");
     must(choice, "DIFFERENT WALLETS", "the choice's different-wallets sentence");
     must(choice, "NUMS point", "the NUMS row");
     must(choice, "Liana key", "the Liana row");
@@ -653,11 +654,11 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
     }
     taken.push(await screenShot(shotURL, "l01-key-path.png"));
     await chooseRow(1, "Template-ID", "Liana key");
-    let stub = await readAllPages(shotURL, "l02-stub-p");
-    taken.push(...stub.names);
-    must(stub.joined, `Template-ID: ${expect.templateId}`, "the Liana Template-ID");
-    mustNot(stub.joined, `Template-ID: ${expect.numsTemplateId}`, "the NUMS twin's id");
-    proven.push("the stub screen shows the kind chosen BEFORE it (placement)");
+    let tie = await readAllPages(shotURL, "l02-tie-p");
+    taken.push(...tie.names);
+    must(tie.joined, `Template-ID: ${expect.templateId}`, "the Liana Template-ID");
+    mustNot(tie.joined, `Template-ID: ${expect.numsTemplateId}`, "the NUMS twin's id");
+    proven.push("the wallet tie screen shows the kind chosen BEFORE it (placement)");
 
     // RE-ENTRY: Back to the path list, Done again, and press straight through.
     // The screen must reopen on the Liana row, so the id must not move.
@@ -667,9 +668,9 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
     await chooseRow(nRows2 - 1, "Which key path?", "Done (again)");
     await tap(CONFIRM, 450);
     await waitFor("Template-ID");
-    stub = await readAllPages(shotURL, "l03-stub-again-p");
-    taken.push(...stub.names);
-    must(stub.joined, `Template-ID: ${expect.templateId}`,
+    tie = await readAllPages(shotURL, "l03-tie-again-p");
+    taken.push(...tie.names);
+    must(tie.joined, `Template-ID: ${expect.templateId}`,
       "pressing through the re-entered choice changed the wallet");
     proven.push("re-entry opens on the current kind");
 
@@ -703,7 +704,7 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
       arm, shots: taken, elapsedSec: Math.round((performance.now() - t0) / 1000),
       consentPages: consent.pages.length, censusClaim: claim, engraved: flat,
       needlesProven: proven,
-      matched: { templateId: expect.templateId, templateStub: expect.templateStub, strings: flat },
+      matched: { templateId: expect.templateId, strings: flat },
     };
   }
 
@@ -735,7 +736,7 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
       "the unseated Liana row");
     taken.push(await screenShot(shotURL, "s01-key-path-unseated.png"));
     await chooseRow(1, "Template-ID", "Liana key");
-    await readAllPages(shotURL, "s02-stub-p");
+    await readAllPages(shotURL, "s02-tie-p");
     await tap(CONFIRM, 500);
 
     // Seating: two key records are loaded, so the pick list draws at once.
@@ -761,7 +762,7 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
     must(mapping.joined, "Liana will refuse it.", "§8g's Liana sentence");
     await tap(CONFIRM, 500);
     await waitFor("Policy-ID");
-    await readAllPages(shotURL, "s04-stub2-p");
+    await readAllPages(shotURL, "s04-tie2-p");
     await tap(CONFIRM, 500);
     await waitFor("Review");
     const consent = await readAllPages(shotURL, "s05-consent-p");
@@ -911,18 +912,18 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
   mustNot(window.shScreen(), "Sorted keys, or your order?",
     "the key-order question was asked on a two-path list");
 
-  const stub1 = await readAllPages(shotURL, "c06-stub-p");
-  taken.push(...stub1.names);
-  if (stub1.pages.length !== 2) {
-    throw new Error(`the first stub screen paged ${stub1.pages.length} time(s); the plan ` +
-      `expects 2.\n${JSON.stringify(stub1.pages)}`);
+  const tie1 = await readAllPages(shotURL, "c06-tie-p");
+  taken.push(...tie1.names);
+  if (tie1.pages.length !== 2) {
+    throw new Error(`the first wallet tie screen paged ${tie1.pages.length} time(s); the plan ` +
+      `expects 2.\n${JSON.stringify(tie1.pages)}`);
   }
-  must(stub1.joined, `Template-ID: ${expect.templateId}`, "the unseated Template-ID");
-  must(stub1.joined, `mk1 stub (template): ${expect.templateStub}`, "the unseated template stub");
-  must(stub1.joined, "Slot @0 expects a key at m/48h/0h/0h/2h", "slot @0's expected origin");
-  must(stub1.joined, "Slot @1 expects a key at m/48h/0h/1h/2h", "slot @1's expected origin");
+  must(tie1.joined, `Template-ID: ${expect.templateId}`, "the unseated Template-ID");
+  must(tie1.joined, "Wallet tie: needs every key", "the unseated tie line");
+  must(tie1.joined, "Slot @0 expects a key at m/48h/0h/0h/2h", "slot @0's expected origin");
+  must(tie1.joined, "Slot @1 expects a key at m/48h/0h/1h/2h", "slot @1's expected origin");
   // UNSEATED, so @2 sits at md's lowest-free account -- 2', not B's own 0'.
-  must(stub1.joined, "Slot @2 expects a key at m/48h/0h/2h/2h", "slot @2's unseated origin");
+  must(tie1.joined, "Slot @2 expects a key at m/48h/0h/2h/2h", "slot @2's unseated origin");
 
   // (14) Seating. The pick list is drawn AT ONCE: the "Seat keys into this
   // template?" ChoiceScreen belongs to a composition with NO sources (r0 I-4).
@@ -982,19 +983,16 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
   must(mapping.joined, "Slots @0 and @1 are the same seed.", "§8g's same-seed body");
   await tap(CONFIRM, 500);
 
-  // (16) The template screen again, now carrying the POLICY id and both stubs.
+  // (16) The template screen again, now with the POLICY id and the wallet's tie.
   await waitFor("Policy-ID");
-  const stub2 = await readAllPages(shotURL, "c10-stub2-p");
-  taken.push(...stub2.names);
-  must(stub2.joined, `Template-ID: ${expect.templateId}`, "the seated Template-ID");
-  must(stub2.joined, `mk1 stub (template): ${expect.templateStub}`, "the seated template stub");
-  must(stub2.joined, `Policy-ID: ${expect.policyId}`, "the Policy-ID");
-  must(stub2.joined, `mk1 stub (policy): ${expect.policyStub}`, "the policy stub");
-  must(stub2.joined, "Stamp BOTH stubs on each key card:", "the stamp instruction");
-  must(stub2.joined, `--policy-id-stub ${expect.templateStub} --policy-id-stub ${expect.policyStub}`,
-    "the stamp command");
-  must(stub2.joined, "Slot @0: 73c5da0a m/48h/0h/0h/2h", "the seated slot @0 line");
-  must(stub2.joined, "Slot @2: b8688df1 m/48h/0h/0h/2h", "the seated slot @2 line");
+  const tie2 = await readAllPages(shotURL, "c10-tie2-p");
+  taken.push(...tie2.names);
+  must(tie2.joined, `Template-ID: ${expect.templateId}`, "the seated Template-ID");
+  must(tie2.joined, `Policy-ID: ${expect.policyId}`, "the Policy-ID");
+  must(tie2.joined, `Wallet tie: ${expect.walletTie}`, "the wallet's tie");
+  must(tie2.joined, `--tie ${expect.walletTie}`, "the command for a new key card");
+  must(tie2.joined, "Slot @0: 73c5da0a m/48h/0h/0h/2h", "the seated slot @0 line");
+  must(tie2.joined, "Slot @2: b8688df1 m/48h/0h/0h/2h", "the seated slot @2 line");
 
   // (17) THE COMPARISON. Both ids and all four addresses, whole.
   await tap(CONFIRM, 500);
@@ -1065,15 +1063,15 @@ export async function run({ shotURL = "http://127.0.0.1:8732", arm = "keyed",
 
   return {
     arm, form, shots: taken, elapsedSec: Math.round((performance.now() - t0) / 1000),
-    stubPages: [stub1.pages.length, stub2.pages.length],
+    tiePages: [tie1.pages.length, tie2.pages.length],
     mappingPages: mapping.pages.length, consentPages: consent.pages.length,
     censusClaim: claim, censusScreen, engraved: flat, variants: tail.variants,
     variantRowsTaken: tail.taken,
     digests: tail.digests, needlesProven: proven,
     matched: {
       digest: expect.digest, templateId: expect.templateId,
-      templateStub: expect.templateStub, policyId: expect.policyId,
-      policyStub: expect.policyStub, addresses: expect.addresses || [],
+      policyId: expect.policyId,
+      walletTie: expect.walletTie, addresses: expect.addresses || [],
       strings: flat,
     },
   };

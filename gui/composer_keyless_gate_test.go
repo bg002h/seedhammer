@@ -28,8 +28,8 @@ func TestComposerFinalGateNamesACheckThatExists(t *testing.T) {
 		chunks       []string
 		want, absent string
 	}{
-		{"key-less", bare, template, "md inspect", "compare your own first receive address"},
-		{"seated", seated, keyed, "compare your own first receive address", "md inspect"},
+		{"key-less", bare, template, "md inspect", "compare your own first two receive addresses"},
+		{"seated", seated, keyed, "compare your own first two receive addresses", "md inspect"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {

@@ -148,7 +148,7 @@ func composerDecodeCards(t *testing.T, st *composerState, template, keyed []stri
 		if st.assigned[i].src < 0 {
 			continue
 		}
-		strs, err := composerMintCard(st, uint8(i), template, keyed)
+		strs, err := composerMintCard(st, uint8(i), template, tiesOf(t, keyed), false)
 		if err != nil {
 			t.Fatalf("composerMintCard(@%d): %v", i, err)
 		}
@@ -257,8 +257,8 @@ func TestComposerSeatedTemplateReproducesTheKeyedPolicysAddresses(t *testing.T) 
 }
 
 // TestComposerPartiallySeatedArtifactIsANamedVector is §7f's partially seated
-// form and §12 item 6's last clause: the template plus TEMPLATE-STUB cards for
-// the seated slots only, and the shipped seater must REFUSE it as incomplete
+// form and §12 item 6's last clause: the template plus untied cards for the
+// seated slots only, and the shipped seater must REFUSE it as incomplete
 // rather than deriving a wallet from half a key set.
 func TestComposerPartiallySeatedArtifactIsANamedVector(t *testing.T) {
 	v := composerSeatingVectors()[0]
@@ -269,14 +269,8 @@ func TestComposerPartiallySeatedArtifactIsANamedVector(t *testing.T) {
 	if len(cards) != 1 {
 		t.Fatalf("a partially seated composition minted %d card(s), want 1", len(cards))
 	}
-	tmplStub, err := md.FormAwareStubChunks(template)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(cards[0].Stubs) != 1 || cards[0].Stubs[0] != tmplStub {
-		t.Errorf("the card carries %d stub(s) (%x); a partially seated composition has "+
-			"no policy id yet, so it must carry the TEMPLATE stub alone (%x)",
-			len(cards[0].Stubs), cards[0].Stubs, tmplStub)
+	if len(cards[0].WalletTies) != 0 {
+		t.Errorf("the card names %x; the tie needs every key", cards[0].WalletTies)
 	}
 	if _, err := seatKeyCards(template, cards); err == nil {
 		t.Error("the shipped seater ACCEPTED a template with an unfilled slot; a partial " +

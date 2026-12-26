@@ -7,8 +7,8 @@ import (
 
 func TestParseHeader(t *testing.T) {
 	// V1 chunk 0 (chunked, index 0 of 2) and chunk 1 (index 1 of 2).
-	const c0 = "mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf"
-	const c1 = "mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x"
+	const c0 = "mk1ppzg69pqpcq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k5dvuamw3zatjhuw"
+	const c1 = "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5"
 	h0, err := ParseHeader(c0)
 	if err != nil {
 		t.Fatalf("ParseHeader(c0): %v", err)
@@ -52,7 +52,7 @@ type vec struct {
 	network string
 	path    string
 	fp      string
-	stubs   []string
+	ties    []string
 	xpub    string
 }
 
@@ -60,66 +60,66 @@ var parityVectors = []vec{
 	{
 		name: "V1_bip48_mainnet_1_stub_with_fp",
 		strings: []string{
-			"mk1qpzg69pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kx98j76m4mjlwphf",
-			"mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x",
+			"mk1ppzg69pqpcq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k5dvuamw3zatjhuw",
+			"mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5",
 		},
-		network: "mainnet", path: "m/48h/0h/0h/2h", fp: "aabbccdd", stubs: []string{"11223344"},
+		network: "mainnet", path: "m/48h/0h/0h/2h", fp: "aabbccdd", ties: []string{"11223344"},
 		xpub: "xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc",
 	},
 	{
 		name: "V2_bip84_mainnet_1_stub_with_fp",
 		strings: []string{
-			"mk1qpydzkpqqsqupllwqr02m0h0qvzg3vs7zqsrqq4g4z52329g4z52329g4z52329g4z52329g4z52329g4z52329g4qpy6m8lr3sdrxkguwax",
-			"mk1qpydzkppfdkdzdssxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vm68nf54c0vrdlfrgjzpd",
+			"mk1ppydzkpqpcqupllwqr02m0h0qvzg3vs7zqsrqq4g4z52329g4z52329g4z52329g4z52329g4z52329g4z52329g4qpy6f05dj3c8leuqckp",
+			"mk1ppydzkppfdkdzdssxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vm7cwm3pegzaqwgw0dvaq",
 		},
-		network: "mainnet", path: "m/84h/0h/0h", fp: "deadbeef", stubs: []string{"c0ffee00"},
+		network: "mainnet", path: "m/84h/0h/0h", fp: "deadbeef", ties: []string{"c0ffee00"},
 		xpub: "xpub6BmeGmRo4LosAcU21HDaGcvtaQ7GrqQcY48nBkE22qM6KVwQUjRJ1BGzk84SFVHgLcd61Vcnhr8petHexjjn5WbQ9PriVrRhphw4oCp2z6a",
 	},
 	{
 		name: "V3_bip48_testnet_1_stub_with_fp",
 		strings: []string{
-			"mk1qpx3t8pqqsqh0zye4ggzqvzqz5zrtp70zqsrqqaf4x56n2df4x56n2df4x56n2df4x56n2df4x56n2df4x56n2df4yp9xx3y0h0ccw664dfd",
-			"mk1qpx3t8pprlnqdqf52q7jwgcnxgnuseav37nvs0zn06dyfs79hk7uk8lrxlyw57x7v7rzx74tlflqh",
+			"mk1ppx3t8pqpcqh0zye4ggzqvzqz5zrtp70zqsrqqaf4x56n2df4x56n2df4x56n2df4x56n2df4x56n2df4x56n2df4yp9x5e0p5wduh4wfmz2",
+			"mk1ppx3t8pprlnqdqf52q7jwgcnxgnuseav37nvs0zn06dyfs79hk7uk8lrxarsja022ka5rp3wht2rv",
 		},
-		network: "testnet", path: "m/48h/1h/0h/2h", fp: "10203040", stubs: []string{"778899aa"},
+		network: "testnet", path: "m/48h/1h/0h/2h", fp: "10203040", ties: []string{"778899aa"},
 		xpub: "tpubDE2QenmnfFWFjr6TXWBdoZken4gKkeo3W3iCQjW64pqrtbVAP9DDmGhMRnnwwtgey511kwptHzGF5JKrrHzJJWB3ZAy4AYubz369CSz2dhS",
 	},
 	{
 		name: "V4_bip84_mainnet_1_stub_no_fp",
 		strings: []string{
-			"mk1qpg4ncpqqqq6hn00qypsfz9jrcgzqvqy46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46hqx3380xk55vxz9s95rk7jsdyt",
-			"mk1qpg4ncpp45u4z3s5w5d8zzzl9ugwr3a9j0jwqv80kku8y889tv9uttaemyjd5u8sp67lj8p",
+			"mk1ppg4ncpqpgq6hn00qypsfz9jrcgzqvqy46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46hqx3380xk557wftnyp803xvm0v",
+			"mk1ppg4ncpp45u4z3s5w5d8zzzl9ugwr3a9j0jwqv80kku8y889tv9nm4nxw5s82aftk2aaqgl",
 		},
-		network: "mainnet", path: "m/84h/0h/0h", fp: "", stubs: []string{"abcdef01"},
+		network: "mainnet", path: "m/84h/0h/0h", fp: "", ties: []string{"abcdef01"},
 		xpub: "xpub6BmeGmSNQzwjso6raQ8ea1aioo7PfaivP5sPryaBZT57AjX3eYRGTyc2T8stCLcQKnA4Pw3a5FA5iChz37gUuJbo5cwqvXdNebE5WBfWeHx",
 	},
 	{
 		name: "V5_explicit_path_4_components_with_fp",
 		strings: []string{
-			"mk1qp2eufzqqsq42enh3qqsyqcylczgln5qsqyd9zvqsqyt3qyqsqyg0qyqsqyqfz9jrcgzqvq947h6lta047h6lta047h67xj4jt7g69atcpze",
-			"mk1qp2eufzp47h6lta047h6lta047h6lta047h6ltcrvtq2q3k6en5xmhgrg0rd8378ns3q3wsdnjw0yjndq3kjr5sljrm3ydu6j4m83w45h234",
-			"mk1qp2eufzzrscsjqdk69lrveg2fm",
+			"mk1pp2eufzqpcq42enh3qqsyqcylczgln5qsqyd9zvqsqyt3qyqsqyg0qyqsqyqfz9jrcgzqvq947h6lta047h6lta047h67567ugla7ujlyhf7",
+			"mk1pp2eufzp47h6lta047h6lta047h6lta047h6ltcrvtq2q3k6en5xmhgrg0rd8378ns3q3wsdnjw0yjndq3kjr5sljrm46yxjfrprz4ka3n4l",
+			"mk1pp2eufzzk62660zanrm9zsmus0",
 		},
-		network: "mainnet", path: "m/9999h/1234h/56h/7h", fp: "01020304", stubs: []string{"55667788"},
+		network: "mainnet", path: "m/9999h/1234h/56h/7h", fp: "01020304", ties: []string{"55667788"},
 		xpub: "xpub6Den8YxgJdggPygKKEv3wiQwQ6PSGUouW98xC4obAJAqvuWcBMHuxeuXHxyZtAJHLqE7U1JdEXrNwbNPNCn1F79n4ZuBTLnzF7mPbLR3ZvB",
 	},
 	{
 		name: "V6_3_stubs_mainnet_with_fp",
 		strings: []string{
-			"mk1qpv7yspqqspaatgqq8026qqzm6ksqqlsph90upgy3zepuypqxqr2et9v4jk2et9v4jk2et9v4jk2et9v4jk2et9v4jk2cfr7h56h70u9lsha",
-			"mk1qpv7yspp4jk2et9v4splqp4p34t9838d75u3lu36v8crl7paydlgsrhxzxrl48ehngpguzk8j6a47h024849cnxk4n",
+			"mk1ppv7yspqpcpaatgqq8026qqzm6ksqqlsph90upgy3zepuypqxqr2et9v4jk2et9v4jk2et9v4jk2et9v4jk2et9v4jk2cmt4ehmz6kn3rxu6",
+			"mk1ppv7yspp4jk2et9v4splqp4p34t9838d75u3lu36v8crl7paydlgsrhxzxrl48ehngpguzjufwyu6rv284dc0rlvwn",
 		},
-		network: "mainnet", path: "m/48h/0h/0h/2h", fp: "f00dcafe", stubs: []string{"dead0001", "dead0002", "dead0003"},
+		network: "mainnet", path: "m/48h/0h/0h/2h", fp: "f00dcafe", ties: []string{"dead0001", "dead0002", "dead0003"},
 		xpub: "xpub6Den8YxxyxkcXmP7ygCeb7Bf1Ptqw1aQNa9iaigk6EPeoZHkeHmequH8aYiT3mUALmPo7ThDTZJf5cu5eziSYeW4fsbfdFubwdBgRetAhFa",
 	},
 	{
 		name: "V7_max_path_components_no_fp",
 		strings: []string{
-			"mk1qp0zgpzqqqqepyvjj0lq4qyqszqq3qvqszqq3q5qszqq3quqszqq3pyqszqq3pvqszqq3p5qszqq3puqszqq3zyqszqqse9ppcgqls67s8nv",
-			"mk1qp0zgpzp3xqgpqqgqjyty8ssyqcq0tdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtddq2vfczmkedtrj2rjl6la2h9ek48q",
-			"mk1qp0zgpzzw87un0hnrmqxcdtq7vjf6mhfuhvrc4mz2ktwqhm0qwv5qvsnckdz0yclv6ky",
+			"mk1pp0zgpzqpgqepyvjj0lq4qyqszqq3qvqszqq3q5qszqq3quqszqq3pyqszqq3pvqszqq3p5qszqq3puqszqq3zyqszqqstd20mf4mf42v3ct",
+			"mk1pp0zgpzp3xqgpqqgqjyty8ssyqcq0tdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtdd4kk6mtddq2vfczmkedtrjs6upjkmyxyh5mgx",
+			"mk1pp0zgpzzw87un0hnrmqxcdtq7vjf6mhfuhvrc4mz2ktwqhm0mg5l25q6ndnmnf86ml9x",
 		},
-		network: "mainnet", path: "m/0h/1h/2h/3h/4h/5h/6h/7h/8h/9h", fp: "", stubs: []string{"90919293"},
+		network: "mainnet", path: "m/0h/1h/2h/3h/4h/5h/6h/7h/8h/9h", fp: "", ties: []string{"90919293"},
 		xpub: "xpub6QwbHG5Nw7rYLo6utUHsXUqaaojc3YDdq84Ho7HV3mHuiJ1NNXB1GzUdBCMVph1HfRMMuRjW2VVVr8k5Fz7YGrKVGwVYPBcXr6dZKQenNqk",
 	},
 }
@@ -143,19 +143,19 @@ func TestDecodeParity(t *testing.T) {
 			if card.Xpub != v.xpub {
 				t.Errorf("xpub = %q, want %q", card.Xpub, v.xpub)
 			}
-			if len(card.Stubs) != len(v.stubs) {
-				t.Fatalf("stub count = %d, want %d", len(card.Stubs), len(v.stubs))
+			if len(card.WalletTies) != len(v.ties) {
+				t.Fatalf("tie count = %d, want %d", len(card.WalletTies), len(v.ties))
 			}
-			for i, want := range v.stubs {
-				if got := hexStub(card.Stubs[i]); got != want {
-					t.Errorf("stub %d = %s, want %s", i, got, want)
+			for i, want := range v.ties {
+				if got := hexTie(card.WalletTies[i]); got != want {
+					t.Errorf("tie %d = %s, want %s", i, got, want)
 				}
 			}
 		})
 	}
 }
 
-func hexStub(b [4]byte) string {
+func hexTie(b [4]byte) string {
 	const hexdig = "0123456789abcdef"
 	out := make([]byte, 8)
 	for i, c := range b {
@@ -179,22 +179,7 @@ func TestDecodeNegative(t *testing.T) {
 		name    string
 		strings []string
 	}{
-		// Corpus schema-2 reject vectors (assert rejection, not error-string equality).
-		{"N5_bch_uncorrectable", []string{
-			"mk1qpzg69pqpqpqql46hm02m0h0qvzg3vs7zqsrplj52329g4z52329g4z52329g4z52329g4z52329g4z52329g4z52spqcw0rafrc8fnsh6sz",
-			"mk1qpzg69ppu3e2uhvfj0nkp8hyauemx38khpye5yjexa9a7550sgjqnpdlq0y74taw9wyd9vvg6cecl",
-		}},
-		{"N6_unsupported_card_type", []string{"mk1qzqqqqqqqqqqqqqvy5namurdhk04"}},
-		{"N7_malformed_padding", []string{"mk1qqqqr396edwcs33vch"}},
-		{"N11_cross_chunk_hash_mismatch", []string{
-			"mk1qpzg69pqqsqu4l46hm02m0h0qvzg3vs7zqsrplj52329g4z52329g4z52329g4z52329g4z52329g4z52329g4z52spqcw0rafrc8fnsh6sz",
-			"mk1qpzg69ppu3e2uhvfj0nkp8hyauemx38khpye5yjexa9a7550sgjqnpdlq0y74t63da7ac22u7at6k",
-		}},
-		{"N15_invalid_path_indicator", []string{
-			"mk1qpzg69pqqqqu4l46hcqqfz9jrcgzqv872329g4z52329g4z52329g4z52329g4z52329g4z52329g4z5232qyr8yw2h96fyy7xfz6vg5y8j6",
-			"mk1qpzg69pp3xf7wcy7unhn8v6y76uynxsjtym5hh6j37pzgzv9hupk53wd0sv3njltfwe4x4g",
-		}},
-		// Constructed cases.
+		// The corpus's own refused cards are in TestMkCodecCorpus.
 		{"empty_input", nil},
 		{"count_below_total", []string{parityVectors[0].strings[0]}}, // 1 of 2
 		{"duplicate_index", []string{parityVectors[0].strings[0], parityVectors[0].strings[0]}},
@@ -207,7 +192,7 @@ func TestDecodeNegative(t *testing.T) {
 				t.Fatalf("Decode(%s): want error, got Card %+v", c.name, card)
 			}
 			// Card has a slice field ([][4]byte) → not comparable; check fields.
-			if card.Network != "" || card.Path != "" || card.Fingerprint != "" || card.Xpub != "" || len(card.Stubs) != 0 {
+			if card.Network != "" || card.Path != "" || card.Fingerprint != "" || card.Xpub != "" || len(card.WalletTies) != 0 {
 				t.Fatalf("Decode(%s): want zero Card on error, got %+v", c.name, card)
 			}
 		})

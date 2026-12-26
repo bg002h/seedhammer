@@ -23,7 +23,7 @@ func TestMDDataSymbols(t *testing.T) {
 	if syms[0] != 1 || syms[1]&0x10 != 0 {
 		t.Fatalf("single-string md1 header = %05b %05b, want version 1 and chunk flag 0", syms[0], syms[1])
 	}
-	if _, err := MDDataSymbols("mk1qpzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dpug2mmjtfel6x"); err == nil {
+	if _, err := MDDataSymbols("mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5"); err == nil {
 		t.Fatal("MDDataSymbols(mk1): want error")
 	}
 	if _, err := MDDataSymbols("not bech32"); err == nil {

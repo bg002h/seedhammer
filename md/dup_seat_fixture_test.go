@@ -71,7 +71,7 @@ func dupSeatDescriptor(t *testing.T, k uint8, indices []uint8, keyless bool) *de
 	cc2, pk2 := mkXpub65(t,
 		"303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f",
 		"02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5")
-	base, _, _, err := EncodeMultisig(EncodeMultisigRequest{
+	base, _, err := EncodeMultisig(EncodeMultisigRequest{
 		Cosigners: []MultisigCosigner{
 			{ChainCode: cc, CompressedPubkey: pk, Fingerprint: [4]byte{0xde, 0xad, 0xbe, 0xef}, FpPresent: true},
 			{ChainCode: cc2, CompressedPubkey: pk2, Fingerprint: [4]byte{0xfe, 0xed, 0xfa, 0xce}, FpPresent: true},

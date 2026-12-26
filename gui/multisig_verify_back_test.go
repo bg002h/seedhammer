@@ -25,7 +25,7 @@ func s5DriveVerifyToPassphrase(t *testing.T, records []string, expected []int,
 	ctx.syswBundleSeeds = append([]string(nil), records...)
 
 	frame, quit := runUI(ctx, func() {
-		multisigVerifyFlow(ctx, &descriptorTheme, false, expected, engravedMd1, &verifyRecord{})
+		multisigVerifyFlow(ctx, &descriptorTheme, false, expected, engravedMd1, &verifyRecord{ties: cutTies(engravedMd1)})
 	})
 
 	if c, ok := pumpUntil(frame, "mk1 keys:", 64); !ok {

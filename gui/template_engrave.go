@@ -5,47 +5,24 @@ import (
 
 	"seedhammer.com/bundle"
 	"seedhammer.com/md"
-	"seedhammer.com/mk"
 )
 
 // ─── Template-engrave (opt-in): strip a device-BUILT bundle to keyless ───────
 //
 // The engrave flow defaults to the full-policy md1 (DD5). When the user opts
-// into "Template-only" the device-built bundle is transformed to a keyless
-// template: the md1 is stripped (md.StripToTemplate), and every mk1 card's
-// policy_id_stub is re-minted on the template's WalletDescriptorTemplateId
-// (form-aware, C2) so the engraved template bundle binds and passes the device's
-// own readback verify. The ms1 secret leg is untouched.
+// into "Template-only" the md1 of the device-built bundle is stripped to a
+// keyless template (md.StripToTemplate). The key card stays the same: it names
+// the wallet, not the form of its policy card. So does the ms1.
 
 // templateizeBundle converts a device-built FULL bundle into its keyless
-// TEMPLATE form: strip the md1 + re-mint the single mk1 stub on the template id.
-// (Single-sig: exactly one mk1 card. The N-cosigner multisig form is handled by
-// templateizeMultisigBundle in Task 7.)
+// TEMPLATE form.
 func templateizeBundle(b bundle.Bundle) (bundle.Bundle, error) {
 	tmplMD1, err := md.StripToTemplate(b.MD1)
 	if err != nil {
 		return bundle.Bundle{}, err
 	}
-	stub, err := md.FormAwareStubChunks(tmplMD1)
-	if err != nil {
-		return bundle.Bundle{}, err
-	}
-	mk1, err := reStubMk1(b.MK1, stub)
-	if err != nil {
-		return bundle.Bundle{}, err
-	}
-	return bundle.Bundle{MS1: b.MS1, MK1: mk1, MD1: tmplMD1}, nil
-}
-
-// reStubMk1 re-encodes an mk1 card carrying the SAME xpub/path/fingerprint but a
-// new (template-id) policy_id_stub. The xpub-bearing card is otherwise verbatim.
-func reStubMk1(mk1 []string, stub [4]byte) ([]string, error) {
-	card, err := mk.Decode(mk1)
-	if err != nil {
-		return nil, err
-	}
-	card.Stubs = [][4]byte{stub}
-	return mk.Encode(card)
+	b.MD1 = tmplMD1
+	return b, nil
 }
 
 // templateConsentLines builds the per-shape consent surface shown before a
@@ -58,23 +35,16 @@ func reStubMk1(mk1 []string, stub [4]byte) ([]string, error) {
 //   - a depth-≥2 taptree → additionally the EXPERIMENTAL warning naming the
 //     unreleased rust-miniscript >13.1.0 / PR #953 (S5).
 //
-// templateID is the 4-byte WDT-Id stub of the (stripped) template; tapDepth is
-// md.TapTreeDepthChunks of the template.
-func templateConsentLines(tmpl md.Template, templateID [4]byte, tapDepth int, shape md.PolicyShape) []string {
+// name is walletNameLine of the wallet; tapDepth is md.TapTreeDepthChunks of the
+// template.
+func templateConsentLines(tmpl md.Template, name string, tapDepth int, shape md.PolicyShape) []string {
 	var lines []string
 	if tmpl.Renderable && tmpl.Policy != md.PolicyComplex {
 		lines = append(lines,
 			"TEMPLATE-ONLY md1 (advanced)",
 			fmt.Sprintf("Policy: %s", policyTypeLabel(tmpl)),
 			fmt.Sprintf("Key slots: %d", tmpl.N),
-			// mk1 stub, NOT the wallet id. This value is the 4-byte
-			// WDT-Id STUB (md.FormAwareStubChunks), and md.WalletIdKind
-			// already prints "Template-ID" for the 16-byte id
-			// (md/template_id.go:152) -- two different values under one
-			// label is how an operator comes to compare the wrong one
-			// against a coordinator and read a match as a mismatch.
-			// SPEC_wallet_policy_composer.md §7c relabels it.
-			fmt.Sprintf("mk1 stub (template): %x", templateID),
+			name,
 		)
 	} else {
 		// C3 honest-minimal, PLUS a structural summary when one can be given
@@ -83,9 +53,7 @@ func templateConsentLines(tmpl md.Template, templateID [4]byte, tapDepth int, sh
 			"COMPLEX POLICY (advanced)",
 			fmt.Sprintf("Script: %s", complexScriptFamily(tmpl, tapDepth)),
 			fmt.Sprintf("Key slots: %d", tmpl.N),
-			// mk1 stub, NOT the wallet id -- see the comment on the same
-			// line in the classifiable branch above (SPEC §7c).
-			fmt.Sprintf("mk1 stub (template): %x", templateID),
+			name,
 		)
 		// THE CONTRACT: shape.Complete is the ONLY thing that admits a summary.
 		// A partial one is worse than none — SPEC §4.2/C3's objection is exactly
@@ -273,7 +241,7 @@ func complexScriptFamily(tmpl md.Template, tapDepth int) string {
 // templateWarningLines are the loud opt-in warning shown before a template
 // engrave (S4 mockup), in every program. They are
 // load-bearing consent strings (asserted by the flow tests). `more` follows the
-// three sentences every template needs, for what is true of one program only.
+// four sentences every template needs, for what is true of one program only.
 func templateWarningLines(more ...string) []string {
 	lines := []string{
 		"TEMPLATE-ONLY md1 (advanced)",
@@ -281,7 +249,8 @@ func templateWarningLines(more ...string) []string {
 		"Keep every key card with it.",
 		// Broken by hand: a centred line wider than 374 px runs under the
 		// navigation buttons.
-		"For mnemonic restore keep the seed\nand note one receive address.",
+		"For mnemonic restore keep the seed.",
+		"Note the first two receive addresses\nfrom your wallet app, to check a restore.",
 	}
 	lines = append(lines, more...)
 	return append(lines, "Omits keys.")

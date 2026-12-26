@@ -3,6 +3,7 @@ package gui
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -67,7 +68,7 @@ func buildOrigins(t *testing.T, script md.MultisigScript, k int, selfSlots []int
 		if err != nil {
 			t.Fatal(err)
 		}
-		enc, err := mk.Encode(mk.Card{Network: c.network, Path: c.path, Fingerprint: fmt.Sprintf("%08x", fp), Stubs: [][4]byte{{1, 2, 3, 4}}, Xpub: xpub})
+		enc, err := mk.Encode(mk.Card{Network: c.network, Path: c.path, Fingerprint: fmt.Sprintf("%08x", fp), WalletTies: [][4]byte{{1, 2, 3, 4}}, Xpub: xpub})
 		if err != nil {
 			t.Fatalf("mk.Encode cosigner: %v", err)
 		}
@@ -84,7 +85,7 @@ func buildOrigins(t *testing.T, script md.MultisigScript, k int, selfSlots []int
 	if err != nil {
 		t.Fatal(err)
 	}
-	b.full, _, _, err = assembleBuildPolicy(p, self, b.cards)
+	b.full, _, err = assembleBuildPolicy(p, self, b.cards)
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -109,11 +110,11 @@ func originsRows(t *testing.T) map[string][2][]string {
 }
 
 // The template the build engraves names every slot's own path, and its mk1
-// cards are bound to it by the same stub as before the paths were kept.
+// cards are bound to it by the same tie as before the paths were kept.
 //
 // The device column is what the consent surface answers for the template with
 // the engraved key cards and the cosigner cards, the latter re-minted on the
-// template's stub: the first receive address, or the refusal.
+// template's keys: the first receive address, or the refusal.
 func TestTemplateNamesTheRealOrigins(t *testing.T) {
 	std := "m/48'/0'/0'/2'"
 	const contested = "refused: Two different key cards claim the same slot, and this template can't tell them apart. It declares no fingerprints."
@@ -171,18 +172,19 @@ func TestTemplateNamesTheRealOrigins(t *testing.T) {
 				}
 			}
 
-			stub, err := md.FormAwareStubChunks(tmpl)
+			id, err := md.TemplateIdChunks(tmpl)
 			if err != nil {
 				t.Fatal(err)
 			}
-			beforeStub, err := md.FormAwareStubChunks([]string{tc.before})
+			beforeID, err := md.TemplateIdChunks([]string{tc.before})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if stub != beforeStub {
-				t.Errorf("template stub %x, before %x", stub, beforeStub)
+			if id != beforeID {
+				t.Errorf("template id %x, before %x", id, beforeID)
 			}
-			legs, _, plates, err := buildEngraveTail(b.sources, b.script, b.reg, &chaincfg.MainNetParams, b.cards, tmpl, true)
+			ties := tiesOf(t, b.full)
+			legs, _, plates, err := buildEngraveTail(b.sources, b.script, b.reg, &chaincfg.MainNetParams, b.cards, tmpl, ties, true)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -192,8 +194,8 @@ func TestTemplateNamesTheRealOrigins(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if len(c.Stubs) != 1 || c.Stubs[0] != beforeStub {
-					t.Errorf("engraved key card stubs %x, want %x", c.Stubs, beforeStub)
+				if !slices.Equal(c.WalletTies, ties) {
+					t.Errorf("engraved key card names %x, want %x", c.WalletTies, ties)
 				}
 				cards = append(cards, c)
 			}
@@ -204,7 +206,7 @@ func TestTemplateNamesTheRealOrigins(t *testing.T) {
 			}
 
 			for _, c := range b.cards {
-				c.Stubs = [][4]byte{stub}
+				c.WalletTies = ties
 				cards = append(cards, c)
 			}
 			want := tc.device
@@ -226,7 +228,7 @@ func TestTemplateNamesTheRealOrigins(t *testing.T) {
 			if got != want {
 				t.Errorf("device answers %q, want %q", got, want)
 			}
-			t.Logf("before %s\nafter  %s\nstub %x\ndevice %s", tc.before, strings.Join(tmpl, " "), stub, got)
+			t.Logf("before %s\nafter  %s\nties %x\ndevice %s", tc.before, strings.Join(tmpl, " "), ties, got)
 		})
 	}
 }

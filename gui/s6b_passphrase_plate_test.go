@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -18,71 +19,22 @@ import (
 	"seedhammer.com/sysw"
 )
 
-// ─── S6b GATE 2.4b/2.4c: the engraved policy id equals the mk1's own stub,
-// computed from the POST-templateizeBundle md1, on BOTH forms ────────────
-
-// s6bPolicyIDHex is the exact expression gui/singlesig.go's passphrase-plate
-// offer uses to format S6b spec 2.4's "wallet policy id" for
-// engravePassphraseFlowPreloaded's policyID parameter: md.FormAwareStubChunks
-// on the FINAL b.MD1, formatted as 8 uppercase hex digits. A test helper
-// rather than a call into gui/singlesig.go because the policy id is computed
-// inline there, not behind its own named function -- this mirrors the exact
-// expression so a divergence between the two is exactly the defect GATE
-// 2.4b/2.4c exists to catch.
-func s6bPolicyIDHex(t *testing.T, mdChunks []string) string {
-	t.Helper()
-	stub, err := md.FormAwareStubChunks(mdChunks)
+// The passphrase plate names the wallet that the run's key card names, and that
+// is the same on both forms of the md1.
+func TestThePassphrasePlatesTieIsTheKeyCardsOnBothForms(t *testing.T) {
+	full, _, _, _, err := deriveSingleSigBundle(abandonAboutMnemonic(), "", &chaincfg.MainNetParams, singleSigPath(84), md.ScriptWpkh)
 	if err != nil {
-		t.Fatalf("md.FormAwareStubChunks: %v", err)
-	}
-	return fmt.Sprintf("%X", stub[:])
-}
-
-// TestPolicyIDMatchesTheMK1StubOnBothForms is GATES 2.4b and 2.4c together:
-// 2.4b is the VALUE EQUALITY (not a label check) between the engraved policy
-// id and the policy_id_stub the mk1 this run cut actually carries; 2.4c is
-// that both sides are computed from the POST-templateizeBundle b.MD1. Both
-// forms (full-policy and template-only) are exercised because they select
-// FormAwareStub's two different branches (spec 2.4: "Not
-// md.WalletPolicyIDStub ... Template-only md1 is a reachable choice").
-func TestPolicyIDMatchesTheMK1StubOnBothForms(t *testing.T) {
-	m := abandonAboutMnemonic()
-	path := singleSigPath(84)
-	full, _, _, _, err := deriveSingleSigBundle(m, "", &chaincfg.MainNetParams, path, md.ScriptWpkh)
-	if err != nil {
-		t.Fatalf("deriveSingleSigBundle: %v", err)
+		t.Fatal(err)
 	}
 	tmpl, err := templateizeBundle(full)
 	if err != nil {
-		t.Fatalf("templateizeBundle: %v", err)
+		t.Fatal(err)
 	}
-
-	check := func(t *testing.T, name string, mdChunks, mk1 []string) {
-		t.Helper()
-		policyID := s6bPolicyIDHex(t, mdChunks)
-		card, err := mk.Decode(mk1)
-		if err != nil {
-			t.Fatalf("%s: mk.Decode: %v", name, err)
+	for _, b := range [][]string{full.MK1, tmpl.MK1} {
+		card, err := mk.Decode(b)
+		if err != nil || !slices.Equal(card.WalletTies, tiesOf(t, full.MD1)) {
+			t.Errorf("the key card names %x (%v), want %x", card.WalletTies, err, tiesOf(t, full.MD1))
 		}
-		if len(card.Stubs) != 1 {
-			t.Fatalf("%s: mk1 carries %d stubs, want 1", name, len(card.Stubs))
-		}
-		wantHex := fmt.Sprintf("%X", card.Stubs[0][:])
-		if policyID != wantHex {
-			t.Errorf("%s: engraved policy id %q != the mk1's own stub %q", name, policyID, wantHex)
-		}
-	}
-	check(t, "full policy", full.MD1, full.MK1)
-	check(t, "template-only", tmpl.MD1, tmpl.MK1)
-
-	// The two forms' policy ids must actually DIFFER -- otherwise this test
-	// could pass by accident even if the "computed from b.MD1" wiring were
-	// broken in a way that happened to reuse one value for both (e.g. a
-	// caller that captured the pre-template stub and never updated it,
-	// spec 2.4's own named hazard: "A value captured near :107 would be the
-	// pre-template one").
-	if s6bPolicyIDHex(t, full.MD1) == s6bPolicyIDHex(t, tmpl.MD1) {
-		t.Fatal("test is void: full-policy and template-only policy ids are equal")
 	}
 }
 
@@ -315,7 +267,7 @@ func mkCardLiteralsSetFingerprint(src string) []bool {
 // Fingerprint field, on a synthetic fixture -- so that test's green result
 // means what it claims rather than a scanner that always returns true.
 func TestMkCardLiteralScanCatchesAMissingField(t *testing.T) {
-	src := `mk.Card{Network: "mainnet", Path: p, Stubs: [][4]byte{stub}, Xpub: xpub}`
+	src := `mk.Card{Network: "mainnet", Path: p, WalletTies: [][4]byte{stub}, Xpub: xpub}`
 	got := mkCardLiteralsSetFingerprint(src)
 	if len(got) != 1 || got[0] {
 		t.Fatalf("mkCardLiteralsSetFingerprint(%q) = %v, want [false]", src, got)
@@ -529,7 +481,7 @@ func TestPreloadedConfirmScreenNamesDerivedProvenance(t *testing.T) {
 // keyboard the typed path uses -- editing is its whole function -- and
 // nothing downstream re-checks the operator's answer against what the
 // wallet was actually derived with: every claim on the plate (seedFP,
-// combinedFP, policyID, the DERIVED footer) is for the ORIGINAL
+// combinedFP, walletTie, the DERIVED footer) is for the ORIGINAL
 // derivation, unconditionally. This drives a real edit -- backspace one
 // character, type a different one, exactly the "fix a typo that wasn't
 // there" gesture the finding describes -- and proves, via
@@ -692,7 +644,7 @@ func TestGate23eConfirmProvenanceAgreesWithFooter(t *testing.T) {
 	ctx := NewContext(p)
 	area := ppConfirmArea(ctx.Platform.DisplaySize())
 
-	const seedFP, combinedFP, policyID = "A1B2C3D4", "5E6F7A8B", "1A2B3C4D"
+	const seedFP, combinedFP, walletTie = "A1B2C3D4", "5E6F7A8B", "1A2B3C4D"
 
 	for _, derived := range []bool{false, true} {
 		t.Run(fmt.Sprintf("derived=%v", derived), func(t *testing.T) {
@@ -719,7 +671,7 @@ func TestGate23eConfirmProvenanceAgreesWithFooter(t *testing.T) {
 				Passphrase: string(secret),
 				SeedFP:     seedFP,
 				CombinedFP: combinedFP,
-				PolicyID:   policyID,
+				WalletTie:  walletTie,
 				Derived:    derived,
 			}
 			footer := backup.PassphraseFooterFor(plate)

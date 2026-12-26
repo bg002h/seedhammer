@@ -58,7 +58,7 @@ func TestSingleSigTemplateConsentNamesNoCosigner(t *testing.T) {
 
 // The multisig consent still says them.
 func TestMultisigTemplateConsentNamesTheCosignerCards(t *testing.T) {
-	text := strings.Join(templateConsentLines(md.Template{}, [4]byte{}, 0, md.PolicyShape{}), " ")
+	text := strings.Join(templateConsentLines(md.Template{}, "template id starts: deadbeef", 0, md.PolicyShape{}), " ")
 	for _, want := range []string{"cosigner key cards (mk1)", "key search", "Recovery search", "sortedmulti", "N!"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the multisig consent lost %q: %s", want, text)
@@ -70,7 +70,7 @@ func TestMultisigTemplateConsentNamesTheCosignerCards(t *testing.T) {
 func TestTemplateConsentGivesNoPlateCount(t *testing.T) {
 	for name, lines := range map[string][]string{
 		"single-sig": templateWarningLines(),
-		"multisig":   templateConsentLines(md.Template{}, [4]byte{}, 0, md.PolicyShape{}),
+		"multisig":   templateConsentLines(md.Template{}, "template id starts: deadbeef", 0, md.PolicyShape{}),
 	} {
 		text := strings.Join(lines, " ")
 		if strings.Contains(text, "~1 plate") || strings.Contains(text, "~2-3") {

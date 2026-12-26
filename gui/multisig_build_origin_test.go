@@ -40,7 +40,7 @@ func TestBuildRecordsTheCardsOwnOrigin(t *testing.T) {
 		}
 		selfXpub, selfFP := dupTestSelf(t, fixtureMasterC)
 		p := buildPolicyParams{Script: md.MultisigWsh, N: 3, K: 2, SelfSlots: []int{0}}
-		out, _, _, err := assembleBuildPolicy(p,
+		out, _, err := assembleBuildPolicy(p,
 			selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()),
 			[]mk.Card{dupTestCard(t, 1), card}) // B@0 at the shared origin, then A@1
 		if err != nil {
@@ -73,7 +73,7 @@ func TestBuildRecordsTheCardsOwnOrigin(t *testing.T) {
 			card.Path = spelling
 			selfXpub, selfFP := dupTestSelf(t, fixtureMasterC)
 			p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}}
-			out, _, _, err := assembleBuildPolicy(p,
+			out, _, err := assembleBuildPolicy(p,
 				selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()), []mk.Card{card})
 			if err != nil {
 				t.Fatalf("a card declaring %q (the shared origin) was refused: %v", spelling, err)
@@ -93,7 +93,7 @@ func TestBuildRecordsTheCardsOwnOrigin(t *testing.T) {
 		card.Path = "m/48h/0h/notanumber/2h"
 		selfXpub, selfFP := dupTestSelf(t, fixtureMasterC)
 		p := buildPolicyParams{Script: md.MultisigWsh, N: 2, K: 2, SelfSlots: []int{0}}
-		out, _, _, err := assembleBuildPolicy(p,
+		out, _, err := assembleBuildPolicy(p,
 			selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()), []mk.Card{card})
 		if err == nil {
 			t.Fatalf("a card whose declared origin does not parse was accepted: %v", out)
@@ -111,7 +111,7 @@ func TestBuildRecordsTheCardsOwnOrigin(t *testing.T) {
 	t.Run("a duplicate outranks anything the encoder would say", func(t *testing.T) {
 		selfXpub, selfFP := dupTestSelf(t, fixtureMasterA)
 		p := buildPolicyParams{Script: md.MultisigWsh, N: 3, K: 2, SelfSlots: []int{0}}
-		_, _, _, err := assembleBuildPolicy(p,
+		_, _, err := assembleBuildPolicy(p,
 			selfKeyAt(0, selfXpub, selfFP, multisigSharedOrigin()),
 			[]mk.Card{dupTestCard(t, 0), dupTestCard(t, 3)}) // A@0 (collides with self), A@1
 		var dup errBuildDuplicateKey
@@ -171,7 +171,7 @@ func TestBuildFlowAcceptsDivergentOriginCard(t *testing.T) {
 			t.Fatalf("S4's slot-source review was not reached; got %q", c)
 		}
 		click(&ctx.Router, Button3)
-		content, ok := pumpUntil(frame, "Policy stub", 64)
+		content, ok := pumpUntil(frame, "Wallet tie:", 64)
 		if !ok {
 			t.Fatalf("a card declaring a divergent origin did not reach the policy "+
 				"review; got %q", content)

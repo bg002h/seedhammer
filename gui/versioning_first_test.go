@@ -11,8 +11,8 @@ func (s *vrSink) unreadText() string          { return s.last }
 
 // R16: with several unread strings in a payload, the first names the refusal.
 func TestVersioningFirstUnreadNames(t *testing.T) {
-	first := vrRow(t, "mk1", "mk1-version-1-set")
-	second := vrRow(t, "mk1", "mk1-content-version-1")
+	first := vrRow(t, "mk1", "mk1-version-0-set")
+	second := vrRow(t, "mk1", "mk1-content-version-2")
 
 	ctx := NewContext(newPlatform())
 	ctx.sysw = sessionWith(first.Strings[0], second.Strings[0])

@@ -1,12 +1,11 @@
 package md
 
-// ─── Template identity (WalletDescriptorTemplateId) + form-aware stub ────────
+// ─── Template identity (WalletDescriptorTemplateId) ──────────────────────────
 //
 // This file ports the keyless-template identity machinery from Rust md-codec:
 //   - isWalletPolicy            (encode.rs is_wallet_policy: Some-AND-non-empty)
 //   - WalletDescriptorTemplateId (identity.rs:71-104 compute_…)
-//   - the form-aware stub selector that routes every mk1-stub mint through the
-//     right id space (WalletPolicyId for a keyed policy, WDT-Id for a template).
+//   - the form-aware id: WalletPolicyId for a keyed policy, WDT-Id for a template.
 
 // isWalletPolicy mirrors Rust md-codec encode.rs is_wallet_policy: the pubkeys
 // TLV is present AND non-empty. A keyless template (pubkeys:null) is NOT a
@@ -90,51 +89,14 @@ func WalletDescriptorTemplateId(d *descriptor) ([16]byte, error) {
 	return sha256First16(w.intoBytes()), nil
 }
 
-// WalletDescriptorTemplateIdStub is the top-4 bytes of WalletDescriptorTemplateId
-// — the mk1 KEY card's policy_id_stub source for a KEYLESS template (the
-// template-form analogue of WalletPolicyIDStub).
-func WalletDescriptorTemplateIdStub(d *descriptor) ([4]byte, error) {
-	id, err := WalletDescriptorTemplateId(d)
+// TemplateIdChunks is the WalletDescriptorTemplateId of an md1 card, with or
+// without its keys, chunked or not.
+func TemplateIdChunks(strs []string) ([16]byte, error) {
+	d, err := decodeCard(strs)
 	if err != nil {
-		return [4]byte{}, err
+		return [16]byte{}, err
 	}
-	var stub [4]byte
-	copy(stub[:], id[:4])
-	return stub, nil
-}
-
-// FormAwareStub mints the mk1 policy_id_stub for a descriptor, selecting the id
-// space by FORM (port of Rust mk-cli derive_stub_from_md1, mod.rs:72-82): a
-// keyed wallet-policy roots on WalletPolicyId; a keyless template roots on
-// WalletDescriptorTemplateId. Routed through every stub-mint + verify site so a
-// template binds (and the device's own readback verifies) and a keyed policy is
-// byte-identical to the prior WalletPolicyId-only behaviour.
-func FormAwareStub(d *descriptor) ([4]byte, error) {
-	if isWalletPolicy(d) {
-		return WalletPolicyIDStub(d)
-	}
-	return WalletDescriptorTemplateIdStub(d)
-}
-
-// FormAwareStubChunks is the chunked-md1-input form of FormAwareStub: it
-// reassembles the wire strings (the same Reassemble decode WalletPolicyIDStubChunks
-// uses) and selects by form. Reassemble errors surface unchanged.
-func FormAwareStubChunks(strs []string) ([4]byte, error) {
-	d, err := Reassemble(strs)
-	if err != nil {
-		return [4]byte{}, err
-	}
-	return FormAwareStub(d)
-}
-
-// FormAwareStubString is FormAwareStubChunks for a standalone md1, the
-// single-string form Decode reads.
-func FormAwareStubString(s string) ([4]byte, error) {
-	d, err := decodeString(s)
-	if err != nil {
-		return [4]byte{}, err
-	}
-	return FormAwareStub(d)
+	return WalletDescriptorTemplateId(d)
 }
 
 // WalletIdKind names WHICH wallet id a form-aware lookup returned.
@@ -167,9 +129,7 @@ func (k WalletIdKind) String() string {
 // FormAwareIdChunks returns the wallet id that is AUTHORITATIVE for this card's
 // form, and the kind of id it returned.
 //
-// The full-16-byte sibling of FormAwareStub, and it selects by the same
-// isWalletPolicy discriminant, so a card's stub and its displayed id can never
-// disagree about which identity they are.
+// It selects by isWalletPolicy.
 func FormAwareIdChunks(strs []string) ([16]byte, WalletIdKind, error) {
 	d, err := Reassemble(strs)
 	if err != nil {

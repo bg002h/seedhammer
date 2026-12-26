@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"errors"
 	"slices"
 
 	"github.com/btcsuite/btcd/chaincfg/v2"
@@ -216,6 +217,10 @@ func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithP
 	if !slices.Equal(mk1, engraved.MK1) || !slices.Equal(md1, engraved.MD1) {
 		rec.adverse = true
 		body := singleSigVerifyForeignPlatesBody
+		if errors.Is(bundle.Verify(bundle.Bundle{MK1: engraved.MK1, MD1: engraved.MD1},
+			bundle.Bundle{MK1: mk1, MD1: md1}), bundle.ErrOtherWallet) {
+			body = bundle.ErrOtherWallet.Error()
+		}
 		if skipped {
 			body += " " + singleSigVerifySkippedBody
 		}
@@ -304,9 +309,8 @@ func singleSigVerifyFlow(ctx *Context, th *Colors, full, template, engravedWithP
 	// the function.
 	//
 	// legs IS 1 ON A TEMPLATE ENGRAVE TOO. templateizeBundle strips the MD1 to a
-	// template and RE-STUBS the mk1 -- reStubMk1(b.MK1, stub) -- so the key plate
-	// compared is a real key plate in both forms and `template` does not change
-	// this count.
+	// template and leaves the mk1, so the key plate compared is a real key plate
+	// in both forms and `template` does not change this count.
 	//
 	// suppliedCosigners IS 0 BY CONSTRUCTION, not by omission. There is no wallet
 	// policy and no key on this path that this run did not itself derive and

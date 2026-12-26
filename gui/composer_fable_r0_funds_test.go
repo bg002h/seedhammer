@@ -810,7 +810,7 @@ func TestFableTestnetCardIsNotOfferedAsASource(t *testing.T) {
 	card := func(net, path, xp string, fp uint32) []string {
 		t.Helper()
 		strs, err := mk.Encode(mk.Card{Network: net, Path: path,
-			Fingerprint: fmt.Sprintf("%08x", fp), Xpub: xp, Stubs: [][4]byte{{1, 2, 3, 4}}})
+			Fingerprint: fmt.Sprintf("%08x", fp), Xpub: xp, WalletTies: [][4]byte{{1, 2, 3, 4}}})
 		if err != nil {
 			t.Fatalf("mk.Encode(%s): %v", net, err)
 		}

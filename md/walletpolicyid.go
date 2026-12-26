@@ -2,10 +2,9 @@ package md
 
 // ─── WalletPolicyId (PORT of compute_wallet_policy_id, identity.rs:172-240) ──
 //
-// WalletPolicyId is the 128-bit canonical-expanded policy hash — the mk1 KEY
-// card's policy_id_stub source in a bundle (the stub = WalletPolicyId(md1)[0:4],
-// SPEC_mk v0.1 §3.3; NOT computeEncodingID, which is the md1 chunk-set-id, a
-// DIFFERENT preimage). The fork shipped only computeEncodingID, so this is a
+// WalletPolicyId is the 128-bit canonical-expanded policy hash (NOT
+// computeEncodingID, which is the md1 chunk-set-id, a DIFFERENT preimage). Key
+// cards do not hold it: they name the wallet by WalletTie. The fork shipped only computeEncodingID, so this is a
 // net-new byte-exact Rust port.
 //
 // Preimage (R0-I1), built over the CANONICALIZED descriptor:
@@ -120,18 +119,6 @@ func WalletPolicyId(d *descriptor) ([16]byte, error) {
 	return sha256First16(preimage), nil
 }
 
-// WalletPolicyIDStub is the top-4 bytes of WalletPolicyId — the mk1 KEY card's
-// policy_id_stub for the md1 POLICY card it belongs to (SPEC_mk v0.1 §3.3).
-func WalletPolicyIDStub(d *descriptor) ([4]byte, error) {
-	id, err := WalletPolicyId(d)
-	if err != nil {
-		return [4]byte{}, err
-	}
-	var stub [4]byte
-	copy(stub[:], id[:4])
-	return stub, nil
-}
-
 // WalletPolicyIdChunks reassembles a chunked md1 set and returns its
 // WalletPolicyId — the []string-input form for callers that hold the wire
 // strings (the *descriptor is unexported). Reassemble errors surface unchanged.
@@ -141,18 +128,6 @@ func WalletPolicyIdChunks(strs []string) ([16]byte, error) {
 		return [16]byte{}, err
 	}
 	return WalletPolicyId(d)
-}
-
-// WalletPolicyIDStubChunks is the top-4 bytes of WalletPolicyIdChunks — the
-// chunked-md1-input form of the mk1 stub source.
-func WalletPolicyIDStubChunks(strs []string) ([4]byte, error) {
-	id, err := WalletPolicyIdChunks(strs)
-	if err != nil {
-		return [4]byte{}, err
-	}
-	var stub [4]byte
-	copy(stub[:], id[:4])
-	return stub, nil
 }
 
 // resolveOriginRaw mirrors expand_per_at_n's origin resolution for the id

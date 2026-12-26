@@ -1,7 +1,6 @@
 package gui
 
 import (
-	"fmt"
 	"slices"
 	"strings"
 
@@ -225,36 +224,32 @@ func hashlockPlatesUnread(s *syswSession) string {
 	return ""
 }
 
-// hashlockPlatesStub is §6.3's `mk1 stub` row for THIS flow, and it is the one
+// hashlockPlatesWallet is §6.3's wallet row (walletNameLine) for THIS flow, and it is the one
 // locator row that may be absent.
 //
 // IT COMES FROM AN md1 RECORD IN THE SAME PAYLOAD, and there is no other
 // source: no payload record carries an id, so a preimage or phrase record alone
 // cannot name the policy it belongs to. When the payload's md1 is not exactly
 // one policy that holds THIS plate's lock (kind and digest), the field is
-// OMITTED rather than filled with a placeholder -- a wrong stub on a plate is
+// OMITTED rather than filled with a placeholder -- a wrong wallet on a plate is
 // worse than none, because it names a policy the plate does not unlock.
-func hashlockPlatesStub(s *syswSession, lock *md.HashLock) (stub string, isPolicy bool) {
+func hashlockPlatesWallet(s *syswSession, lock *md.HashLock) string {
 	if s == nil || !s.loaded {
-		return "", false
+		return ""
 	}
 	chunks := hashlockPlatesPolicy(s)
 	if len(chunks) == 0 {
-		return "", false
+		return ""
 	}
 	locks, err := md.HashLocksChunks(chunks)
 	if err != nil || !slices.ContainsFunc(locks, lock.Equal) {
-		return "", false
+		return ""
 	}
-	b, err := md.FormAwareStubChunks(chunks)
+	name, err := walletNameLine(chunks)
 	if err != nil {
-		return "", false
+		return ""
 	}
-	_, kind, err := md.FormAwareIdChunks(chunks)
-	if err != nil {
-		return "", false
-	}
-	return fmt.Sprintf("%x", b), kind == md.WalletIdPolicy
+	return name
 }
 
 // hashlockPlatesMatch is §6.3's `matches hash <i> in the payload` row: the
@@ -276,8 +271,7 @@ func hashlockPlatesMatch(s *syswSession, digest *md.HashLock) int {
 // in plain text with no digest, no path and no payload position, and it is the
 // worst artifact this stage can cut.
 func hashlockPlatesLocator(s *syswSession, r hashlockPlatesRecord) []string {
-	stub, isPolicy := hashlockPlatesStub(s, r.digest)
-	return hashlockPlateLocator(0, r.digest, stub, isPolicy, hashlockPlatesMatch(s, r.digest))
+	return hashlockPlateLocator(0, r.digest, hashlockPlatesWallet(s, r.digest), hashlockPlatesMatch(s, r.digest))
 }
 
 // composerDoorHasPreimage is §5.2's door predicate: the route is offered only
@@ -305,7 +299,7 @@ func composerHashlockPlatesFlow(ctx *Context, th *Colors) {
 		showError(ctx, th, "Hashlock plates", composerCopyHashlockPlatesEmpty())
 		return
 	}
-	// The plates' mk1 stub comes from the payload's md1 and is left out when
+	// The plates' wallet row comes from the payload's md1 and is left out when
 	// that card is not read (R49): say why, once, before the list.
 	unread := hashlockPlatesUnread(ctx.sysw)
 	if unread != "" {
@@ -323,17 +317,16 @@ func composerHashlockPlatesFlow(ctx *Context, th *Colors) {
 			continue
 		}
 		r := recs[sel]
-		// The payload holds md1 and this plate takes no stub from it: say so,
+		// The payload holds md1 and this plate takes no wallet from it: say so,
 		// unless the card was already named as unread. When no md1 that was
 		// read holds this preimage, the kind on the plate is not the wallet's
 		// word either, and that is always said.
 		if len(hashlockPlatesPolicy(ctx.sysw)) > 0 {
-			stub, _ := hashlockPlatesStub(ctx.sysw, r.digest)
 			switch {
 			case !hashlockHoldsAnyKind(&r.preimage, hashlockPlatesPolicyLocks(ctx.sysw)):
 				showError(ctx, th, "Hashlock plates", composerCopyHashlockPlatesNotInPolicy(r.digest.Kind()))
-			case stub == "" && unread == "":
-				showError(ctx, th, "Hashlock plates", composerCopyHashlockPlatesNoStub())
+			case unread == "" && hashlockPlatesWallet(ctx.sysw, r.digest) == "":
+				showError(ctx, th, "Hashlock plates", composerCopyHashlockPlatesNoWallet())
 			}
 		}
 		m := hashlockPlatesMaterial(r)

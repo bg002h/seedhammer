@@ -35,7 +35,7 @@ func s5DriveVerifyStopAfterOneSeed(t *testing.T, records []string, expected []in
 	ctx.syswBundleSeeds = append([]string(nil), records...)
 
 	frame, quit := runUI(ctx, func() {
-		res = multisigVerifyFlow(ctx, &descriptorTheme, ms1 != "", expected, engravedMd1, &verifyRecord{})
+		res = multisigVerifyFlow(ctx, &descriptorTheme, ms1 != "", expected, engravedMd1, &verifyRecord{ties: cutTies(engravedMd1)})
 	})
 	defer quit()
 
@@ -104,7 +104,7 @@ func s5DriveVerifyStopAfterOneSeed(t *testing.T, records []string, expected []in
 //	"Checked 2 of the 3 key plates this run engraved. The rest were NOT verified."
 //
 // -- over a plate that was never decoded, never xpub-matched and never
-// stub-bound. The operator concludes @0 and @1 are proven good and only @2 is
+// compared by its ties. The operator concludes @0 and @1 are proven good and only @2 is
 // outstanding. On a 3-of-4, @0's plate belongs to a different wallet and the
 // wallet needs it.
 func TestVerifyIncompleteDoesNotCallAForeignPlateChecked(t *testing.T) {
@@ -120,7 +120,7 @@ func TestVerifyIncompleteDoesNotCallAForeignPlateChecked(t *testing.T) {
 
 	// The plate this run cut for @0, and the foreign plate that replaces it.
 	m := bip39FromWords(t, fixtureMasterA)
-	b0, err := deriveMultisigLeg(m, "", s5Net, keys[0].OriginPath, md1, false)
+	b0, err := deriveMultisigLeg(m, "", s5Net, keys[0].OriginPath, md1, tiesOf(t, md1), false)
 	if err != nil {
 		t.Fatalf("deriveMultisigLeg(@0): %v", err)
 	}
@@ -348,7 +348,7 @@ func s5DriveVerifyFirstSeedRefused(t *testing.T, records []string, expected []in
 	ctx.syswBundleSeeds = append([]string(nil), records...)
 
 	frame, quit := runUI(ctx, func() {
-		res = multisigVerifyFlow(ctx, &descriptorTheme, full, expected, engravedMd1, &verifyRecord{})
+		res = multisigVerifyFlow(ctx, &descriptorTheme, full, expected, engravedMd1, &verifyRecord{ties: cutTies(engravedMd1)})
 		done = true
 	})
 	defer quit()
@@ -577,7 +577,7 @@ func s5DriveVerifyFullTwoSeeds(t *testing.T, records []string, expected []int,
 	ctx.syswBundleSeeds = append([]string(nil), records...)
 
 	frame, quit := runUI(ctx, func() {
-		res = multisigVerifyFlow(ctx, &descriptorTheme, true /* FULL */, expected, engravedMd1, &verifyRecord{})
+		res = multisigVerifyFlow(ctx, &descriptorTheme, true /* FULL */, expected, engravedMd1, &verifyRecord{ties: cutTies(engravedMd1)})
 	})
 	defer quit()
 

@@ -455,10 +455,8 @@ func TestComposeExperimentalMarks(t *testing.T) {
 	}
 }
 
-// Stub and template id come from the same descriptor the chunks encode, so a
-// consumer comparing a card's stub against the composed template agrees with
-// the shipped FormAwareStubChunks on the emitted chunks.
-func TestComposedStubMatchesTheChunks(t *testing.T) {
+// The template id comes from the same descriptor the chunks encode.
+func TestComposedTemplateIDMatchesTheChunks(t *testing.T) {
 	c, err := Compose(cpl(ComposeTr, ck(2, 3), clk(ck(1, 1), olderBlocks(26280))))
 	if err != nil {
 		t.Fatal(err)
@@ -467,22 +465,15 @@ func TestComposedStubMatchesTheChunks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fromChunks, err := FormAwareStubChunks(chunks)
+	fromChunks, err := TemplateIdChunks(chunks)
 	if err != nil {
 		t.Fatal(err)
-	}
-	stub, err := c.Stub()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if stub != fromChunks {
-		t.Fatalf("Stub %x != FormAwareStubChunks %x", stub, fromChunks)
 	}
 	tid, err := c.TemplateID()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if [4]byte(tid[:4]) != stub {
-		t.Fatalf("a keyless template's stub is its template id's first four bytes: %x vs %x", tid, stub)
+	if tid != fromChunks {
+		t.Fatalf("TemplateID %x, from the chunks %x", tid, fromChunks)
 	}
 }

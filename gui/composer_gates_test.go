@@ -26,7 +26,7 @@ func hexDecodeForTest(s string) ([]byte, error) { return hex.DecodeString(s) }
 func mdmkCardRecords(t *testing.T) []string {
 	t.Helper()
 	st, template, keyed := composerCardFixture(t)
-	strs, err := composerMintCard(st, 0, template, keyed)
+	strs, err := composerMintCard(st, 0, template, tiesOf(t, keyed), false)
 	if err != nil {
 		t.Fatalf("composerMintCard: %v", err)
 	}
@@ -484,13 +484,13 @@ func TestComposerLockAcceptRefusesFromTheScreen(t *testing.T) {
 	})
 }
 
-// TestComposerStubLinesLabelASeatedSlot is tests-lens C-10.
+// TestComposerTieLinesLabelASeatedSlot is tests-lens C-10.
 // MUTATION: always print "expects a key at", even for a seated slot. Every
 // existing call passed nil for keyedChunks, so the seated branch never ran.
-func TestComposerStubLinesLabelASeatedSlot(t *testing.T) {
+func TestComposerTieLinesLabelASeatedSlot(t *testing.T) {
 	st, template, keyed := composerCardFixture(t)
 	_ = st
-	lines, err := composerStubLines(template, keyed, composerStubUnchanged)
+	lines, err := composerTieLines(template, keyed, composerTieUnchanged)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -501,20 +501,20 @@ func TestComposerStubLinesLabelASeatedSlot(t *testing.T) {
 	if !strings.Contains(joined, "Slot @0: 73c5da0a") {
 		t.Errorf("a seated slot is not labelled with its fingerprint and origin:\n%s", joined)
 	}
-	// The KEYED half §7c asks for: both ids, both stubs, and the advice to
-	// stamp both.
-	for _, want := range []string{"Policy-ID:", "mk1 stub (policy):", "Stamp BOTH stubs"} {
+	// The KEYED half §7c asks for: both ids, and the tie that a new
+	// key card needs.
+	for _, want := range []string{"Policy-ID:", "Wallet tie: ", "--tie "} {
 		if !strings.Contains(joined, want) {
-			t.Errorf("the keyed stub screen does not say %q:\n%s", want, joined)
+			t.Errorf("the keyed wallet tie screen does not say %q:\n%s", want, joined)
 		}
 	}
 }
 
-// TestComposerStubReshowSignalIsTheChunkSet is tests-lens C-9.
+// TestComposerTieReshowSignalIsTheChunkSet is tests-lens C-9.
 // MUTATION: invert composerFlow's re-show signal. It was a sticky `edited`
 // bool set on any Back; it is now a comparison of the emitted chunk sets, so
 // the signal is the artifact rather than a flag about navigation.
-func TestComposerStubReshowSignalIsTheChunkSet(t *testing.T) {
+func TestComposerTieReshowSignalIsTheChunkSet(t *testing.T) {
 	a := md.PathList{Wrapper: md.ComposeWsh, Paths: []md.SpendPath{
 		{Keys: &md.KeySet{K: 2, N: 3, Sorted: true}},
 	}}
@@ -543,7 +543,7 @@ func TestComposerStubReshowSignalIsTheChunkSet(t *testing.T) {
 	}
 	// The flow's rule, stated as the comparison it performs.
 	if changed := first != nil && !slices.Equal(first, again); changed {
-		t.Error("re-reaching the stub screen with NO edit reports the id changed -- §8s " +
+		t.Error("re-reaching the wallet tie screen with NO edit reports the id changed -- §8s " +
 			"would then be a false statement on the screen that gets copied onto steel")
 	}
 	if changed := first != nil && !slices.Equal(first, edited); !changed {
@@ -1151,7 +1151,7 @@ func TestComposerMintCardsMintsOneCardPerSeatedSlot(t *testing.T) {
 			t.Fatalf("slot @%d is unseated; the point of this test is both seated", i)
 		}
 	}
-	cards, err := composerMintCards(st, template, keyed)
+	cards, err := composerMintCards(st, template, tiesOf(t, keyed), false)
 	if err != nil {
 		t.Fatalf("composerMintCards: %v", err)
 	}
@@ -1371,25 +1371,25 @@ func TestComposerDateCeilingAndImpossibleDateAreToldApart(t *testing.T) {
 	}
 }
 
-// TestComposerFlowReShowsTheStubScreenOnlyAfterARealEdit is tests-lens C-9,
+// TestComposerFlowReShowsTheTieScreenOnlyAfterARealEdit is tests-lens C-9,
 // driven through `composerFlow` itself.
 //
 // MUTATION: `changed := false && shown != nil && !slices.Equal(shown, template)`
 // in composerFlow.
 //
 // WHY THE PINNING TEST WAS NOT THE GUARD, measured in round 2:
-// TestComposerStubReshowSignalIsTheChunkSet declares its own local `changed`
+// TestComposerTieReshowSignalIsTheChunkSet declares its own local `changed`
 // and recomputes the comparison standalone -- it never calls composerFlow, so
 // the line carrying the signal is untouched by it. The only other direct call
-// to composerStubFlow in any test passes a HARDCODED false. So nothing
+// to composerTieFlow in any test passes a HARDCODED false. So nothing
 // exercised the real decision, and forcing it false left the whole suite ok.
 //
-// This walks the flow twice through the stub screen: once with no edit in
+// This walks the flow twice through the wallet tie screen: once with no edit in
 // between (§8s must be silent -- a false "this id changed" on the screen whose
 // job is to be copied onto steel trains the operator to discount the line that
 // will one day be true), and once after a real key-count change (§8s must
-// fire, because a card minted with the old stub will not seat here).
-func TestComposerFlowReShowsTheStubScreenOnlyAfterARealEdit(t *testing.T) {
+// fire, because a card minted for the old id will not seat here).
+func TestComposerFlowReShowsTheTieScreenOnlyAfterARealEdit(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		edit bool
@@ -1437,17 +1437,17 @@ func TestComposerFlowReShowsTheStubScreenOnlyAfterARealEdit(t *testing.T) {
 
 				// THE FIRST SHOWING carries no changed-id line: there is
 				// nothing it could be a change from.
-				got, ok := pumpUntil(frame, "mk1 stub (template)", 32)
+				got, ok := pumpUntil(frame, "Wallet tie: needs every key", 32)
 				if !ok {
-					t.Fatalf("the stub screen never drew.\nLast frame: %q", got)
+					t.Fatalf("the wallet tie screen never drew.\nLast frame: %q", got)
 				}
 				if uiContains(got, "The shape changed") {
-					t.Errorf("the FIRST stub screen claims the id changed.\nFrame: %q", got)
+					t.Errorf("the FIRST tie screen claims the id changed.\nFrame: %q", got)
 				}
 				click(&ctx.Router, Button1) // Back, to the path list
 
 				if got, ok = pumpUntil(frame, "Add a spend path", 32); !ok {
-					t.Fatalf("Back at the stub screen did not return to the path list.\n"+
+					t.Fatalf("Back at the wallet tie screen did not return to the path list.\n"+
 						"Last frame: %q", got)
 				}
 				if tc.edit {
@@ -1467,17 +1467,17 @@ func TestComposerFlowReShowsTheStubScreenOnlyAfterARealEdit(t *testing.T) {
 				}
 				composerFlowDone(t, ctx, frame)
 
-				got, ok = pumpUntil(frame, "mk1 stub (template)", 32)
+				got, ok = pumpUntil(frame, "Wallet tie: needs every key", 32)
 				if !ok {
-					t.Fatalf("the stub screen never re-drew.\nLast frame: %q", got)
+					t.Fatalf("the wallet tie screen never re-drew.\nLast frame: %q", got)
 				}
 				if tc.edit && !uiContains(got, "The shape changed") {
-					t.Errorf("the stub screen was re-shown after a real key-count change and "+
-						"does NOT carry §8s: a card minted with the old stub will not seat "+
+					t.Errorf("the wallet tie screen was re-shown after a real key-count change and "+
+						"does NOT carry §8s: a card minted for the old id will not seat "+
 						"here, and the operator is not told.\nFrame: %q", got)
 				}
 				if !tc.edit && uiContains(got, "The shape changed") {
-					t.Errorf("the stub screen claims the id changed after a Back with NO "+
+					t.Errorf("the wallet tie screen claims the id changed after a Back with NO "+
 						"edit; §8s is then a false statement on the screen that gets copied "+
 						"onto steel.\nFrame: %q", got)
 				}
