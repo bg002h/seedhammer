@@ -165,6 +165,31 @@ func TestCardWithOneKeyAtOtherStepsOnEveryRoad(t *testing.T) {
 	}
 }
 
+// TestRunCheckSaysTheKeyBeforeTheWallet: two key cards that hold one key and name
+// another wallet. The key on two cards is why the wallet is another one, so the
+// run says the key.
+func TestRunCheckSaysTheKeyBeforeTheWallet(t *testing.T) {
+	const says = "Slots @0 and @1 hold the same key."
+	_, keys, err := md.ExpandWalletPolicyChunks(forkBuiltChunks(t, "same_key_depth"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := []bundleCard{{kind: cardMD1, strings: forkBuiltChunks(t, "same_key_depth_keyless")}}
+	for i, path := range []string{"m/84'/0'/0'", "m/84'/0'/0'/5"} {
+		at, _ := slotAtChain(keys[i], 0)
+		at.DerivationPath = keys[i].OriginPath
+		s, err := mk.Encode(mk.Card{Network: "mainnet", Path: path, Fingerprint: "73c5da0a",
+			Xpub: at.String(), WalletTies: [][4]byte{{1, 2, 3, 4}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		run = append(run, bundleCard{kind: cardMK1, strings: s})
+	}
+	if got := checkRun(run).refusal; !strings.HasPrefix(got, says) {
+		t.Errorf("cut together: %q", got)
+	}
+}
+
 // TestTemplateAndKeyCardsWithOneKeyAtOtherSteps is the card of same_key_depth
 // without its keys, which come from two key cards.
 func TestTemplateAndKeyCardsWithOneKeyAtOtherSteps(t *testing.T) {
