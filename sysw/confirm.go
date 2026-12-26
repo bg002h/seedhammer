@@ -56,7 +56,7 @@ type mdmkGroup struct {
 
 // unreadByName reports whether err is a codec refusal that names a version,
 // a field, a type or reserved bits this release does not read (T1 to T5), or a
-// wallet that nobody can spend (md.MultisigKeyCountError).
+// wallet that nobody can spend (md.MultisigKeyCountError, md.ScriptSizeError).
 func unreadByName(err error) bool {
 	var (
 		wire     *md.WireVersionError
@@ -67,8 +67,9 @@ func unreadByName(err error) bool {
 		mkType   *mk.TypeError
 		many     *ManySetsError
 		msKeys   *md.MultisigKeyCountError
+		size     *md.ScriptSizeError
 	)
-	return errors.As(err, &msKeys) || errors.As(err, &many) || errors.As(err, &wire) || errors.As(err, &mdDiffer) || errors.As(err, &field) ||
+	return errors.As(err, &msKeys) || errors.As(err, &size) || errors.As(err, &many) || errors.As(err, &wire) || errors.As(err, &mdDiffer) || errors.As(err, &field) ||
 		errors.As(err, &mkWire) || errors.As(err, &mkDiffer) ||
 		errors.As(err, &mkType) || errors.Is(err, mk.ErrReservedBits) ||
 		errors.Is(err, mk.ErrTieCountZero) || errors.Is(err, mk.ErrTiesNotInOrder)

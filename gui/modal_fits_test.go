@@ -403,6 +403,7 @@ func TestModalsThisBlockTouchesAreDrawnInFull(t *testing.T) {
 		{"scan door, one key twice", descriptorRefusedDuplicate(19, 20)},
 		{"scan door, one origin and two keys", descriptorRefusedOriginClash},
 		{"md1 card, too many keys", (&md.MultisigKeyCountError{Keys: 32, Max: 20}).Error()},
+		{"md1 card, script too long", (&md.ScriptSizeError{Max: 520}).Error()},
 		{"H6 §8.8, the Password-program notice", composerCopyHashlockPhraseNotPassphrase()},
 		{"H6 §9, the ms1-shaped warning on errorScreenBody", composerCopyHashlockLooksLikeMS1()},
 	} {

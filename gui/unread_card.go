@@ -28,8 +28,11 @@ func unreadCard(err error) (string, bool) {
 		msKind   *codex32.MSKindError
 		many     *sysw.ManySetsError
 		msKeys   *md.MultisigKeyCountError
+		size     *md.ScriptSizeError
 	)
 	switch {
+	case errors.As(err, &size):
+		return size.Error(), true
 	case errors.As(err, &msKeys):
 		return msKeys.Error(), true
 	case errors.As(err, &many):

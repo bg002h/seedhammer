@@ -95,7 +95,12 @@ type emitEnv struct {
 	// in place of `keys`. The wallet tie takes them at another index
 	// (wallet_tie.go); no address does.
 	sortedKeys func(indices []uint8) map[uint8][]byte
+	// max, when set, is for measuring only (validateBareShScriptSize): a script
+	// over it stops with errScriptOverMax, and a raw key hash has its bytes.
+	max int
 }
+
+var errScriptOverMax = errors.New("md: script over the measured limit")
 
 // multiKeys are the keys of a multisig fragment in script order.
 func (e emitEnv) multiKeys(tg tag, indices []uint8) ([][]byte, bool) {
@@ -197,6 +202,9 @@ func pushNumber(out *[]byte, v uint32) {
 func emitFragment(root node, e emitEnv, out *[]byte) error {
 	work := []emitItem{emitNode(root)}
 	for len(work) > 0 {
+		if e.max > 0 && len(*out) > e.max {
+			return errScriptOverMax
+		}
 		it := work[len(work)-1]
 		work = work[:len(work)-1]
 		switch it.act {
@@ -221,6 +229,9 @@ func emitFragment(root node, e emitEnv, out *[]byte) error {
 		for i := len(next) - 1; i >= 0; i-- {
 			work = append(work, next[i])
 		}
+	}
+	if e.max > 0 && len(*out) > e.max {
+		return errScriptOverMax
 	}
 	return nil
 }
@@ -531,6 +542,16 @@ func emitStep(n node, e emitEnv, out *[]byte) ([]emitItem, error) {
 		*out = append(*out, opEQUALVERIFY, op)
 		pushData(out, h[:])
 		*out = append(*out, opEQUAL)
+		return nil, nil
+
+	case tagRawPkH:
+		h, ok := n.body.(hash160Body)
+		if !ok || e.max == 0 {
+			return nil, ErrScriptUnsupported // no key to derive, so no address
+		}
+		*out = append(*out, opDUP, opHASH160)
+		pushData(out, h[:])
+		*out = append(*out, opEQUALVERIFY, opCHECKSIG)
 		return nil, nil
 
 	case tagRipemd160, tagHash160:
