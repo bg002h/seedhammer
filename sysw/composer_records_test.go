@@ -65,7 +65,7 @@ func loadRecordClassRows(t *testing.T) []recordClassRow {
 	// convergence port. `key-testnet-tpub-valid` (class Key) is RETIRED and
 	// converted in place to `key-testnet-tpub-refused-s1` -- the SAME record
 	// bytes, now class Unknown -- and `key-testnet-tpub-refused` is new. 81 ->
-	// 82.
+	// 82. A zero in front of a now: time or height is refused since 2026-12-25: 83.
 	//
 	// (Before that, 81 since SPEC_hashlock_kinds phase 3 added the §6
 	// `hash: [<kind>:] <hex>` grammar: 13 rows for the three new kinds.)
@@ -73,8 +73,8 @@ func loadRecordClassRows(t *testing.T) []recordClassRow {
 	// THREE NUMBERS, CHECKED AGAINST EACH OTHER: the fixture's own length, the
 	// provenance pin, and this literal. A re-vendor that updated two of the
 	// three would otherwise pass.
-	if len(rows) != pin.Vectors || len(rows) != 82 {
-		t.Fatalf("fixture has %d rows, pin says %d, plan says 82", len(rows), pin.Vectors)
+	if len(rows) != pin.Vectors || len(rows) != 83 {
+		t.Fatalf("fixture has %d rows, pin says %d, want 83", len(rows), pin.Vectors)
 	}
 	return rows
 }
@@ -218,7 +218,7 @@ func TestComposerClassesArePrefixMatchedAndNotSecret(t *testing.T) {
 // here even if the fixture is re-pinned.
 func TestNowRecordDigitCountIsBoundedIndependentlyOfRange(t *testing.T) {
 	now := func(text string) string { return NowPrefix + hex.EncodeToString([]byte(text)) }
-	for _, ok := range []string{"1756684800", "0001756800", "1756684800,499999999", "1756684800,000000001"} {
+	for _, ok := range []string{"1756684800", "1", "1756684800,499999999", "1756684800,1"} {
 		if _, err := ParseNowRecord(now(ok)); err != nil {
 			t.Errorf("%q: %v", ok, err)
 		}
@@ -226,6 +226,12 @@ func TestNowRecordDigitCountIsBoundedIndependentlyOfRange(t *testing.T) {
 	for _, bad := range []string{"01756684800", "00000000001", "1756684800,0499999999", "1756684800,0000000001"} {
 		if _, err := ParseNowRecord(now(bad)); err == nil {
 			t.Errorf("%q accepted: the digit count is not bounded", bad)
+		}
+	}
+	// One time has one spelling: no zeros in front.
+	for _, bad := range []string{"0001756800", "01", "1756684800,000000001", "1756684800,0910000"} {
+		if _, err := ParseNowRecord(now(bad)); err == nil {
+			t.Errorf("%q accepted: it has a zero in front", bad)
 		}
 	}
 }
