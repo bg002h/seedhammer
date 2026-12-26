@@ -1157,12 +1157,13 @@ func composerCopyHashlockReconcile(first8last8, method string, chars int, kind m
 	// The tokens are the host's own: hashlockMethod.String() emits
 	// "sha256"/"hardened" and md.HashKind.Token() the four kind names, which
 	// are exactly clap's value_enum spellings. The printed command is
-	// copyable as it stands.
+	// copyable as it stands: without --hashlock-phrase-stdin it has no source
+	// for the phrase and is refused (exit 64).
 	return "hash  " + kind.Token() + " " + first8last8 + "\n" +
 		fmt.Sprintf("method: %s   chars: %d", method, chars) + "\n" +
 		"Before you cut plates, run ms hashlock --kind " + kind.Token() +
 		" --method " + method +
-		" with this phrase on the host and check the digest matches. " +
+		" --hashlock-phrase-stdin with this phrase on the host and check the digest matches. " +
 		"If they differ, do not fund this wallet: build it again."
 }
 
