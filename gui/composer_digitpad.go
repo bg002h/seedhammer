@@ -42,7 +42,7 @@ const composerDigitSlack = 4
 //
 // The confirm icon is drawn ONLY when the fragment is acceptable, which is
 // confirmReviewScreen's ruling on inert controls applied here
-// (gui/multisig_build.go:1919-1925).
+// (composerReadScreen).
 func composerDigitEntry(ctx *Context, th *Colors, title, lead string, maxDigits int, echo func(string) (string, bool)) (string, bool) {
 	kbd := NewKeyboard(ctx, composerDigitKeys)
 	backBtn := &Clickable{Button: Button1}

@@ -34,6 +34,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 
 	"seedhammer.com/codex32"
 )
@@ -188,11 +189,22 @@ type Tx struct {
 	// 1-of-2 and a half-signed 2-of-2. None of them is in UnsignedInputs. Mirrors
 	// sysw::tx's `signature_count_unknown`.
 	SignatureCountUnknown []SignaturesHeld
+	// SighashNotAll are the hash types other than SIGHASH_ALL that stand on a
+	// signature, in rising order. Taproot's default (64 bytes) is ALL. Such a
+	// signature does not fix the whole payment. Mirrors sysw::tx's
+	// `sighash_not_all`.
+	SighashNotAll []HashTypeInputs
 }
 
 // SignaturesHeld is an input and the number of signatures it holds.
 type SignaturesHeld struct {
 	Input, Held int
+}
+
+// HashTypeInputs is a hash type and the inputs with a signature of that type.
+type HashTypeInputs struct {
+	HashType byte
+	Inputs   []int
 }
 
 // ChunkSetID returns the top 20 bits of the display txid — the value every
@@ -365,6 +377,30 @@ func isSignature(item []byte) bool {
 	return 9 <= len(item) && len(item) <= 73 && item[0] == 0x30 && int(item[1]) == len(item)-3
 }
 
+// derHashType is the hash type of a DER signature. It asks for the two numbers of
+// the signature as well (BIP-66): a preimage of 32 bytes may begin like a
+// signature, and a warning about it would be false. Mirrors sysw::tx's
+// `der_not_all`.
+func derHashType(item []byte) (byte, bool) {
+	if !isSignature(item) {
+		return 0, false
+	}
+	r := int(item[3])
+	if len(item) < r+7 {
+		return 0, false
+	}
+	s := int(item[5+r])
+	return item[len(item)-1], item[2] == 2 && item[4+r] == 2 && len(item) == r+s+7
+}
+
+// taprootHashType is the hash type of a taproot signature; 64 bytes are ALL.
+func taprootHashType(item []byte) (byte, bool) {
+	if len(item) == 65 {
+		return item[64], isTaprootSignature(item)
+	}
+	return 1, len(item) == 64
+}
+
 // isPublicKey reports the shape of a public key: 33 bytes from 02 or 03, or 65
 // bytes from 04. Mirrors sysw::tx's `is_public_key`.
 func isPublicKey(item []byte) bool {
@@ -471,6 +507,14 @@ type stackItems struct {
 	// taprootSignatures is the number of items with the shape of a taproot one.
 	taprootSignatures int
 	firstEmpty        bool
+	// derNotAll and taprootNotAll are the places and the hash types of the
+	// signatures of either shape whose hash type is not ALL.
+	derNotAll, taprootNotAll []placedHashType
+}
+
+type placedHashType struct {
+	place    int
+	hashType byte
 }
 
 func (s *stackItems) push(item []byte) {
@@ -481,6 +525,12 @@ func (s *stackItems) push(item []byte) {
 		s.run++
 	default:
 		s.run = 0
+	}
+	if h, ok := derHashType(item); ok && h != 1 {
+		s.derNotAll = append(s.derNotAll, placedHashType{s.count, h})
+	}
+	if h, ok := taprootHashType(item); ok && h != 1 {
+		s.taprootNotAll = append(s.taprootNotAll, placedHashType{s.count, h})
 	}
 	s.count++
 	if len(item) > 0 {
@@ -530,6 +580,27 @@ func (s *stackItems) holdsWitnessSignature(noScriptSig bool) bool {
 		}
 	}
 	return n > 0
+}
+
+// witnessNotAll are the hash types other than ALL in a witness, on the items where
+// holdsWitnessSignature looks for a signature. Mirrors sysw::tx's
+// `Items::witness_not_all`.
+func (s *stackItems) witnessNotAll(noScriptSig bool) []placedHashType {
+	count, last := s.count, s.last
+	if s.count > 1 && len(s.last) > 0 && s.last[0] == 0x50 {
+		count, last = s.count-1, s.before[0]
+	}
+	found, end := s.derNotAll, count-1
+	switch {
+	case noScriptSig && count == 1:
+		found, end = s.taprootNotAll, 1
+		if readsAsKeyScript(last) {
+			end = 0
+		}
+	case noScriptSig && isControlBlock(last, count):
+		found, end = s.taprootNotAll, count-2
+	}
+	return slices.DeleteFunc(found, func(h placedHashType) bool { return h.place >= end })
 }
 
 // unsigned reports the stack of an input that is not fully signed, in one of
@@ -603,11 +674,7 @@ func scriptSigItems(scriptSig []byte) (stackItems, bool) {
 // bare script of another kind, which no wallet makes, may read that item as a
 // branch; only the coin could tell.) A scriptSig that does more than push is
 // signed when it holds a signature. Mirrors sysw::tx's `read_script_sig`.
-func readScriptSig(scriptSig []byte) (signed bool, countUnknown int) {
-	if len(scriptSig) == 0 || isNestedSegwitPush(scriptSig) {
-		return false, 0
-	}
-	items, onlyPushes := scriptSigItems(scriptSig)
+func readScriptSig(items stackItems, onlyPushes bool) (signed bool, countUnknown int) {
 	switch {
 	case items.signatures == 0:
 		return false, 0
@@ -664,6 +731,18 @@ func ParseTx(raw []byte) (Tx, error) {
 	signed := make([]bool, nIn)
 	countUnknown := make([]int, nIn)
 	noScriptSig := make([]bool, nIn)
+	var notAll []HashTypeInputs
+	note := func(input int, found []placedHashType) {
+		for _, h := range found {
+			at, ok := slices.BinarySearchFunc(notAll, h.hashType, func(e HashTypeInputs, t byte) int { return int(e.HashType) - int(t) })
+			if !ok {
+				notAll = slices.Insert(notAll, at, HashTypeInputs{HashType: h.hashType})
+			}
+			if in := notAll[at].Inputs; len(in) == 0 || in[len(in)-1] != input {
+				notAll[at].Inputs = append(in, input)
+			}
+		}
+	}
 	for i := 0; i < nIn; i++ {
 		if _, err := p.take(36); err != nil { // outpoint
 			return Tx{}, errNotATransaction
@@ -673,7 +752,12 @@ func ParseTx(raw []byte) (Tx, error) {
 			return Tx{}, errNotATransaction
 		}
 		scriptSig := p.buf[p.pos-n : p.pos]
-		signed[i], countUnknown[i] = readScriptSig(scriptSig)
+		// The scriptSig of a nested segwit input names a script and signs nothing.
+		if !isNestedSegwitPush(scriptSig) {
+			held, onlyPushes := scriptSigItems(scriptSig)
+			signed[i], countUnknown[i] = readScriptSig(held, onlyPushes)
+			note(i, held.derNotAll)
+		}
 		noScriptSig[i] = n == 0
 		if _, err := p.take(4); err != nil { // sequence
 			return Tx{}, errNotATransaction
@@ -706,6 +790,7 @@ func ParseTx(raw []byte) (Tx, error) {
 				}
 				stack.push(p.buf[p.pos-n : p.pos])
 			}
+			note(i, stack.witnessNotAll(noScriptSig[i]))
 			if items > 0 {
 				anyWitness = true
 				countUnknown[i] = 0
@@ -768,6 +853,7 @@ func ParseTx(raw []byte) (Tx, error) {
 		UnsignedInputs:   unsigned,
 
 		SignatureCountUnknown: unknown,
+		SighashNotAll:         notAll,
 	}, nil
 }
 

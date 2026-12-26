@@ -4,7 +4,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"image"
 	"slices"
 	"strings"
 
@@ -14,7 +13,6 @@ import (
 	"seedhammer.com/bip39"
 	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/op"
-	"seedhammer.com/gui/widget"
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
 )
@@ -1927,74 +1925,9 @@ func buildReviewFlow(ctx *Context, th *Colors, script md.MultisigScript, name st
 }
 
 // confirmReviewScreen is a paged, read-only confirm screen: Button3 -> true
-// (continue), Button1 -> false (back), Button2 pages. Mirrors bundleReviewFlow.
-// As on composerReadScreen, Button3 answers only once the last page was drawn.
+// (continue, once the last page was drawn), Button1 -> false (back), Button2
+// pages. It is the composer's: its lines wrap beside the buttons, so none has
+// words behind them.
 func confirmReviewScreen(ctx *Context, th *Colors, title string, lines []string) bool {
-	backBtn := &Clickable{Button: Button1}
-	contBtn := &Clickable{Button: Button3, AltButton: Center}
-	pageBtn := &Clickable{Button: Button2}
-	dims := ctx.Platform.DisplaySize()
-	lineWidth := dims.X - 2*8
-	contentTop := leadingSize + 8
-	contentBottom := dims.Y - leadingSize
-	start := 0
-	seenEnd := false
-	for !ctx.Done {
-		if backBtn.Clicked(ctx) {
-			return false
-		}
-		if seenEnd && contBtn.Clicked(ctx) {
-			return true
-		}
-		shown := 0
-		y := contentTop
-		body := make([]op.Op, 0, len(lines))
-		for i := start; i < len(lines); i++ {
-			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, lineWidth, th.Text, lines[i])
-			if i > start && y+sz.Y > contentBottom {
-				break
-			}
-			body = append(body, lbl.Offset(image.Pt((dims.X-sz.X)/2, y)))
-			y += sz.Y + 6
-			shown++
-			if y > contentBottom {
-				break
-			}
-		}
-		if pageBtn.Clicked(ctx) {
-			if start+shown < len(lines) {
-				start += shown
-			} else {
-				start = 0
-			}
-			continue
-		}
-		seenEnd = seenEnd || start+shown >= len(lines)
-		titleOp, _ := layoutTitle(ctx, dims.X, th.Text, title)
-		// The pager is drawn ONLY when there is a second page. It used to be
-		// unconditional, so a four-line screen -- the payload digest, which is
-		// the screen an operator meets first -- showed a right arrow that did
-		// nothing when pressed. A control that is present and inert teaches the
-		// operator that controls here may be inert, which is expensive on a
-		// device whose other buttons cut steel.
-		//
-		// `shown` is the count this frame's loop actually laid out, so the test
-		// is exact rather than a guess at how many lines fit.
-		navs := []NavButton{
-			{Clickable: backBtn, Style: StyleSecondary, Icon: assets.IconBack},
-		}
-		if start > 0 || shown < len(lines) {
-			navs = append(navs, NavButton{Clickable: pageBtn, Style: StyleSecondary, Icon: assets.IconRight})
-		}
-		if seenEnd {
-			navs = append(navs, NavButton{Clickable: contBtn, Style: StylePrimary, Icon: assets.IconCheckmark})
-		} else {
-			contBtn.Clicked(ctx) // drained: the control is not drawn yet
-		}
-		nav, _ := layoutNavigation(&ctx.B, th, dims, navs...)
-		frameOps := append([]op.Op{nav, titleOp}, body...)
-		frameOps = append(frameOps, op.Color(&ctx.B, th.Background))
-		ctx.Frame(op.Layer(frameOps...))
-	}
-	return false
+	return composerReadScreen(ctx, th, title, lines)
 }

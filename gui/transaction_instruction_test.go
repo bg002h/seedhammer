@@ -119,7 +119,7 @@ func TestThePlanConfirmScreenStatesPlatesAndTime(t *testing.T) {
 		t.Fatal("no plate-kind choice")
 	}
 	click(&ctx.Router, Button3) // QR PLATES (the only choice for a tx: record)
-	got, ok := pumpUntil(frame, "Engrave?", 64)
+	got, ok := pumpUntil(frame, "plate(s)", 64)
 	if !ok {
 		t.Fatalf("no plan-confirm screen; last frame %q", got)
 	}

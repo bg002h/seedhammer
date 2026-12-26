@@ -212,6 +212,46 @@ func signatureCountLines(held []mt.SignaturesHeld) []string {
 	return append(lines, "This device cannot tell if", "more are needed.")
 }
 
+// sighashLines say what others can change where a signature has a hash type other
+// than SIGHASH_ALL (BIP-143, BIP-341), in the sense of `me sysw pack`'s warnings.
+// Another signature may fix that part, and this device verifies none. Each
+// sentence is a line of its own, so that none is taller than a page.
+func sighashLines(notAll []mt.HashTypeInputs) []string {
+	var lines []string
+	for _, s := range notAll {
+		var name, open string
+		switch s.HashType {
+		case 0x02:
+			name = "SIGHASH_NONE"
+			open = "Others can change where the money goes, unless another signature in the transaction fixes the outputs."
+		case 0x03:
+			name = "SIGHASH_SINGLE"
+			open = "That fixes only the output with the same number as the input. Others can change or add other outputs, " +
+				"unless another signature in the transaction fixes them."
+		case 0x81:
+			name = "SIGHASH_ALL|ANYONECANPAY"
+			open = "Others can add or change other inputs, unless another signature in the transaction fixes them."
+		case 0x82:
+			name = "SIGHASH_NONE|ANYONECANPAY"
+			open = "Others can take the coin of that input and send it to themselves, " +
+				"unless another signature on the same input fixes the outputs."
+		case 0x83:
+			name = "SIGHASH_SINGLE|ANYONECANPAY"
+			open = "That fixes only the output with the same number as the input. Others can use the coin of that input " +
+				"in another transaction, unless another signature on the same input fixes all outputs."
+		default:
+			name = fmt.Sprintf("the undefined hash type 0x%02x", s.HashType)
+			open = "That is no hash type of Bitcoin: no node will pass it on, and this device cannot say what others can change."
+		}
+		lines = append(lines, fmt.Sprintf("WARNING: %s %s signed with %s, not with SIGHASH_ALL.",
+			namedInputs(s.Inputs), plural(len(s.Inputs), "is", "are"), name), open)
+	}
+	if len(lines) > 0 {
+		lines = append(lines, "If you did not choose that, sign the transaction again in your wallet with SIGHASH_ALL.", "")
+	}
+	return lines
+}
+
 // substitutionFor picks the legend that replaces the operator's own, from what
 // ACTUALLY went wrong.
 //
@@ -845,7 +885,7 @@ func transactionReviewLines(c txCandidate) []string {
 		// A tx: record that PARSES and cannot be BROADCAST. Its txid is the
 		// one the operator expects -- that is the whole hazard -- so the
 		// screen states the txid AND immediately states what it is not worth.
-		lines := []string{"UNSIGNED TRANSACTION", ""}
+		lines := append([]string{"UNSIGNED TRANSACTION", ""}, sighashLines(c.tx.SighashNotAll)...)
 		lines = append(lines, chunkString(c.tx.TxidDisplay, 16)...)
 		lines = append(lines, "",
 			fmt.Sprintf("%d bytes, %d in, %d out", len(c.tx.Raw), c.tx.Inputs, c.tx.Outputs),
@@ -926,6 +966,7 @@ func transactionReviewLines(c txCandidate) []string {
 		lines = append(lines, signatureCountLines(c.tx.SignatureCountUnknown)...)
 		lines = append(lines, "")
 	}
+	lines = append(lines, sighashLines(c.tx.SighashNotAll)...)
 	lines = append(lines, chunkString(c.tx.TxidDisplay, 16)...)
 	lines = append(lines, "",
 		fmt.Sprintf("%d bytes, %d in, %d out", len(c.tx.Raw), c.tx.Inputs, c.tx.Outputs),
