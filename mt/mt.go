@@ -394,32 +394,39 @@ func isTaprootSignature(item []byte) bool {
 // readsAsKeyScript reports whether an item reads from its first byte to its last
 // as a script that checks a signature: a public key (21 02 or 21 03) or the hash
 // of one (a9 14, 20 bytes, 88), and after it OP_CHECKSIG, OP_CHECKMULTISIG or
-// their VERIFY forms. One random taproot signature in about 17 million reads
-// so.
+// their VERIFY forms. It pushes only what the scripts of wallets push: numbers of
+// up to 5 bytes, keys, and digests of 20 or 32 bytes between a hash opcode and
+// OP_EQUAL(VERIFY). One random taproot signature in about 380 billion reads so.
 // Mirrors sysw::tx's `reads_as_key_script`.
 func readsAsKeyScript(item []byte) bool {
-	key, checked := false, false
+	key, checked, hashOp := false, false, byte(0)
 	for rest := item; len(rest) > 0; {
 		op := rest[0]
 		rest = rest[1:]
 		push := 0
 		switch {
-		case 1 <= op && op <= 0x4b:
+		case 1 <= op && op <= 5:
 			push = int(op)
-		case 0x4c <= op && op <= 0x4e || op >= 0xba:
+		case (op == 20 || op == 32) && hashOp != 0 && len(rest) > int(op) && (rest[op] == 0x87 || rest[op] == 0x88):
+			push = int(op)
+			if hashOp == 0xa9 && op == 20 && rest[op] == 0x88 {
+				key = true
+			}
+		case op == 33 && len(rest) > 0 && (rest[0] == 2 || rest[0] == 3):
+			push = 33
+			key = true
+		case 1 <= op && op <= 0x4e || op >= 0xba:
 			return false
 		}
 		if push > len(rest) {
 			return false
 		}
-		if push == 33 && (rest[0] == 2 || rest[0] == 3) {
-			key = true
-		}
-		if op == 0xa9 && len(rest) > 21 && rest[0] == 20 && rest[21] == 0x88 {
-			key = true
-		}
 		if key && 0xac <= op && op <= 0xaf {
 			checked = true
+		}
+		hashOp = 0
+		if 0xa6 <= op && op <= 0xaa {
+			hashOp = op
 		}
 		rest = rest[push:]
 	}

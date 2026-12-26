@@ -178,6 +178,18 @@ func TestAScriptWithNothingBesideItIsUnsigned(t *testing.T) {
 	for _, end := range []string{"", "01", "02", "03", "81", "82", "83"} {
 		wantUnsigned(t, "hash type "+end, oneInput(t, "00", oneItem(schnorr+end)), nil)
 	}
+	// 64 bytes that open like a script and push what no script of a wallet does: 28
+	// bytes, 20 without a hash opcode, 20 after one and no comparison.
+	for _, sig := range []string{
+		key + "ac1c" + strings.Repeat("44", 28),
+		key + "ac14" + strings.Repeat("44", 19) + "87" + strings.Repeat("51", 8),
+		key + "aca914" + hash + strings.Repeat("51", 7),
+	} {
+		if len(sig) != 128 {
+			t.Fatalf("%d", len(sig))
+		}
+		wantUnsigned(t, sig, oneInput(t, "00", oneItem(sig)), nil)
+	}
 	for _, end := range []string{"00", "04", "80", "84"} {
 		wantUnsigned(t, "hash type "+end, oneInput(t, "00", oneItem(schnorr+end)), []int{0})
 	}
@@ -260,6 +272,9 @@ func TestAnEmptyItemAmongTheLastKIsAMissingSignature(t *testing.T) {
 		{"00" + sig + sig + "00", []int{0}},
 		{"00" + sig + sig, nil},
 		{"0000" + sig + sig, nil},
+		// OP_1 and OP_1NEGATE are one item each, so one is missing.
+		{"000051", []int{0}},
+		{"00004f", []int{0}},
 	} {
 		body := r.items + "4c69" + script
 		// 252 bytes is the longest script with a one-byte length.

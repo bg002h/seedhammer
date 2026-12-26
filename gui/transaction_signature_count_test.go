@@ -188,6 +188,9 @@ func TestAnUnsignedInputOutranksAnUnknownCount(t *testing.T) {
 	if !strings.HasPrefix(legend, legendUnsigned+"\n") || strings.Contains(legend, "broadcast") {
 		t.Errorf("the unsigned legend is not kept:\n%s", legend)
 	}
+	if !strings.Contains(legend, "NOT BROADCASTABLE") || strings.Contains(legend, legendCountUnknown) {
+		t.Errorf("the reserve stands beside or in place of the worse legend:\n%s", legend)
+	}
 }
 
 func TestASignedTransactionCarriesNoReserve(t *testing.T) {
