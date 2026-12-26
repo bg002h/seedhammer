@@ -464,7 +464,7 @@ func composerLockShort(l md.Lock) string {
 		return fmt.Sprintf("%d days", composerUnitsToDays(l.Value))
 	case md.LockAfterHeight:
 		if l.Value == 0 {
-			return "block (type a height)"
+			return "wait (type the blocks)"
 		}
 		return fmt.Sprintf("block %d", l.Value)
 	case md.LockAfterTime:

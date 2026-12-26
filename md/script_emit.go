@@ -140,7 +140,8 @@ func EmitWitnessScriptChunks(strs []string, keys map[uint8][]byte) ([]byte, erro
 	// no script in the Rust primary, and what it would give here is no wallet's.
 	// One over the satisfaction limits has a script that may never be spent:
 	// `md address` refuses it, so no address to pay to is derived here either.
-	if !treeTypeChecks(d.tree) {
+	// Nor for a script whose every path asks for both kinds of one lock.
+	if !treeTypeChecks(d.tree) || nobodySpends(d.tree) {
 		return nil, ErrScriptUnsupported
 	}
 	var out []byte

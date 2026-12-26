@@ -103,6 +103,7 @@ func TestComposerDecayingTemplateAsksForItsWait(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			w := newTemplateWalk(t, composerRecord("now:", "1798156800,981000"))
 			w.start(script, templateRowDecaying)
+			w.at("Path 3: 1 key + wait (type the blocks)")
 			for range 2 {
 				w.take(5) // three paths, Add, Change, Done
 				w.at(onlyBlocksText(3, md.LockAfterHeight))

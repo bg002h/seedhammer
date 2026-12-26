@@ -18,6 +18,44 @@ type noKeyPolicy struct {
 	subs  []string
 	locks []string // what md adds about each lock in subs
 	hash  bool     // a hash is among subs
+	kinds lockKind // the kinds of the locks in subs
+	mixed bool     // subs has a pair that may ask for both kinds of one lock
+}
+
+// lockKind is a set of the ways to count a lock. One input has one nSequence and
+// one transaction one nLockTime (BIP 65, 68, 112), each a count of blocks or a
+// time, so a spend meets the locks of one kind of older() and of one kind of
+// after(), and none of the other.
+type lockKind uint8
+
+const (
+	kindOlderBlocks lockKind = 1 << iota
+	kindOlderTime
+	kindAfterHeight
+	kindAfterTime
+)
+
+// spendKinds are the locks that one spend can meet.
+var spendKinds = []lockKind{
+	kindOlderBlocks | kindAfterHeight, kindOlderBlocks | kindAfterTime, kindOlderTime | kindAfterHeight, kindOlderTime | kindAfterTime,
+}
+
+func lockKindOf(n node, v uint32) lockKind {
+	switch {
+	case n.tag == tagAfter && v < 500_000_000:
+		return kindAfterHeight
+	case n.tag == tagAfter:
+		return kindAfterTime
+	case v&sequenceTypeFlag != 0:
+		return kindOlderTime
+	}
+	return kindOlderBlocks
+}
+
+// clash is true when a lock of a and one of b can never be met by one spend.
+func (a lockKind) clash(b lockKind) bool {
+	return a&kindOlderBlocks != 0 && b&kindOlderTime != 0 || a&kindOlderTime != 0 && b&kindOlderBlocks != 0 ||
+		a&kindAfterHeight != 0 && b&kindAfterTime != 0 || a&kindAfterTime != 0 && b&kindAfterHeight != 0
 }
 
 func (p noKeyPolicy) String() string {
@@ -62,6 +100,8 @@ func noKeyThresh(k int, subs ...noKeyPolicy) noKeyPolicy {
 		}
 		p.locks = append(p.locks, s.locks...)
 		p.hash = p.hash || s.hash
+		p.mixed = p.mixed || s.mixed || k > 1 && p.kinds.clash(s.kinds)
+		p.kinds |= s.kinds
 	}
 	if and {
 		p.k = len(p.subs)
@@ -78,7 +118,7 @@ func olderMeans(v uint32) string {
 	}
 	s := fmt.Sprintf("is %d %s after each coin confirms", wait, unit)
 	if wait == 0 {
-		s += ", so that path is open at once"
+		s += ", so this lock is open at once"
 	}
 	s += "."
 	if rest := v &^ (sequenceTypeFlag | 0xffff); rest != 0 {
@@ -102,14 +142,14 @@ func noKeyLeaf(n node, preimages bool) noKeyPolicy {
 		var more string
 		switch {
 		case n.tag == tagAfter && v < 500_000_000:
-			name, more = "after", fmt.Sprintf("is block height %d, not %d blocks from now; if the chain is already past height %d, that path is open today.", v, v, v)
+			name, more = "after", fmt.Sprintf("is block height %d, not %d blocks from now; if the chain is already past height %d, this lock is open today.", v, v, v)
 		case n.tag == tagAfter:
-			name, more = "after", fmt.Sprintf("is Unix time %d; once the chain's median time passes it, that path is open.", v)
+			name, more = "after", fmt.Sprintf("is Unix time %d; once the chain's median time passes it, this lock is open.", v)
 		default:
 			more = olderMeans(v)
 		}
 		lock := fmt.Sprintf("%s(%d)", name, v)
-		return noKeyPolicy{k: 1, subs: []string{lock}, locks: []string{lock + " " + more}}
+		return noKeyPolicy{k: 1, subs: []string{lock}, locks: []string{lock + " " + more}, kinds: lockKindOf(n, v)}
 	case hash256Body:
 		if n.tag == tagSha256 {
 			return hash("sha256", b[:])
@@ -129,8 +169,70 @@ func noKeyLeaf(n node, preimages bool) noKeyPolicy {
 	return noKeyPolicy{k: 1}
 }
 
-// noKeyOf is what tree asks for when nobody has a key. Iterative, as msNode is.
+// noKeyOf is what tree asks for when nobody has a key.
 func noKeyOf(tree node, preimages bool) noKeyPolicy {
+	p := policyOf(tree, func(n node) noKeyPolicy { return noKeyLeaf(n, preimages) })
+	if !p.mixed {
+		return p
+	}
+	// A condition with both kinds of one lock is not md's: it is said once for
+	// each kind of spend that can meet it, and a spend that cannot is left out.
+	var each []noKeyPolicy
+	for _, kinds := range spendKinds {
+		one := policyOf(tree, func(n node) noKeyPolicy {
+			if l := noKeyLeaf(n, preimages); l.kinds&^kinds == 0 {
+				return l
+			}
+			return noKeyPolicy{k: 1}
+		})
+		if !slices.ContainsFunc(each, func(p noKeyPolicy) bool { return p.String() == one.String() }) {
+			each = append(each, one)
+		}
+	}
+	p = noKeyThresh(1, each...)
+	if p.k == 1 {
+		var subs []string
+		for _, s := range p.subs {
+			if !slices.Contains(subs, s) {
+				subs = append(subs, s)
+			}
+		}
+		p.subs = subs
+	}
+	return p
+}
+
+// nobodySpends is true when no spend can meet tree, with every key and every
+// preimage. The satisfaction limits are not asked.
+func nobodySpends(tree node) bool {
+	if b, ok := tree.body.(trBody); ok && b.ik == InternalKeySlot {
+		return false
+	}
+	for _, kinds := range spendKinds {
+		p := policyOf(tree, func(n node) noKeyPolicy {
+			switch b := n.body.(type) {
+			case timelockBody:
+				if lockKindOf(n, uint32(b))&kinds == 0 {
+					return noKeyPolicy{k: 1}
+				}
+			case trBody: // without a tree and without a key
+				return noKeyPolicy{k: 1}
+			}
+			if n.tag == tagFalse {
+				return noKeyPolicy{k: 1}
+			}
+			return noKeyPolicy{}
+		})
+		if p.k == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// policyOf is tree with leaf for each node that has no children. Iterative, as
+// msNode is.
+func policyOf(tree node, leaf func(node) noKeyPolicy) noKeyPolicy {
 	type frame struct {
 		n     node
 		arity int // -1 until its children are on work
@@ -153,7 +255,7 @@ func noKeyOf(tree node, preimages bool) noKeyPolicy {
 				}
 			}
 			if len(children) == 0 {
-				vals = append(vals, noKeyLeaf(f.n, preimages))
+				vals = append(vals, leaf(f.n))
 				continue
 			}
 			work = append(work, frame{f.n, len(children)})
@@ -182,10 +284,21 @@ func noKeyOf(tree node, preimages bool) noKeyPolicy {
 // noKeyUnchecked is said of a card that the device cannot judge.
 const noKeyUnchecked = "warning: this device could not check whether this card can be spent with NO key."
 
+// nobodyCanSpend is said of a card that no spend can meet, and noAddressCard of
+// one whose satisfaction limits keep this device from giving an address
+// (treeTypeChecks). `md address` refuses the second, and of the first all but the
+// cards whose locks clash (0.27.0).
+const (
+	nobodyCanSpend = "warning: NOBODY can ever spend from this card: every path in it asks for something that can never be met. Coins paid to it are lost."
+	noAddressCard  = "warning: this device gives no address for this card: one of its scripts is over a limit, or can never be spent."
+)
+
 // NoKeyWarning is what `md address` says of a card that can be spent without a
-// signature, a line for each sentence, and nil only when every path needs one.
-// The satisfaction limits are not asked: a path that nobody can spend does not
-// close the one beside it. A card that does not decode or is not miniscript
+// signature, a line for each sentence, and what this device says of a card that
+// nobody can spend or that has no address. It is nil only when every path needs a
+// signature and somebody can spend.
+// The satisfaction limits do not silence it: a path that nobody can spend does
+// not close the one beside it. A card that does not decode or is not miniscript
 // gets noKeyUnchecked. Two things that md says are left out, for they are about
 // md: that it cannot see the chain, and that the card was minted with
 // --experimental. Of an older() it says what BIP 68 counts (olderMeans).
@@ -197,7 +310,19 @@ func NoKeyWarning(strs []string) []string {
 	if err != nil || !treeConverts(d.tree, false) {
 		return []string{noKeyUnchecked}
 	}
-	p := noKeyOf(d.tree, true)
+	if nobodySpends(d.tree) {
+		return []string{nobodyCanSpend}
+	}
+	lines := noKeyLines(d.tree)
+	if !treeTypeChecks(d.tree) {
+		lines = append(lines, noAddressCard)
+	}
+	return lines
+}
+
+// noKeyLines are the sentences about the paths of tree without a signature.
+func noKeyLines(tree node) []string {
+	p := noKeyOf(tree, true)
 	switch {
 	case p.k == 0:
 		return []string{"warning: this card can be spent with NO key, NO secret and NO timelock: " +
@@ -211,7 +336,7 @@ func NoKeyWarning(strs []string) []string {
 	if len(when) > 80 {
 		lines = append([]string{head}, strings.SplitAfter(when, ",")...)
 	}
-	if t := noKeyOf(d.tree, false); t.k <= len(t.subs) {
+	if t := noKeyOf(tree, false); t.k <= len(t.subs) {
 		lines = append(lines, "A path there needs no secret at all: once its timelock condition is met, "+
 			"anyone who has this policy and its public keys can spend it.")
 	}

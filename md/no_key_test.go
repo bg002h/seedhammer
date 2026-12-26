@@ -22,6 +22,8 @@ func TestNoKeyWarningIsMds(t *testing.T) {
 		{"wpkh(@0)", "md1p65tgsqqyqpqqxqq53gxhz8hrtxe5", ""},
 	} {
 		want := strings.ReplaceAll(tc.says, "md cannot see the chain, so if", "if")
+		// Another condition can stand beside a lock, so an open lock is no open path.
+		want = strings.ReplaceAll(want, "that path is open", "this lock is open")
 		want = strings.TrimSuffix(want, " It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.")
 		got := strings.Join(NoKeyWarning(strings.Fields(tc.card)), " ")
 		if got = strings.ReplaceAll(got, "), ", "),"); got != want {
@@ -69,7 +71,7 @@ func TestNoKeyOf(t *testing.T) {
 // TestNoKeyWarningCountsAsBIP68: consensus counts the low 16 bits of older() and
 // reads bit 22 for the unit. The card is read, whatever its other bits are.
 func TestNoKeyWarningCountsAsBIP68(t *testing.T) {
-	const blocks, seconds = " is 0 blocks after each coin confirms, so that path is open at once.", " is 0 seconds after each coin confirms, so that path is open at once."
+	const blocks, seconds = " is 0 blocks after each coin confirms, so this lock is open at once.", " is 0 seconds after each coin confirms, so this lock is open at once."
 	for _, tc := range []struct {
 		older uint32
 		says  string
@@ -88,6 +90,27 @@ func TestNoKeyWarningCountsAsBIP68(t *testing.T) {
 		got := NoKeyWarning(card)
 		if len(got) != 3 || got[2] != tc.says {
 			t.Errorf("older(%d):\n got %q\nwant %q", tc.older, got, tc.says)
+		}
+	}
+}
+
+// TestNoKeyWarningOfALockBesideAHash: the path needs the preimage too, so an
+// open lock does not open it.
+func TestNoKeyWarningOfALockBesideAHash(t *testing.T) {
+	hash := node{tag: tagSha256, body: hash256Body{7}}
+	for _, tc := range []struct {
+		lock node
+		says string
+	}{
+		{tpLock(tagOlder, 65536), "so this lock is open at once."},
+		{tpLock(tagAfter, 1), "if the chain is already past height 1, this lock is open today."},
+		{tpLock(tagAfter, 500_000_001), "once the chain's median time passes it, this lock is open."},
+	} {
+		both := tpPair(tagAndV, tpWrap(tagVerify, hash), tc.lock)
+		card, _ := depthCard(t, tpWsh(tpPair(tagOrI, tpWrap(tagCheck, tpKey(tagPkK, 0)), both)))
+		got := strings.Join(NoKeyWarning(card), " ")
+		if !strings.Contains(got, tc.says) || strings.Contains(got, "path is open") {
+			t.Errorf("got %q\nwant %q", got, tc.says)
 		}
 	}
 }
@@ -115,7 +138,7 @@ func TestNoKeyWarningJudgesEveryCard(t *testing.T) {
 		{"dead leaf first", leaves(dead, older), open},
 		{"dead leaf last", leaves(older, dead), open},
 		{"over the limits", tpWsh(tpPair(tagOrI, older, long)), open},
-		{"dead alone", tpWsh(dead), ""},
+		{"dead alone", tpWsh(dead), nobodyCanSpend},
 		{"untyped wsh", tpWsh(tpPair(tagOrI, older, untyped)), noKeyUnchecked},
 		{"untyped leaf", leaves(older, untyped), noKeyUnchecked},
 		{"untyped alone", tpWsh(untyped), noKeyUnchecked},
