@@ -305,6 +305,7 @@ func resolveChild(c bip380.Derivation, change bool) (id uint32, wildcard, ok boo
 //
 //	A            vs A/<0;1>/*   the empty default, materialised
 //	A/0/*        vs A/<0;1>/*   equal on the RECEIVE chain, which is the one funded
+//	(A/0)/*      vs A/<0;1>/*   an xpub made from the other one, whose path meets it
 //
 // A hardened spelling is not in this table: it derives nothing (derivePubKey refuses it), so it is never the
 // same key as anything.
@@ -321,15 +322,20 @@ func resolveChild(c bip380.Derivation, change bool) (id uint32, wildcard, ok boo
 // would build a predicate that misses the defect exactly when it is most
 // likely. TestDerivesSameKeyIgnoresOriginMetadata pins it.
 func DerivesSameKey(a, b bip380.Key) bool {
-	if !bytes.Equal(a.KeyData, b.KeyData) || !bytes.Equal(a.ChainCode, b.ChainCode) {
-		return false
-	}
 	ac, bc := effectiveChildren(a), effectiveChildren(b)
-	if len(ac) != len(bc) {
+	if len(ac) < len(bc) {
+		a, b, ac, bc = b, a, bc, ac
+	}
+	more := len(ac) - len(bc) // the steps that a is written above b
+	sameKey := bytes.Equal(a.KeyData, b.KeyData) && bytes.Equal(a.ChainCode, b.ChainCode)
+	if more == 0 && !sameKey {
 		return false
 	}
 	for _, change := range [...]bool{false, true} {
-		same := true
+		if more > 0 && !derivesTo(a, ac[:more], change, b) {
+			continue
+		}
+		same, ac := true, ac[more:]
 		for i := range ac {
 			aid, awild, aok := resolveChild(ac[i], change)
 			bid, bwild, bok := resolveChild(bc[i], change)
@@ -343,6 +349,23 @@ func DerivesSameKey(a, b bip380.Key) bool {
 		}
 	}
 	return false
+}
+
+// derivesTo reports whether the steps below a's xpub give b's.
+func derivesTo(a bip380.Key, steps []bip380.Derivation, change bool, b bip380.Key) bool {
+	xpub := a.ExtendedKey()
+	for _, s := range steps {
+		id, wild, ok := resolveChild(s, change)
+		if !ok || wild {
+			return false
+		}
+		var err error
+		if xpub, err = xpub.Derive(id); err != nil {
+			return false
+		}
+	}
+	pub, err := xpub.ECPubKey()
+	return err == nil && bytes.Equal(pub.SerializeCompressed(), b.KeyData) && bytes.Equal(xpub.ChainCode(), b.ChainCode)
 }
 
 func derivePubKey(k bip380.Key, index uint32, change bool) (*secp256k1.PublicKey, error) {

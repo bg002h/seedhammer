@@ -170,7 +170,7 @@ func TestTheUnsignedReviewScreenSaysWhatIsWrongAndWhichInput(t *testing.T) {
 	for _, want := range []string{
 		"UNSIGNED TRANSACTION",
 		"\nInput 0 is not fully signed.\nThis CANNOT be broadcast.\n",
-		"same one",     // the txid is the same one a signed version would have
+		"Signing keeps this txid only\nif every input is native\nsegwit or taproot.",
 		cands[0].subst, // the legend that will replace the operator's
 	} {
 		if !strings.Contains(joined, want) {

@@ -554,10 +554,10 @@ func payloadTransactions(ctx *Context) (cands []txCandidate, incomplete int) {
 			if !tx.EveryInputSigned {
 				// The signature predicate, on the tx: class, ON THE DEVICE.
 				// sysw.Classify requires only a structural parse, so this
-				// record IS ClassTx and reaches here -- and its txid is
-				// byte-identical to a signed version's, because stripping the
-				// signatures is exactly what the txid ignores. Nothing else on
-				// this screen can tell the two apart.
+				// record IS ClassTx and reaches here -- and when no input has a
+				// scriptSig its txid is that of the signed version, because the
+				// txid ignores the witnesses. Nothing else on this screen can
+				// tell the two apart.
 				cands = append(cands, txCandidate{
 					tx: tx, src: srcPayload, confirmed: false,
 					subst: legendUnsigned, unsigned: tx.UnsignedInputs,
@@ -882,7 +882,7 @@ func transactionGatherFlow(ctx *Context, th *Colors, seed string) (txCandidate, 
 // size, and the source (§3.3.3 F3 — anything not typed names its source).
 func transactionReviewLines(c txCandidate) []string {
 	if !c.confirmed && c.hasBytes() {
-		// A tx: record that PARSES and cannot be BROADCAST. Its txid is the
+		// A tx: record that PARSES and cannot be BROADCAST. Its txid can be the
 		// one the operator expects -- that is the whole hazard -- so the
 		// screen states the txid AND immediately states what it is not worth.
 		lines := append([]string{"UNSIGNED TRANSACTION", ""}, sighashLines(c.tx.SighashNotAll)...)
@@ -892,8 +892,9 @@ func transactionReviewLines(c txCandidate) []string {
 			namedInputs(c.unsigned)+" "+plural(len(c.unsigned), "is", "are")+" not fully signed.",
 			"This CANNOT be broadcast.",
 			"",
-			"The txid above is the same one",
-			"a signed version would have.",
+			"Signing keeps this txid only",
+			"if every input is native",
+			"segwit or taproot.",
 			"",
 			"The plate legend WILL be",
 			"replaced with:",
