@@ -86,6 +86,7 @@ func TestEverySharedRowGetsTheAnswerItShows(t *testing.T) {
 	count := map[string]int{}
 	// Where the answer is not Bitcoin Core's, by form.
 	var missed, refused, seen []string
+	stricter := 0
 	for _, r := range vectorRows[sharedRow](t, sharedVectors, sharedProvenance) {
 		count[r.From]++
 		tx, err := ParseTx(unhexT(t, r.Hex))
@@ -101,7 +102,13 @@ func TestEverySharedRowGetsTheAnswerItShows(t *testing.T) {
 		}
 		for i, in := range r.Inputs {
 			got := says(tx, i)
-			if got != in.Says {
+			// `me` and `mt` do not run the script yet, so the file calls two forms
+			// signed that a script refuses: a multisig without its empty first item,
+			// and a witness with an item over. Core refuses both.
+			if got == "unsigned" && in.Says == "signed" && !in.Core &&
+				(in.Form == "no_dummy" || in.Form == "p2wsh_item_too_many") {
+				stricter++
+			} else if got != in.Says {
 				t.Errorf("%s input %d, %s %s: %s, want %s", r.Name, i, in.Kind, in.Form, got, in.Says)
 			}
 			form := r.From + " " + in.Form
@@ -126,7 +133,11 @@ func TestEverySharedRowGetsTheAnswerItShows(t *testing.T) {
 		slices.Sort(l)
 		return strings.Join(slices.Compact(l), ", ")
 	}
-	if got, want := forms(missed), "rule no_dummy, rule p2wsh_item_too_many"; got != want {
+	if stricter != 36 {
+		t.Errorf("%d inputs judged by their script alone, want 36", stricter)
+	}
+	// In a bare script nothing shows that the empty item is missing.
+	if got, want := forms(missed), "rule no_dummy"; got != want {
 		t.Errorf("called signed and not finished: %q, want %q", got, want)
 	}
 	if got, want := forms(refused), "bare, rule bare_branch_empty_last, rule bare_extra_empty, "+
@@ -205,38 +216,41 @@ func TestASignatureCountsOnlyWhereOneCanStand(t *testing.T) {
 	// As long as a signature: a control block with one step, with a hash type.
 	long, wideLeaf, wideAnnex := ones("c0", 63, "01"), strings.Repeat("08", 64), ones("50", 63, "")
 	nested := "23220020" + strings.Repeat("33", 32)
+	// pk(K) in a leaf and in version 0, and the leaf after a DROP.
+	leaf, v0 := "20"+strings.Repeat("44", 32)+"ac", "2102"+strings.Repeat("44", 32)+"ac"
 	for _, r := range []struct {
 		scriptSig string
 		signed    bool
 		items     []string
 	}{
-		{"00", true, []string{schnorr, "51", control}},
-		{"00", true, []string{schnorr, "51", long}},
-		{"00", true, []string{schnorr, "51", control, "50aa"}},
-		{"00", true, []string{schnorr, "", "51", control}},
+		{"00", true, []string{schnorr, leaf, control}},
+		{"00", true, []string{schnorr, leaf, long}},
+		{"00", true, []string{schnorr, leaf, control, "50aa"}},
+		{"00", true, []string{schnorr, "", "75" + leaf, control}},
 		{"00", true, []string{schnorr, "50aa"}},
-		{"00", false, []string{"aa", "51", control}},
-		{"00", false, []string{"aa", "51", long}},
+		{"00", false, []string{"aa", leaf, control}},
+		{"00", false, []string{"aa", leaf, long}},
 		{"00", false, []string{"aa", wideLeaf, control}},
 		{"00", false, []string{"aa", wideLeaf, long, wideAnnex}},
 		// A DER signature is none in taproot, a Schnorr one none in version 0.
-		{"00", false, []string{sigItem, "51", control}},
-		{"00", false, []string{schnorr, "5152"}},
-		{"00", true, []string{sigItem, "5152"}},
+		{"00", false, []string{sigItem, leaf, control}},
+		{"00", false, []string{schnorr, v0}},
+		{"00", true, []string{sigItem, v0}},
 		{"00", false, []string{"", sigItem}},
-		// Leaf versions that no version 0 item begins with, and one that is not.
-		{"00", true, []string{schnorr, "51", ones("c4", 32, "")}},
-		{"00", true, []string{schnorr, "51", ones("66", 32, "")}},
-		{"00", false, []string{schnorr, "51", ones("52", 32, "")}},
+		// Leaf versions that no version 0 item begins with: their rules are not known
+		// here, so nothing vouches for them. And one that is none.
+		{"00", false, []string{schnorr, leaf, ones("c4", 32, "")}},
+		{"00", false, []string{schnorr, leaf, ones("66", 32, "")}},
+		{"00", false, []string{schnorr, leaf, ones("52", 32, "")}},
 		{"00", false, []string{schnorr, ones("c4", 32, "")}},
-		{"00", true, []string{schnorr, "51", "c1"}},
-		{"00", false, []string{schnorr, "51", "c0"}},
-		{"00", true, []string{schnorr, "51", ones("c0", 4128, "")}},
-		{"00", false, []string{schnorr, "51", ones("c0", 4160, "")}},
+		{"00", false, []string{schnorr, leaf, "c1"}},
+		{"00", false, []string{schnorr, leaf, "c0"}},
+		{"00", true, []string{schnorr, leaf, ones("c0", 4128, "")}},
+		{"00", false, []string{schnorr, leaf, ones("c0", 4160, "")}},
 		// With a scriptSig the witness is of version 0.
 		{nested, false, []string{schnorr}},
-		{nested, false, []string{schnorr, "51", control}},
-		{nested, true, []string{sigItem, "5152"}},
+		{nested, false, []string{schnorr, leaf, control}},
+		{nested, true, []string{sigItem, v0}},
 	} {
 		witness := fmt.Sprintf("%02x", len(r.items))
 		for _, item := range r.items {
