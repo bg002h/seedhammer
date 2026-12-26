@@ -414,11 +414,15 @@ type ConfirmWarningScreen struct {
 	pressed    bool
 	warning    Warning
 	confirm    ConfirmDelay
+	// read is set once the end of the body was on the panel.
+	read bool
 }
 
 type Warning struct {
 	scroll  int
 	txtclip int
+	// more is whether the last Layout left a part of the body below the panel.
+	more bool
 
 	// F-208 / R-I: the on-screen scroll arrows. Bound to Up/Down so they
 	// inherit pointer routing (gui/widget.go:70) and press-and-hold
@@ -545,6 +549,7 @@ func (w *Warning) Layout(ctx *Context, th *Colors, dims image.Point, title, txt 
 	if w.scroll < 0 {
 		w.scroll = 0
 	}
+	w.more = scrollArrowDownVisible(bodyClip, bodysz, dims, w.scroll)
 	body = body.Offset(image.Pt(bodyClip.Min.X, bodyClip.Min.Y+scrollFadeDist-w.scroll))
 	body = fadeClip(&ctx.B, body, image.Rectangle(bodyClip))
 
@@ -652,16 +657,24 @@ func (s *ConfirmWarningScreen) Layout(ctx *Context, th *Colors, dims image.Point
 	if cancelBtn.Clicked(ctx) {
 		return op.Op{}, ConfirmNo
 	}
+	// Until the end of the text was on the panel, the button scrolls to it and
+	// confirms nothing.
+	content := s.warning.Layout(ctx, th, dims, s.Title, s.Body)
+	s.read = s.read || !s.warning.more
 	for {
 		if _, ok := confirmBtn.Next(ctx); !ok {
 			break
 		}
 		if confirmBtn.Pressed != s.pressed {
 			s.pressed = confirmBtn.Pressed
-			if s.pressed {
-				s.confirm.Start(ctx, confirmDelay)
-			} else {
+			switch {
+			case !s.pressed:
 				s.confirm = ConfirmDelay{}
+			case s.read:
+				s.confirm.Start(ctx, confirmDelay)
+			default:
+				s.warning.scroll += s.warning.txtclip / 2
+				ctx.Platform.Wakeup()
 			}
 		}
 	}
@@ -669,11 +682,14 @@ func (s *ConfirmWarningScreen) Layout(ctx *Context, th *Colors, dims image.Point
 	if progress == 1 {
 		return op.Op{}, ConfirmYes
 	}
+	icon := s.Icon
+	if !s.read {
+		icon = assets.IconRight
+	}
 	nav, _ := layoutNavigation(&ctx.B, th, dims, []NavButton{
 		{Clickable: cancelBtn, Style: StyleSecondary, Icon: assets.IconBack},
-		{Clickable: confirmBtn, Style: StylePrimary, Icon: s.Icon, Progress: progress},
+		{Clickable: confirmBtn, Style: StylePrimary, Icon: icon, Progress: progress},
 	}...)
-	content := s.warning.Layout(ctx, th, dims, s.Title, s.Body)
 	return op.Layer(nav, content), ConfirmNone
 }
 
@@ -3600,6 +3616,8 @@ type EngraveScreen struct {
 	// validateMdmk, and gui/engraved_hook.go requires a consumer to ignore
 	// those rather than guess. See Plate.id for why this is a number.
 	id uint64
+	// started is whether the needle was sent off once.
+	started bool
 }
 
 func (s *EngraveScreen) Engrave(ctx *Context, th *Colors) bool {
@@ -3647,6 +3665,7 @@ frames:
 			for !ctx.Done {
 				p := confirm.Progress(ctx)
 				if p == 1. {
+					s.started = true
 					s.job.Start()
 					break
 				}

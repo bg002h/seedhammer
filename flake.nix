@@ -116,9 +116,10 @@
               # in. `bg` is the fork owner, matches the bg002h remote, and is a
               # letter no tool will claim to have generated.
               if [ -z "''${VERSION:-}" ]; then
-                SHA=$(${pkgs.git}/bin/git rev-parse --short HEAD)
+                SHA=$(${pkgs.git}/bin/git rev-parse --short=12 HEAD)
+                CHANGES=$(${pkgs.git}/bin/git status --porcelain)
                 DIRTY=""
-                ${pkgs.git}/bin/git diff --quiet HEAD || DIRTY="-dirty"
+                [ -z "$CHANGES" ] || DIRTY="-dirty"
                 VERSION="v0.0.0-bg''${SHA}''${DIRTY}"
               fi
               # Each build has a file name of its own, or the second one made in
@@ -147,9 +148,10 @@
 
               VERB="$1"; shift
               if [ -z "''${VERSION:-}" ]; then
-                SHA=$(${pkgs.git}/bin/git rev-parse --short HEAD)
+                SHA=$(${pkgs.git}/bin/git rev-parse --short=12 HEAD)
+                CHANGES=$(${pkgs.git}/bin/git status --porcelain)
                 DIRTY=""
-                ${pkgs.git}/bin/git diff --quiet HEAD || DIRTY="-dirty"
+                [ -z "$CHANGES" ] || DIRTY="-dirty"
                 # Same scheme as build-firmware above, deliberately -- a
                 # tinygo flash/gdb build must stamp what build-firmware would,
                 # or the home screen disagrees with the artifact name.

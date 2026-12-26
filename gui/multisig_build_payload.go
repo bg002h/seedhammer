@@ -254,7 +254,7 @@ func buildSupplyRefusal(state cosignerSourceState, have, open int, incomplete bo
 	switch state {
 	case cosignerSourceNoPayload:
 		return fmt.Sprintf("No payload is loaded, and this policy needs %s. "+
-			"This device has no card reader: pack the cards on the host with "+
+			"This program takes key cards from a payload only: pack them on the host with "+
 			"`me sysw pack`, load the payload, then build.", cardCount(open))
 	case cosignerSourceUncompared:
 		return "The loaded payload has not been checked yet. Compare its digest " +

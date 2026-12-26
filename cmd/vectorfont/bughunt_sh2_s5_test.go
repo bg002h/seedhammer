@@ -26,10 +26,9 @@ func parsePathD(t *testing.T, d string) []segment {
 	return segs
 }
 
-// TestBughuntSh230aSpliceFirstLine: bug-hunt sh2 #30 (first bug). With -splice,
-// a glyph whose first segment is a line indexes segs[-1].
-func TestBughuntSh230aSpliceFirstLine(t *testing.T) {
-	t.Skip("deferred-minor: sh-vectorfont-first-line")
+// -splice takes a glyph whose first segment is a line.
+func TestSh2Row30a(t *testing.T) {
+	t.Skip("deferred-minor: sh2-30")
 	old := *splice
 	*splice = true
 	t.Cleanup(func() { *splice = old })
@@ -46,10 +45,9 @@ func TestBughuntSh230aSpliceFirstLine(t *testing.T) {
 	segmentsToBSpline(segs, 4)
 }
 
-// TestBughuntSh230bRunMissingInput: bug-hunt sh2 #30 (second bug). run ignores
-// the os.ReadFile error, so the operator is told "EOF" instead of why.
-func TestBughuntSh230bRunMissingInput(t *testing.T) {
-	t.Skip("deferred-minor: sh-vectorfont-missing-input")
+// run says why an input cannot be read.
+func TestSh2Row30b(t *testing.T) {
+	t.Skip("deferred-minor: sh2-30")
 	dir := t.TempDir()
 	t.Chdir(dir)
 	err := run(filepath.Join(dir, "nope.svg"), "out")

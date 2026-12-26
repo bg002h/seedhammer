@@ -41,6 +41,30 @@ import (
 // assert it is scrubbed on exit, D11). nil in production.
 var singleSigSeedHook func(bip39.Mnemonic)
 
+// The questions of singleSigInputs, in their order.
+const (
+	singleSigSeed = iota
+	singleSigScript
+	singleSigPassphrase
+	singleSigMode
+	singleSigDone
+)
+
+// singleSigAnswers are the operator's answers to them.
+type singleSigAnswers struct {
+	mnemonic   bip39.Mnemonic
+	purpose    int
+	script     md.ScriptKind
+	passphrase string
+	full       bool
+}
+
+func (a *singleSigAnswers) scrub() {
+	for i := range a.mnemonic {
+		a.mnemonic[i] = 0
+	}
+}
+
 // singleSigInputs collects every operator answer this flow needs, with BACK
 // MEANING BACK (2026-08-19 operator directive: "going back should lose
 // nothing").
@@ -56,75 +80,59 @@ var singleSigSeedHook func(bip39.Mnemonic)
 // caller changes by exactly one call, and the brace structure of the code that
 // engraves is untouched.
 //
-// ok == false means the operator left; the caller returns as it always did.
-func singleSigInputs(ctx *Context, th *Colors) (
-	mnemonic bip39.Mnemonic, purpose int, script md.ScriptKind,
-	passphrase string, full, ok bool,
-) {
+// The answers are kept in a, and step is the question to begin at: a Back from the
+// screens after the last one returns here. False means the operator left; the
+// caller returns as it always did.
+func singleSigInputs(ctx *Context, th *Colors, a *singleSigAnswers, step int) (ok bool) {
 	// SCRUB ON EVERY ABANDONED PATH (D11). The seed is created HERE now, so a
 	// Back that leaves the program must zero it here too — the caller's own
-	// scrub defer sees only what this function RETURNS, and returning nil on
-	// failure would hand it nothing to zero while the typed words sat in the
-	// backing array. Caught by TestEngraveSingleSigFlowSeedScrubbed, which is
-	// exactly the exit path it exercises.
-	//
-	// The failure paths below `return` BARE for this reason: a bare return keeps
-	// the named `mnemonic` pointing at the array, so this defer can still reach
-	// it. `return nil, ...` would drop the reference before the defer ran.
+	// scrub defer covers every other exit. Caught by
+	// TestEngraveSingleSigFlowSeedScrubbed, which is exactly the exit path it
+	// exercises.
 	defer func() {
 		if !ok {
-			for i := range mnemonic {
-				mnemonic[i] = 0
-			}
+			a.scrub()
 		}
 	}()
 
-	const (
-		stepSeed = iota
-		stepScript
-		stepPassphrase
-		stepMode
-		stepDone
-	)
-	step := stepSeed
-	for step != stepDone {
+	for step != singleSigDone {
 		if ctx.Done {
-			return
+			return false
 		}
 		switch step {
-		case stepSeed:
+		case singleSigSeed:
 			// Resumes holding the words, so a Back from the script picker does
 			// not blank a seed the operator already typed.
-			m, got := seedEntryFlowResume(ctx, th, mnemonic)
+			m, got := seedEntryFlowResume(ctx, th, a.mnemonic)
 			if !got {
-				return
+				return false
 			}
-			mnemonic = m
+			a.mnemonic = m
 			// The hook fires AS SOON AS the seed exists, which is where it fired
 			// before this flow became a step machine. Leaving it at the caller
 			// would mean a Back that leaves the program never reaches it — and
 			// the D11 scrub test, which captures through this hook, would have
 			// nothing to assert on exactly the exit path it exercises.
 			if singleSigSeedHook != nil {
-				singleSigSeedHook(mnemonic)
+				singleSigSeedHook(a.mnemonic)
 			}
-			step = stepScript
-		case stepScript:
+			step = singleSigScript
+		case singleSigScript:
 			pp, sc, got := singleSigPickFlow(ctx, th)
 			if !got {
-				step = stepSeed
+				step = singleSigSeed
 				continue
 			}
-			purpose, script = pp, sc
-			step = stepPassphrase
-		case stepPassphrase:
+			a.purpose, a.script = pp, sc
+			step = singleSigPassphrase
+		case singleSigPassphrase:
 			ppChoice := &ChoiceScreen{Title: "Passphrase", Lead: "Add a BIP-39 passphrase?", Choices: []string{"Skip", "Add passphrase"}}
 			sel, got := ppChoice.Choose(ctx, th)
 			if !got {
-				step = stepScript
+				step = singleSigScript
 				continue
 			}
-			passphrase = ""
+			a.passphrase = ""
 			if sel == 1 {
 				// §3.3.2 admits ClassPassphrase to this program, so the payload is
 				// offered before the keyboard (plan stage 13b). NOT passphraseFlow:
@@ -134,10 +142,10 @@ func singleSigInputs(ctx *Context, th *Colors) (
 				if !pok {
 					continue // Back on the keyboard: stay on the question
 				}
-				passphrase = pass
+				a.passphrase = pass
 			}
-			step = stepMode
-		case stepMode:
+			step = singleSigMode
+		case singleSigMode:
 			// THE "FULL" ROW NAMES WHAT IT LEAVES OUT (F-198a). The passphrase
 			// taken above is a LIVE derivation input, while the ms1 this run
 			// engraves encodes the WORDS ONLY — so the words alone restore a
@@ -146,99 +154,112 @@ func singleSigInputs(ctx *Context, th *Colors) (
 			modeChoice := &ChoiceScreen{
 				Title:   "Engrave Mode",
 				Lead:    "What to engrave?",
-				Choices: []string{buildFullModeLabel(passphrase != ""), "Watch-only (keys)"},
+				Choices: []string{buildFullModeLabel(a.passphrase != ""), "Watch-only (keys)"},
 			}
 			modeSel, got := modeChoice.Choose(ctx, th)
 			if !got {
-				step = stepPassphrase
+				step = singleSigPassphrase
 				continue
 			}
-			full = modeSel == 0
-			step = stepDone
+			a.full = modeSel == 0
+			step = singleSigDone
 		}
 	}
-	return mnemonic, purpose, script, passphrase, full, true
+	return true
+}
+
+// singleSigForm asks which md1 is cut, and says how many plates the set is. Back
+// at the plates or at the template's warning is Back to the choice; Back at the
+// choice returns false.
+//
+// Default FULL policy (recommended); opt-in TEMPLATE-only behind the loud warning +
+// recovery estimate (DD5/S4/S6). Single-sig always classifies PolicySingle (no
+// complex/depth consent here — I3).
+func singleSigForm(ctx *Context, th *Colors, policy bundle.Bundle, full bool) (b bundle.Bundle, cards []bundleCard, template, ok bool) {
+	for !ctx.Done {
+		b, template = policy, false
+		formChoice := &ChoiceScreen{
+			Title:   "Engrave wallet policy",
+			Lead:    "Which md1?",
+			Choices: []string{"Full policy md1", "Template-only md1"},
+		}
+		sel, ok := formChoice.Choose(ctx, th)
+		if !ok {
+			break
+		}
+		if sel == 1 {
+			// Refuse render-gap shapes BEFORE engrave (C4). Single-sig is always a
+			// recoverable shape, but the guard is the single template-engrave gate.
+			if gerr := md.TemplateEngraveShapeGuardChunks(b.MD1); gerr != nil {
+				showError(ctx, th, "Engrave Single-Sig", "This wallet shape can't be safely engraved as a template (unrecoverable with the shipped toolkit). Use the full policy.")
+				continue
+			}
+			if !confirmReviewScreen(ctx, th, "Template-only md1", templateWarningLines()) {
+				continue
+			}
+			tb, terr := templateizeBundle(b)
+			if terr != nil {
+				showError(ctx, th, "Engrave Single-Sig", "Couldn't build the template bundle.")
+				continue
+			}
+			b, template = tb, true
+		}
+
+		// Engrave (full = ms1+mk1+md1; watch-only = mk1+md1, + the ms1 reminder via
+		// bundleEngrave's cards-derived gate).
+		cards = singleSigEngraveCards(b, full)
+
+		// HOW MANY PLATES, BEFORE THE FIRST ONE (F-202). The operator commits to a
+		// 2- or 3-plate cut, minutes per plate; Back here is the last one that is
+		// free.
+		//
+		// THE TITLE IS THE OTHER FRONT-DOOR PATH'S, not the build path's. The build
+		// census title is walk_s4_gate.js's anchor, and cmd/emu/needle_test.go
+		// requires a walk's anchor to have exactly one production site, counted in
+		// source bytes, comments included (F-184): so it is not spelled here either.
+		// gui/multisig.go carries the same note. The BODY comes from the shared
+		// buildPlateCensusLines and is identical on all three paths.
+		if confirmReviewScreen(ctx, th, "Plates To Cut", buildPlateCensusLines(ctx.Platform.EngraverParams(), cards)) {
+			return b, cards, template, true
+		}
+	}
+	return b, nil, false, false
 }
 
 func engraveSingleSigFlow(ctx *Context, th *Colors) {
 	// The seed, through the ONE seam (D12). seedEntryFlow offers every source this
 	// machine has; it is not keyboard-only.
-	mnemonic, purpose, script, passphrase, full, ok := singleSigInputs(ctx, th)
-	if !ok {
-		return
-	}
+	//
 	// Scrub the SECRET mnemonic on EVERY exit path (incl. abort), after its last
 	// derivation consumer (D11).
-	defer func() {
-		for i := range mnemonic {
-			mnemonic[i] = 0
-		}
-	}()
-
-	// Wallet type (BIP-84 default + Advanced); mainnet-only.
-	path := singleSigPath(purpose)
-
-	// Derive the 3 legs (entropy gated + wiped inside; seed/master scrubbed inside
-	// deriveAccountXpub). The mnemonic is consumed for the LAST time here.
-	b, masterFP, parentFP, xpub, err := deriveSingleSigBundle(mnemonic, passphrase, &chaincfg.MainNetParams, path, script)
-	if err != nil {
-		showError(ctx, th, "Engrave Single-Sig", "Couldn't derive the single-sig bundle from the seed.")
-		return
-	}
-
-	// Wallet-policy form: default FULL policy (recommended); opt-in TEMPLATE-only
-	// behind the loud warning + recovery estimate (DD5/S4/S6). Single-sig always
-	// classifies PolicySingle (no complex/depth consent here — I3). Aborting the
-	// warning falls back to the full policy.
-	template := false
-	formChoice := &ChoiceScreen{
-		Title:   "Engrave wallet policy",
-		Lead:    "Which md1?",
-		Choices: []string{"Full policy md1", "Template-only md1"},
-	}
-	if sel, ok := formChoice.Choose(ctx, th); ok && sel == 1 {
-		// Refuse render-gap shapes BEFORE engrave (C4). Single-sig is always a
-		// recoverable shape, but the guard is the single template-engrave gate.
-		if gerr := md.TemplateEngraveShapeGuardChunks(b.MD1); gerr != nil {
-			showError(ctx, th, "Engrave Single-Sig", "This wallet shape can't be safely engraved as a template (unrecoverable with the shipped toolkit). Use the full policy.")
+	var a singleSigAnswers
+	defer a.scrub()
+	var (
+		b                  bundle.Bundle
+		cards              []bundleCard
+		masterFP, parentFP uint32
+		xpub               string
+		path               bip32.Path
+		template           bool
+	)
+	for from, chosen := singleSigSeed, false; !chosen; from = singleSigMode {
+		if !singleSigInputs(ctx, th, &a, from) {
 			return
 		}
-		if confirmReviewScreen(ctx, th, "Template-only md1", templateWarningLines()) {
-			tb, terr := templateizeBundle(b)
-			if terr != nil {
-				showError(ctx, th, "Engrave Single-Sig", "Couldn't build the template bundle.")
-				return
-			}
-			b = tb
-			template = true
+		// Wallet type (BIP-84 default + Advanced); mainnet-only.
+		path = singleSigPath(a.purpose)
+
+		// Derive the 3 legs (entropy gated + wiped inside; seed/master scrubbed
+		// inside deriveAccountXpub).
+		var err error
+		b, masterFP, parentFP, xpub, err = deriveSingleSigBundle(a.mnemonic, a.passphrase, &chaincfg.MainNetParams, path, a.script)
+		if err != nil {
+			showError(ctx, th, "Engrave Single-Sig", "Couldn't derive the single-sig bundle from the seed.")
+			return
 		}
+		b, cards, template, chosen = singleSigForm(ctx, th, b, a.full)
 	}
-
-	// Engrave (full = ms1+mk1+md1; watch-only = mk1+md1, + the ms1 reminder via
-	// bundleEngrave's cards-derived gate).
-	cards := singleSigEngraveCards(b, full)
-
-	// HOW MANY PLATES, BEFORE THE FIRST ONE (F-202). The operator commits to a 2-
-	// or 3-plate cut -- minutes per plate -- and until now no screen on this path
-	// stated the count. Back here aborts before anything is cut, which is the
-	// last moment that is free.
-	//
-	// THE TITLE IS THE OTHER FRONT-DOOR PATH'S, not the build path's. The build
-	// census title is walk_s4_gate.js's anchor, and cmd/emu/needle_test.go
-	// requires a walk's anchor to have exactly one production site; reusing it
-	// here would make it two-site and break that gate. gui/multisig.go carries
-	// the same note for the same reason. The BODY -- what the operator actually
-	// reads, including the count -- comes from the shared buildPlateCensusLines
-	// and is identical on all three paths.
-	//
-	// AND THIS NOTE MAY NOT SPELL THE BUILD TITLE EITHER. That counter matches
-	// SOURCE BYTES, comments included (F-184), so a comment quoting a needle
-	// costs it its uniqueness exactly as a second screen does. The first draft of
-	// this comment named the string and turned the gate red; it is recorded here
-	// because reading the warning next door did not prevent committing it.
-	if !confirmReviewScreen(ctx, th, "Plates To Cut", buildPlateCensusLines(ctx.Platform.EngraverParams(), cards)) {
-		return
-	}
+	mnemonic, script, passphrase, full := a.mnemonic, a.script, a.passphrase, a.full
 
 	// AN ABORT ENDS THE PROGRAM HERE (F-197). Everything below this line vouches
 	// for a COMPLETE set: the verify offer over plates that were never all cut

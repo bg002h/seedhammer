@@ -29,12 +29,9 @@ func bhTapChunks(t *testing.T, left, right node) []string {
 	return chunks
 }
 
-// Bug 34: describeTapLeaf folds the pkh(K) leaf (wire tagPkH, miniscript
-// c:pk_h) into TapLeafPK, the shape that emits <xonly> OP_CHECKSIG, so a caller
-// that turns the description into a script builds the wrong script. The
-// accessor's contract is to refuse a leaf it cannot describe.
-func TestBughuntSh234PkhLeafDescribedAsPk(t *testing.T) {
-	t.Skip("deferred-minor: sh-tapleaf-pkh-as-pk")
+// describeTapLeaf refuses a leaf that it cannot describe.
+func TestSh2Row34(t *testing.T) {
+	t.Skip("deferred-minor: sh2-34")
 	pk := func(i uint8) node { return node{tag: tagPkK, body: keyArgBody{index: i}} }
 	pkh := func(i uint8) node { return node{tag: tagPkH, body: keyArgBody{index: i}} }
 

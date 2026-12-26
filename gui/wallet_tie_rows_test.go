@@ -22,7 +22,7 @@ import (
 
 const (
 	untiedAddressLine = "The key cards name no wallet. Compare the first two addresses with ones you know."
-	otherWalletText   = "These key cards are not of one wallet. A card of another wallet may be among them. Check them, or continue without address proof and compare the first two addresses on your computer before you trust it."
+	otherWalletText   = "These key cards are not of one wallet. A card of another wallet may be among them. Check them. To go on without address proof, start again with the policy card alone, and compare the first two addresses on your computer before you trust it."
 )
 
 var (

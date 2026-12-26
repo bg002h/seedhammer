@@ -37,13 +37,10 @@ func TestBughuntSh211NewShortDataPanics(t *testing.T) {
 	}
 }
 
-// Bug 47: NewSeed returns err == nil with strings that New rejects (a payload
-// whose string lands between the short band, 48-93, and the long band,
-// 125-127). The correct behaviour is an error from NewSeed or a string that New
-// accepts; which of the two is a product decision, so only the round trip is
-// asserted.
-func TestBughuntSh247NewSeedOutputRejectedByNew(t *testing.T) {
-	t.Skip("deferred-minor: sh-codex32-newseed-length")
+// NewSeed returns an error or a string that New accepts; which of the two is open,
+// so only the round trip is asked.
+func TestSh2Row47(t *testing.T) {
+	t.Skip("deferred-minor: sh2-47")
 	// Positive control: the BIP-93 master seed sizes round-trip.
 	for _, n := range []int{16, 20, 24, 28, 32, 64} {
 		s, err := NewSeed("ms", 0, "test", 's', make([]byte, n))

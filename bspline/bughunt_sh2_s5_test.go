@@ -6,11 +6,10 @@ import (
 	"seedhammer.com/bezier"
 )
 
-// TestBughuntSh226InterpolateNil: bug-hunt sh2 #26. The doc of
-// InterpolatePoints says "a zero-length input B-spline is returned as is".
-// Zero input points must not panic.
-func TestBughuntSh226InterpolateNil(t *testing.T) {
-	t.Skip("deferred-minor: sh-bspline-nil")
+// InterpolatePoints returns "a zero-length input B-spline ... as is", as its doc
+// says, for zero points too.
+func TestSh2Row26(t *testing.T) {
+	t.Skip("deferred-minor: sh2-26")
 	for name, in := range map[string][]bezier.Point{
 		"nil":   nil,
 		"empty": {},

@@ -198,10 +198,9 @@ func unlockSecretPlate(ctx *Context, th *Colors, p *seal.Payload, i int, label, 
 // the same dead end that made B1 refuse mdmkFlow (F-76). (Those shares are
 // typed on the codex32 keypad, via inputCodex32Flow; there is no NFC on that
 // path. This comment said "physical NFC shares" until the post-implementation
-// review measured it -- M-3.) Nor backupSeedStringFlow, whose
-// `for { if Engrave { return } }` loop re-presents a CANCELLED plate: under
-// §10.2.2 that record is already being wiped, so the retry would offer to cut
-// nothing.
+// review measured it -- M-3.) Nor backupSeedStringFlow, which leaves it to its
+// caller to offer a CANCELLED plate again: under §10.2.2 that record is already
+// being wiped, so the retry would offer to cut nothing.
 //
 // HONEST CAVEAT, and it is the same one gui/ms1_decode.go:19-20 already
 // carries: codex32.String holds the share as a Go string, and backup.SeedString

@@ -51,9 +51,9 @@ nix run .#build-firmware
 
 # Refugium profile TinyGo ELF build + forbidden-symbol ELF gate (inside `nix develop`)
 tinygo build -tags refugium -size short -stack-size 16kb -gc precise -opt 2 -scheduler tasks -target pico-plus2 \
-  -ldflags="-X main.Version=v0.0.0-bg$(git rev-parse --short HEAD)" -o build/controller-refugium.elf ./cmd/controller
+  -ldflags="-X main.Version=v0.0.0-bg$(git rev-parse --short=12 HEAD)" -o build/controller-refugium.elf ./cmd/controller
 tinygo build -size short -stack-size 16kb -gc precise -opt 2 -scheduler tasks -target pico-plus2 \
-  -ldflags="-X main.Version=v0.0.0-bg$(git rev-parse --short HEAD)" -o build/controller.elf ./cmd/controller
+  -ldflags="-X main.Version=v0.0.0-bg$(git rev-parse --short=12 HEAD)" -o build/controller.elf ./cmd/controller
 ./scripts/refugium-elf-check.sh build/controller.elf build/controller-refugium.elf
 
 # Browser WASM emulator (outputs cmd/emu/emu.wasm) & headless SVG/PNG plate preview

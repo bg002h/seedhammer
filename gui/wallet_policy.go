@@ -527,8 +527,9 @@ func seatRefusalMessage(err error) error {
 	case errors.Is(err, errSeatOtherWallet):
 		return errors.New(
 			"These key cards are not of one wallet. A card of another wallet may be " +
-				"among them. Check them, or continue without address proof and compare the " +
-				"first two addresses on your computer before you trust it.")
+				"among them. Check them. To go on without address proof, start again with " +
+				"the policy card alone, and compare the first two addresses on your " +
+				"computer before you trust it.")
 	case errors.Is(err, errSeatTieUnknown):
 		return errors.New(uncomparedTieText)
 	case errors.Is(err, errSeatNoSlot):
@@ -537,9 +538,9 @@ func seatRefusalMessage(err error) error {
 				"Check it belongs to this wallet.")
 	case errors.Is(err, errSeatSlotUnfilled):
 		return errors.New(
-			"Some slots have no key card yet. Gather one card per slot, or " +
-				"skip and continue without address proof, and compare the first two " +
-				"addresses on your computer.")
+			"Some slots have no key card yet. Gather one card per slot. To go on " +
+				"without address proof, start again with the policy card alone, and " +
+				"compare the first two addresses on your computer.")
 	case errors.Is(err, errSeatSlotContested):
 		// The undecidable case, and the one where guessing would be invisible.
 		// It happens when the template declares no fingerprints and two slots

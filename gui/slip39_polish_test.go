@@ -423,7 +423,7 @@ func TestEngraveSLIP39RecoverToBackup(t *testing.T) {
 
 func TestEngraveSLIP39RecoverForkVerbatim(t *testing.T) {
 	// Verbatim arm of the post-recovery fork (sel==1): after recovery, choose
-	// "Engrave shares" → engraveSLIP39Verbatim runs on the FIRST share, reaching
+	// "Engrave 1st share" → engraveSLIP39Verbatim runs on the FIRST share, reaching
 	// the EngraveScreen with NO BIP-39 fingerprint and NO BIP-39 SeedScreen.
 	synctest.Test(t, func(t *testing.T) {
 		first := parseFixtureShare(t, slip39Vec3[0])
@@ -460,7 +460,7 @@ func TestEngraveSLIP39RecoverForkVerbatim(t *testing.T) {
 		driveShare(&ctx.Router, slip39Vec3[1])
 		click(&ctx.Router, Button3) // passphrase ChoiceScreen: Skip
 
-		// At the fork, navigate Down to "Engrave shares" (sel==1) and Choose.
+		// At the fork, navigate Down to "Engrave 1st share" (sel==1) and Choose.
 		if c, ok := pump("How was this backup made", 64); !ok {
 			t.Fatalf("fork lead text not shown; got %q", c)
 		}

@@ -561,7 +561,7 @@ func TestUnderSupplyRefusalNamesTheHostRoute(t *testing.T) {
 		{"a chunk set that never completed", cosignerSourceLoaded, 1, 2, true,
 			[]string{"missing some of its chunks", "me sysw pack"}},
 		{"no payload at all", cosignerSourceNoPayload, 0, 2, false,
-			[]string{"No payload is loaded", "no card reader", "me sysw pack"}},
+			[]string{"No payload is loaded", "from a payload only", "me sysw pack"}},
 		{"payload not compared", cosignerSourceUncompared, 0, 2, false,
 			[]string{"has not been checked", "digest"}},
 	} {

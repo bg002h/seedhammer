@@ -101,7 +101,7 @@ func scanAddressFlow(ctx *Context, th *Colors) (string, bool) {
 			}
 		default:
 		}
-		lines := []string{"Scan the address QR."}
+		lines := []string{"Hold the address tag to the reader."}
 		if msg != "" {
 			lines = append(lines, msg)
 		}

@@ -413,12 +413,12 @@ func engraveRecoveredSLIP39(ctx *Context, th *Colors, scan slip39words.Share, m 
 		Title: "Recovered Seed",
 		// The Lead IS width-wrapped (widget.Labelw) — put the explanation here.
 		Lead: "How was this backup made? A BIP-39 phrase / this toolkit recovers as a " +
-			"seed. A Trezor or other SLIP-39 wallet should engrave its shares verbatim.",
+			"seed. A Trezor or other SLIP-39 wallet should engrave its shares verbatim, one share at a time.",
 		// The choice buttons are SINGLE-LINE (widget.Label, NOT wrapped), so keep
 		// them short; detail lives in the Lead above.
 		Choices: []string{
-			"BIP-39 seed",    // sel == 0 (default)
-			"Engrave shares", // sel == 1
+			"BIP-39 seed",       // sel == 0 (default)
+			"Engrave 1st share", // sel == 1, the share that was scanned first
 		},
 	}
 	sel, ok := choice.Choose(ctx, th)

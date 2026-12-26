@@ -1187,9 +1187,17 @@ func engraveTransactionPlates(ctx *Context, th *Colors, plates []Plate, titles [
 			Lead:    "Engrave this plate",
 			Choices: []string{"ENGRAVE"},
 		}
-		engraved := false
+		engraved, started := false, false
 		for !engraved {
 			_, ok := cs.Choose(ctx, th)
+			if !ok && !started {
+				showError(ctx, th, "Transaction Incomplete",
+					fmt.Sprintf("Stopped at plate %d of %d. A partial set does not carry the "+
+						"whole transaction.\n\nThe plate in the machine was not cut and can "+
+						"be used.\n\nA re-run cuts the same plates byte for byte, starting "+
+						"at plate 1.", i+1, len(plates)))
+				return false
+			}
 			if !ok {
 				// SAY "DISCARD IT" (§4.4, G-P3.13). The old text said a re-run
 				// starts at plate 1 and left the operator to infer the rest --
@@ -1207,9 +1215,9 @@ func engraveTransactionPlates(ctx *Context, th *Colors, plates []Plate, titles [
 						i+1, len(plates), i+1, len(plates)))
 				return false
 			}
-			if NewEngraveScreen(ctx, p).Engrave(ctx, &engraveTheme) {
-				engraved = true
-			}
+			scr := NewEngraveScreen(ctx, p)
+			engraved = scr.Engrave(ctx, &engraveTheme)
+			started = started || scr.started
 		}
 	}
 	return true

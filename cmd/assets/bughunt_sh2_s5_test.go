@@ -24,11 +24,10 @@ func nrgbaPNG(t *testing.T, ncolors int) []byte {
 	return b.Bytes()
 }
 
-// TestBughuntSh229AssetsPalette256: bug-hunt sh2 #29. A palette holds 256
-// entries (uint8 index 0..255), so exactly 256 colours must convert; 257 must
+// A palette holds 256 entries (uint8 index 0..255): 256 colours convert, 257 do
 // not.
-func TestBughuntSh229AssetsPalette256(t *testing.T) {
-	t.Skip("deferred-minor: sh-assets-palette-256")
+func TestSh2Row29(t *testing.T) {
+	t.Skip("deferred-minor: sh2-29")
 	t.Chdir(t.TempDir()) // convert writes <name>.bin to the working directory
 	for _, tc := range []struct {
 		ncolors int

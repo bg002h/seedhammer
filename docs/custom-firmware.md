@@ -367,7 +367,7 @@ nix run .#build-firmware &&
 #    `git describe`, which would inherit upstream's tags and read as official
 
 # the name it printed after "Built ", without .uf2; later commands reuse $IMG
-IMG="seedhammerii-v0.0.0-bg1a2b3c4" &&
+IMG="seedhammerii-v0.0.0-bg1a2b3c4d5e6f" &&
 
 # sign it
 /path/to/mnemonic-engrave/scripts/sign-firmware.sh "$IMG.uf2" ~/.sh2/sh2-boot-key.pem

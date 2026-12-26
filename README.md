@@ -25,8 +25,8 @@ feature branches are kept intact):
 - **SLIP-39 recovery — BIP-39-vs-verbatim choice** — recovering a SLIP-39 backup
   engraves the recovered seed as BIP-39 words, which is correct for backups made
   from a BIP-39 phrase or the `mnemonic` toolkit. For a Trezor or other SLIP-39
-  wallet backup, choose **"Engrave shares"** at the post-recovery prompt to engrave
-  your share words verbatim, or use the
+  wallet backup, choose **"Engrave 1st share"** at the post-recovery prompt to engrave
+  the words of the share you gave first verbatim, or use the
   [mnemonic-toolkit](https://github.com/bg002h/mnemonic-toolkit) CLI to recover
   off-device.
 - **BIP-39 Password** — a top-level program on the start screen that engraves a
@@ -201,7 +201,7 @@ identical `otp set -s`. It only sets bits, so repeating is safe.
 ```sh
 nix run .#build-firmware &&
 # the name it printed after "Built ", without .uf2
-IMG="seedhammerii-v0.0.0-bg1a2b3c4" &&
+IMG="seedhammerii-v0.0.0-bg1a2b3c4d5e6f" &&
 ../mnemonic-engrave/scripts/sign-firmware.sh "$IMG.uf2" ~/.sh2/sh2-boot-key.pem &&
   picotool load --verify "$IMG.signed.uf2"
 ```
@@ -243,8 +243,8 @@ unsigned image of this fork, check out the commit it was built from, give its ve
 the two files:
 
 ```sh
-$ VERSION=v0.0.0-bg1a2b3c4 nix run .#build-firmware
-$ sha256sum seedhammerii-v0.0.0-bg1a2b3c4.uf2
+$ VERSION=v0.0.0-bg1a2b3c4d5e6f nix run .#build-firmware
+$ sha256sum seedhammerii-v0.0.0-bg1a2b3c4d5e6f.uf2
 ```
 
 For a `-refugium-` image, end the first line with `-- -tags refugium`. A signed image differs from

@@ -705,12 +705,8 @@ func (w *chainWalk) engraveOnePlate() {
 			click(&w.ctx.Router, Button3) // accept the finished plate
 			// AND PUMP, because a click only QUEUES an event: events are
 			// consumed on the UI side of iter.Pull and nothing advances that
-			// but frame(). Without this the accept never lands, Engrave
-			// returns "not completed", and the flow loops into a fresh engrave
-			// job -- measured on the codex32 chain, which then blocked in
-			// backupSeedStringFlow's `for { NewEngraveScreen(...).Engrave(...) }`
-			// until the test timed out, twenty seconds AFTER every assertion in
-			// it had already passed.
+			// but frame(). Without this the accept never lands, and Engrave
+			// returns "not completed".
 			for i := 0; i < 8; i++ {
 				if _, ok := w.frame(); !ok {
 					break

@@ -451,7 +451,11 @@ prefix:
 		Lead:    "Which md1?",
 		Choices: []string{"Full policy md1", "Template-only md1"},
 	}
-	if sel, ok := formChoice.Choose(ctx, th); ok && sel == 1 {
+	sel, ok := formChoice.Choose(ctx, th)
+	if !ok {
+		return
+	}
+	if sel == 1 {
 		// Refuse render-gap shapes BEFORE engrave (C4). The build path only
 		// authors sortedmulti (admitted), but the guard is the single gate.
 		if gerr := md.TemplateEngraveShapeGuardChunks(assembledMd1); gerr != nil {
@@ -472,7 +476,7 @@ prefix:
 
 	// (7) The MANDATORY unskippable EXPERIMENTAL warning (I-WARN). Abort the
 	// engrave on Back/ConfirmNo.
-	if !multisigBuildExperimentalWarning(ctx, th) {
+	if !multisigBuildExperimentalWarning(ctx, th, template) {
 		return
 	}
 
@@ -840,10 +844,10 @@ func templateConsentFlow(ctx *Context, th *Colors, name string, tmplMd1 []string
 //
 // The BODY is a separate function so the F-185 class check can render it without
 // driving the whole flow (gui/modal_fits_test.go).
-func multisigBuildExperimentalWarning(ctx *Context, th *Colors) bool {
+func multisigBuildExperimentalWarning(ctx *Context, th *Colors, template bool) bool {
 	warn := &ConfirmWarningScreen{
 		Title: "EXPERIMENTAL",
-		Body:  multisigBuildExperimentalWarningBody(),
+		Body:  multisigBuildExperimentalWarningBody(template),
 		Icon:  assets.IconHammer,
 	}
 	for !ctx.Done {
@@ -895,9 +899,15 @@ func multisigBuildExperimentalWarning(ctx *Context, th *Colors) bool {
 // sentence past the fold is a sentence the operator is never told exists.
 // gui/modal_fits_test.go renders this body and compares the DRAWN FRAME against
 // this string, with 80 characters of headroom to spare.
-func multisigBuildExperimentalWarningBody() string {
+//
+// The program shows a restore document only for a full policy.
+func multisigBuildExperimentalWarningBody(template bool) string {
+	doc := "or the descriptor on the restore doc, "
+	if template {
+		doc = ""
+	}
 	return "Nothing outside this device has checked this policy. Before you fund it, " +
-		"compare the keys you just reviewed, or the descriptor on the restore doc, " +
+		"compare the keys you just reviewed, " + doc +
 		"against the same wallet in your coordinator.\n" +
 		"A matching fingerprint is not that check: a card states its own, and nothing " +
 		"binds it to the key.\n" +

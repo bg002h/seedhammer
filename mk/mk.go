@@ -18,6 +18,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/btcsuite/btcd/btcec/v2"
@@ -254,6 +255,11 @@ func reassemble(frags []chunkFrag) ([]byte, error) {
 		if slots[idx] != nil {
 			return nil, errDuplicateChunk
 		}
+		// Any division into strings is read, but each carries a part of the
+		// content: an empty one would make one card many.
+		if len(f.fragment) == 0 {
+			return nil, errChunkedHeaderMalformed
+		}
 		slots[idx] = f.fragment
 	}
 	var stream []byte
@@ -343,7 +349,11 @@ func decodeBytecode(b []byte) (Card, error) {
 	if err != nil {
 		return Card{}, err
 	}
-	return Card{Network: network, Path: pathString(comps), Fingerprint: fp, WalletTies: ties, Xpub: xpub}, nil
+	card := Card{Network: network, Path: pathString(comps), Fingerprint: fp, WalletTies: ties, Xpub: xpub}
+	if err := checkKeyRules(card); err != nil {
+		return Card{}, err
+	}
+	return card, nil
 }
 
 func h(i uint32) uint32 { return i | hardenedBit }
@@ -388,6 +398,13 @@ func decodePath(read func(int) ([]byte, error)) ([]uint32, error) {
 			}
 			comps = append(comps, v)
 		}
+		// One path, one form on the wire: a path of the table is written by its
+		// indicator only.
+		for _, p := range standardPaths {
+			if slices.Equal(p, comps) {
+				return nil, errPathComponent
+			}
+		}
 		return comps, nil
 	}
 	if p, ok := standardPaths[ind]; ok {
@@ -407,6 +424,10 @@ func readLEB128(read func(int) ([]byte, error)) (uint32, error) {
 			return 0, err
 		}
 		result |= uint64(bb[0]&0x7f) << shift
+		// One number, one form on the wire: a last byte of zero adds nothing.
+		if bb[0] == 0 && shift > 0 {
+			return 0, errPathComponent
+		}
 		if bb[0]&0x80 == 0 {
 			break
 		}

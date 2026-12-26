@@ -14,7 +14,7 @@ func TestKeyCardPlacesByTie(t *testing.T) {
 	const vector, noTie = "keyed_compose_preset_kofn_recovery", "gap_wsh_raw_pkh"
 	other, third := [4]byte{0x4b, 0xb3, 0xaa, 0xbd}, [4]byte{0xfe, 1, 2, 3}
 	const g3 = "These key cards are not of one wallet. A card of another wallet may be among them. " +
-		"Check them, or continue without address proof and compare the first two addresses on your computer before you trust it."
+		"Check them. To go on without address proof, start again with the policy card alone, and compare the first two addresses on your computer before you trust it."
 	for _, c := range []struct {
 		name   string
 		vector string

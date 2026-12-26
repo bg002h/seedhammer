@@ -211,7 +211,7 @@ func TestEveryTextAsksForTwoAddresses(t *testing.T) {
 		"the template's consent":       strings.ReplaceAll(strings.Join(templateWarningLines(), " "), "\n", " "),
 		"composer":                     composerCopyNothingChecked(),
 		"composer, key-less":           composerCopyNothingCheckedKeyless(),
-		"Multisig Build's last screen": multisigBuildExperimentalWarningBody(),
+		"Multisig Build's last screen": multisigBuildExperimentalWarningBody(false),
 	} {
 		if !strings.Contains(text, "first two addresses") && !strings.Contains(text, "first two receive addresses") {
 			t.Errorf("%s: %q", name, text)

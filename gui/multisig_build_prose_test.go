@@ -30,7 +30,7 @@ import (
 // DESCRIPTOR against an independent source -- say plainly that a matching
 // fingerprint is not that comparison, and name the real backstop.
 func TestExperimentalWarningStopsTeachingAnUncheckableCheck(t *testing.T) {
-	body := multisigBuildExperimentalWarningBody()
+	body := multisigBuildExperimentalWarningBody(false)
 	low := strings.ToLower(body)
 
 	// (1) The uncheckable instruction is GONE. Asserted on the shipped phrasing

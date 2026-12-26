@@ -146,7 +146,7 @@ func TestACardOfAnotherWalletIsNamedOnEveryPath(t *testing.T) {
 	// card the keys decide (V7).
 	_, _, strangers := tieCards(t, vector, func(int, [4]byte) [][4]byte { return [][4]byte{other} })
 	const g3 = "These key cards are not of one wallet. A card of another wallet may be among them. " +
-		"Check them, or continue without address proof and compare the first two addresses on your computer before you trust it."
+		"Check them. To go on without address proof, start again with the policy card alone, and compare the first two addresses on your computer before you trust it."
 	if text, err := consentOf(t, keyless, strangers); errText(err) != g3 || text != "" {
 		t.Errorf("Wallet Policy: %v\n%s", err, text)
 	}
