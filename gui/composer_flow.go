@@ -249,8 +249,8 @@ func composerStartStep(ctx *Context, th *Colors, st *composerState, fromPaths bo
 		}
 		composerApplyShapeEdit(st, func() { st.list = next })
 		if replace {
-			st.lastPath = slices.IndexFunc(next.Paths, composerHeightMissing) + 1
-			st.asksHeight = st.lastPath > 0
+			st.lastPath = slices.IndexFunc(next.Paths, func(p md.SpendPath) bool { return composerHeightMissing(p) }) + 1
+			st.onlyBlocks = st.lastPath > 0
 		}
 		return true
 	}

@@ -1,10 +1,6 @@
 package gui
 
-import (
-	"fmt"
-
-	"seedhammer.com/md"
-)
+import "seedhammer.com/md"
 
 // The six named archetypes of SPEC_wallet_policy_composer.md §4d, as
 // md.PathList shapes the operator can start from instead of a blank list.
@@ -17,8 +13,8 @@ import (
 // md/testdata/vectors/keyed_compose_preset_<archetype>.phrase.txt. If they
 // ever differ, the VECTOR wins and this table changes.
 //
-// THE PARAMETERS ARE THE VECTORS' PARAMETERS, VERBATIM, but for one: the block
-// height of decaying-multisig is typed by the person (see its entry). That is
+// THE PARAMETERS ARE THE VECTORS' PARAMETERS, VERBATIM, but for one: the last
+// lock of decaying-multisig is typed by the person (see its entry). That is
 // S0b's ruling rather than a test corpus's accident: the smallest legal shape of
 // each archetype is the honest starter on a device whose only editor is a
 // scroll wheel, and a wider tier is one edit away while a shape the operator
@@ -85,8 +81,9 @@ func composerIsExampleHash(h *md.HashLock) bool {
 	return true
 }
 
-// composerHeightMissing reports a path whose block height the person still has
-// to type. The codec refuses height 0, so it can never be composed as it is.
+// composerHeightMissing reports a path whose lock the template left to the
+// person and that has none yet. Height 0 stands for it: no screen can type it and
+// the codec refuses it, so the path can never be composed as it is.
 func composerHeightMissing(p md.SpendPath) bool {
 	return p.Lock != nil && p.Lock.Kind == md.LockAfterHeight && p.Lock.Value == 0
 }
@@ -95,64 +92,14 @@ func composerHeightMissing(p md.SpendPath) bool {
 // on this device is shown with.
 const composerBlocksPerDay = 144
 
-// composerOpens is how many seconds after the payload was packed a path with
-// lock l opens for a coin that arrives at that moment, at 600 seconds a block.
-// It is false for a date or height that the payload gives nothing to count
-// from.
-func composerOpens(l *md.Lock, b composerBound) (uint64, bool) {
+// composerWaitBlocks is how many blocks after a coin arrives a path of a
+// decaying-multisig wallet opens. No clock and no height is part of it, so the
+// order of two such paths is the same for every coin and at every block speed.
+func composerWaitBlocks(l *md.Lock) uint32 {
 	if l == nil {
-		return 0, true
+		return 0
 	}
-	v := l.Value
-	switch l.Kind {
-	case md.LockOlderBlocks:
-		return uint64(v) * 600, true
-	case md.LockOlderUnits:
-		return uint64(v) * 512, true
-	case md.LockAfterTime:
-		return uint64(v - min(v, b.seconds)), b.hasBound
-	case md.LockAfterHeight:
-		return uint64(v-min(v, b.height)) * 600, b.hasHeight
-	}
-	return 0, false
-}
-
-// composerAsksHeightOf reports whether idx is the path that must open after all
-// the others. A height on any other path is the person's own and is held to
-// nothing: "after the other paths" would be untrue of it.
-func composerAsksHeightOf(st *composerState, idx int) bool {
-	return st.asksHeight && idx == composerLastPath(st)
-}
-
-// composerNotCounted is why path idx may not carry l, or "". In a wallet that
-// came from decaying-multisig every path carries only a lock that the payload
-// lets the device count: a wait always, a date beside a time, a block height
-// beside a height. So the order of the paths is always known.
-func composerNotCounted(st *composerState, idx int, l *md.Lock) string {
-	if _, ok := composerOpens(l, st.bound); ok || !st.asksHeight {
-		return ""
-	}
-	return composerCopyNotCounted(idx+1, composerAsksHeightOf(st, idx), l.Kind)
-}
-
-// composerEarliestHeight is the rule for the height that decaying-multisig
-// asks for: the first block height path idx may carry, or false when nothing
-// bounds it. The path must open at least a day after every other path opens for
-// a coin that arrives at the payload's height. Without that height it takes none
-// (composerNotCounted). The block can be past composerHeightCeiling; then there
-// is none to name.
-func composerEarliestHeight(st *composerState, idx int) (uint64, bool) {
-	if !composerAsksHeightOf(st, idx) || !st.bound.hasHeight {
-		return 0, false
-	}
-	var latest uint64 // seconds from the payload until the last of the others opens
-	for i, p := range st.list.Paths {
-		if i != idx {
-			opens, _ := composerOpens(p.Lock, st.bound) // a height comes with a time
-			latest = max(latest, opens)
-		}
-	}
-	return uint64(st.bound.height) + (latest+599)/600 + composerBlocksPerDay, len(st.list.Paths) > 1
+	return l.Value
 }
 
 // composerLastPath is the index of the path whose lock the template left to the
@@ -164,39 +111,21 @@ func composerLastPath(st *composerState) int {
 	return len(st.list.Paths) - 1
 }
 
-// composerLastPathQuestion is what Done asks when the person gave the last path
-// no lock, a wait or a date, or "" when there is nothing to ask: the path opens
-// at least a day after every other one, as composerEarliestHeight wants of a
-// height. A height is held to that rule and never asked about here. Done has
-// refused every lock that cannot be counted before (composerTemplateRefusal).
+// composerLastPathQuestion is what Done asks when the last path does not open
+// at least a day after every other one, or "". Done has refused every lock that
+// is no wait in blocks before (composerTemplateRefusal).
 func composerLastPathQuestion(st *composerState) string {
 	last := composerLastPath(st)
-	if !st.asksHeight || last < 0 {
+	if !st.onlyBlocks || last < 0 {
 		return ""
 	}
 	p := st.list.Paths[last]
-	if p.Lock != nil && p.Lock.Kind == md.LockAfterHeight {
-		return ""
-	}
-	opens, _ := composerOpens(p.Lock, st.bound)
 	for i, other := range st.list.Paths {
-		if after, _ := composerOpens(other.Lock, st.bound); i != last && opens < after+composerBlocksPerDay*600 {
+		if i != last && composerWaitBlocks(p.Lock) < composerWaitBlocks(other.Lock)+composerBlocksPerDay {
 			return composerCopyLastPathEarly(last+1, p)
 		}
 	}
 	return ""
-}
-
-// composerHeightConfirmation is what a yes to the height l of path idx was
-// given to: that height, and who spends from it on. The yes is void once the
-// path has other keys. The other paths' locks are no part of it, because
-// composerEarliestHeight compares them.
-func composerHeightConfirmation(st *composerState, idx int, l md.Lock) string {
-	keys := st.list.Paths[idx].Keys
-	if keys == nil {
-		return fmt.Sprintf("%d without a key", l.Value)
-	}
-	return fmt.Sprintf("%d for %d of %d", l.Value, keys.K, keys.N)
 }
 
 // composerTemplateRefusal says why the list still cannot be cut because of what
@@ -204,20 +133,11 @@ func composerHeightConfirmation(st *composerState, idx int, l md.Lock) string {
 // composerCompose, which every address and every plate comes from.
 func composerTemplateRefusal(st *composerState) string {
 	for i, p := range st.list.Paths {
-		if body := composerNotCounted(st, i, p.Lock); body != "" {
-			return body
-		}
-		earliest, bounded := composerEarliestHeight(st, i)
-		bounded = bounded && p.Lock != nil && p.Lock.Kind == md.LockAfterHeight
 		switch {
-		case bounded && earliest > composerHeightCeiling:
-			return composerCopyRefuseNoHeightLateEnough(i + 1)
-		case composerHeightMissing(p):
-			return composerCopyRefuseNoHeight(i + 1)
+		case st.onlyBlocks && p.Lock != nil && p.Lock.Kind != md.LockOlderBlocks:
+			return composerCopyOnlyBlocks(i+1, p.Lock.Kind)
 		case composerIsExampleHash(p.Hash):
 			return composerCopyRefuseExampleHash(i + 1)
-		case bounded && uint64(p.Lock.Value) < earliest:
-			return composerCopyRefuseHeightOrder(i+1, p.Lock.Value, earliest)
 		}
 	}
 	return ""
@@ -273,9 +193,10 @@ func composerPresets(w md.ComposeWrapper) []composerPreset {
 		// older1 locks the FIRST (primary) tier: the primary tier does not
 		// spend immediately, which is the whole of "decaying".
 		//
-		// THE HEIGHT IS NOT THE VECTOR'S. A fixed block comes closer every day,
+		// THE LAST LOCK IS NOT THE VECTOR'S. A fixed block comes closer every day,
 		// and from the day it lies before the waits, the last key alone opens
-		// first. It starts at 0, which means "to be typed" (composerHeightMissing).
+		// first. It starts without one (composerHeightMissing), and in this
+		// wallet every lock is a wait in blocks (composerState.onlyBlocks).
 		{"decaying-multisig", md.PathList{Wrapper: w, Paths: []md.SpendPath{
 			{Keys: composerPresetKeys(2, 2), Lock: composerPresetOlder(13140)},
 			{Keys: composerPresetKeys(1, 1), Lock: composerPresetOlder(26280)},

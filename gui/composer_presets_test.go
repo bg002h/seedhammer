@@ -83,9 +83,9 @@ func composerLookupPreset(t *testing.T, w md.ComposeWrapper, name string) compos
 	return composerPreset{}
 }
 
-// composerAtVectorHeight fills the block height that a template leaves to the
-// person with the height the vectors were exported at, so that every other part
-// of the shape stays pinned to them.
+// composerAtVectorHeight gives the path whose lock a template leaves to the person
+// the block height the vectors were exported at, so that every other part of the
+// shape stays pinned to them.
 func composerAtVectorHeight(list md.PathList) md.PathList {
 	for i, p := range list.Paths {
 		if composerHeightMissing(p) {
@@ -375,8 +375,8 @@ func TestDecayingPresetIsTakenAtEveryPackedHeight(t *testing.T) {
 			if screen, refused := pumpUntil(frame, "Time lock", 24); refused {
 				t.Errorf("the template is refused at %d: %q", height, screen)
 			}
-			if len(st.list.Paths) != 3 || !composerHeightMissing(st.list.Paths[2]) || !st.asksHeight {
-				t.Errorf("at %d: %d paths, asksHeight %v; want three, the last without a height", height, len(st.list.Paths), st.asksHeight)
+			if len(st.list.Paths) != 3 || !composerHeightMissing(st.list.Paths[2]) || !st.onlyBlocks {
+				t.Errorf("at %d: %d paths, onlyBlocks %v; want three, the last without its lock", height, len(st.list.Paths), st.onlyBlocks)
 			}
 		})
 	}

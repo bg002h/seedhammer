@@ -39,21 +39,16 @@ type composerState struct {
 	// present, affecting echoes and refusals only, never an encoded operand.
 	bound composerBound
 
-	// asksHeight is set while the list comes from a template that leaves a
-	// block height to the person (decaying-multisig). It turns on the rules of
-	// composerNotCounted and composerEarliestHeight; a list a person built has
-	// none.
-	asksHeight bool
+	// onlyBlocks is set while the list comes from a template that leaves its last
+	// lock to the person (decaying-multisig). Every path then has no lock or a
+	// wait in blocks, and Done asks when the last path does not open last. A list
+	// that a person built takes every lock.
+	onlyBlocks bool
 
-	// lastPath is the number ("Path N") of the path that the template asks a
-	// height for. It follows that path when it is moved, and is 0, for the end of
-	// the list, once it was removed (composerLastPath).
+	// lastPath is the number ("Path N") of the path whose lock the template left
+	// open. It follows that path when it is moved, and is 0, for the end of the
+	// list, once it was removed (composerLastPath).
 	lastPath int
-
-	// heightsConfirmed holds every height the person confirmed for the last path,
-	// with the keys it was confirmed for (composerHeightConfirmation).
-	// NOTHING IS DELETED: a yes that no longer fits the list is never matched.
-	heightsConfirmed map[string]struct{}
 
 	// phraseDigests is the set of digests THIS COMPOSITION derived from a
 	// phrase typed on the device (H5 §2, F-480). Done's §8h form names the

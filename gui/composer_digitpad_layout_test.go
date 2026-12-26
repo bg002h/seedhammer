@@ -155,12 +155,6 @@ func composerPadCases() []padCase {
 		{"date/20270231-nodate", "Date as YYYYMMDD", "20270231", composerDateBandEcho, 8},
 		{"height/empty", "Block height", "", composerHeightBandEcho, 9},
 		{"height/905000", "Block height", "905000", composerHeightBandEcho, 9},
-		{"height/1007423-too-early", "Block height", "1007423", func(string) (string, bool) {
-			return composerCopyHeightTooEarly(499999999), false
-		}, 9},
-		{"height/499999999-none-late-enough", "Block height", "499999999", func(string) (string, bool) {
-			return composerCopyNoHeightLateEnough(), false
-		}, 9},
 		// One digit past the field's own width: kept, and refused below it.
 		{"days/3650-ceiling", "How many days?", "3650", composerDaysBandEcho, 3},
 		// The payload's bound, refused on the pad (F-525).

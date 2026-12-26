@@ -2,7 +2,6 @@ package gui
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 	"time"
 
@@ -202,13 +201,17 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 		Lead:    "What kind of time lock?",
 		Choices: []string{"None", "After a wait", "After a date or height"},
 	}
-	// A path that opens at a height, typed or still to be typed, opens this
-	// menu on that height: on "None", pressing straight through would take the
+	units := []string{"Blocks", "Days"}
+	if st.onlyBlocks {
+		kindCS.Choices, units = kindCS.Choices[:2], units[:1]
+	}
+	// A path that opens at a height, or whose lock is still to be typed, opens this
+	// menu on its last row: on "None", pressing straight through would take the
 	// lock off.
 	before := st.list.Paths[idx].Lock
 	atHeight := before != nil && before.Kind == md.LockAfterHeight
 	if atHeight {
-		kindCS.Initial = 2
+		kindCS.Initial = len(kindCS.Choices) - 1
 	}
 	kindSel, ok := kindCS.Choose(ctx, th)
 	if !ok {
@@ -221,7 +224,7 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 
 	var lock md.Lock
 	if kindSel == 1 {
-		unitCS := &ChoiceScreen{Title: title, Lead: "Measured how?", Choices: []string{"Blocks", "Days"}}
+		unitCS := &ChoiceScreen{Title: title, Lead: "Measured how?", Choices: units}
 		unitSel, ok := unitCS.Choose(ctx, th)
 		if !ok {
 			return false
@@ -259,15 +262,6 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 		if !ok {
 			return false
 		}
-		// SAID BEFORE THE PAD, not under its digits: no digits would be right.
-		kind := md.LockAfterTime
-		if absSel == 1 {
-			kind = md.LockAfterHeight
-		}
-		if body := composerNotCounted(st, idx, &md.Lock{Kind: kind}); body != "" {
-			showError(ctx, th, "Time lock", body)
-			return false
-		}
 		if absSel == 0 {
 			frag, ok := composerDigitEntry(ctx, th, title, "Date as YYYYMMDD", 8, func(s string) (string, bool) {
 				line, ok := composerDateBandEcho(s)
@@ -280,14 +274,7 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 		} else {
 			frag, ok := composerDigitEntry(ctx, th, title, "Block height", 9, func(s string) (string, bool) {
 				line, ok := composerHeightBandEcho(s)
-				l := composerHeightLock(s)
-				switch earliest, bounded := composerEarliestHeight(st, idx); {
-				case bounded && earliest > composerHeightCeiling:
-					return composerCopyNoHeightLateEnough(), false
-				case ok && bounded && uint64(l.Value) < earliest:
-					return composerCopyHeightTooEarly(earliest), false
-				}
-				return composerBoundEcho(st.bound, l, line, ok)
+				return composerBoundEcho(st.bound, composerHeightLock(s), line, ok)
 			})
 			if !ok {
 				return false
@@ -302,7 +289,7 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 	// THE ECHO IS A CONFIRM, not a notice: §6b's "kind, unit, digits, echo"
 	// ends with the operator reading it back, and Back here discards the lock
 	// rather than storing an operand nobody agreed to.
-	if !composerLockConfirm(ctx, th, st, idx, lock) {
+	if !composerReadScreen(ctx, th, title, composerLockEcho(lock, st.bound)) {
 		return false
 	}
 	st.list.Paths[idx].Lock = &lock
@@ -311,50 +298,14 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 
 func composerLockTitle(idx int) string { return fmt.Sprintf("Path %d lock", idx+1) }
 
-// composerLockConfirm reads lock back for path idx and is false on Back. The
-// height that a template asks for has what the path does next to it.
-func composerLockConfirm(ctx *Context, th *Colors, st *composerState, idx int, lock md.Lock) bool {
-	echo := composerLockEcho(lock, st.bound)
-	template := composerAsksHeightOf(st, idx) && lock.Kind == md.LockAfterHeight
-	if template {
-		echo = slices.Insert(echo, 1, composerCopyHeightOneKey(st.list.Paths[idx].Keys))
-	}
-	if !composerReadScreen(ctx, th, composerLockTitle(idx), echo) {
-		return false
-	}
-	if template {
-		// Kept for Done, which asks again once other keys spend on the path.
-		if st.heightsConfirmed == nil {
-			st.heightsConfirmed = make(map[string]struct{})
-		}
-		st.heightsConfirmed[composerHeightConfirmation(st, idx, lock)] = struct{}{}
-	}
-	return true
-}
-
-// composerLastPathStep asks at Done what only the person can answer for a
-// template's last path: a height that was confirmed for other keys than the path
-// has now, and a path that can open before another one. It is false when the
-// person goes back to the paths.
+// composerLastPathStep asks at Done about a template's last path that can open
+// before another one. It is false when the person goes back to the paths.
 func composerLastPathStep(ctx *Context, th *Colors, st *composerState) bool {
-	if !st.asksHeight {
-		return true
-	}
-	last := composerLastPath(st)
-	if last < 0 {
-		return true
-	}
-	if l := st.list.Paths[last].Lock; l != nil && l.Kind == md.LockAfterHeight {
-		if _, ok := st.heightsConfirmed[composerHeightConfirmation(st, last, *l)]; !ok &&
-			!composerLockConfirm(ctx, th, st, last, *l) {
-			return false
-		}
-	}
 	question := composerLastPathQuestion(st)
 	if question == "" {
 		return true
 	}
-	sel, ok := composerPickScreen(ctx, th, composerLockTitle(last), question, composerLastPathRows)
+	sel, ok := composerPickScreen(ctx, th, composerLockTitle(composerLastPath(st)), question, composerLastPathRows)
 	return ok && sel == 1
 }
 
@@ -477,12 +428,9 @@ func composerDateBandEcho(s string) (string, bool) {
 	return composerCopyLockEchoDate(y, m, d), true
 }
 
-// composerHeightCeiling is the last block height a lock can name (§4c).
-const composerHeightCeiling = 499_999_999
-
 func composerHeightBandEcho(s string) (string, bool) {
 	n, err := strconv.ParseUint(s, 10, 64)
-	if err != nil || n < 1 || n > composerHeightCeiling {
+	if err != nil || n < 1 || n > 499_999_999 {
 		return "1 to 499999999", false
 	}
 	return composerCopyLockEchoHeight(uint32(n)), true

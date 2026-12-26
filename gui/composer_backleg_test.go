@@ -458,14 +458,8 @@ func TestComposerBackLegPresetAsksBeforeDiscardingSeats(t *testing.T) {
 		if got, ok = pumpUntil(frame, "Spend paths", 24); !ok {
 			t.Fatalf("the path list never came back.\nLast frame: %q", got)
 		}
-		// The template asks for its last path's height.
-		(&composerWalk{t: t, ctx: ctx, frame: frame}).typeHeight(2, "1000000")
-		click(&ctx.Router, Button3)
-		pumpUntil(frame, "the packed height was", 24)
-		click(&ctx.Router, Button3)
-		pumpUntil(frame, "Remove path", 24)
-		click(&ctx.Router, Button1)
-		pumpUntil(frame, "Path 3: 1 key + block 1000000", 24)
+		// The template asks for its last path's wait.
+		(&composerWalk{t: t, ctx: ctx, frame: frame}).lastWait("26424")
 		click(&ctx.Router, Down, Down, Down, Down, Down) // -> Done
 		click(&ctx.Router, Button3)
 		if _, ok = pumpUntil(frame, "Sorted keys, or your order?", 24); ok {

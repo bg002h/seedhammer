@@ -588,52 +588,16 @@ func composerCopyRefuseExampleHash(path int) string {
 		"and set your own hash.", path, path)
 }
 
-// composerCopyRefuseNoHeight: the decaying-multisig template's height was not
-// typed. It names the rows that lead to the pad.
-func composerCopyRefuseNoHeight(path int) string {
-	return fmt.Sprintf("Path %d needs a block height. Open Path %d, then Time lock, "+
-		"After a date or height, A block height, and type it.", path, path)
-}
-
-// composerCopyNotCounted: a lock of a decaying-multisig wallet that the payload
-// gives nothing to count from (composerNotCounted). The lock menu says it, and
-// Done. `last` is whether path is the one that must open after all the others.
-func composerCopyNotCounted(path int, last bool, kind md.LockKind) string {
-	what := "block height"
-	if kind == md.LockAfterTime {
-		what = "date"
+// composerCopyOnlyBlocks: a path of a decaying-multisig wallet has a lock that is
+// no wait in blocks (composerState.onlyBlocks).
+func composerCopyOnlyBlocks(path int, kind md.LockKind) string {
+	why := "Blocks can come days early or late, so beside days the order of the paths is not certain. " +
+		"In this wallet every lock counts blocks."
+	if kind == md.LockAfterHeight {
+		why = "A height is the same for every coin, a wait begins with each coin, so the order of the " +
+			"paths is not certain. In this wallet every lock counts blocks from the coin."
 	}
-	order := fmt.Sprintf("the last path opens after Path %d", path)
-	if last {
-		order = fmt.Sprintf("Path %d opens after the other paths", path)
-	}
-	return fmt.Sprintf("This device has no current %s, so it cannot tell whether %s. "+
-		"Open Path %d, then Time lock, and choose a wait.", what, order, path)
-}
-
-// composerCopyRefuseNoHeightLateEnough and composerCopyNoHeightLateEnough say, at
-// Done and under the digits of the height pad, that the block that would be
-// right is past composerHeightCeiling. They name no block: none can be typed.
-func composerCopyRefuseNoHeightLateEnough(path int) string {
-	return fmt.Sprintf("No block height is late enough for Path %d to open after the "+
-		"other paths. Choose shorter locks on the other paths.", path)
-}
-
-func composerCopyNoHeightLateEnough() string {
-	return "No block height is late enough.\nChoose shorter locks on the other paths."
-}
-
-// composerCopyRefuseHeightOrder is the pad's refusal at Done, for a list whose
-// other paths were changed after the height was typed.
-func composerCopyRefuseHeightOrder(path int, height uint32, earliest uint64) string {
-	return fmt.Sprintf("Path %d opens at block %d. It must open after the other paths: "+
-		"at block %d or later. Open Path %d, then Time lock, and type a later height.",
-		path, height, earliest, path)
-}
-
-// composerCopyHeightTooEarly stands under the digits of the height pad.
-func composerCopyHeightTooEarly(earliest uint64) string {
-	return fmt.Sprintf("This must open after the other paths.\nType block %d or later.", earliest)
+	return why + fmt.Sprintf(" Open Path %d, then Time lock, and choose a wait in blocks.", path)
 }
 
 // composerWhoSpends says how many keys spend on a path once it is open.
@@ -647,36 +611,16 @@ func composerWhoSpends(keys *md.KeySet) string {
 	return "ONE key alone"
 }
 
-// composerCopyHeightOneKey stands next to the typed height of a template's last
-// path.
-func composerCopyHeightOneKey(keys *md.KeySet) string {
-	return "At that block this path opens for " + composerWhoSpends(keys) + ", for every coin, old or new. " +
-		"The block must lie after the other paths open."
-}
-
-// composerSpendsSince says who can spend on a template's last path that opens at
-// no block height, and since when.
-func composerSpendsSince(p md.SpendPath) string {
+// composerCopyLastPathEarly is asked at Done, above "Go back" and "Yes, keep
+// it": a template's last path has no lock, or a wait in blocks that opens it
+// before another path.
+func composerCopyLastPathEarly(path int, p md.SpendPath) string {
 	since := "at any time"
 	if p.Lock != nil {
-		n := p.Lock.Value
-		switch p.Lock.Kind {
-		case md.LockOlderBlocks:
-			since = plateWord(int(n), "block", "blocks") + " after a coin arrives"
-		case md.LockOlderUnits:
-			since = plateWord(int(composerUnitsToDays(n)), "day", "days") + " after a coin arrives"
-		default:
-			since = "from " + composerLockShort(*p.Lock) + " on"
-		}
+		since = plateWord(int(p.Lock.Value), "block", "blocks") + " after a coin arrives"
 	}
-	return "On it, " + composerWhoSpends(p.Keys) + " can spend " + since + ". Keep it?"
-}
-
-// composerCopyLastPathEarly is asked at Done, above "Go back" and "Yes, keep
-// it": the last path was given a lock that opens it before another path.
-func composerCopyLastPathEarly(path int, p md.SpendPath) string {
-	return fmt.Sprintf("Path %d can open before another path, or on the same day. ", path) +
-		composerSpendsSince(p)
+	return fmt.Sprintf("Path %d can open before another path, or on the same day. "+
+		"On it, %s can spend %s. Keep it?", path, composerWhoSpends(p.Keys), since)
 }
 
 func composerCopyRefuseSlotCap() string {
