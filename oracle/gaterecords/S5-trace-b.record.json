@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "stage": "S5",
-  "recorded_at": "2026-12-25T16:43:03Z",
+  "recorded_at": "2026-12-26T10:46:09Z",
   "oracles": [
     {
       "name": "md",
-      "commit": "2c9500c0c32a56c7d48fc4ebce465757e761b672",
+      "commit": "cac1b41d7e904607e70e4c236f6bc24d9f83c30c",
       "method": "binary-sha256",
-      "reported_version": "md 0.28.0-dev",
+      "reported_version": "md 0.28.0",
       "version_matches_pin": true
     },
     {
       "name": "mk",
-      "commit": "4d20b75613b24c29c94283c6ed7fddbe88f9a842",
+      "commit": "f91f77ecbe674a1fd39ccdc295d49d49d0559682",
       "method": "binary-sha256",
-      "reported_version": "mk 0.24.0-dev",
+      "reported_version": "mk 0.24.0",
       "version_matches_pin": true
     },
     {

@@ -16,7 +16,7 @@
     "gui/chain_fixture_live_test.go (build tag `oraclelive`) re-runs the same",
     "invocations and fails if the committed bytes have drifted."
   ],
-  "me_version": "me 0.17.0",
+  "me_version": "me 0.18.0",
   "mt_version": "mt 0.6.0",
   "payloads": [
     {

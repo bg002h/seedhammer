@@ -1,4 +1,4 @@
-# What md 0.28.0-dev says of the sets of TestWalletTieRandomSets, seed 20261225. Made by scripts/wallet-tie-random.sh.
+# What md 0.28.0 says of the sets of TestWalletTieRandomSets, seed 20261225. Made by scripts/wallet-tie-random.sh.
 # kind, first card, verdict, cards naming the wallet, cards naming another, tie, two cards of different wallets, why refused, first address
 right	f16ea	V1	5	0	573ab2af	false		tb1qtaqlrjwj642pgm4tytj4nnnedk55za5wkqssvghd78n9rg9qun6qz6d9ne
 untied	09ac8	V3	0	0		false		tb1qshkcmq3mymz9y5gsnenzec0ukawxx23h2wu27m02fypqjjzlcuhqwyps8s
