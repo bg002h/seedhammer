@@ -390,7 +390,7 @@ func TestComposerSelfCheckAcceptsEveryOfferedPresetsHonestBuild(t *testing.T) {
 	for _, w := range []md.ComposeWrapper{md.ComposeWsh, md.ComposeTr, md.ComposeShWsh, md.ComposeSh} {
 		for _, pre := range composerPresets(w) {
 			t.Run(composerWrapperName(w)+"/"+pre.name, func(t *testing.T) {
-				st, chunks := composerHonestBuildFor(t, w, pre.list)
+				st, chunks := composerHonestBuildFor(t, w, composerAtVectorHeight(pre.list))
 				if err := composerSelfCheck(st, chunks); err != nil {
 					t.Errorf("§7e's self-check REFUSES the honest build of an offered "+
 						"preset, so an operator who picks it meets §8q on a correct "+

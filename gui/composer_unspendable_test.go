@@ -47,7 +47,7 @@ func TestComposerUnspendablePredicateOnEveryTrPreset(t *testing.T) {
 		if !named {
 			t.Fatalf("tr preset %q is not in the gate's table", p.name)
 		}
-		fire, drop := composerUnspendableFires(composerStateFor(p.list, md.UnspendableNums))
+		fire, drop := composerUnspendableFires(composerStateFor(composerAtVectorHeight(p.list), md.UnspendableNums))
 		if fire != w {
 			t.Errorf("%s: fires = %v, want %v (drop %+v)", p.name, fire, w, drop)
 		}

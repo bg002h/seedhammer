@@ -101,7 +101,10 @@ func syswPassphraseFlowTitled(ctx *Context, th *Colors, title string) (string, b
 		offerTitle, kbdTitle = title, title
 	}
 	if body, ok := syswOfferTitled(ctx, th, sysw.ClassPassphrase, offerTitle, "Password from where?"); ok {
-		if raw, err := sysw.DecodeBody(body); err == nil {
+		// An empty record is asked about like an empty pad, and declining it
+		// leads to the pad.
+		raw, err := sysw.DecodeBody(body)
+		if err == nil && (len(raw) > 0 || noPassphraseConfirm(ctx, th, kbdTitle)) {
 			return string(raw), true
 		}
 		// A record that classified as ClassPassphrase and will not decode cannot

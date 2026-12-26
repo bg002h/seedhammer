@@ -221,7 +221,7 @@ func EmitTapLeavesChunks(strs []string, keys map[uint8][]byte) (internalKeyIndex
 	if !ok || b.tree == nil {
 		return 0, InternalKeySlot, nil, errNoTapTree
 	}
-	if !treeConverts(d.tree, false) { // as in EmitWitnessScriptChunks
+	if !treeTypeChecks(d.tree) { // as in EmitWitnessScriptChunks
 		return 0, InternalKeySlot, nil, ErrScriptUnsupported
 	}
 	var out []TapLeafScript

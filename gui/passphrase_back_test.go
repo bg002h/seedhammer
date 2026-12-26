@@ -213,6 +213,7 @@ func TestPassphraseBackMultisigVerify(t *testing.T) {
 }
 
 func TestEmptyPassphraseNeedsExplicitSkip(t *testing.T) {
+	next := map[string]string{"xpub": "Choose address type", "bip85": "Child word count"}
 	for name, flow := range map[string]func(*Context, *Colors){"xpub": deriveXpubFlow, "bip85": bip85DeriveFlow} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -231,12 +232,21 @@ func TestEmptyPassphraseNeedsExplicitSkip(t *testing.T) {
 				}
 				frame()
 				click(&ctx.Router, Button3)
-				if c, ok := pumpUntil(frame, "No passphrase", 16); !ok {
+				if c, ok := pumpUntil(frame, "No passphrase?", 16); !ok {
 					t.Fatalf("empty input advanced: %q", c)
 				}
 				click(&ctx.Router, Button3)
-				if _, ok := pumpUntil(frame, ppQuestion, 16); !ok {
-					t.Fatal("missing explicit choice")
+				if _, ok := pumpUntil(frame, "Enter Passphrase", 16); !ok {
+					t.Fatal("the same button answered the question")
+				}
+				click(&ctx.Router, Button3)
+				if _, ok := pumpUntil(frame, "No passphrase?", 16); !ok {
+					t.Fatal("the question is not asked again")
+				}
+				click(&ctx.Router, Down, Button3)
+				// Asked once: the answer goes on to the next step.
+				if c, ok := pumpUntil(frame, next[name], 2); !ok {
+					t.Fatalf("the answer did not go on: %q", c)
 				}
 			})
 		})

@@ -138,7 +138,9 @@ func EmitWitnessScriptChunks(strs []string, keys map[uint8][]byte) ([]byte, erro
 	}
 	// The emitter writes the opcodes of any tree. One that is not miniscript has
 	// no script in the Rust primary, and what it would give here is no wallet's.
-	if !treeConverts(d.tree, false) {
+	// One over the satisfaction limits has a script that may never be spent:
+	// `md address` refuses it, so no address to pay to is derived here either.
+	if !treeTypeChecks(d.tree) {
 		return nil, ErrScriptUnsupported
 	}
 	var out []byte

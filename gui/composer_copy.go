@@ -579,6 +579,50 @@ func composerCopyRefuseLegacyShape() string {
 	return "Legacy wrappers hold one plain multisig only. Use wsh or tr."
 }
 
+// composerCopyRefuseExampleHash: a path carries the hashlock-gated template's
+// example hash (composerIsExampleHash). "Path N" is a row of the path list and
+// "Hash lock" a row of the screen it opens.
+func composerCopyRefuseExampleHash(path int) string {
+	return fmt.Sprintf("Path %d has the template's example hash. Nobody has its "+
+		"preimage, so that path could never be spent. Open Path %d, then Hash lock, "+
+		"and set your own hash.", path, path)
+}
+
+// composerCopyOnlyBlocks: a path of a decaying-multisig wallet has a lock that is
+// no wait in blocks (composerState.onlyBlocks).
+func composerCopyOnlyBlocks(path int, kind md.LockKind) string {
+	why := "Blocks can come days early or late, so beside days the order of the paths is not certain. " +
+		"In this wallet every lock counts blocks."
+	if kind == md.LockAfterHeight {
+		why = "A height is the same for every coin, a wait begins with each coin, so the order of the " +
+			"paths is not certain. In this wallet every lock counts blocks from the coin."
+	}
+	return why + fmt.Sprintf(" Open Path %d, then Time lock, and choose a wait in blocks.", path)
+}
+
+// composerWhoSpends says how many keys spend on a path once it is open.
+func composerWhoSpends(keys *md.KeySet) string {
+	switch {
+	case keys == nil:
+		return "anyone who has the preimage"
+	case keys.K > 1:
+		return fmt.Sprintf("%d of its %d keys", keys.K, keys.N)
+	}
+	return "ONE key alone"
+}
+
+// composerCopyLastPathEarly is asked at Done, above "Go back" and "Yes, keep
+// it": a template's last path has no lock, or a wait in blocks that opens it
+// before another path.
+func composerCopyLastPathEarly(path int, p md.SpendPath) string {
+	since := "at any time"
+	if p.Lock != nil {
+		since = plateWord(int(p.Lock.Value), "block", "blocks") + " after a coin arrives"
+	}
+	return fmt.Sprintf("Path %d can open before another path, or on the same day. "+
+		"On it, %s can spend %s. Keep it?", path, composerWhoSpends(p.Keys), since)
+}
+
 func composerCopyRefuseSlotCap() string {
 	return "This wallet already has 32 key slots."
 }

@@ -59,7 +59,7 @@ func bundleFlow(ctx *Context, th *Colors) {
 			return // Back / empty bundle.
 		}
 		// The gather cannot drop one card, so a refused wallet ends the program.
-		if !checkRunGate(ctx, th, "Engrave Bundle", cards) {
+		if !loadedCardsGate(ctx, th, cards) || !checkRunGate(ctx, th, "Engrave Bundle", cards) {
 			return
 		}
 		// device-csid-warning Contract 3: notice modal at gather set completion.
@@ -983,8 +983,10 @@ func kitListFlow(ctx *Context, th *Colors) {
 		if !v.eligible {
 			return
 		}
-		if !checked && !checkRunGate(ctx, th, "Engrave Kit", v.cards) {
-			return
+		if !checked {
+			if !loadedCardsGate(ctx, th, v.cards) || !checkRunGate(ctx, th, "Engrave Kit", v.cards) {
+				return
+			}
 		}
 		checked = true // the kit's cards stay the same while the list is open
 		plan := kitPlatePlan(ctx.Platform.EngraverParams(), v.cards)

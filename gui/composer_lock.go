@@ -195,11 +195,23 @@ func composerLockAccept(ctx *Context, th *Colors, l md.Lock, b composerBound) bo
 
 // composerLockEdit is §6b's kind, unit, digits, echo.
 func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool {
-	title := fmt.Sprintf("Path %d lock", idx+1)
+	title := composerLockTitle(idx)
 	kindCS := &ChoiceScreen{
 		Title:   title,
 		Lead:    "What kind of time lock?",
 		Choices: []string{"None", "After a wait", "After a date or height"},
+	}
+	units := []string{"Blocks", "Days"}
+	if st.onlyBlocks {
+		kindCS.Choices, units = kindCS.Choices[:2], units[:1]
+	}
+	// A path that opens at a height, or whose lock is still to be typed, opens this
+	// menu on its last row: on "None", pressing straight through would take the
+	// lock off.
+	before := st.list.Paths[idx].Lock
+	atHeight := before != nil && before.Kind == md.LockAfterHeight
+	if atHeight {
+		kindCS.Initial = len(kindCS.Choices) - 1
 	}
 	kindSel, ok := kindCS.Choose(ctx, th)
 	if !ok {
@@ -212,7 +224,7 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 
 	var lock md.Lock
 	if kindSel == 1 {
-		unitCS := &ChoiceScreen{Title: title, Lead: "Measured how?", Choices: []string{"Blocks", "Days"}}
+		unitCS := &ChoiceScreen{Title: title, Lead: "Measured how?", Choices: units}
 		unitSel, ok := unitCS.Choose(ctx, th)
 		if !ok {
 			return false
@@ -243,6 +255,9 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 		}
 	} else {
 		absCS := &ChoiceScreen{Title: title, Lead: "Named how?", Choices: []string{"A date", "A block height"}}
+		if atHeight {
+			absCS.Initial = 1
+		}
 		absSel, ok := absCS.Choose(ctx, th)
 		if !ok {
 			return false
@@ -280,6 +295,23 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 	st.list.Paths[idx].Lock = &lock
 	return true
 }
+
+func composerLockTitle(idx int) string { return fmt.Sprintf("Path %d lock", idx+1) }
+
+// composerLastPathStep asks at Done about a template's last path that can open
+// before another one. It is false when the person goes back to the paths.
+func composerLastPathStep(ctx *Context, th *Colors, st *composerState) bool {
+	question := composerLastPathQuestion(st)
+	if question == "" {
+		return true
+	}
+	sel, ok := composerPickScreen(ctx, th, composerLockTitle(composerLastPath(st)), question, composerLastPathRows)
+	return ok && sel == 1
+}
+
+// composerLastPathRows opens on the way back, so a second press of the button
+// that chose Done does not answer yes.
+var composerLastPathRows = []string{"Go back", "Yes, keep it"}
 
 // composerDateLock and composerHeightLock are the locks a fragment of the two
 // absolute pads means, once its band has accepted it.
