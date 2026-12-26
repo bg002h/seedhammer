@@ -856,13 +856,13 @@
       "name": "N27_table_path_written_out"
     },
     {
-      "description": "The path m/0 is written fe 01 80 00; its one form is fe 01 00.",
+      "description": "The path m/0/0 is written fe 02 80 00 00; its one form is fe 02 00 00.",
       "expected_error": "invalid path component: LEB128 number with a needless zero byte",
       "expected_error_name": "InvalidPathComponent",
       "input": {
         "strings": [
-          "mk1ppzg69pqpcqu4l46hm02m0h0lcqcqqqy3zepuypqxrl9g4z52329g4z52329g4z52329g4z52329g4z52329g4z52329gmxzyxyp4qjkh5d3",
-          "mk1ppzg69pp2spqeerj4ewcnyl8vz0wfmenkdz0dwzfngf9jd6tmafglq3ypxzm7qc2me4qc2su4wpuhzpy9z"
+          "mk1ppzg69pqpcqu4l46hm02m0h0lcpgqqqqqjyty8ssyqc0u4z52329g4z52329g4z52329g4z52329g4z52329g4z52329gxq4qwc3l3khnu8y",
+          "mk1ppzg69pp232qyr8yw2h9mzvnuasfae80xwe5fa4cfxdpykfhf0049ruzysyct0cr0l329gcxqc9x6tf4kgjh"
         ],
         "why": "SPEC §4 rule 6 — a LEB128 number is written with as few bytes as it needs."
       },

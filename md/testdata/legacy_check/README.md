@@ -21,3 +21,7 @@ descriptor-mnemonic `c8cde234`: `md decode` renders each card as its vector's
 template, and `md address <card> --count 2 [--chain 1]` gives exactly the
 vector's recorded addresses. Those Rust addresses are pinned in
 `gui/legacy_check_address_test.go`, which drives the device's own address route.
+
+`legacy_keyed_compose_tr_extracted_later_four_paths` was written anew when the
+vector changed (descriptor-mnemonic 8435d92f). `md` 0.28.0 gives the vector's
+recorded addresses for it, `--count 2` on both chains.

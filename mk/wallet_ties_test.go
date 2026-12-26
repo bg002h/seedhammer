@@ -12,12 +12,12 @@ import (
 )
 
 // v01CorpusJSON is mnemonic-key's crates/mk-codec/src/test_vectors/v0.1.json at
-// 5bd81245, the cards of version 1. A new copy changes the sum with it.
+// 5fb02fbe, the cards of version 1. A new copy changes the sum with it.
 //
 //go:embed testdata/v0.1.json
 var v01CorpusJSON []byte
 
-const v01CorpusSHA256 = "50493b69184927cc949963b6fb2668badc4158a35a16319c80b1bd73109601a0"
+const v01CorpusSHA256 = "f03453f5a458aced6497f9ae58b6d8e2cc6214f9ecbb4eb0d52382198174851c"
 
 type v01Vector struct {
 	Name     string  `json:"name"`
