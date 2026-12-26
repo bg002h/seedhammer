@@ -75,6 +75,15 @@ func composerReleaseSeat(st *composerState, i int) bool {
 		st.sources[src].used = false
 	}
 	st.assigned[i] = composerAssignment{src: -1}
+	// A seat of a seed that a record had moved goes back to the lowest account.
+	for k, a := range st.assigned {
+		if a.src < 0 || st.sources[a.src].kind != composerSourceSeed || composerSeedAccountFor(st, uint8(k), a.src) >= a.account {
+			continue
+		}
+		if back, err := composerSeedDerive(st, uint8(k), a.src); err == nil {
+			st.assigned[k] = back
+		}
+	}
 	return true
 }
 

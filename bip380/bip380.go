@@ -235,7 +235,7 @@ func (d *Descriptor) encode(compact bool) string {
 		parens++
 	}
 	for i, k := range d.Keys {
-		if mfp := k.MasterFingerprint; !compact && (mfp != 0 || k.ZeroOrigin) {
+		if mfp := k.MasterFingerprint; !compact && (mfp != 0 || k.ZeroOrigin && len(k.DerivationPath) > 0) {
 			res.WriteByte('[')
 			fmt.Fprintf(res, "%.8x", mfp)
 			res.WriteString(k.DerivationPath.Encode())

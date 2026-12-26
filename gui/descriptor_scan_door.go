@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"seedhammer.com/address"
 	"seedhammer.com/bip380"
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
@@ -57,10 +58,31 @@ func md1WalletRefusal(tpl md.Template, keys []md.ExpandedKey) string {
 func duplicateSeatText(tpl md.Template, keys []md.ExpandedKey) string {
 	a, b, dup := md.DuplicateKeySlots(keys)
 	if !dup {
+		a, b, dup = sameKeySlots(keys)
+	}
+	if !dup {
 		return ""
 	}
 	return fmt.Sprintf("Slots @%d and @%d hold the same key. This policy names %d cosigners "+
 		"but one of them holds two seats.", a, b, tpl.N)
+}
+
+// sameKeySlots is the first pair of slots whose addresses use one public key
+// though their xpubs differ: one xpub was made from the other and their paths
+// meet (address.DerivesSameKey).
+func sameKeySlots(keys []md.ExpandedKey) (a, b uint8, dup bool) {
+	for i, k := range keys {
+		for _, other := range keys[i+1:] {
+			if !k.XpubPresent || !other.XpubPresent {
+				continue
+			}
+			pair, ok := expandedKeysToBip380([]md.ExpandedKey{k, other})
+			if ok && address.DerivesSameKey(pair[0], pair[1]) {
+				return k.Index, other.Index, true
+			}
+		}
+	}
+	return 0, 0, false
 }
 
 // suppliedWalletRefusal is the sentence for a wallet card, made elsewhere, that

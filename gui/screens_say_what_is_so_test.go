@@ -91,6 +91,10 @@ func TestStoppingBeforeACutSaysThatThePlateIsWhole(t *testing.T) {
 	if uiContains(got, "DISCARD") || uiContains(got, "half cut") {
 		t.Errorf("a whole plate is called half cut: %q", got)
 	}
+	// After the first plate the machine may still hold that one, and it was cut.
+	if uiContains(got, "The plate in the machine was not cut") || !uiContains(got, "Plate 1 was not cut.") {
+		t.Errorf("the sentence does not name the plate that was not cut: %q", got)
+	}
 }
 
 // singleSigAtForm drives the single key program to "Which md1?".

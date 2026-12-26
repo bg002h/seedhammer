@@ -588,8 +588,8 @@ func (s *stackItems) witnessHolds(noScriptSig bool) bool {
 		return true
 	case noScriptSig && isControlBlock(items[n-1], n):
 		return items[n-1][0]&0xfe == 0xc0 && len(items[n-1]) >= 33 && scriptHolds(items[n-2], items[:n-2], tapscript)
-	case isPublicKey(items[n-1]):
-		return n == 2
+	case n == 2 && isPublicKey(items[1]):
+		return true
 	}
 	return scriptHolds(items[n-1], items[:n-1], witnessV0)
 }

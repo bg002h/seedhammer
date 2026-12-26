@@ -1194,9 +1194,9 @@ func engraveTransactionPlates(ctx *Context, th *Colors, plates []Plate, titles [
 			if !ok && !started {
 				showError(ctx, th, "Transaction Incomplete",
 					fmt.Sprintf("Stopped at plate %d of %d. A partial set does not carry the "+
-						"whole transaction.\n\nThe plate in the machine was not cut and can "+
+						"whole transaction.\n\nPlate %d was not cut. A blank in the machine can "+
 						"be used.\n\nA re-run cuts the same plates byte for byte, starting "+
-						"at plate 1.", i+1, len(plates)))
+						"at plate 1.", i+1, len(plates), i+1))
 				return false
 			}
 			if !ok {
