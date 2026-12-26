@@ -305,9 +305,10 @@ var forkbuiltPinnedFiles = map[string]string{
 	"keyed_wsh_timelock_hashlock.conformance.json": "c89313aaae751e572a1acc0bca72c71da55f062f1291f732a9d5d55a789756c5",
 	"keyed_wsh_timelock_hashlock.md1.txt":          "bccb4b74215fd27ba6ea72232fd0eb10b0b0ba615315196ae46b1fa83e588e81",
 	// md/bare_sh_size_test.go
-	"bare_sh_520.md1.txt": "d35357e5959d26e3ad7fc2a024c5749aad241b288c98f15de89dc9740cc960d5",
-	"bare_sh_521.md1.txt": "cc000969da84d91fc56172c1e9f3d95005f479ff9daf1d3dcc0b22ff9228a0a7",
-	"bare_sh_689.md1.txt": "87ec9a8e3051e9d4f2b985c892c0ec6be5f967901acfad9bb95d4acbc8e25e11",
+	"bare_sh_16_keys.md1.txt": "9ed50c8cde62890fe84039a9ae9b224840ce1e9b3c0705835fb8be063e196358",
+	"bare_sh_520.md1.txt":     "d35357e5959d26e3ad7fc2a024c5749aad241b288c98f15de89dc9740cc960d5",
+	"bare_sh_521.md1.txt":     "cc000969da84d91fc56172c1e9f3d95005f479ff9daf1d3dcc0b22ff9228a0a7",
+	"bare_sh_689.md1.txt":     "87ec9a8e3051e9d4f2b985c892c0ec6be5f967901acfad9bb95d4acbc8e25e11",
 	// md/same_key_fixture_test.go
 	"same_key_change.md1.txt":        "ca945aead16288a5ca47f74ea0e6a81b737018d5754f8b3415355db1e42f86e7",
 	"same_key_depth.md1.txt":         "e377974b1dcfefb5a195c7c20e8ee686fcc0e5ce7a56c005561917371bad6090",

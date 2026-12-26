@@ -126,9 +126,10 @@ func TestScriptSizeOfOtherCards(t *testing.T) {
 func TestBareShFixturesMatchTheirGenerator(t *testing.T) {
 	twice := over(tagOrD, multiNode(tagMulti, 10), multiNode(tagMulti, 10))
 	for name, card := range map[string][]string{
-		"bare_sh_520": bareShCard(t, 14, []string{"older(100)", "older(100)", "older(16)"}, "hash160"),
-		"bare_sh_521": bareShCard(t, 14, []string{"older(144)", "older(100)", "older(16)"}, "hash160"),
-		"bare_sh_689": keyLessCard(t, 10, over(tagSh, twice)),
+		"bare_sh_520":     bareShCard(t, 14, []string{"older(100)", "older(100)", "older(16)"}, "hash160"),
+		"bare_sh_521":     bareShCard(t, 14, []string{"older(144)", "older(100)", "older(16)"}, "hash160"),
+		"bare_sh_689":     keyLessCard(t, 10, over(tagSh, twice)),
+		"bare_sh_16_keys": keyLessCard(t, 16, over(tagSh, multiNode(tagSortedMulti, 16))),
 	} {
 		want := strings.Join(card, "\n") + "\n"
 		if os.Getenv("MD_REGEN_BARE_SH") == "1" {
