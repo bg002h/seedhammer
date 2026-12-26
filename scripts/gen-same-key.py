@@ -329,4 +329,6 @@ def main():
         print(*k, v)
 
 
-main()
+# scripts/gen-wallet-files.py takes its keys and its Core from this file.
+if __name__ == "__main__":
+    main()

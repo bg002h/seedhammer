@@ -2,7 +2,6 @@ package nonstandard
 
 import (
 	"fmt"
-	"reflect"
 	"testing"
 )
 
@@ -59,9 +58,10 @@ func TestBughuntSh250bBlueWalletNoFormat(t *testing.T) {
 	}
 }
 
-// Bug 50c: a key line that comes before the "Derivation:" header gets an empty
-// origin path. The correct result is a refusal, or the same path as when the
-// Derivation line comes first.
+// Bug 50c: a key line that comes before the "Derivation:" header. The line
+// counts for the keys after it, so these keys have no path, and a key with a
+// fingerprint and no path is refused at the door (sysw, the row
+// TestWalletFileWithoutAPathIsRefusedByName).
 func TestBughuntSh250cBlueWalletKeyBeforeDerivation(t *testing.T) {
 	derivFirst := fmt.Sprintf("Name: t\nPolicy: 2 of 2\nDerivation: m/48'/0'/0'/2'\nFormat: P2WSH\n\n%s\n\n%s\n", bhBWKey1, bhBWKey2)
 	derivLast := fmt.Sprintf("Name: t\nPolicy: 2 of 2\nFormat: P2WSH\n\n%s\n\n%s\n\nDerivation: m/48'/0'/0'/2'\n", bhBWKey1, bhBWKey2)
@@ -79,9 +79,9 @@ func TestBughuntSh250cBlueWalletKeyBeforeDerivation(t *testing.T) {
 	if len(got.Keys) != len(want.Keys) {
 		t.Fatalf("got %d keys, want %d", len(got.Keys), len(want.Keys))
 	}
-	for i := range want.Keys {
-		if !reflect.DeepEqual(got.Keys[i].DerivationPath, want.Keys[i].DerivationPath) {
-			t.Errorf("key %d: origin path %v with Derivation after the key lines, want %v (or a refusal)", i, got.Keys[i].DerivationPath, want.Keys[i].DerivationPath)
+	for i, k := range got.Keys {
+		if len(k.DerivationPath) != 0 || k.MasterFingerprint == 0 {
+			t.Errorf("key %d: origin %08x %v with Derivation after the key lines, want a fingerprint and no path (or a refusal)", i, k.MasterFingerprint, k.DerivationPath)
 		}
 	}
 }

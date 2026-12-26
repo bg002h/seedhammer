@@ -29,12 +29,28 @@ func descriptorScanRead(d *bip380.Descriptor) bool {
 func descriptorScanFlow(ctx *Context, th *Colors, d *bip380.Descriptor) {
 	r := sysw.AdmitDescriptor(d)
 	if r == sysw.Admitted {
+		if sysw.PathsInDoubt(d) && !composerReadScreen(ctx, th, "Paths on the plate", platePathLines(d)) {
+			return
+		}
 		descriptorFlow(ctx, th, d)
 		return
 	}
 	if text := descriptorRefusalText(r, d); text != "" {
 		showError(ctx, th, "Wallet refused", text)
 	}
+}
+
+// platePathLines is the origin of each key as the plate will say it, the keys in
+// the order of the plate.
+func platePathLines(d *bip380.Descriptor) []string {
+	lines := []string{"Check each path before you engrave."}
+	for i, k := range d.Keys {
+		if k.MasterFingerprint == 0 && !k.ZeroOrigin {
+			continue
+		}
+		lines = append(lines, fmt.Sprintf("Key %d: [%.8x%s]", i+1, k.MasterFingerprint, k.DerivationPath.Encode()))
+	}
+	return lines
 }
 
 // md1WalletRefusal is the sentence for a wallet card whose descriptor the
