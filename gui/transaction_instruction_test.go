@@ -25,7 +25,7 @@ func TestTheLegendPlateDoesNotTellYouToScanItself(t *testing.T) {
 	if !strings.Contains(alone, "on the other plates") {
 		t.Errorf("the legend plate must say where the symbols are:\n%s", alone)
 	}
-	if !strings.Contains(alone, "scan them all") {
+	if !strings.Contains(alone, "scan them in plate order") {
 		t.Errorf("...and what to do with them:\n%s", alone)
 	}
 	if strings.Contains(inline, "on the other plates") {
@@ -39,12 +39,12 @@ func TestTheLegendPlateDoesNotTellYouToScanItself(t *testing.T) {
 	}
 }
 
-// A SINGLE-symbol plate must not say "all qr, any order" either: there is one,
-// and order is not a question the operator has.
+// A SINGLE-symbol plate must not name an order either: there is one, and order
+// is not a question the operator has.
 func TestASingleSymbolPlateSaysScanThisOne(t *testing.T) {
 	c := txCandidate{tx: evenTx(t), confirmed: true}
 	one := transactionLegend(c, 1, qr.H, true)
-	if strings.Contains(one, "any order") {
+	if strings.Contains(one, "order") {
 		t.Errorf("one symbol has no order:\n%s", one)
 	}
 	if !strings.Contains(one, "scan this qr") {
@@ -137,12 +137,12 @@ func TestThePlanConfirmScreenStatesPlatesAndTime(t *testing.T) {
 // SH2 has no camera, so nothing on this machine can read a plate back. If the
 // operator does not check the artifact now, nobody checks it until the day it
 // is needed.
-func TestThePostCutScreenNamesOneCommandAndSaysOrderDoesNotMatter(t *testing.T) {
+func TestThePostCutScreenNamesOneCommandAndThePlateOrder(t *testing.T) {
 	ctx := NewContext(newPlatform())
 	ctx.sysw = sessionWith("tx:" + rawHexOf(t, evenTx(t)))
 	cands, _ := payloadTransactions(ctx)
 	got := strings.Join(transactionPostCutLines(cands[0], true, 3), " ")
-	for _, want := range []string{"mt inspect", "Order does not matter", "no camera", "3 plate(s)", "TEST THEM NOW"} {
+	for _, want := range []string{"mt inspect", "in plate order", "no camera", "3 plate(s)", "TEST THEM NOW"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the post-cut screen never says %q: %q", want, got)
 		}
@@ -165,7 +165,7 @@ func TestThePostCutScreenNamesTheRightCommandForTextPlates(t *testing.T) {
 	cands, _ := payloadTransactions(ctx)
 	got := strings.Join(transactionPostCutLines(cands[0], false, 1), " ")
 	if !strings.Contains(got, "mt verify") {
-		t.Errorf("a text plate is verified string by string: %q", got)
+		t.Errorf("text plates are checked by `mt verify`: %q", got)
 	}
 	if strings.Contains(got, "mt inspect") {
 		t.Errorf("`mt inspect` reads raw bytes, not chunk strings: %q", got)

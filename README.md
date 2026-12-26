@@ -237,13 +237,19 @@ $ nix run .#build-firmware
 
 ### Reproducible builds
 
-The build process is designed to be deterministic, that is, images produced with the above steps
-should match the released images bit-for-bit, except for the signature. To copy the signature
-from an official release to a locally built firmware:
+The build is deterministic: one commit, built with the step above for one version text, always
+gives the same unsigned file, bit for bit. The version text stands in the file name. To check an
+unsigned image of this fork, check out the commit it was built from, give its version, and compare
+the two files:
 
 ```sh
-$ nix run .#copy-signature <path/to/official/seedhammerii-vX.Y.Z.uf2> <path/to/your/seedhammerii-vX.Y.Z>
+$ VERSION=v0.0.0-bg1a2b3c4 nix run .#build-firmware
+$ sha256sum seedhammerii-v0.0.0-bg1a2b3c4.uf2
 ```
+
+For a `-refugium-` image, end the first line with `-- -tags refugium`. A signed image differs from
+its unsigned one by the public key and the signature. `nix run .#copy-signature` is upstream's: it
+writes SeedHammer's public key, so it is of no use for an image of this fork.
 
 ## Development
 

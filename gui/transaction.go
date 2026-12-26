@@ -1079,20 +1079,24 @@ func transactionPostCutLines(c txCandidate, qr bool, plates int) []string {
 		"file them.",
 		"",
 	}
+	// ORDER. A chunk string carries its own number and a set is refused while
+	// one is missing, so text strings go in together and in any order. The bytes
+	// of a QR carry no number a phone shows: joined in another order they are
+	// not the transaction, and `mt inspect` refuses them.
 	if qr {
 		lines = append(lines,
 			"Scan every QR with a phone,",
-			"join the hex, and run",
-			"`mt inspect` on it.")
+			"join the hex in plate order,",
+			"and run `mt inspect` on it.")
 	} else {
 		lines = append(lines,
-			"Type one string into",
-			"`mt verify`, then `mt decode`",
-			"the whole set.")
+			"Type every string into",
+			"`mt verify`, then into",
+			"`mt decode`.",
+			"",
+			"Order does not matter.")
 	}
-	lines = append(lines, "",
-		"Order does not matter.",
-		"")
+	lines = append(lines, "")
 	// B-2 (fold review 2026-08-26): discriminate by CAUSE, not by channel.
 	// This read `c.subst != "" && len(c.strs) == 0` — "arrived as a payload
 	// rather than as loose strings" — so an unsigned SET, which has strings,
@@ -1112,7 +1116,7 @@ func transactionPostCutLines(c txCandidate, qr bool, plates int) []string {
 	// fails and the original prediction is correct.
 	// c.subst != "" keeps CONFIRMED candidates out: they have Raw too, and they
 	// belong in the else branch that names their txid. Dropping it swallowed them
-	// -- caught by TestThePostCutScreenNamesOneCommandAndSaysOrderDoesNotMatter.
+	// -- caught by TestThePostCutScreenNamesOneCommandAndThePlateOrder.
 	if c.subst != "" && (len(c.tx.Raw) > 0 || c.subst == legendUnsigned) {
 		// P5 M-4 — a tx: record admitted with --allow-unsigned-inputs carries a
 		// substituted legend AND engraves QR plates, but its bytes DO decode:
@@ -1282,8 +1286,10 @@ func planTransactionTextPlates(pl Platform, c txCandidate) ([]Plate, []string, e
 
 // transactionLegend is plate 1's human block, per the measured QR findings:
 // the txid (what the operator compares against the host's report), what the
-// QR carries, and the one operational fact a recoverer must be told — scan
-// order is IRRELEVANT, the order lives inside each symbol.
+// QR carries, and the one operational fact a recoverer must be told — scan in
+// PLATE ORDER. Each symbol carries its place in its Structured Append header,
+// but a phone shows the bytes alone, and bytes joined in another order are not
+// the transaction.
 //
 // IT TAKES THE CANDIDATE, NOT THE TRANSACTION, and that is the whole reason
 // this signature changed. When `c.subst` is set the operator's legend is
@@ -1336,9 +1342,9 @@ func transactionLegend(c txCandidate, symbols int, ecc qr.Level, plateHasQR bool
 		// The legend plate. The symbols are elsewhere, and saying so is the
 		// whole content of this plate's instruction.
 		lines = append(lines, fmt.Sprintf("the %d qr are on the other plates", symbols),
-			"scan them all, any order, "+verb)
+			"scan them in plate order, "+verb)
 	case symbols > 1:
-		lines = append(lines, "scan all qr, any order, "+verb)
+		lines = append(lines, "scan qr in plate order, "+verb)
 	default:
 		lines = append(lines, "scan this qr, "+verb)
 	}

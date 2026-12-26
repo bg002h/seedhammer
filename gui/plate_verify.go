@@ -135,8 +135,8 @@ func verifyPositions(depth, total int) []int {
 // replacement, and returns them in ascending order so the operator reads the
 // plate forwards.
 //
-// THE RNG IS THE DEVICE'S CSPRNG (§7.2.1) — the same source seed entropy comes
-// from, never a counter, a tick, or a hash of the mnemonic. A predictable draw
+// THE RNG IS THE DEVICE'S OWN (§7.2.1, cmd/controller/rand_sh2.go), never a
+// counter, a tick, or a hash of the mnemonic. A predictable draw
 // lets an attacker who controls the plate know which positions go unchecked.
 func drawPositions(total, k int) []int {
 	if k > total {
@@ -170,9 +170,8 @@ func randIntn(n int) int {
 	var b [4]byte
 	for {
 		if _, err := rand.Read(b[:]); err != nil {
-			// crypto/rand is the same source seed entropy comes from; if it
-			// cannot answer, the machine has no business drawing positions and
-			// pretending it did.
+			// If the generator cannot answer, the machine has no business
+			// drawing positions and pretending it did.
 			panic("gui: crypto/rand: " + err.Error())
 		}
 		v := uint64(binary.BigEndian.Uint32(b[:]))

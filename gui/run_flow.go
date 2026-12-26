@@ -115,7 +115,7 @@ func runWithFlow(pl Platform, version string, flow func(ctx *Context, version st
 			// most needs to be honest.
 			pressed bool
 		}{}
-		versionText := "Firmware: " + version + "\nHardware: " + pl.HardwareVersion()
+		versionText := firmwareLabel + version + "\nHardware: " + pl.HardwareVersion()
 		if !pl.Features().Has(FeatureSecureBoot) {
 			versionText += " (UNLOCKED)"
 		}

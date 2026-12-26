@@ -79,6 +79,12 @@ ABSENT_SYMBOLS = [
     "seedhammer.com/driver/otp.writeECCRow",
     "seedhammer.com/driver/otp.writeOrRow",
 ]
+# PRESENT in BOTH ELFs: the device's random number source
+# (cmd/controller/rand_sh2.go). TinyGo has none for the RP2350, and without ours
+# crypto/rand stops the machine at the first draw. No host test can see that.
+REQUIRED_LITERALS = [
+    b"the chip's random number generator failed its own tests",
+]
 # The REVERSE control: the profile's own notices, present only in the Refugium
 # ELF. Without it, two copies of a default ELF that merely lost the markers
 # some other way (a stripped build, the wrong file) would not be told apart
@@ -141,6 +147,8 @@ def table(path):
         row[sym] = 1 if sym in syms else 0
     for lit in PROFILE:
         row["profile: " + lit.decode()] = alloc.count(lit)
+    for lit in REQUIRED_LITERALS:
+        row["both: " + lit.decode()] = alloc.count(lit)
     for lit in ABSENT_LITERALS:
         row["absent: " + lit.decode()] = alloc.count(lit)
     for sym in ABSENT_SYMBOLS:
@@ -157,6 +165,12 @@ print(f"{'marker':<45} {'default':>8} {'refugium':>9}")
 fail = False
 for k in drow:
     verdict = ""
+    if k.startswith("both: "):
+        if drow[k] == 0 or rrow[k] == 0:
+            verdict = "  MISSING: this ELF has no random number source"
+            fail = True
+        print(f"{k:<45} {drow[k]:>8} {rrow[k]:>9}{verdict}")
+        continue
     if k.startswith("absent: "):
         if drow[k] != 0:
             verdict = "  PRESENT in the default ELF"

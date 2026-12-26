@@ -3013,8 +3013,8 @@ func backupWalletFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic) {
 	}
 }
 
-// backupSeedStringFlow returns false only when the Refugium build's ms1 plate
-// question was answered with Back.
+// backupSeedStringFlow returns false when the person went Back: at the Refugium
+// build's ms1 plate question, or on the engraving screen.
 func backupSeedStringFlow(ctx *Context, th *Colors, s backup.SeedString) bool {
 	params := ctx.Platform.EngraverParams()
 	var p engrave.Engraving
@@ -3050,13 +3050,8 @@ func backupSeedStringFlow(ctx *Context, th *Colors, s backup.SeedString) bool {
 	if err != nil {
 		return true
 	}
-	for !ctx.Done {
-		completed := NewEngraveScreen(ctx, plate).Engrave(ctx, &engraveTheme)
-		if completed {
-			break
-		}
-	}
-	return true
+	// Back leads out. Opening the screen again would leave only the plug.
+	return NewEngraveScreen(ctx, plate).Engrave(ctx, &engraveTheme) || ctx.Done
 }
 
 func descriptorFlow(ctx *Context, th *Colors, desc *bip380.Descriptor) {

@@ -37,8 +37,8 @@
 > Whatever you choose to do with this software is your own business. If you break
 > your stuff with it, **you** broke your stuff — not me. There is no support, no
 > warranty, and no obligation on anyone's part to help you put it back. It is
-> dual-licensed MIT OR Unlicense precisely so that you are free to do as you
-> like, entirely at your own risk.
+> in the public domain (the Unlicense) precisely so that you are free to do as
+> you like, entirely at your own risk.
 
 ---
 
