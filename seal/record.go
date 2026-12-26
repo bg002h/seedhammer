@@ -546,7 +546,7 @@ func cardKey(s string, i int) (groupKey, error) {
 		// .Chunked exactly this way (gui/md1_gather.go:38).
 		h, err := md.ParseChunkHeader(s)
 		if err != nil {
-			return groupKey{}, fmt.Errorf("%w: record %d: %v", ErrUndecodableCardSet, i, err)
+			return groupKey{}, fmt.Errorf("%w: record %d: %w", ErrUndecodableCardSet, i, err)
 		}
 		if !h.Chunked {
 			return groupKey{hrp: 'd', uniq: i + 1}, nil
@@ -556,7 +556,7 @@ func cardKey(s string, i int) (groupKey, error) {
 		// mk/mk.go:56; the live site is gui/mk1_inspect.go:65.
 		h, err := mk.ParseHeader(s)
 		if err != nil {
-			return groupKey{}, fmt.Errorf("%w: record %d: %v", ErrUndecodableCardSet, i, err)
+			return groupKey{}, fmt.Errorf("%w: record %d: %w", ErrUndecodableCardSet, i, err)
 		}
 		if !h.Chunked {
 			return groupKey{hrp: 'k', uniq: i + 1}, nil
@@ -607,7 +607,8 @@ func decodePublicSet(g grouping) error {
 			_, derr = mk.Decode(set)
 		}
 		if derr != nil {
-			return fmt.Errorf("%w: %c-card: %v — a BCH-valid string is not proof of a real wallet card",
+			// %w: the unlock screen shows a card's own refusal (gui unreadCard).
+			return fmt.Errorf("%w: %c-card: %w — a BCH-valid string is not proof of a real wallet card",
 				ErrUndecodableCardSet, k.hrp, derr)
 		}
 	}

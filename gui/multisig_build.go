@@ -1277,17 +1277,17 @@ func (e errBuildDuplicateKey) Error() string {
 // even under an equal parent pubkey. No missed duplicate, no refused legitimate
 // setup. Machine-checked both ways in multisig_build_dupkey_test.go.
 //
-// [32]byte and [33]byte are comparable, so `==` here IS the byte comparison.
+// sameKeySlots is the one rule; at the build's fixed use-site it comes to these
+// 65 bytes.
 func duplicateSlotPair(all []md.MultisigCosigner) (int, int, bool) {
-	for i := range all {
-		for j := i + 1; j < len(all); j++ {
-			if all[i].ChainCode == all[j].ChainCode &&
-				all[i].CompressedPubkey == all[j].CompressedPubkey {
-				return i, j, true
-			}
-		}
+	keys := make([]md.ExpandedKey, len(all))
+	for i, c := range all {
+		keys[i] = md.ExpandedKey{Index: uint8(i), UseSite: fixedUseSite, XpubPresent: true}
+		copy(keys[i].Xpub[:32], c.ChainCode[:])
+		copy(keys[i].Xpub[32:], c.CompressedPubkey[:])
 	}
-	return 0, 0, false
+	a, b, dup := sameKeySlots(keys)
+	return int(a), int(b), dup
 }
 
 type errBuildMalformedOrigin struct{ slot int }

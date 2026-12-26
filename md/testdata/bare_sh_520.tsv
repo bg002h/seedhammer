@@ -1,0 +1,121 @@
+# scripts/gen-bare-sh-size.py, seed 520, judged by /Satoshi:31.1.0/
+14	after(132) older(3) after(139)	ripemd160	522	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(16)	sha256	524	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	after(8) older(195) after(161) after(10) older(7) after(15) after(85)	ripemd160	501	spent
+14	after(171)	ripemd160	514	spent
+14	older(131) after(165) after(55)	sha256	535	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	older(171) after(198) after(2) after(160)	hash256	505	spent
+14	-	hash256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	older(186) after(103) older(132) after(150)	hash256	506	spent
+14	after(74) after(168) after(187) older(16)	sha256	538	mempool-script-verify-flag-failed (Push value size limit exceeded)
+15	-	ripemd160	543	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	after(123) after(156) after(121) older(108) after(82) after(46)	ripemd160	500	spent
+14	older(11)	sha256	524	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(5) after(32) older(5) older(107)	hash256	535	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(16) older(158) older(165) after(1) after(5) after(114)	hash256	544	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(71) after(179) after(14) after(55) after(121) after(15)	ripemd160	532	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(9)	hash256	524	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	ripemd160	509	spent
+14	older(184) older(147)	hash160	519	spent
+14	older(142) older(7)	sha256	529	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(57) older(14) older(146)	hash160	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(155) after(93) older(15)	hash256	533	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(6) after(153) after(158)	hash160	522	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	hash256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(85) older(10) after(44) after(6) after(20)	hash160	527	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(14) older(109) older(3)	hash160	519	spent
+14	older(9) older(16) older(28) after(15)	hash160	522	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(65) older(159) after(48) after(195) after(9) older(194) after(170)	ripemd160	540	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(185) after(10) older(79)	ripemd160	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(135) after(10) after(112)	ripemd160	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+15	-	hash160	543	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(180) older(187) older(67)	hash160	523	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(143) after(9)	sha256	529	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(133) after(9) after(126) older(50)	hash160	525	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(9) older(13) after(176)	hash160	520	spent
+13	after(160) older(5) older(1) after(138) after(23) older(7)	hash256	510	spent
+14	-	sha256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(23) after(21) older(5)	hash160	520	spent
+14	older(7) after(172) older(6)	hash160	520	spent
+14	after(77) after(9) after(199) older(83) after(11)	hash256	540	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(59) after(162) after(30) older(151)	hash256	539	mempool-script-verify-flag-failed (Push value size limit exceeded)
+15	-	ripemd160	543	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	sha256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	after(9) after(37) after(115) older(193) older(3) after(150) after(70)	ripemd160	503	spent
+14	older(10)	ripemd160	512	spent
+14	older(169) older(4) after(196)	ripemd160	522	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(111)	hash160	513	spent
+14	-	hash256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(189)	sha256	526	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(113) older(170) older(62) after(8) after(141) after(190)	hash160	535	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	sha256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(155) after(113) older(39)	ripemd160	522	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(193) after(138) after(16)	hash256	534	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	hash256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	after(10) after(198) older(128) after(197) after(26) after(91)	hash160	501	spent
+14	-	ripemd160	509	spent
+14	older(123) older(81) after(31) older(25) older(196) older(179)	hash160	535	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	hash256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	after(131) after(6) older(132) after(39) after(44) older(98) older(107)	ripemd160	504	spent
+14	after(122) after(10) after(136) after(197) older(115) older(23)	hash160	534	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(15) older(31) older(87) older(6) older(16) older(191) older(3)	ripemd160	534	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(2) older(133) older(105)	ripemd160	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(182)	ripemd160	514	spent
+14	after(194) after(125) after(8) older(138)	sha256	538	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	hash160	509	spent
+15	-	hash160	543	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(4) after(140) older(146)	hash256	534	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(195) after(156)	ripemd160	519	spent
+14	-	hash160	509	spent
+14	after(10) older(57) after(191)	hash160	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	sha256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(14) after(13) after(78)	ripemd160	519	spent
+15	-	hash160	543	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(89) older(156) older(15)	ripemd160	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(156) older(12) older(3)	ripemd160	520	spent
+13	after(130) older(88) older(4) older(20) older(45) after(164) after(7)	hash256	515	spent
+14	after(180) after(135) after(155)	ripemd160	524	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	older(140) after(187) older(10)	sha256	500	spent
+14	older(61) older(73) after(3)	hash160	520	spent
+13	after(7) older(142) after(137) after(128)	sha256	505	spent
+14	older(51) after(44) older(16) older(118) after(15) after(102)	ripemd160	531	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(11) older(9) after(133)	hash160	520	spent
+14	-	sha256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(19) after(1) after(13) older(190)	sha256	536	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(66) after(85)	hash160	517	spent
+14	after(158) after(14) older(6)	ripemd160	520	spent
+14	older(125) after(5) older(31)	ripemd160	520	spent
+14	older(91) after(6) older(140)	ripemd160	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	older(3) after(6) older(9) older(10) after(193) after(92) after(96)	hash160	500	spent
+14	after(29) older(177) after(14)	ripemd160	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(186) older(10) older(13)	hash256	532	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(181) after(9) after(65)	hash160	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(14) older(197) after(51) after(157) older(17) older(159)	hash160	535	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	after(175) after(199) after(3)	sha256	500	spent
+13	after(133) after(90) after(1) after(24)	hash256	503	spent
+14	older(11) older(1)	ripemd160	515	spent
+14	after(33) after(8)	hash160	516	spent
+14	-	hash256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	hash256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(1)	sha256	524	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(28) older(188) after(189) older(13) older(10)	sha256	541	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	sha256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	ripemd160	509	spent
+13	after(42) older(41) older(38) older(7) older(94) after(68) older(4)	ripemd160	501	spent
+14	after(71) older(48) older(61)	ripemd160	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(131)	sha256	526	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	-	sha256	521	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(37) older(100) after(187) after(3) after(3) older(194) after(75)	hash160	537	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	after(1) after(15) older(156) after(15) after(91)	hash256	505	spent
+14	older(197) older(5) after(41) older(11) after(29)	hash256	540	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(87) older(15) older(20) older(7) older(12) after(16)	hash160	529	mempool-script-verify-flag-failed (Push value size limit exceeded)
+15	-	hash160	543	mempool-script-verify-flag-failed (Push value size limit exceeded)
+15	-	ripemd160	543	mempool-script-verify-flag-failed (Push value size limit exceeded)
+13	older(1) older(24) older(14) after(119) older(64) after(178) older(197)	hash256	515	spent
+13	after(173) after(120) older(4) after(16) older(58) older(183)	sha256	511	spent
+14	after(188) after(13) older(173)	hash256	534	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(8) after(161) after(161) older(83) after(40)	hash160	530	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	after(50) after(10) older(14) older(82)	ripemd160	523	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(6) older(11) older(158)	ripemd160	520	spent
+14	after(151) older(186) after(189)	hash160	524	mempool-script-verify-flag-failed (Push value size limit exceeded)
+14	older(15) older(74) older(9) after(117) after(14) older(125) older(108)	ripemd160	534	mempool-script-verify-flag-failed (Push value size limit exceeded)

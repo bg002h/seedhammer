@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
 	"seedhammer.com/bip32"
 	"seedhammer.com/bip380"
 )
@@ -80,12 +81,38 @@ func parseBlueWalletDescriptor(txt string) (*bip380.Descriptor, error) {
 		Type: bip380.SortedMulti,
 	}
 	var nkeys int
-	var path bip32.Path
-	seenKeys := make(map[string]string)
+	// THE PATHS. A Derivation line counts for the keys after it, until the next
+	// one, as in Coldcard's reader (firmware shared/multisig.py,
+	// from_simple_text). BlueWallet writes the path of one key as a
+	// `# derivation:` comment before it; that one counts for that key alone.
+	var path, own bip32.Path
+	var hasPath, hasOwn, otherOwn, coldcard bool
+	// A Derivation line with no key yet, a key with a path, a key spelled for a script.
+	var unused, anyPlaced, slip132 bool
+	seen := make(map[string]string) // the other header lines
 	for len(lines) > 0 {
 		l := lines[0]
 		lines = lines[1:]
-		if l == "" || strings.HasPrefix(l, "#") {
+		if l == "" {
+			continue
+		}
+		if comment, ok := strings.CutPrefix(l, "#"); ok {
+			comment = strings.TrimSpace(comment)
+			coldcard = coldcard || coldcardExport(comment)
+			// In any case of letters, as Sparrow reads it: a path that is not
+			// taken must not pass in silence.
+			name, val, ok := strings.Cut(comment, ":")
+			if !ok || !strings.EqualFold(strings.TrimSpace(name), "derivation") {
+				continue
+			}
+			if hasOwn {
+				return nil, errors.New("bluewallet: two derivation comments before one key")
+			}
+			p, err := bip32.ParsePath(strings.TrimSpace(val))
+			if err != nil {
+				return nil, err
+			}
+			own, hasOwn = p, true
 			continue
 		}
 		header := strings.SplitN(l, ": ", 2)
@@ -93,13 +120,16 @@ func parseBlueWalletDescriptor(txt string) (*bip380.Descriptor, error) {
 			return nil, fmt.Errorf("bluewallet: invalid header: %q", l)
 		}
 		key, val := header[0], header[1]
-		if old, seen := seenKeys[key]; seen {
-			if old != val {
-				return nil, fmt.Errorf("bluewallet: inconsistent header value %q", key)
+		switch key {
+		case "Name", "Policy", "Format":
+			if old, again := seen[key]; again {
+				if old != val {
+					return nil, fmt.Errorf("bluewallet: inconsistent header value %q", key)
+				}
+				continue
 			}
-			continue
+			seen[key] = val
 		}
-		seenKeys[key] = val
 		switch key {
 		case "Name":
 			desc.Title = val
@@ -112,14 +142,17 @@ func parseBlueWalletDescriptor(txt string) (*bip380.Descriptor, error) {
 			if err != nil {
 				return nil, err
 			}
-			path = p
+			if hasOwn {
+				return nil, errors.New("bluewallet: a derivation comment and a Derivation line before one key")
+			}
+			path, hasPath, unused = p, true, true
 		case "Format":
 			switch val {
 			case "P2WSH":
 				desc.Script = bip380.P2WSH
 			case "P2SH":
 				desc.Script = bip380.P2SH
-			case "P2WSH-P2SH":
+			case "P2WSH-P2SH", "P2SH-P2WSH":
 				desc.Script = bip380.P2SH_P2WSH
 			default:
 				return nil, fmt.Errorf("bluewallet: unknown format %q", val)
@@ -147,23 +180,53 @@ func parseBlueWalletDescriptor(txt string) (*bip380.Descriptor, error) {
 			if err != nil {
 				return nil, fmt.Errorf("bluewallet: unknown network: %q", key)
 			}
-			k, err := bip380.ParseKey(path, []byte(val))
+			// The path of this key. A key with no path at all is read with none,
+			// so that the door can name it (sysw conjunct 6).
+			keyPath, placed := path, hasPath
+			switch {
+			case hasOwn:
+				otherOwn = otherOwn || !hasPath || !slices.Equal(own, path)
+				keyPath, placed, hasOwn = own, true, false
+			case otherOwn:
+				// The writer of the file gives this key the header's path,
+				// and readers give it the comment's.
+				return nil, fmt.Errorf("bluewallet: no derivation comment before %q, after one for another key", key)
+			}
+			k, err := bip380.ParseKey(keyPath, []byte(val))
 			if err != nil {
 				return nil, fmt.Errorf("bluewallet: invalid xpub: %q", val)
 			}
+			// Not the script's usual path, which ParseKey takes for none.
+			k.DerivationPath = keyPath
 			k.MasterFingerprint = binary.BigEndian.Uint32(fp)
 			k.ZeroOrigin = k.MasterFingerprint == 0
+			if err := checkKeyPath(xpub, k, placed); err != nil {
+				return nil, err
+			}
 			desc.Keys = append(desc.Keys, k)
+			unused, anyPlaced = false, anyPlaced || placed
+			slip132 = slip132 || !strings.HasPrefix(val, "xpub") && !strings.HasPrefix(val, "tpub")
 		}
+	}
+	// Keys that have no path at all are left for the door to name.
+	if hasOwn || unused && anyPlaced {
+		return nil, errors.New("bluewallet: a path with no key after it")
 	}
 	if nkeys != len(desc.Keys) {
 		return nil, fmt.Errorf("bluewallet: expected %d keys, but got %d", nkeys, len(desc.Keys))
 	}
-	if _, ok := seenKeys["Policy"]; !ok {
+	if _, ok := seen["Policy"]; !ok {
 		return nil, errors.New("bluewallet: missing Policy header")
 	}
-	if _, ok := seenKeys["Format"]; !ok {
-		return nil, errors.New("bluewallet: missing Format header")
+	if _, ok := seen["Format"]; !ok {
+		// Coldcard writes no Format line for P2SH (render_export) and reads a
+		// file without one as P2SH. Only its own files, with the plain xpubs it
+		// writes and BIP 45 paths, are taken so. What that leaves: a file it
+		// wrote for segwit under m/45', cut by hand, reads here as on a Coldcard.
+		if !coldcard || slip132 || !allBIP45(desc.Keys) {
+			return nil, errors.New("bluewallet: missing Format header")
+		}
+		desc.Script = bip380.P2SH
 	}
 	if len(desc.Keys) == 0 {
 		return nil, errors.New("bluewallet: no keys")
@@ -171,10 +234,55 @@ func parseBlueWalletDescriptor(txt string) (*bip380.Descriptor, error) {
 	if desc.Threshold < 1 || desc.Threshold > len(desc.Keys) {
 		return nil, fmt.Errorf("bluewallet: invalid threshold %d of %d", desc.Threshold, len(desc.Keys))
 	}
-	for i := range desc.Keys {
-		desc.Keys[i].DerivationPath = path
-	}
 	return desc, nil
+}
+
+// checkKeyPath is what Coldcard's check_xpub asks of a key and its path: the path
+// is as long as the xpub is deep, and at depth 1 it names the xpub's own child
+// and the fingerprint is the xpub's parent. A key with no path and no
+// fingerprint names nothing at all.
+func checkKeyPath(xpub *hdkeychain.ExtendedKey, k bip380.Key, placed bool) error {
+	if !placed {
+		if k.MasterFingerprint == 0 {
+			return errors.New("bluewallet: a key before any Derivation line")
+		}
+		return nil
+	}
+	if int(xpub.Depth()) != len(k.DerivationPath) {
+		return fmt.Errorf("bluewallet: a path of %d steps for an xpub of depth %d", len(k.DerivationPath), xpub.Depth())
+	}
+	if xpub.Depth() != 1 {
+		return nil
+	}
+	if k.DerivationPath[0] != xpub.ChildIndex() {
+		return errors.New("bluewallet: the path is not that of this xpub")
+	}
+	if k.MasterFingerprint != 0 && k.MasterFingerprint != xpub.ParentFingerprint() {
+		return errors.New("bluewallet: the fingerprint is not that of this xpub")
+	}
+	return nil
+}
+
+// coldcardExport reports whether comment is the head of a file that a Coldcard
+// itself exported: it ends in the fingerprint of the device. Sparrow, Caravan and
+// Specter begin theirs with the same words, and always write a Format line.
+func coldcardExport(comment string) bool {
+	fp, ok := strings.CutPrefix(comment, "Coldcard Multisig setup file (exported from ")
+	if !ok {
+		return false
+	}
+	fp, ok = strings.CutSuffix(fp, ")")
+	b, err := hex.DecodeString(fp)
+	return ok && err == nil && len(b) == 4
+}
+
+func allBIP45(keys []bip380.Key) bool {
+	for _, k := range keys {
+		if len(k.DerivationPath) == 0 || k.DerivationPath[0] != hdkeychain.HardenedKeyStart+45 {
+			return false
+		}
+	}
+	return true
 }
 
 type Decoder struct {

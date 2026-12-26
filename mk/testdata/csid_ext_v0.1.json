@@ -1,5 +1,5 @@
 {
-  "family_token": "mk-codec 0.6",
+  "family_token": "mk-codec 0.10",
   "rows": [
     {
       "canonical_bytecode_hex": "0e0111223344aabbccdd050488b21e10203001abababababababababababababababababababababababababababababababab031b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f",

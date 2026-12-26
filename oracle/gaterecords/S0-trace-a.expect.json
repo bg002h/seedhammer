@@ -8,9 +8,9 @@
     "oracles": [
       {
         "name": "ms",
-        "commit": "d49d5c099bab89a1738f0d0c3df9306b354d62c3",
-        "sha256": "36e979bc0c0650d21675fb468760f50a077f08b2b2121bc9fc1165bccdabe8a0",
-        "version": "ms 0.16.0"
+        "commit": "59a84ccf63331c391e2ef6c0e61ccd5037c26066",
+        "sha256": "48fc2289b49f32b8dfda60d7222e5506266a710056238bb4aa87e6e3f5f42e09",
+        "version": "ms 0.28.0"
       },
       {
         "name": "mk",
@@ -20,10 +20,10 @@
       }
     ],
     "args": [
-      "ms derive --phrase <seed words: see the inputs file> --template bip48-p2wsh --account 0 --network mainnet --json",
+      "ms derive --phrase - <stdin: seed words, see the inputs file> --template bip48-p2wsh --account 0 --network mainnet --json",
       "mk encode --xpub <account xpub from ms derive> --origin-path m/48'/0'/0'/2' --origin-fingerprint <master fp from ms derive> --untied --group-size 0"
     ],
-    "derived_at": "2026-12-26T10:46:06Z"
+    "derived_at": "2026-12-26T13:32:08Z"
   },
   "artifacts": [
     {

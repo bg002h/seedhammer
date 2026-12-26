@@ -9,6 +9,7 @@ import (
 
 	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
 	"seedhammer.com/address"
+	"seedhammer.com/bip32"
 	"seedhammer.com/bip380"
 	"seedhammer.com/nonstandard"
 )
@@ -363,6 +364,30 @@ func AdmitDescriptor(d *bip380.Descriptor) Refusal {
 		return RefusedKeyIdentity
 	}
 	return Admitted
+}
+
+// PathsInDoubt reports whether the holder should see the paths of d before they
+// are cut: the keys do not all stand at one path, or a path ends in another step
+// than the child number its xpub holds. A wallet file gives a path to a key by
+// the place of a line, so nothing else would show which key got which.
+//
+// It judges the paths that are written on a plate, and admits or refuses nothing.
+func PathsInDoubt(d *bip380.Descriptor) bool {
+	var first bip32.Path
+	for _, k := range d.Keys {
+		written := k.MasterFingerprint != 0 || k.ZeroOrigin
+		if !written || len(k.DerivationPath) == 0 {
+			continue
+		}
+		if k.DerivationPath[len(k.DerivationPath)-1] != k.ExtendedKey().ChildIndex() {
+			return true
+		}
+		if first != nil && !slices.Equal(first, k.DerivationPath) {
+			return true
+		}
+		first = k.DerivationPath
+	}
+	return false
 }
 
 // MaxKeys is conjunct 3's bound for d's script.

@@ -1410,6 +1410,9 @@ func decodePayloadValidated(b []byte, totalBits int) (*descriptor, error) {
 	if err := validateMultisigKeyCount(d.tree); err != nil {
 		return nil, err
 	}
+	if err := validateBareShScriptSize(d.tree, d.n); err != nil {
+		return nil, err
+	}
 	return d, nil
 }
 

@@ -1,6 +1,9 @@
 package md
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 // The most keys an OP_CHECKMULTISIG multisig can spend with. 20 is consensus.
 // Directly under sh() the whole script is the redeem script, one element of at
@@ -18,14 +21,52 @@ func (e *MultisigKeyCountError) Error() string {
 	return fmt.Sprintf("This md1 is a multisig of %d keys, so money sent to it can never be spent (at most %d in this script). Do not use it.", e.Keys, e.Max)
 }
 
+// ScriptSizeError refuses a bare sh() wallet whose whole script is over Max bytes,
+// so that nobody can spend from it (sh-bare-sh-script-over-520-read). `md encode`
+// refuses the same cards. The size itself is not known: the script is not built
+// past the limit.
+type ScriptSizeError struct{ Max int }
+
+func (e *ScriptSizeError) Error() string {
+	return fmt.Sprintf("This md1 is a script of more than %d bytes, so money sent to it can never be spent. Do not use it.", e.Max)
+}
+
+// bareShScript is the tree of the script that sh() holds itself, or !ok for any
+// other root and for sh(wsh()) and sh(wpkh()), whose sh() holds a short program.
+func bareShScript(root node) (node, bool) {
+	b, ok := root.body.(childrenBody)
+	if !ok || root.tag != tagSh || len(b.children) != 1 {
+		return node{}, false
+	}
+	inner := b.children[0]
+	return inner, inner.tag != tagWsh && inner.tag != tagWpkh
+}
+
+// validateBareShScriptSize builds the script on keys of the right length, up to the
+// limit. A tree that has no script is not judged here: it has no address either.
+func validateBareShScriptSize(root node, n uint8) error {
+	inner, ok := bareShScript(root)
+	if !ok {
+		return nil
+	}
+	env := emitEnv{keys: make(map[uint8][]byte, n), max: msMaxScriptElementSize}
+	key := make([]byte, 33)
+	for i := range n {
+		env.keys[i] = key
+	}
+	var script []byte
+	if err := emitFragment(inner, env, &script); errors.Is(err, errScriptOverMax) {
+		return &ScriptSizeError{Max: msMaxScriptElementSize}
+	}
+	return nil
+}
+
 // validateMultisigKeyCount applies the limit to every multi in the tree.
 // multi_a and sortedmulti_a are tapscript, which has no such limit.
 func validateMultisigKeyCount(root node) error {
 	limit := maxMultisigKeys
-	if b, ok := root.body.(childrenBody); ok && root.tag == tagSh && len(b.children) == 1 {
-		if inner := b.children[0].tag; inner != tagWsh && inner != tagWpkh {
-			limit = maxBareShKeys
-		}
+	if _, ok := bareShScript(root); ok {
+		limit = maxBareShKeys
 	}
 	return multisigWithin(root, limit)
 }

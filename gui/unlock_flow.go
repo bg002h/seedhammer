@@ -74,7 +74,9 @@ func unlockPayloadFlow(ctx *Context, th *Colors, r seal.Reader) {
 				"This payload declares more records than the machine accepts.")
 			return
 		}
-		showError(ctx, th, unlockTitle, "Payload unreadable.")
+		// A public card that this release refuses by name says why: the payload
+		// was read, and "unreadable" is what a holder takes for a changed one.
+		showError(ctx, th, unlockTitle, unreadCardOr(err, "Payload unreadable."))
 		return
 	}
 	// §10.2 step 10 / §10.2.2: "Lock, Back, an error, ctx.Done" are ONE exit,
