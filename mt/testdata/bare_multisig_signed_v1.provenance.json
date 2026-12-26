@@ -1,0 +1,21 @@
+{
+  "_comment": [
+    "PROVENANCE PIN for the vendored copy of bare_multisig_signed_v1.json: bare multisig inputs, and the scripts that look like one.",
+    "The Rust primary is crates/me-cli/src/sysw/tx.rs, which reads the same file; mt/signed_inputs_test.go fails if",
+    "sha256 and the file disagree. The file is made by mnemonic-transaction scripts/gen-bare-multisig-signed.py from a",
+    "regtest node and is never edited by hand.",
+    "TO RE-SYNC: cp ../mnemonic-engrave/crates/me-cli/tests/vectors/bare_multisig_signed_v1.json mt/testdata/ ;",
+    "  git -C ../mnemonic-engrave log -1 --format=%H -- crates/me-cli/tests/vectors/bare_multisig_signed_v1.json ;",
+    "  sha256sum mt/testdata/bare_multisig_signed_v1.json",
+    "COMMIT PIN: taken from branch fix/me-batch-1225, NOT yet on engrave master."
+  ],
+  "repo": "mnemonic-engrave",
+  "remote": "git@github.com:bg002h/mnemonic-engrave.git",
+  "path": "crates/me-cli/tests/vectors/bare_multisig_signed_v1.json",
+  "commit": "d32fb2e6a5e9a173e37021f3220af41311ff7cf5",
+  "file_commit": "d32fb2e6a5e9a173e37021f3220af41311ff7cf5",
+  "sha256": "aabb498c669681203893d076fb9fb0dca42857c7307ff7c397556b9257843fb1",
+  "vectors": 149,
+  "recorded_at": "2026-12-25",
+  "commit_branch": "fix/me-batch-1225"
+}

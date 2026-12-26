@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"slices"
 	"strings"
@@ -31,11 +32,11 @@ type signedRow struct {
 // signedRows reads the vendored file of one row a kind.
 func signedRows(t *testing.T) []signedRow {
 	t.Helper()
-	return vectorRows(t, signedVectors, signedProvenance)
+	return vectorRows[signedRow](t, signedVectors, signedProvenance)
 }
 
 // vectorRows reads a vendored vector file after checking it against its pin.
-func vectorRows(t *testing.T, vectors, provenance string) []signedRow {
+func vectorRows[Row any](t *testing.T, vectors, provenance string) []Row {
 	t.Helper()
 	raw, err := os.ReadFile(vectors)
 	if err != nil {
@@ -60,7 +61,7 @@ func vectorRows(t *testing.T, vectors, provenance string) []signedRow {
 		t.Fatalf("pin commit %q is not a full SHA", pin.Commit)
 	}
 	var file struct {
-		Vectors []signedRow `json:"vectors"`
+		Vectors []Row `json:"vectors"`
 	}
 	if err := json.Unmarshal(raw, &file); err != nil {
 		t.Fatalf("parsing vectors: %v", err)
@@ -126,7 +127,7 @@ func TestNestedSegwitInputWithoutWitnessIsUnsigned(t *testing.T) {
 // judged every input; the same file is the Rust primary's. An empty item that
 // stands for a missing signature is not a signature.
 func TestHalfSignedMultisigInputIsUnsigned(t *testing.T) {
-	rows := vectorRows(t, "testdata/signed_multisig_v1.json", "testdata/signed_multisig_v1.provenance.json")
+	rows := vectorRows[signedRow](t, "testdata/signed_multisig_v1.json", "testdata/signed_multisig_v1.provenance.json")
 	var names []string
 	for _, r := range rows {
 		names = append(names, r.Name)
@@ -159,7 +160,7 @@ func TestHalfSignedMultisigInputIsUnsigned(t *testing.T) {
 // left short or damaged. A regtest node judged every input, and mt encode every
 // transaction when the file was made; the Rust primary reads the same file.
 func TestRandomTransactionsAgreeWithBitcoinCoreAndMt(t *testing.T) {
-	rows := vectorRows(t, "testdata/signed_random_v1.json", "testdata/signed_random_v1.provenance.json")
+	rows := vectorRows[signedRow](t, "testdata/signed_random_v1.json", "testdata/signed_random_v1.provenance.json")
 	if len(rows) != 160 {
 		t.Fatalf("%d rows, want 160", len(rows))
 	}
@@ -191,6 +192,176 @@ func TestRandomTransactionsAgreeWithBitcoinCoreAndMt(t *testing.T) {
 	if signed != 77 {
 		t.Errorf("%d signed rows, want 77", signed)
 	}
+}
+
+// ruleRow is a row of signed_rule_v1.json or bare_multisig_signed_v1.json.
+type ruleRow struct {
+	Name   string `json:"name"`
+	Hex    string `json:"hex"`
+	Inputs []struct {
+		Kind string `json:"kind"`
+		Form string `json:"form"`
+		Core bool   `json:"core"`
+		Says string `json:"says"`
+	} `json:"inputs"`
+	ScriptSigAlone string `json:"script_sig_alone"`
+	Input          int    `json:"input"`
+}
+
+func says(tx Tx, input int) string {
+	unknown := slices.ContainsFunc(tx.SignatureCountUnknown, func(h SignaturesHeld) bool { return h.Input == input })
+	switch unsigned := slices.Contains(tx.UnsignedInputs, input); {
+	case unsigned && unknown:
+		return "both"
+	case unsigned:
+		return "unsigned"
+	case unknown:
+		return "unknown"
+	}
+	return "signed"
+}
+
+// Random transactions with inputs of every kind, finished and not, each judged
+// by Bitcoin Core. "says" is the answer without the script an input spends; the
+// Rust primary reads the same file.
+func TestEveryKindOfInputGetsTheAnswerItShows(t *testing.T) {
+	rows := vectorRows[ruleRow](t, "testdata/signed_rule_v1.json", "testdata/signed_rule_v1.provenance.json")
+	if len(rows) != 500 {
+		t.Fatalf("%d rows, want 500", len(rows))
+	}
+	// Where the answer is not Bitcoin Core's, by form.
+	var missed, refused, seen []string
+	for _, r := range rows {
+		tx, err := ParseTx(unhexT(t, r.Hex))
+		if err != nil {
+			t.Errorf("%s: %v", r.Name, err)
+			continue
+		}
+		for i, in := range r.Inputs {
+			got := says(tx, i)
+			if got != in.Says {
+				t.Errorf("%s input %d, %s %s: %s, want %s", r.Name, i, in.Kind, in.Form, got, in.Says)
+			}
+			if got == "signed" && !in.Core {
+				missed = append(missed, in.Form)
+			}
+			if got == "unsigned" && in.Core {
+				refused = append(refused, in.Form)
+			}
+			seen = append(seen, in.Kind+" "+in.Form)
+		}
+	}
+	forms := func(l []string) string {
+		slices.Sort(l)
+		return strings.Join(slices.Compact(l), " ")
+	}
+	if got, want := forms(missed), "no_dummy no_signature_beside_script p2wsh_item_too_many"; got != want {
+		t.Errorf("called signed and not finished: %q, want %q", got, want)
+	}
+	if got, want := forms(refused), "bare_branch_empty_last bare_extra_empty bare_slots_last_filled"; got != want {
+		t.Errorf("called unsigned and finished: %q, want %q", got, want)
+	}
+	// The file holds what this test is for.
+	for _, row := range []string{
+		"bare_multisig part_unpadded", "p2wpkh empty_signature", "p2pkh empty_signature",
+		"p2pkh_uncompressed empty_signature", "p2sh_p2wpkh empty_signature", "p2wsh_timelock complete",
+		"taproot_key_all signature_begins_04", "taproot_script_empty_item complete",
+	} {
+		if !slices.Contains(seen, row) {
+			t.Errorf("no input %s", row)
+		}
+	}
+}
+
+// Bare inputs, and the scripts that look like one: the rows of mt encode.
+func TestABareInputGetsTheAnswerMtGives(t *testing.T) {
+	rows := vectorRows[ruleRow](t, "testdata/bare_multisig_signed_v1.json", "testdata/bare_multisig_signed_v1.provenance.json")
+	if len(rows) != 149 {
+		t.Fatalf("%d rows, want 149", len(rows))
+	}
+	word := map[string]string{"signed": "signed", "not_signed": "unsigned", "cannot_tell": "unknown"}
+	for _, r := range rows {
+		tx, err := ParseTx(unhexT(t, r.Hex))
+		if err != nil {
+			t.Errorf("%s: %v", r.Name, err)
+			continue
+		}
+		for i := range tx.Inputs {
+			want := "signed"
+			if i == r.Input {
+				want = word[r.ScriptSigAlone]
+			}
+			if got := says(tx, i); got != want {
+				t.Errorf("%s input %d: %s, want %s", r.Name, i, got, want)
+			}
+		}
+	}
+}
+
+// sigItem is 71 bytes with the shape of a DER signature and its hash type byte.
+var sigItem = "30440220" + strings.Repeat("11", 32) + "0220" + strings.Repeat("22", 32) + "01"
+
+func TestAnEmptyItemAmongTheLastKIsAMissingSignature(t *testing.T) {
+	key := func(b string) string { return "21" + strings.Repeat(b, 33) }
+	script := "52" + key("02") + key("03") + key("02") + "53ae"
+	sig := "47" + sigItem
+	for _, r := range []struct {
+		items string
+		want  []int
+	}{
+		{"00" + sig + "00" + sig, []int{0}},
+		{"00" + sig + sig + "00", []int{0}},
+		{"00" + sig + sig, nil},
+		{"0000" + sig + sig, nil},
+	} {
+		body := r.items + "4c69" + script
+		// 252 bytes is the longest script with a one-byte length.
+		length := "%02x"
+		if len(body)/2 > 252 {
+			length = "fd%02x00"
+		}
+		raw := oneInput(t, fmt.Sprintf(length, len(body)/2)+body, "")
+		wantUnsigned(t, r.items, raw, r.want)
+	}
+}
+
+// Every push opcode counts, as mt reads them; an input with any other opcode is
+// not judged.
+func TestAScriptSigIsReadWithEveryPushOpcode(t *testing.T) {
+	for _, op := range []string{"47", "4c47", "4d4700", "4e47000000"} {
+		push := op + sigItem
+		for items, want := range map[string]string{
+			"00" + push:        "unknown",
+			"00" + push + "00": "unsigned",
+			// OP_1 and OP_1NEGATE are items with bytes in them, and no
+			// signatures; OP_NOP is no push.
+			"00" + push + "0051": "signed",
+			"00" + push + "004f": "signed",
+			"00" + push + "0061": "signed",
+		} {
+			tx, err := ParseTx(oneInput(t, fmt.Sprintf("%02x%s", len(items)/2, items), ""))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := says(tx, 0); got != want {
+				t.Errorf("%s: %s, want %s", items, got, want)
+			}
+		}
+	}
+}
+
+// An empty item where the signature belongs, then only a public key. The nil
+// rows are the inputs this must not touch.
+func TestAnEmptyItemAndAPublicKeyAloneIsUnsigned(t *testing.T) {
+	short, long := "02"+strings.Repeat("11", 32), "04"+strings.Repeat("11", 64)
+	wantUnsigned(t, "witness", oneInput(t, "00", "020021"+short), []int{0})
+	wantUnsigned(t, "witness, long key", oneInput(t, "00", "020041"+long), []int{0})
+	wantUnsigned(t, "scriptSig", oneInput(t, "230021"+short, ""), []int{0})
+	// One item alone: a taproot signature of 65 bytes may begin with 04.
+	wantUnsigned(t, "one item", oneInput(t, "00", "0141"+long), nil)
+	wantUnsigned(t, "timelock branch", oneInput(t, "00", "02000451b27551"), nil)
+	wantUnsigned(t, "an item with bytes", oneInput(t, "00", "0300010121"+short), nil)
+	wantUnsigned(t, "no key", oneInput(t, "00", "020021c0"+strings.Repeat("11", 32)), nil)
 }
 
 // oneInput is one input, one output, the given scriptSig (with its length byte)
