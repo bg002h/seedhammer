@@ -304,6 +304,17 @@ var forkbuiltPinnedFiles = map[string]string{
 	"keyed_tr_sortedmulti_a.md1.txt":               "a9f828455fd451f9c03bc4e6e49eeb026822cbe073e69a7bfe1363d5d124b2f7",
 	"keyed_wsh_timelock_hashlock.conformance.json": "c89313aaae751e572a1acc0bca72c71da55f062f1291f732a9d5d55a789756c5",
 	"keyed_wsh_timelock_hashlock.md1.txt":          "bccb4b74215fd27ba6ea72232fd0eb10b0b0ba615315196ae46b1fa83e588e81",
+	// md/same_key_fixture_test.go
+	"same_key_change.md1.txt":        "ca945aead16288a5ca47f74ea0e6a81b737018d5754f8b3415355db1e42f86e7",
+	"same_key_depth.md1.txt":         "e377974b1dcfefb5a195c7c20e8ee686fcc0e5ce7a56c005561917371bad6090",
+	"same_key_depth_keyless.md1.txt": "56f482c7c2f492ae268625d4d9cd32c6f790935b8d846cde7f31b1974d43039c",
+	"same_key_hardened.md1.txt":      "c43ef8e09f8733cedc15c76173ac6571a6640f614208bf92e406a4449a26a87a",
+	"same_key_multi_0_2.md1.txt":     "036018803b0fdf854c94cddf1fb456ee4a8d5e1532161186d3fda8a2b3dca985",
+	"same_key_sorted_0_2.md1.txt":    "4b62a92cc3867064fa45dbe62c1ba8ba6fac0ff472baed70cf190f72d7a11c35",
+	"same_key_taproot_0_2.md1.txt":   "34080258acf21df4fb0b307650be1d44e600c48ac9f1a98dd88f8aa101f11467",
+	"same_key_three.md1.txt":         "44681a80087c208b3b11bc7da7aa1a93f49764fabe76329a0bdd5a8c5584e718",
+	"two_keys_accounts_0_2.md1.txt":  "d0d484c724adfc298cbbbc5657acb782216617b0a9769333d5f7220d686a70ab",
+	"two_keys_swapped.md1.txt":       "859ea85dba2cc22e1df49fff2e8b3e0b12d73d5067076399aa69e87c2f6bc807",
 }
 
 func TestForkbuiltPinsAreAClosedHashedSet(t *testing.T) {

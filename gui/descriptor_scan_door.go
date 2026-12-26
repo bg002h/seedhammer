@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
+	"github.com/btcsuite/btcd/chaincfg/v2"
 	"seedhammer.com/address"
 	"seedhammer.com/bip380"
 	"seedhammer.com/md"
@@ -56,10 +58,7 @@ func md1WalletRefusal(tpl md.Template, keys []md.ExpandedKey) string {
 // duplicateSeatText is the refusal of a wallet that seats one key twice (F-218),
 // or "".
 func duplicateSeatText(tpl md.Template, keys []md.ExpandedKey) string {
-	a, b, dup := md.DuplicateKeySlots(keys)
-	if !dup {
-		a, b, dup = sameKeySlots(keys)
-	}
+	a, b, dup := sameKeySlots(keys)
 	if !dup {
 		return ""
 	}
@@ -67,22 +66,65 @@ func duplicateSeatText(tpl md.Template, keys []md.ExpandedKey) string {
 		"but one of them holds two seats.", a, b, tpl.N)
 }
 
-// sameKeySlots is the first pair of slots whose addresses use one public key
-// though their xpubs differ: one xpub was made from the other and their paths
-// meet (address.DerivesSameKey).
+// sameKeySlots is the first pair of slots that give one public key at the same
+// chain and address index (address.DerivesSameKey).
+//
+// It compares the steps the card holds, chain by chain, so it also answers for
+// steps that this device derives no address from: a plate is cut from those too.
+// One person with several keys, and one xpub at steps that never meet, are no such
+// pair (F-218).
 func sameKeySlots(keys []md.ExpandedKey) (a, b uint8, dup bool) {
 	for i, k := range keys {
 		for _, other := range keys[i+1:] {
-			if !k.XpubPresent || !other.XpubPresent {
-				continue
-			}
-			pair, ok := expandedKeysToBip380([]md.ExpandedKey{k, other})
-			if ok && address.DerivesSameKey(pair[0], pair[1]) {
+			if k.XpubPresent && other.XpubPresent && slotsMeet(k, other) {
 				return k.Index, other.Index, true
 			}
 		}
 	}
 	return 0, 0, false
+}
+
+// slotsMeet asks the one rule for each chain that both slots have.
+func slotsMeet(a, b md.ExpandedKey) bool {
+	for chain := 0; ; chain++ {
+		ka, oka := slotAtChain(a, chain)
+		kb, okb := slotAtChain(b, chain)
+		if !oka || !okb {
+			return false
+		}
+		if address.DerivesSameKey(ka, kb) {
+			return true
+		}
+		if !a.UseSite.HasMultipath && !b.UseSite.HasMultipath {
+			return false // every chain is the first one
+		}
+	}
+}
+
+// slotAtChain is a slot's key with the steps it takes on one chain, or !ok when it
+// has no such chain. A slot without alternatives takes its steps on every chain.
+func slotAtChain(k md.ExpandedKey, chain int) (bip380.Key, bool) {
+	at := bip380.Key{
+		Network:   &chaincfg.MainNetParams, // an ExtendedKey needs one; no step reads it
+		KeyData:   k.Xpub[32:],
+		ChainCode: k.Xpub[:32],
+	}
+	if k.UseSite.HasMultipath {
+		if chain >= len(k.UseSite.Multipath) {
+			return bip380.Key{}, false
+		}
+		alt := k.UseSite.Multipath[chain]
+		at.Children = append(at.Children, bip380.Derivation{
+			Type:     bip380.ChildDerivation,
+			Index:    alt.Value &^ hdkeychain.HardenedKeyStart,
+			Hardened: alt.Hardened || alt.Value >= hdkeychain.HardenedKeyStart,
+		})
+	}
+	at.Children = append(at.Children, bip380.Derivation{
+		Type:     bip380.WildcardDerivation,
+		Hardened: k.UseSite.WildcardHardened,
+	})
+	return at, true
 }
 
 // suppliedWalletRefusal is the sentence for a wallet card, made elsewhere, that

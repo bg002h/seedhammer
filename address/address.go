@@ -262,39 +262,21 @@ func WithPaths(desc *bip380.Descriptor) (*bip380.Descriptor, bool) {
 	return &full, true
 }
 
-// resolveChild mirrors derivePubKey's switch EXACTLY: the id it would derive at
-// this element for this chain, and whether the element is the trailing wildcard
-// (whose id is the address index and so is equal for equal indices).
+// resolveChild is the child number written at this element for this chain, and
+// whether the element is the wildcard, whose child number is the address index.
 //
-// It reports !ok for an element derivePubKey would refuse, so a key that cannot
-// derive is never reported as deriving the same thing as another.
-//
-// A HARDENED element is !ok, because derivePubKey refuses it: a hardened step below an extended public key
-// cannot be derived, and deriving the unhardened child instead showed a wrong address (bh-sh-C2,
-// FIX-sh-address-hardened-usesite).
-func resolveChild(c bip380.Derivation, change bool) (id uint32, wildcard, ok bool) {
-	if c.Hardened {
-		return 0, false, false
+// It reads what is WRITTEN, for any numbers of a tuple and for a hardened step
+// too, so it also answers for keys that derivePubKey refuses.
+func resolveChild(c bip380.Derivation, change bool) (id uint32, wildcard bool) {
+	if c.Type == bip380.RangeDerivation && change {
+		return c.End, false
 	}
-	switch c.Type {
-	case bip380.ChildDerivation:
-		return c.Index, false, true
-	case bip380.RangeDerivation:
-		if c.End != c.Index+1 {
-			return 0, false, false
-		}
-		if change {
-			return c.End, false, true
-		}
-		return c.Index, false, true
-	case bip380.WildcardDerivation:
-		return 0, true, true
-	}
-	return 0, false, false
+	return c.Index, c.Type == bip380.WildcardDerivation
 }
 
 // DerivesSameKey reports whether two key expressions put the SAME public key at
-// every address index, on at least one chain.
+// one address index of one chain. A key that names a child where the other has
+// its wildcard meets it at that one index: A/<0;1> is A/* at index 0.
 //
 // THE QUESTION A DUPLICATE-KEY RULE MUST ASK, answered here rather than by its
 // caller, because the answer depends on derivePubKey's normalisations and those
@@ -307,8 +289,15 @@ func resolveChild(c bip380.Derivation, change bool) (id uint32, wildcard, ok boo
 //	A/0/*        vs A/<0;1>/*   equal on the RECEIVE chain, which is the one funded
 //	(A/0)/*      vs A/<0;1>/*   an xpub made from the other one, whose path meets it
 //
-// A hardened spelling is not in this table: it derives nothing (derivePubKey refuses it), so it is never the
-// same key as anything.
+// IT IS THE ONE RULE, also for a wallet card, whose steps hold any number of
+// alternatives with any values: gui.sameKeySlots asks it once for each chain,
+// with that chain's alternative as a fixed step (sh-same-key-unusual-steps).
+//
+// A HARDENED STEP below an extended public key cannot be derived, so it is
+// compared as written: the same xpub with the same steps is the same key. A
+// hardened step and a plain one never meet, whatever their numbers. Of an xpub
+// and another one made from it THROUGH a hardened step nobody can tell without
+// the private key; they count as two keys.
 //
 // EITHER CHAIN, not both. The second row above collides only on receive -- and
 // receive is the chain an operator funds and the chain descriptorAddressFlow
@@ -332,31 +321,49 @@ func DerivesSameKey(a, b bip380.Key) bool {
 		return false
 	}
 	for _, change := range [...]bool{false, true} {
-		if more > 0 && !derivesTo(a, ac[:more], change, b) {
-			continue
-		}
-		same, ac := true, ac[more:]
-		for i := range ac {
-			aid, awild, aok := resolveChild(ac[i], change)
-			bid, bwild, bok := resolveChild(bc[i], change)
-			if !aok || !bok || awild != bwild || (!awild && aid != bid) {
-				same = false
-				break
-			}
-		}
-		if same {
+		if stepsMeet(ac[more:], bc, change) && (more == 0 || derivesTo(a, ac[:more], change, b)) {
 			return true
 		}
 	}
 	return false
 }
 
+// stepsMeet reports whether two lists of steps of one length are the same on
+// this chain at some address index.
+func stepsMeet(a, b []bip380.Derivation, change bool) bool {
+	var index uint32 // where a wildcard meets a child number
+	fixed := false
+	for i := range a {
+		aid, awild := resolveChild(a[i], change)
+		bid, bwild := resolveChild(b[i], change)
+		switch {
+		case a[i].Hardened != b[i].Hardened:
+			return false
+		case awild && bwild:
+		case !awild && !bwild:
+			if aid != bid {
+				return false
+			}
+		default:
+			at := bid
+			if bwild {
+				at = aid
+			}
+			if fixed && at != index {
+				return false
+			}
+			index, fixed = at, true
+		}
+	}
+	return true
+}
+
 // derivesTo reports whether the steps below a's xpub give b's.
 func derivesTo(a bip380.Key, steps []bip380.Derivation, change bool, b bip380.Key) bool {
 	xpub := a.ExtendedKey()
 	for _, s := range steps {
-		id, wild, ok := resolveChild(s, change)
-		if !ok || wild {
+		id, wild := resolveChild(s, change)
+		if wild || s.Hardened {
 			return false
 		}
 		var err error

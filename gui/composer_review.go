@@ -106,25 +106,22 @@ func composerInvariantViolation(st *composerState) bool {
 // verify (§8's "cannot confirm a key was derived at the origin it declares");
 // the material is not.
 func composerDuplicateXpub(st *composerState) (uint8, uint8, bool) {
-	seen := map[[65]byte]int{}
+	keys := make([]md.ExpandedKey, len(st.assigned))
 	for i, a := range st.assigned {
-		if a.xpub == "" {
-			continue
-		}
-		b, ok := composerKeyMaterial(a.xpub)
-		if !ok {
+		keys[i] = md.ExpandedKey{Index: uint8(i), UseSite: fixedUseSite}
+		if a.xpub != "" {
 			// An xpub that will not decode is refused downstream, by the
 			// decoder, with the decoder's own reason. Skipping it here keeps
 			// this predicate answering only its own question.
-			continue
+			keys[i].Xpub, keys[i].XpubPresent = composerKeyMaterial(a.xpub)
 		}
-		if j, ok := seen[b]; ok {
-			return uint8(j), uint8(i), true
-		}
-		seen[b] = i
 	}
-	return 0, 0, false
+	return sameKeySlots(keys)
 }
+
+// fixedUseSite is the <0;1>/* that every wallet made on this device has below each
+// key.
+var fixedUseSite = md.UseSite{HasMultipath: true, Multipath: []md.UseSiteAlt{{Value: 0}, {Value: 1}}}
 
 // composerKeyMaterial is the 65-byte chain-code||compressed-point an xpub
 // carries -- the same bytes composerArtifactsFor binds into the md1 wire, so
