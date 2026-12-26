@@ -450,7 +450,7 @@ func deriveCosignerCards(e Expect, in InputTuple, seeds []Seed, bins Bins) (Deri
 		if err != nil {
 			return DerivedSet{}, fmt.Errorf("seed %q: %w", s.Label, err)
 		}
-		d.note("ms", fmt.Sprintf("ms derive --phrase <seed words: see the inputs file> "+
+		d.note("ms", fmt.Sprintf("ms derive --phrase - <stdin: seed words, see the inputs file> "+
 			"--template %s --account %d --network %s --json", tmpl, acct, network))
 		// The recorded origin is a CLAIM. The oracle just derived the path its
 		// own template implies; if they differ, the record describes a
@@ -543,7 +543,7 @@ func deriveBuiltPolicy(e Expect, in InputTuple, seeds []Seed, bins Bins, full bo
 		if err != nil {
 			return DerivedSet{}, fmt.Errorf("slot %d (%s): %w", i, s.Label, err)
 		}
-		d.note("ms", fmt.Sprintf("ms derive --phrase <seed words: see the inputs file> "+
+		d.note("ms", fmt.Sprintf("ms derive --phrase - <stdin: seed words, see the inputs file> "+
 			"--template %s --account %d --network %s --json", tmpl, acct, network))
 		// The recorded origin is a CLAIM, checked the same way cosigner cards
 		// check it: a record whose origins drifted from its key material
@@ -616,7 +616,7 @@ func deriveBuiltPolicy(e Expect, in InputTuple, seeds []Seed, bins Bins, full bo
 			if err != nil {
 				return DerivedSet{}, fmt.Errorf("slot %d (%s): %w", i, seeds[i].Label, err)
 			}
-			d.note("ms", "ms encode --phrase <seed words: see the inputs file> "+
+			d.note("ms", "ms encode --phrase - <stdin: seed words, see the inputs file> "+
 				"--group-size 0 --no-engraving-card")
 			d.Artifacts = append(d.Artifacts, Artifact{
 				Kind:        "ms1",
@@ -976,20 +976,20 @@ type msDeriveJSON struct {
 
 // msDerive runs the ms oracle for one seed.
 //
-// The words go on argv, which ms warns about on stderr. These are BIP-39's
-// published vectors and the warning is correct for real material; a gate that
-// derived a real seed would pipe them instead.
+// The words go on stdin: ms refuses them on argv, where everyone can read them.
 func msDerive(bin, words, template string, account int, network string) (fp, xpub, path string, err error) {
 	if bin == "" {
 		return "", "", "", fmt.Errorf("no ms binary resolved")
 	}
-	out, err := exec.Command(bin, "derive",
-		"--phrase", words,
+	cmd := exec.Command(bin, "derive",
+		"--phrase", "-",
 		"--template", template,
 		"--account", strconv.Itoa(account),
 		"--network", network,
 		"--json",
-	).Output()
+	)
+	cmd.Stdin = strings.NewReader(words)
+	out, err := cmd.Output()
 	if err != nil {
 		return "", "", "", fmt.Errorf("ms derive --template %s: %w", template, runErr(err))
 	}
@@ -1139,8 +1139,8 @@ func parseMdStdout(out []byte) ([]string, error) {
 
 // msEncode runs the ms oracle for one master's seed, returning its ms1 string.
 //
-// --group-size 0 is MANDATORY and the default is 5: measured on the pinned
-// binary, `ms encode --help` says "[default: 5]", and the default output is
+// --group-size 0 is MANDATORY although it is the default of ms 0.28.0: the default
+// was 5 in ms 0.16.0, whose output without it was
 //
 //	ms10e ntrsq qqqqq qqqqq qqqqq qqqqq qqqqq qqcj9 sxraq 34v7f
 //
@@ -1151,11 +1151,13 @@ func msEncode(bin, words string) (string, error) {
 	if bin == "" {
 		return "", fmt.Errorf("no ms binary resolved")
 	}
-	out, err := exec.Command(bin, "encode",
-		"--phrase", words,
+	cmd := exec.Command(bin, "encode",
+		"--phrase", "-",
 		"--group-size", "0",
 		"--no-engraving-card",
-	).Output()
+	)
+	cmd.Stdin = strings.NewReader(words)
+	out, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("ms encode: %w", runErr(err))
 	}

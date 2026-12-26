@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "stage": "S5",
-  "recorded_at": "2026-12-26T10:46:09Z",
+  "recorded_at": "2026-12-26T13:32:09Z",
   "oracles": [
     {
       "name": "md",
@@ -19,9 +19,9 @@
     },
     {
       "name": "ms",
-      "commit": "d49d5c099bab89a1738f0d0c3df9306b354d62c3",
+      "commit": "59a84ccf63331c391e2ef6c0e61ccd5037c26066",
       "method": "binary-sha256",
-      "reported_version": "ms 0.16.0",
+      "reported_version": "ms 0.28.0",
       "version_matches_pin": true
     }
   ],
