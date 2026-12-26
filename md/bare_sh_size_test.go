@@ -83,6 +83,15 @@ func TestScriptSizeOfOtherCards(t *testing.T) {
 	pair := func(tg tag) node { return over(tg, multiNode(tagMulti, 10), multiNode(tagMulti, 10)) }
 	pk := node{tag: tagPkK, body: keyArgBody{index: 0}}
 	rawPkh := node{tag: tagRawPkH, body: hash160Body{1}}
+	// or_i 3, multi of 14 keys 479, the key hash 25, and the locks. `md` wrapped the key
+	// hash in c:, which adds no byte.
+	locked := func(blocks ...uint32) node {
+		x := over(tagCheck, rawPkh)
+		for _, n := range blocks {
+			x = over(tagAndV, over(tagVerify, node{tag: tagOlder, body: timelockBody(n)}), x)
+		}
+		return over(tagSh, over(tagOrI, multiNode(tagMulti, 14), x))
+	}
 	for _, tc := range []struct {
 		name string
 		keys int
@@ -94,6 +103,8 @@ func TestScriptSizeOfOtherCards(t *testing.T) {
 		// 513 and 25 bytes, and 3 of or_i. This device derives nothing for a raw
 		// key hash, but the wallet has a script.
 		{"sh(or_i(multi 15,raw pkh)), 541 bytes", 15, over(tagSh, over(tagOrI, multiNode(tagMulti, 15), rawPkh)), tooLong},
+		{"sh(or_i(multi 14,locks and c:raw pkh)), 520 bytes", 14, locked(144, 100, 100), ""},
+		{"sh(or_i(multi 14,locks and c:raw pkh)), 521 bytes", 14, locked(144, 144, 100), tooLong},
 		{"sh(or_i(multi 16,pk)): the keys are named first", 16, over(tagSh, over(tagOrI, multiNode(tagMulti, 16), pk)),
 			(&MultisigKeyCountError{Keys: 16, Max: 15}).Error()},
 		{"sh(sortedmulti 15), 513 bytes", 15, over(tagSh, multiNode(tagSortedMulti, 15)), ""},

@@ -130,6 +130,10 @@ func TestDerivesSameKeyAcrossDepths(t *testing.T) {
 		return k
 	}
 	with := func(k bip380.Key, c ...bip380.Derivation) bip380.Key { k.Children = c; return k }
+	chainCodeOff := func(k bip380.Key) bip380.Key {
+		k.ChainCode = append([]byte{k.ChainCode[0] ^ 1}, k.ChainCode[1:]...)
+		return k
+	}
 	p := testKey(t)
 	for _, tc := range []struct {
 		name string
@@ -143,6 +147,8 @@ func TestDerivesSameKeyAcrossDepths(t *testing.T) {
 		{"P/7/<0;1>/* and P/8", with(p, childD(7, false), rangeD(0, 1), wildD(false)), child(p, 8)},
 		{"P/7h/<0;1>/* and P/7", with(p, childD(7, true), rangeD(0, 1), wildD(false)), child(p, 7)},
 		{"P/* and P/0", with(p, wildD(false)), child(p, 0)},
+		{"P and P with another chain code", p, chainCodeOff(p)},
+		{"P/<0;1>/* and (P/0)/* with another chain code", p, with(chainCodeOff(child(p, 0)), wildD(false))},
 	} {
 		want := false
 		for _, change := range []bool{false, true} {

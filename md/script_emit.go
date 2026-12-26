@@ -363,6 +363,11 @@ func emitStep(n node, e emitEnv, out *[]byte) ([]emitItem, error) {
 				return []emitItem{emitNode(k)}, nil
 			}
 		}
+		// The same for a raw key hash: its arm below has the OP_CHECKSIG too, and
+		// `md` wrote it in this wrapped form.
+		if k := c.children[0]; k.tag == tagRawPkH {
+			return []emitItem{emitNode(k)}, nil
+		}
 		return []emitItem{emitNode(c.children[0]), emitOps(opCHECKSIG)}, nil
 
 	case tagVerify:
