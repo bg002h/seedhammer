@@ -202,7 +202,7 @@ func TestTheUnsignedReviewScreenSaysWhatIsWrongAndWhichInput(t *testing.T) {
 // A half-signed multisig record reaches the same screen as one with no
 // signature at all. The vectors are package mt's, judged by a node.
 func TestAHalfSignedRecordIsOfferedAsUnsigned(t *testing.T) {
-	raw, err := os.ReadFile("../mt/testdata/signed_multisig_v1.json")
+	raw, err := os.ReadFile("../mt/testdata/signed_shared_v1.json")
 	if err != nil {
 		t.Fatal(err)
 	}

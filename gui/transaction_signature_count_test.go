@@ -34,7 +34,7 @@ var mtBareHalfSigned = []string{
 // sharedRowHex is a transaction of the vectors that mt and me share.
 func sharedRowHex(t *testing.T, name string) string {
 	t.Helper()
-	raw, err := os.ReadFile("../mt/testdata/bare_multisig_signed_v1.json")
+	raw, err := os.ReadFile("../mt/testdata/signed_shared_v1.json")
 	if err != nil {
 		t.Fatal(err)
 	}

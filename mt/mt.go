@@ -155,12 +155,12 @@ type Tx struct {
 	Inputs      int
 	Outputs     int
 	SegWit      bool
-	// EveryInputSigned: every input carries a signature, that is at least one
-	// witness item, or a non-empty scriptSig that is more than a nested segwit
-	// redeem script (isNestedSegwitPush); not only empty items; no empty item
-	// where a multisig script or a public key reads a signature
-	// (stackItems.unsigned). False means the transaction cannot be broadcast.
-	// True is not a proof that it can: no signature is verified, and see
+	// EveryInputSigned: every input carries a signature, that is an item of its
+	// witness or scriptSig has the shape of one and stands where one can stand
+	// (stackItems.holdsWitnessSignature, readScriptSig), and a multisig script has
+	// as many as it asks for (stackItems.unsigned). False means the transaction
+	// cannot be broadcast, or that an input needs no signature and anyone can take
+	// its coin. True is not a proof that it can: no signature is verified, and see
 	// SignatureCountUnknown.
 	//
 	// (G-P3.2) This is the ONLY thing separating a signature-stripped
@@ -377,28 +377,103 @@ func isPublicKey(item []byte) bool {
 	return false
 }
 
+// isTaprootSignature reports the shape of a taproot signature: 64 bytes, or 65
+// with one of BIP-341's hash types at the end. Mirrors sysw::tx's
+// `is_taproot_signature`.
+func isTaprootSignature(item []byte) bool {
+	switch len(item) {
+	case 64:
+		return true
+	case 65:
+		t := item[64]
+		return 1 <= t && t <= 3 || 0x81 <= t && t <= 0x83
+	}
+	return false
+}
+
+// readsAsKeyScript reports whether an item reads from its first byte to its last
+// as a script that checks a signature: a public key (21 02 or 21 03) or the hash
+// of one (a9 14, 20 bytes, 88), and after it OP_CHECKSIG, OP_CHECKMULTISIG or
+// their VERIFY forms. One random taproot signature in about 17 million reads
+// so.
+// Mirrors sysw::tx's `reads_as_key_script`.
+func readsAsKeyScript(item []byte) bool {
+	key, checked := false, false
+	for rest := item; len(rest) > 0; {
+		op := rest[0]
+		rest = rest[1:]
+		push := 0
+		switch {
+		case 1 <= op && op <= 0x4b:
+			push = int(op)
+		case 0x4c <= op && op <= 0x4e || op >= 0xba:
+			return false
+		}
+		if push > len(rest) {
+			return false
+		}
+		if push == 33 && (rest[0] == 2 || rest[0] == 3) {
+			key = true
+		}
+		if op == 0xa9 && len(rest) > 21 && rest[0] == 20 && rest[21] == 0x88 {
+			key = true
+		}
+		if key && 0xac <= op && op <= 0xaf {
+			checked = true
+		}
+		rest = rest[push:]
+	}
+	return checked
+}
+
+// isControlBlock reports whether the last of count witness items is the control
+// block of a taproot script path (BIP-341): 33 bytes and 32 for each step. A leaf
+// version other than c0 is read only where the item cannot be a public key or a
+// version 0 script, as mt reads it. Mirrors sysw::tx's `is_control_block`.
+func isControlBlock(item []byte, count int) bool {
+	if count < 2 || len(item) == 0 || (len(item)-1)%32 != 0 {
+		return false
+	}
+	leaf, hashes := item[0]&0xfe, (len(item)-1)/32
+	switch {
+	case hashes > 129:
+		return false
+	case leaf == 0xc0 && hashes > 0:
+		return true
+	case leaf >= 0xba:
+	case leaf == 0x66, leaf == 0x7e, leaf == 0x80, leaf == 0x84, leaf == 0x96, leaf == 0x98:
+	default:
+		return false
+	}
+	return count > 2 && (hashes > 0 || item[0] == 0xc1)
+}
+
 // stackItems is what an input puts on the stack, read item by item.
 type stackItems struct {
-	last  []byte
-	count int
+	last []byte
+	// before is the two items before the last one.
+	before [2][]byte
+	count  int
 	// filled is the number of items with a byte in them.
 	filled int
-	// run is the number of items with a byte in them that stand right before
-	// the last one.
+	// run is the number of items with the shape of a signature that stand right
+	// before the last one.
 	run int
 	// signatures is the number of items with the shape of a signature.
 	signatures int
-	firstEmpty bool
+	// taprootSignatures is the number of items with the shape of a taproot one.
+	taprootSignatures int
+	firstEmpty        bool
 }
 
 func (s *stackItems) push(item []byte) {
 	switch {
 	case s.count == 0:
 		s.firstEmpty = len(item) == 0
-	case len(s.last) == 0:
-		s.run = 0
-	default:
+	case isSignature(s.last):
 		s.run++
+	default:
+		s.run = 0
 	}
 	s.count++
 	if len(item) > 0 {
@@ -407,7 +482,47 @@ func (s *stackItems) push(item []byte) {
 	if isSignature(item) {
 		s.signatures++
 	}
+	if isTaprootSignature(item) {
+		s.taprootSignatures++
+	}
+	s.before = [2][]byte{s.last, s.before[0]}
 	s.last = item
+}
+
+// holdsWitnessSignature reports whether the witness of an input holds a signature
+// where one can stand: the rule of `mt encode`. An annex (BIP-341) is passed over.
+// Without a scriptSig a witness can be taproot's, and then one item is the
+// signature, or the last two are the leaf script and the control block and a
+// signature is before them. In a version 0 witness the last item is the script or
+// the public key, and a signature is before it; that item alone is what Bitcoin
+// Core writes for an input it cannot sign ("complete": false). Mirrors sysw::tx's
+// `Items::holds_witness_signature`.
+func (s *stackItems) holdsWitnessSignature(noScriptSig bool) bool {
+	count, last, prev := s.count, s.last, s.before[0]
+	var annex []byte
+	if s.count > 1 && len(s.last) > 0 && s.last[0] == 0x50 {
+		count, last, prev, annex = s.count-1, s.before[0], s.before[1], s.last
+	}
+	if noScriptSig && count == 1 {
+		return isTaprootSignature(last) && !readsAsKeyScript(last)
+	}
+	// The items at the end are no signature, whatever they look like.
+	if noScriptSig && isControlBlock(last, count) {
+		n := s.taprootSignatures
+		for _, item := range [...][]byte{last, prev, annex} {
+			if isTaprootSignature(item) {
+				n--
+			}
+		}
+		return n > 0
+	}
+	n := s.signatures
+	for _, item := range [...][]byte{last, annex} {
+		if isSignature(item) {
+			n--
+		}
+	}
+	return n > 0
 }
 
 // unsigned reports the stack of an input that is not fully signed, in one of
@@ -416,16 +531,16 @@ func (s *stackItems) push(item []byte) {
 //   - No item has a byte in it, so nothing in it can be a signature, whatever
 //     the script (bare multisig with no key: the script is not in the input,
 //     and the signer writes empty items only).
-//   - The last item is a multisig script, and the items right before it that are
-//     not empty are fewer than the signatures it asks for. The script reads
-//     exactly those, so an empty one among them is a missing signature, however
-//     many the input holds. Bitcoin Core writes this for a multisig input it has
-//     too few keys for ("complete": false).
+//   - The last item is a multisig script, and the signatures right before it are
+//     fewer than it asks for. The script reads exactly those, so an empty item
+//     among them is a missing signature, however many the input holds. Bitcoin
+//     Core writes this for a multisig input it has too few keys for ("complete":
+//     false).
 //   - Its only item with bytes is the last one, that item is a public key, and an
 //     empty item stands where the signature belongs (P2PKH, P2WPKH).
 //
-// Not so for other scripts: an empty item may choose a timelock. One item alone
-// is not judged as a key: a taproot signature may look like one.
+// The first and the last of them hold no signature at all, which the callers ask
+// for beside this.
 func (s *stackItems) unsigned() bool {
 	return s.filled == 0 || s.run < multisigThreshold(s.last) ||
 		(s.filled == 1 && s.count > 1 && isPublicKey(s.last))
@@ -441,8 +556,8 @@ func (s *stackItems) bareMultisig() bool {
 // pushedNumbers is what OP_1 to OP_16 push, and at the end OP_1NEGATE.
 var pushedNumbers = [...]byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 0x81}
 
-// scriptSigItems reads the items of a scriptSig. It is false when the scriptSig
-// does more than push: such an input is not judged.
+// scriptSigItems reads the items of a scriptSig, up to the first opcode that is no
+// push, and whether that is all of it.
 func scriptSigItems(scriptSig []byte) (stackItems, bool) {
 	var items stackItems
 	for rest := scriptSig; len(rest) > 0; {
@@ -464,10 +579,10 @@ func scriptSigItems(scriptSig []byte) (stackItems, bool) {
 			items.push(pushedNumbers[op-0x51 : op-0x50])
 			continue
 		default:
-			return stackItems{}, false
+			return items, false
 		}
 		if n > uint64(len(rest)) {
-			return stackItems{}, false
+			return items, false
 		}
 		items.push(rest[:n])
 		rest = rest[n:]
@@ -479,14 +594,17 @@ func scriptSigItems(scriptSig []byte) (stackItems, bool) {
 // for a bare multisig the signatures it holds, where nothing says how many are
 // needed. A second empty item is the place of a signature that is not there. (A
 // bare script of another kind, which no wallet makes, may read that item as a
-// branch; only the coin could tell.) Mirrors sysw::tx's `read_script_sig`.
+// branch; only the coin could tell.) A scriptSig that does more than push is
+// signed when it holds a signature. Mirrors sysw::tx's `read_script_sig`.
 func readScriptSig(scriptSig []byte) (signed bool, countUnknown int) {
 	if len(scriptSig) == 0 || isNestedSegwitPush(scriptSig) {
 		return false, 0
 	}
-	items, ok := scriptSigItems(scriptSig)
+	items, onlyPushes := scriptSigItems(scriptSig)
 	switch {
-	case !ok:
+	case items.signatures == 0:
+		return false, 0
+	case !onlyPushes:
 		return true, 0
 	case items.unsigned():
 		return false, 0
@@ -538,6 +656,7 @@ func ParseTx(raw []byte) (Tx, error) {
 	// would pass while the segwit inputs were left unsigned.
 	signed := make([]bool, nIn)
 	countUnknown := make([]int, nIn)
+	noScriptSig := make([]bool, nIn)
 	for i := 0; i < nIn; i++ {
 		if _, err := p.take(36); err != nil { // outpoint
 			return Tx{}, errNotATransaction
@@ -548,6 +667,7 @@ func ParseTx(raw []byte) (Tx, error) {
 		}
 		scriptSig := p.buf[p.pos-n : p.pos]
 		signed[i], countUnknown[i] = readScriptSig(scriptSig)
+		noScriptSig[i] = n == 0
 		if _, err := p.take(4); err != nil { // sequence
 			return Tx{}, errNotATransaction
 		}
@@ -582,7 +702,7 @@ func ParseTx(raw []byte) (Tx, error) {
 			if items > 0 {
 				anyWitness = true
 				countUnknown[i] = 0
-				if !stack.unsigned() {
+				if stack.holdsWitnessSignature(noScriptSig[i]) && !stack.unsigned() {
 					signed[i] = true
 				}
 			}
