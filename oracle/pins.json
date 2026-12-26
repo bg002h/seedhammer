@@ -10,10 +10,10 @@
     "",
     "The three oracles come from THREE DIFFERENT repos; do not assume one.",
     "",
-    "All three recorded 2026-12-25 for the wallet ties of the key card (key card",
-    "tie series, step 5). md and mk are the heads of steps 3 and 2, which are not",
-    "released: the release records them again. ms is still the ms-cli-v0.16.0",
-    "RELEASE TAG, whose target commit is d49d5c09.",
+    "md and mk recorded 2026-12-26 at the release of the key card tie: md is the",
+    "commit tagged descriptor-mnemonic-md-cli-v0.28.0, mk the commit tagged",
+    "mk-cli-v0.24.0. ms is still the ms-cli-v0.16.0 RELEASE TAG, whose target",
+    "commit is d49d5c09.",
     "",
     "HOW: `cargo install --path crates/<md|mk|ms>-cli --locked` (release profile)",
     "from a dedicated `git worktree` detached at the commit below, whose own",
@@ -41,17 +41,17 @@
     {
       "name": "md",
       "repo": "descriptor-mnemonic",
-      "commit": "2c9500c0c32a56c7d48fc4ebce465757e761b672",
-      "sha256": "0b92fc33a7b3b09b18473ed075e3c474c58293a87c5955aa7ecc7cb1f514285b",
-      "version": "md 0.28.0-dev",
+      "commit": "cac1b41d7e904607e70e4c236f6bc24d9f83c30c",
+      "sha256": "0c61506fb89c27e5c3637e5ed596e30ae9fcb80f3c7e419ac6440ba000256fe2",
+      "version": "md 0.28.0",
       "checkout_clean_when_recorded": true
     },
     {
       "name": "mk",
       "repo": "mnemonic-key",
-      "commit": "4d20b75613b24c29c94283c6ed7fddbe88f9a842",
-      "sha256": "48f7e7c33801dbc0dd2a1160b8ec28c2992d5646e3919fec6960df20901fcdf2",
-      "version": "mk 0.24.0-dev",
+      "commit": "f91f77ecbe674a1fd39ccdc295d49d49d0559682",
+      "sha256": "1224b9f4a90ca04b0217343045e0e784ae41031c9664a3f710a3e71d1c3a283d",
+      "version": "mk 0.24.0",
       "checkout_clean_when_recorded": true
     },
     {

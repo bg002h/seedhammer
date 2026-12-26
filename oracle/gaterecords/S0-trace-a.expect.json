@@ -14,16 +14,16 @@
       },
       {
         "name": "mk",
-        "commit": "4d20b75613b24c29c94283c6ed7fddbe88f9a842",
-        "sha256": "48f7e7c33801dbc0dd2a1160b8ec28c2992d5646e3919fec6960df20901fcdf2",
-        "version": "mk 0.24.0-dev"
+        "commit": "f91f77ecbe674a1fd39ccdc295d49d49d0559682",
+        "sha256": "1224b9f4a90ca04b0217343045e0e784ae41031c9664a3f710a3e71d1c3a283d",
+        "version": "mk 0.24.0"
       }
     ],
     "args": [
       "ms derive --phrase <seed words: see the inputs file> --template bip48-p2wsh --account 0 --network mainnet --json",
       "mk encode --xpub <account xpub from ms derive> --origin-path m/48'/0'/0'/2' --origin-fingerprint <master fp from ms derive> --untied --group-size 0"
     ],
-    "derived_at": "2026-12-25T16:43:03Z"
+    "derived_at": "2026-12-26T10:46:06Z"
   },
   "artifacts": [
     {
