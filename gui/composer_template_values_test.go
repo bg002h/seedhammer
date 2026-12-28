@@ -97,7 +97,7 @@ func TestComposerTemplateExampleHashIsRefusedAtDone(t *testing.T) {
 }
 
 // TestComposerDecayingTemplateAsksForItsWait: the last path starts without a
-// lock of its own, Done refuses and names the way, and that way opens on the wait.
+// lock of its own, Done refuses and names the way, and that way takes a wait.
 func TestComposerDecayingTemplateAsksForItsWait(t *testing.T) {
 	for script, name := range []string{"tr", "wsh"} {
 		t.Run(name, func(t *testing.T) {

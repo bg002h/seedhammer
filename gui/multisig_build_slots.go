@@ -828,7 +828,7 @@ func buildFingerprintContradictsMessage(e errBuildFingerprintContradicts, origin
 // discardLast un-registers the seed most recently added, zeroing its words on
 // the way out.
 //
-// IT EXISTS FOR ONE CALLER SHAPE: a seed is registered the instant it is
+// IT WAS MADE FOR ONE CALLER SHAPE: a seed is registered the instant it is
 // entered, BEFORE the passphrase screens, so the deferred scrub owns the words
 // from that line -- and if the operator then DECLINES at those screens, the
 // registry is holding a seed the flow was told not to take. Without this the
