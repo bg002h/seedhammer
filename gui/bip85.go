@@ -72,6 +72,10 @@ func deriveBip85Child(m bip39.Mnemonic, passphrase string, words, index int) (bi
 		return nil, fmt.Errorf("bip85: index %d exceeds the maximum %d", index, bip85MaxIndex)
 	}
 
+	if !m.Valid() {
+		return nil, errors.New("bip85: the master seed's checksum is wrong")
+	}
+
 	const h = hdkeychain.HardenedKeyStart
 	seed := bip39.MnemonicSeed(m, passphrase)
 	defer wipeBytes(seed)
@@ -309,8 +313,8 @@ func bip85DeriveFlow(ctx *Context, th *Colors) {
 
 	for !ctx.Done {
 		if step == stepSeed {
-			// Resumes holding `master` when there is one, so arriving from a
-			// Back at the passphrase does not blank the typed words.
+			// Asks whether to keep `master` when there is one, so arriving from
+			// a Back at the passphrase does not blank the typed words.
 			m, ok := seedEntryFlowResume(ctx, th, master)
 			if !ok {
 				return // first step: Back leaves the program

@@ -4,7 +4,6 @@ import (
 	"image"
 	"testing"
 
-	"seedhammer.com/bip39"
 	"seedhammer.com/gui/assets"
 	"seedhammer.com/gui/op"
 )
@@ -114,93 +113,19 @@ func TestVerifyBackAtPassphraseKeepsTheSeed(t *testing.T) {
 	defer quit()
 
 	click(&ctx.Router, Button1) // Back at the passphrase prompt
-	if c, ok := pumpUntil(frame, "Word", 96); !ok {
-		t.Fatalf("Back did not return to the seed entry; got %q", c)
+	if c, ok := pumpUntil(frame, "A seed of 12 words is entered.", 96); !ok {
+		t.Fatalf("Back did not return to the held seed; got %q", c)
 	}
 
 	// NOT ONE WORD IS RETYPED. There is deliberately no runes() call here:
 	// anything typed would be the test supplying the seed the flow is supposed
-	// to have kept. Button2 is the `done` affordance, which a resumed entry
-	// draws exactly while every slot is filled.
-	//
-	// Before that affordance existed this cost one retyped word -- the commit
-	// path skips filled slots and confirms on running off the end, so word 1 was
-	// the only way forward out of a complete entry. Eleven words survived the
-	// Back and one did not.
-	click(&ctx.Router, Button2)
+	// to have kept.
+	click(&ctx.Router, Button3) // KEEP THIS SEED
 	frame()
 	if c, ok := pumpUntil(frame, "passphrase", 240); !ok {
-		t.Fatalf("walking forward through the resumed seed did not reach the "+
+		t.Fatalf("keeping the seed did not reach the "+
 			"passphrase prompt; got %q.\nBack returned to the seed entry but did "+
 			"not bring the operator's words with it", c)
-	}
-}
-
-// TestResumingDrawsDoneOnlyWhenComplete pins the `resuming` affordance against
-// the rule it must not break.
-//
-// §8c: `done` "cannot appear where a length is already known". A resumed entry
-// is exactly that case, so the affordance is allowed only while the known length
-// is also SATISFIED -- otherwise a 12-word entry holding six words could be
-// terminated as if it were finished, which is a short seed confirmed as a whole
-// one.
-//
-// The script is the same on every arm: press done, then press back. Back always
-// ends the entry, so the flow terminates whether or not done is live, and the
-// two are told apart by the returned bool rather than by a hang.
-func TestResumingDrawsDoneOnlyWhenComplete(t *testing.T) {
-	run := func(filled int, opts wordEntryOpts) bool {
-		ctx := NewContext(newPlatform())
-		m := emptyBIP39Mnemonic(12)
-		for i := 0; i < filled; i++ {
-			m[i] = bip39.Word(i)
-		}
-		var confirmed, ended bool
-		frame, drawer, quit := runUITouch(ctx, func() {
-			_, confirmed = inputWordsFlow(ctx, &descriptorTheme, m, 0, "", opts)
-			ended = true
-		})
-		defer quit()
-		frame()
-
-		// TAPPED, NOT CLICKED. click() dispatches by button and so reaches a
-		// handler whose Clickable was never drawn -- which is the historical
-		// defect this code carries a paragraph about: an undrawn Clickable
-		// installs no touch target, so `done` was accepted in code and
-		// unreachable on the machine. A tap resolves a POSITION through the
-		// drawer, so it can only succeed if the button is really on screen.
-		if hasNavSlot(ctx, drawer(), Button2) {
-			tapNavSlot(t, ctx, drawer(), Button2)
-		}
-		for i := 0; i < 64 && !ended; i++ {
-			frame()
-		}
-		if ended {
-			return confirmed
-		}
-		// done was not live. Back always ends the entry, so the arm still
-		// terminates and reports its answer instead of hanging.
-		click(&ctx.Router, Button1)
-		for i := 0; i < 64 && !ended; i++ {
-			frame()
-		}
-		if !ended {
-			t.Fatal("neither done nor back ended the word entry")
-		}
-		return confirmed
-	}
-
-	if !run(12, wordEntryOpts{checksumGate: true, resuming: true}) {
-		t.Error("a COMPLETE resumed entry did not offer done, so the only way " +
-			"out of it forwards is retyping word 1 -- the loss the affordance exists to remove")
-	}
-	if run(6, wordEntryOpts{checksumGate: true, resuming: true}) {
-		t.Error("a PARTIAL resumed entry accepted done: that confirms a 6-word " +
-			"mnemonic as a finished 12-word one, and breaks the rule that done " +
-			"cannot appear where a length is already known")
-	}
-	if run(12, wordEntryOpts{checksumGate: true}) {
-		t.Error("a NON-resuming entry drew done; the affordance must be opt-in")
 	}
 }
 

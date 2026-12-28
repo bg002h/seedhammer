@@ -226,10 +226,10 @@ func TestSingleSigBackStepsBackAndLosesNothing(t *testing.T) {
 			t.Fatalf("did not reach the wallet-type picker; got %q", c)
 		}
 
-		// Back → the seed, holding the words. A word-entry screen shows "1:",
-		// the blank path would show the 12/24 word-count picker instead.
+		// Back → the seed step, which holds the words and says so. The blank
+		// path would show the 12/24 word-count picker instead.
 		click(&ctx.Router, Button1)
-		c, ok := pumpUntil(frame, "1:", 160)
+		c, ok := pumpUntil(frame, "A seed of 12 words is entered.", 160)
 		if !ok {
 			t.Fatalf("Back at the picker did not return to a seed screen holding "+
 				"the typed words; got %q", c)

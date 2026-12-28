@@ -948,10 +948,10 @@ func multisigVerifyFlow(ctx *Context, th *Colors, full bool, expectedSlots []int
 				}
 				reMnemonic = m
 				// Owned by the deferred scrub from this line on, before any screen
-				// below can return early. Stepping back and re-entering APPENDS
-				// another copy rather than replacing this one: every array the
-				// operator's words ever landed in has to be scrubbed, and the copy
-				// they abandoned is no less live than the copy they kept.
+				// below can return early. Stepping back and keeping the seed
+				// appends the same slice again, which is harmless; another seed is a
+				// slice of its own, and the one it replaced is wiped already
+				// (heldSeedFlow).
 				typed = append(typed, reMnemonic)
 				legState = legStepPassphrase
 			case legStepPassphrase:
