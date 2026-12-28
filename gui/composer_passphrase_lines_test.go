@@ -123,8 +123,24 @@ func TestComposerPassphraseLines(t *testing.T) {
 }
 
 // The composer, from its first screen: a wallet of a key that was read and a
-// seed with a passphrase, cut and then described.
+// seed with a passphrase, cut and then described, in both forms.
 func TestComposerRestoreDocNamesThePassphrase(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		form  []Button // on "Which form?"
+		mode  []Button // on "What to engrave?"
+		first string   // a census line of this form; the passphrase lines come after it
+	}{
+		{"keyed, watch-only", []Button{Button3}, []Button{Down, Button3}, "md1 policy: "},
+		{"template and cards, full", []Button{Down, Button3}, []Button{Button3}, "md1 template: "},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			restoreDocNamesThePassphrase(t, tc.form, tc.mode, tc.first)
+		})
+	}
+}
+
+func restoreDocNamesThePassphrase(t *testing.T, form, mode []Button, first string) {
 	synctest.Test(t, func(t *testing.T) {
 		e := newEngraver()
 		p := newEngravedAwarePlatform()
@@ -134,6 +150,12 @@ func TestComposerRestoreDocNamesThePassphrase(t *testing.T) {
 		ctx.sysw = composerSessionWith([]string{composerTestKeyRecord}, nil)
 		done := false
 		frame, quit := runUI(ctx, func() {
+			// Inside synctest a panic ends the test binary with no verdict.
+			defer func() {
+				if r := recover(); r != nil {
+					t.Errorf("the composer panicked: %v", r)
+				}
+			}()
 			composerFlow(ctx, &descriptorTheme)
 			done = true
 		})
@@ -178,12 +200,12 @@ func TestComposerRestoreDocNamesThePassphrase(t *testing.T) {
 		at("Nothing outside this device")
 		fableHold(ctx, frame)
 		at("Which form?")
-		click(&ctx.Router, Button3) // the wallet with its keys
+		click(&ctx.Router, form...)
 		got := at("What to engrave?")
 		if !uiContains(got, "Full (seed + keys, NOT passphrase)") {
 			t.Errorf("the engrave choice does not name the passphrase.\nFrame: %q", got)
 		}
-		click(&ctx.Router, Down, Button3) // Watch-only
+		click(&ctx.Router, mode...)
 		pageThrough("Plates To Cut")
 
 		plates := 0
@@ -225,16 +247,23 @@ func TestComposerRestoreDocNamesThePassphrase(t *testing.T) {
 			click(&ctx.Router, Button2)
 		}
 		doc := strings.Join(pages, "\n")
+		// Each one behind the one before it.
+		rest := strings.ToLower(doc)
 		for _, want := range []string{
+			first,
 			"A BIP-39 passphrase WAS used.",
 			"Without it, the keys that were made with it cannot be made again from the seed words.",
 			"The passphrase belongs to your seed for @1 (master fingerprint b4e3f5ed).",
 			"The other keys of this wallet were not made from a seed in this run. This device " +
 				"cannot tell whether one of them needs a BIP-39 passphrase.",
 		} {
-			if !uiContains(doc, want) {
-				t.Errorf("the restore document does not say %q.\nPages: %q", want, pages)
+			needle := strings.ReplaceAll(strings.ToLower(want), " ", "")
+			i := strings.Index(rest, needle)
+			if i < 0 {
+				t.Errorf("the restore document does not say %q here.\nPages: %q", want, pages)
+				continue
 			}
+			rest = rest[i+len(needle):]
 		}
 
 		click(&ctx.Router, Button3)

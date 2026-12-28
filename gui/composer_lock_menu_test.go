@@ -171,8 +171,8 @@ func TestComposerNoneAsksBeforeItRemovesALock(t *testing.T) {
 				asked := func() {
 					t.Helper()
 					got := m.at("Keep the lock")
-					// The whole lead, and then the two rows, in this order.
-					if want := tc.lead + " Keep the lock Remove the lock"; !uiContains(got, want) {
+					// The title, the whole lead and the two rows, in one piece.
+					if want := "Path 1 lock " + tc.lead + " Keep the lock Remove the lock"; !uiContains(got, want) {
 						t.Errorf("the question does not read %q.\nFrame: %q", want, got)
 					}
 				}
