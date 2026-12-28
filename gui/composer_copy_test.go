@@ -144,6 +144,8 @@ func composerCopyTable() []composerCopyRow {
 			"A height is the same for every coin, a wait begins with each coin, so the order of the paths is not certain. In this wallet every lock counts blocks from the coin. Open Path 3, then Time lock, and choose a wait in blocks."},
 		{"composerCopyLastPathEarly", "8c", composerCopyLastPathEarly(3, md.SpendPath{Keys: composerPresetKeys(1, 1)}),
 			"Path 3 can open before another path, or on the same day. On it, ONE key alone can spend at any time. Keep it?"},
+		{"composerCopyRemoveLock", "6b", composerCopyRemoveLock(2, md.SpendPath{Keys: composerPresetKeys(1, 1), Lock: composerPresetOlder(26280)}),
+			"Path 2 has a time lock: 26280 blocks. Without it, ONE key alone can spend at any time."},
 		{"composerCopyBelowBoundDate", "8o", composerCopyBelowBoundDate(),
 			"That is before this payload was packed. Choose a later date."},
 		{"composerCopyBelowBoundHeight", "8o", composerCopyBelowBoundHeight(),
@@ -511,8 +513,9 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 102 SINCE the composer asks for a hash of the person's own.
 	// 103 SINCE Done asks about a template's last path that can open too early.
 	// 104 SINCE that template refuses every lock but a wait in blocks.
-	if declared != 104 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 104 -- "+
+	// 105 SINCE "None" asks before it takes a time lock off a path.
+	if declared != 105 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 105 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }

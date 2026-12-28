@@ -111,7 +111,7 @@ func TestComposerDecayingTemplateAsksForItsWait(t *testing.T) {
 				w.at("Add a spend path")
 
 				// Back takes the wait away again.
-				w.lockKind(2, 0)
+				w.lockKind(2, 1)
 				w.at("Measured how?")
 				w.take(0)
 				w.at("How many blocks?")

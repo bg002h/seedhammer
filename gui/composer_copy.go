@@ -623,6 +623,17 @@ func composerCopyLastPathEarly(path int, p md.SpendPath) string {
 		"On it, %s can spend %s. Keep it?", path, composerWhoSpends(p.Keys), since)
 }
 
+// composerCopyRemoveLock is asked above "Keep the lock" and "Remove the lock".
+// p still has its lock.
+func composerCopyRemoveLock(path int, p md.SpendPath) string {
+	who := composerWhoSpends(p.Keys)
+	if p.Keys != nil && p.Hash != nil {
+		who += " with the preimage"
+	}
+	return fmt.Sprintf("Path %d has a time lock: %s. Without it, %s can spend at any time.",
+		path, composerLockShort(*p.Lock), who)
+}
+
 func composerCopyRefuseSlotCap() string {
 	return "This wallet already has 32 key slots."
 }
