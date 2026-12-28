@@ -1,5 +1,8 @@
 # address/testdata/bips — vendored published BIP test vectors
 
+> **This fork is not version 1 yet.** The fork has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 Ground truth from outside this project, for `bip_vectors_test.go`.
 
 The rest of `address_test.go` asserts real derived addresses whose fixtures cite

@@ -1,5 +1,8 @@
 # `seal/testdata` — provenance
 
+> **This fork is not version 1 yet.** The fork has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 ## `vectors.json`
 
 **Generated. Never hand-edited.**

@@ -1,5 +1,8 @@
 # md/testdata/vectors/singlesig_* — key-bearing wallet-policy md1 goldens (T6a-1)
 
+> **This fork is not version 1 yet.** The fork has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 These are differential goldens for `md.EncodeSingleSig` + `md.WalletPolicyId`,
 generated from the constellation source of truth. Unlike the template-only
 `wpkh_basic`/etc. MANIFEST vectors (which carry `pubkeys:null` and CANNOT gate a
