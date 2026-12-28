@@ -146,6 +146,16 @@ func composerCopyTable() []composerCopyRow {
 			"Path 3 can open before another path, or on the same day. On it, ONE key alone can spend at any time. Keep it?"},
 		{"composerCopyRemoveLock", "6b", composerCopyRemoveLock(2, md.SpendPath{Keys: composerPresetKeys(1, 1), Lock: composerPresetOlder(26280)}),
 			"Path 2 has a time lock: 26280 blocks. Without it, ONE key alone can spend at any time."},
+		{"composerCopyPassphraseNoSeed", "13.5", composerCopyPassphraseNoSeed(),
+			"In this run no key of this wallet was made from a seed. This device cannot tell whether one of them needs a BIP-39 passphrase."},
+		{"composerCopyPassphraseWithout", "13.5", composerCopyPassphraseWithout(),
+			"Without it, the keys that were made with it cannot be made again from the seed words. Keep it somewhere separate, and make sure whoever needs this backup can also get the passphrase."},
+		{"composerCopyPassphraseBelongsTo", "13.5", composerCopyPassphraseBelongsTo(seedPassphraseFact{Label: "your seed for @1", MasterFP: 0xb4e3f5ed, Uses: true}),
+			"The passphrase belongs to your seed for @1 (master fingerprint b4e3f5ed)."},
+		{"composerCopyPassphraseNotNeeded", "13.5", composerCopyPassphraseNotNeeded(seedPassphraseFact{Label: "your seed for @0", MasterFP: 0x73c5da0a}),
+			"Needs NO passphrase: your seed for @0 (master fingerprint 73c5da0a)."},
+		{"composerCopyPassphraseOtherKeys", "13.5", composerCopyPassphraseOtherKeys(),
+			"The other keys of this wallet were not made from a seed in this run. This device cannot tell whether one of them needs a BIP-39 passphrase."},
 		{"composerCopyBelowBoundDate", "8o", composerCopyBelowBoundDate(),
 			"That is before this payload was packed. Choose a later date."},
 		{"composerCopyBelowBoundHeight", "8o", composerCopyBelowBoundHeight(),
@@ -514,8 +524,9 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 103 SINCE Done asks about a template's last path that can open too early.
 	// 104 SINCE that template refuses every lock but a wait in blocks.
 	// 105 SINCE "None" asks before it takes a time lock off a path.
-	if declared != 105 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 105 -- "+
+	// 110 SINCE the restore document says what this device knows about passphrases.
+	if declared != 110 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 110 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }
