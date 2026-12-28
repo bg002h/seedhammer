@@ -197,6 +197,10 @@ func TestHeldSeedBackLeaves(t *testing.T) {
 		heldWait(t, frame, "Wallet Type")
 		click(&ctx.Router, Button1)
 		heldWait(t, frame, heldLead(12))
+		click(&ctx.Router, Button3) // KEEP THIS SEED
+		heldWait(t, frame, "Wallet Type")
+		click(&ctx.Router, Button1)
+		heldWait(t, frame, heldLead(12))
 		click(&ctx.Router, Button1)
 		for i := 0; i < 64 && !done; i++ {
 			frame()
@@ -283,4 +287,61 @@ func TestDeriveBip85ChildChecksTheMaster(t *testing.T) {
 	if err != nil || len(child) != 12 {
 		t.Errorf("the valid test seed gave no child: %v", err)
 	}
+}
+
+// T14
+func TestWordEntryOfKnownLengthHasNoDone(t *testing.T) {
+	ctx := NewContext(newPlatform())
+	m := emptyBIP39Mnemonic(12)
+	var confirmed, ended bool
+	frame, drawer, quit := runUITouch(ctx, func() {
+		_, confirmed = inputWordsFlow(ctx, &descriptorTheme, m, 0, "", wordEntryOpts{checksumGate: true})
+		ended = true
+	})
+	defer quit()
+	frame()
+	if hasNavSlot(ctx, drawer(), Button2) {
+		t.Error("the word entry of 12 words draws a done button")
+	}
+	click(&ctx.Router, Button2)
+	for i := 0; i < 8 && !ended; i++ {
+		frame()
+	}
+	click(&ctx.Router, Button1)
+	for i := 0; i < 64 && !ended; i++ {
+		frame()
+	}
+	if !ended || confirmed {
+		t.Errorf("ended %v, confirmed %v; want Back to end the entry unconfirmed", ended, confirmed)
+	}
+}
+
+// T15
+func TestUnfinishedSeedIsWiped(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		m := heldTestSeed(12, 37)
+		var seen, words bip39.Mnemonic
+		unfinishedSeedHook = func(left bip39.Mnemonic) { seen, words = left, slices.Clone(left) }
+		defer func() { unfinishedSeedHook = nil }()
+
+		p := newPlatform()
+		p.display = sh2DisplaySize
+		ctx := NewContext(p)
+		frame, quit := runUI(ctx, func() { seedEntryFlowTypedOnly(ctx, &descriptorTheme) })
+		defer quit()
+		heldWait(t, frame, "Choose number of words")
+		click(&ctx.Router, Button3) // 12 WORDS
+		frame()
+		driveWords(&ctx.Router, bip39.Mnemonic(m[:11]).String())
+		heldWait(t, frame, "Word 12 of 12")
+		click(&ctx.Router, Button1) // to the count
+		heldWait(t, frame, "Choose number of words")
+
+		if len(words) != 12 || !slices.Equal(words[:11], m[:11]) {
+			t.Fatalf("the seam did not see the 11 typed words: %d words", len(words))
+		}
+		if !slices.Equal(seen, make(bip39.Mnemonic, 12)) {
+			t.Error("the typed words are not wiped at the count picker")
+		}
+	})
 }

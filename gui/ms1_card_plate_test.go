@@ -85,6 +85,22 @@ func TestMS1CardVariants(t *testing.T) {
 			check("kit door "+s, []string{"TEXT ONLY"}, labels, plates, err)
 		}
 	}
+	// A string that codex32.New refuses: the last character is changed.
+	bad := []byte(ms1TestString(t, 16, 16))
+	if last := len(bad) - 1; bad[last] == 'q' {
+		bad[last] = 'p'
+	} else {
+		bad[last] = 'q'
+	}
+	if _, err := codex32.New(string(bad)); err == nil {
+		t.Fatal("the changed string is still a codex32 string")
+	}
+	want := []string{"TEXT + QR", "TEXT ONLY"}
+	if refugiumProfile {
+		want = []string{"TEXT ONLY"}
+	}
+	labels, plates, err := validateMdmkStrings(p, []string{string(bad)}, "", "")
+	check("changed "+string(bad), want, labels, plates, err)
 }
 
 // T2

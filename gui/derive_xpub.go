@@ -154,11 +154,10 @@ func seedEntryFlowTypedOnlyResume(ctx *Context, th *Colors, held bip39.Mnemonic)
 
 // heldSeedFlow asks whether to keep the held seed or enter another one.
 //
-// A seed is kept whole or replaced whole: the words of two seeds are never in
-// one mnemonic. Back in the entry of another seed returns to the question, with
-// the held seed as it was; Back at the question returns false, and the held
-// seed stays the caller's to wipe. Once another seed is entered the held one is
-// wiped here.
+// A seed is kept whole or replaced whole. Back in the entry of another seed
+// returns to the question, with the held seed as it was; Back at the question
+// returns false, and the held seed stays the caller's to wipe. Once another
+// seed is entered the held one is wiped here.
 func heldSeedFlow(ctx *Context, th *Colors, held bip39.Mnemonic, enter func(*Context, *Colors) (bip39.Mnemonic, bool)) (bip39.Mnemonic, bool) {
 	if len(held) == 0 {
 		return enter(ctx, th)
@@ -184,6 +183,11 @@ func heldSeedFlow(ctx *Context, th *Colors, held bip39.Mnemonic, enter func(*Con
 	return nil, false
 }
 
+// unfinishedSeedHook is a test-only seam to observe the words of an entry left
+// with Back (to assert they are wiped). nil in production. Mirrors
+// singleSigSeedHook.
+var unfinishedSeedHook func(bip39.Mnemonic)
+
 // seedEntryFlowTypedOnlyTitled is the keyboard-only entry under a caller-chosen
 // title. `wordPrefix` names the slot on the WORD screen, which is the long one
 // and therefore the one an operator is most likely to be looking at when they
@@ -201,7 +205,12 @@ func seedEntryFlowTypedOnlyTitled(ctx *Context, th *Colors, title, wordPrefix st
 		if confirmed && !isEmptyMnemonic(mnemonic) {
 			return mnemonic, true
 		}
-		// Back out of word entry without finishing -> re-show the count picker.
+		// Back out of word entry without finishing -> wipe what was typed and
+		// re-show the count picker.
+		if unfinishedSeedHook != nil {
+			unfinishedSeedHook(mnemonic)
+		}
+		clear(mnemonic)
 	}
 }
 
