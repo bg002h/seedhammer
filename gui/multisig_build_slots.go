@@ -841,6 +841,8 @@ func buildFingerprintContradictsMessage(e errBuildFingerprintContradicts, origin
 // always the last entry, because nothing else can have been added between the
 // add and the screens that follow it. A non-last id is a caller defect and is
 // refused rather than papered over.
+//
+// truncate is the other caller: it drops from the end when Back returns to a slot.
 func (r *seedRegistry) discardLast(id int) bool {
 	if id < 0 || id != len(r.seeds)-1 {
 		return false
@@ -852,6 +854,13 @@ func (r *seedRegistry) discardLast(id int) bool {
 	r.seeds[id].MasterFP = 0
 	r.seeds = r.seeds[:id]
 	return true
+}
+
+// truncate un-registers every seed from id n on, the last one first.
+func (r *seedRegistry) truncate(n int) {
+	for r.count() > n {
+		r.discardLast(r.count() - 1)
+	}
 }
 
 // seedPassphraseStep asks SPEC 4.1's per-seed passphrase question and binds
