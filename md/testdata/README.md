@@ -1,5 +1,8 @@
 # md/testdata/vectors — vendored md-codec golden vectors
 
+> **This fork is not version 1 yet.** The fork has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 These are byte-exact cross-language golden vectors for the md1 encoder,
 copied verbatim from the constellation source of truth:
 

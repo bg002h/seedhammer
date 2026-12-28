@@ -1,5 +1,13 @@
 # SeedHammer II Firmware
 
+> **This fork is not version 1 yet.** The firmware in this fork has not reached
+> v1 and has not been formally released. Every version of it published so far is
+> an early build, including those that GitHub or this page calls a release.
+> Backward compatibility is not guaranteed: a later build may change its screens,
+> payloads and card formats, and may not read what an earlier one made. Nor is it
+> guaranteed that the fork and its downloads stay available. This notice is about
+> the fork, not the official SeedHammer firmware.
+
 This repository contains the source code to run the controller program for the
 [SeedHammer II](https://seedhammer.com) engraving machine. The hardware is
 [open source](https://github.com/seedhammer/hardware).
