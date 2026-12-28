@@ -291,28 +291,33 @@ func TestDeriveBip85ChildChecksTheMaster(t *testing.T) {
 
 // T14
 func TestWordEntryOfKnownLengthHasNoDone(t *testing.T) {
-	ctx := NewContext(newPlatform())
-	m := emptyBIP39Mnemonic(12)
-	var confirmed, ended bool
-	frame, drawer, quit := runUITouch(ctx, func() {
-		_, confirmed = inputWordsFlow(ctx, &descriptorTheme, m, 0, "", wordEntryOpts{checksumGate: true})
-		ended = true
-	})
-	defer quit()
-	frame()
-	if hasNavSlot(ctx, drawer(), Button2) {
-		t.Error("the word entry of 12 words draws a done button")
-	}
-	click(&ctx.Router, Button2)
-	for i := 0; i < 8 && !ended; i++ {
+	for _, filled := range []int{0, 6, 12} {
+		ctx := NewContext(newPlatform())
+		m := emptyBIP39Mnemonic(12)
+		for i := range filled {
+			m[i] = bip39.Word(i)
+		}
+		var confirmed, ended bool
+		frame, drawer, quit := runUITouch(ctx, func() {
+			_, confirmed = inputWordsFlow(ctx, &descriptorTheme, m, 0, "", wordEntryOpts{checksumGate: true})
+			ended = true
+		})
+		defer quit()
 		frame()
-	}
-	click(&ctx.Router, Button1)
-	for i := 0; i < 64 && !ended; i++ {
-		frame()
-	}
-	if !ended || confirmed {
-		t.Errorf("ended %v, confirmed %v; want Back to end the entry unconfirmed", ended, confirmed)
+		if hasNavSlot(ctx, drawer(), Button2) {
+			t.Errorf("%d of 12 words filled: the word entry of 12 words draws a done button", filled)
+		}
+		click(&ctx.Router, Button2)
+		for i := 0; i < 8 && !ended; i++ {
+			frame()
+		}
+		click(&ctx.Router, Button1)
+		for i := 0; i < 64 && !ended; i++ {
+			frame()
+		}
+		if !ended || confirmed {
+			t.Errorf("%d of 12 words filled: ended %v, confirmed %v; want Back to end the entry unconfirmed", filled, ended, confirmed)
+		}
 	}
 }
 
