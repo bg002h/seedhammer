@@ -2727,6 +2727,9 @@ func validateMdmk(pl Platform, s, title, footer string) ([]string, []Plate, erro
 // validateMdmkStrings is validateMdmk over a PACKED plate: the strings
 // bundlePlatePlan put on one plate, as separate paragraphs, verbatim (I-4).
 //
+// This is for md1, mk1 and mr1 strings; an ms1 string has plates of its own
+// (validateMS1String).
+//
 // A ONE-STRING PLATE IS BYTE-FOR-BYTE WHAT IT ALWAYS WAS -- the three variants,
 // the same paragraph, the same order -- which is what keeps every non-bundle
 // caller (mdmkFlow, unlockEngraveFlow, deriveXpubFlow) and their goldens
@@ -2764,10 +2767,14 @@ func kitTextOnlyLayout(pl Platform, strs []string, title, footer string) ([]stri
 var plateMarkHook func(title, footer string)
 
 // validateMdmkStringsMode is validateMdmkStrings with the kit door's one
-// switch: textOnly drops the QR variants of a one-string plate.
+// switch: textOnly drops the QR variants of a one-string plate. An ms1 string is
+// a seed and gets the seed-string plates instead (validateMS1String).
 func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, textOnly bool) ([]string, []Plate, error) {
 	if plateMarkHook != nil {
 		plateMarkHook(title, footer)
+	}
+	if slices.ContainsFunc(strs, isMS1String) {
+		return validateMS1String(pl, strs, title, footer, textOnly)
 	}
 	params := pl.EngraverParams()
 	const qrScale = 3
@@ -2776,24 +2783,9 @@ func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, t
 		Paragraphs []backup.Paragraph
 	}
 	var engravings []textEngraving
-	var seedQR engrave.Engraving
-	if len(strs) == 1 && (textOnly || noMS1QR(strs[0])) {
-		// No QR of an ms1 string in the Refugium build. An ms1 seed card's
-		// TEXT + QR is the SeedQR plate instead, cut ahead of TEXT ONLY.
+	if len(strs) == 1 && textOnly {
 		engravings = []textEngraving{
 			{"TEXT ONLY", []backup.Paragraph{{Text: strs[0]}}},
-		}
-		if !textOnly {
-			c, err := codex32.New(strs[0])
-			if err == nil && ms1SeedQRReason(c) == "" {
-				seedQR, err = unlockCodex32SeedQRPlan(params, c, title)
-				if err != nil {
-					return nil, nil, err
-				}
-				if seedStringPlanHook != nil {
-					seedStringPlanHook(seedQR)
-				}
-			}
 		}
 	} else if len(strs) == 1 {
 		qrc, err := qr.Encode(strs[0], qr.L)
@@ -2813,14 +2805,6 @@ func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, t
 	var validLabels []string
 	var validEngravings []Plate
 	var lastErr error
-	if seedQR != nil {
-		if p, err := toPlate(seedQR, params); err != nil {
-			lastErr = err
-		} else {
-			validLabels = append(validLabels, "TEXT + QR")
-			validEngravings = append(validEngravings, p)
-		}
-	}
 	for _, e := range engravings {
 		plate := backup.Text{
 			Paragraphs: e.Paragraphs,
