@@ -137,7 +137,7 @@ func composerDigitEntry(ctx *Context, th *Colors, title, lead string, maxDigits 
 			if s == "" {
 				continue
 			}
-			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, dims.X-2*8, th.Text, s)
+			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, bodyTextWidth(dims), th.Text, s)
 			infos = append(infos, padLine{lbl, sz})
 		}
 		// The box's DRAWN extent, not the label's: `r` above runs 3 px over the

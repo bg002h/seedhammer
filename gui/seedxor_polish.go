@@ -107,7 +107,7 @@ func confirmSeedXORFingerprint(ctx *Context, th *Colors, mfp uint32) bool {
 		body := make([]op.Op, 0, len(lines))
 		y := content.Min.Y + 8
 		for _, ln := range lines {
-			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, dims.X-2*8, th.Text, ln)
+			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, bodyTextWidth(dims), th.Text, ln)
 			body = append(body, lbl.Offset(image.Pt((dims.X-sz.X)/2, y)))
 			y += sz.Y + 6
 		}

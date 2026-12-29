@@ -342,7 +342,7 @@ func scanSeedFlow(ctx *Context, th *Colors) (bip39.Mnemonic, bool) {
 		if msg != "" {
 			lines = append(lines, msg)
 		}
-		lineWidth := dims.X - 2*8
+		lineWidth := bodyTextWidth(dims)
 		y := leadingSize + 8
 		body := make([]op.Op, 0, len(lines))
 		for _, ln := range lines {

@@ -2487,6 +2487,13 @@ type NavButton struct {
 	Progress  float32
 }
 
+// bodyTextWidth is the width for body text that is centred on the screen and
+// has the buttons of layoutNavigation beside it. Text of this width stays clear
+// of their column.
+func bodyTextWidth(dims image.Point) int {
+	return min(dims.X-2*8, 374)
+}
+
 func layoutNavigation(buf *op.Buffer, th *Colors, dims image.Point, btns ...NavButton) (op.Op, image.Rectangle) {
 	navsz := assets.NavBtnPrimary.Bounds().Size()
 	button := func(buf *op.Buffer, b NavButton, t op.Tag, pressed bool) op.Op {

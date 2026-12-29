@@ -856,7 +856,7 @@ func transactionGatherFlow(ctx *Context, th *Colors, seed string) (txCandidate, 
 		if g.msg != "" {
 			lines = append(lines, g.msg)
 		}
-		lineWidth := dims.X - 2*8
+		lineWidth := bodyTextWidth(dims)
 		y := leadingSize + 8
 		body := make([]op.Op, 0, len(lines))
 		for _, ln := range lines {
