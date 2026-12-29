@@ -16,7 +16,7 @@ import (
 func TestComposerPassphraseLines(t *testing.T) {
 	const (
 		used = "A BIP-39 passphrase WAS used. It is not on these plates and cannot be " +
-			"recovered from them: nothing this device engraves carries a passphrase."
+			"recovered from them."
 		without = "Without it, the keys that were made with it cannot be made again from the " +
 			"seed words. Keep it somewhere separate, and make sure whoever needs this backup " +
 			"can also get the passphrase."

@@ -199,8 +199,8 @@ func syswReloadCost(s *syswSession) string {
 	const reload = "You can load it again from the menu. "
 	switch {
 	case s.sealed && !s.digestShown:
-		return reload + "You will need the PASSPHRASE, and nothing else will do: " +
-			"this payload shows no digest, so opening it is the only way back. Unload it?"
+		return "You can load it again, but only with the PASSPHRASE. It shows no " +
+			"digest, so nothing else will do. Unload it?"
 	case s.sealed:
 		return reload + "You will need the passphrase. Unload it?"
 	default:

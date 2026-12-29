@@ -68,8 +68,8 @@ func TestConfirmSLIP39Render(t *testing.T) {
 	if !uiContains(c, "id 7945") {
 		t.Errorf("confirm should show id 7945; got %q", c)
 	}
-	if !uiContains(c, "member 1 of 1") {
-		t.Errorf("confirm should show member 1 of 1; got %q", c)
+	if !uiContains(c, "member 1, any 1 needed") {
+		t.Errorf("confirm should show member 1, any 1 needed; got %q", c)
 	}
 	if !uiContains(c, "20 words") {
 		t.Errorf("confirm should show the word count; got %q", c)

@@ -286,6 +286,7 @@ func TestS6bP7ModalFitSweep(t *testing.T) {
 				"The text needs %d lines and a plate holds %d, at the smallest size. Shorten the Text field.",
 				99, 1),
 		},
+		{"freetext_flow.go chosen-size refusal", ftChosenSizeError},
 		{
 			"freetext_flow.go:1175 title/footer overlength refusal",
 			fmt.Sprintf(
