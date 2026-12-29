@@ -970,6 +970,9 @@ func transactionReviewLines(c txCandidate) []string {
 	lines = append(lines, sighashLines(c.tx.SighashNotAll)...)
 	lines = append(lines, chunkString(c.tx.TxidDisplay, 16)...)
 	lines = append(lines, "",
+		"SIGNED COPY "+c.tx.SignedCopy(),
+		"This number covers the signatures, which the txid may not. `mt inspect` prints it too: compare the two.",
+		"",
 		fmt.Sprintf("%d bytes, %d in, %d out", len(c.tx.Raw), c.tx.Inputs, c.tx.Outputs),
 		"Source: "+syswSourceName(c.src))
 	if reserve != "" {
@@ -1169,7 +1172,9 @@ func transactionPostCutLines(c txCandidate, qr bool, plates int) []string {
 	} else {
 		lines = append(lines,
 			"Check the txid it reports",
-			"against TX "+strings.ToUpper(c.tx.TxidDisplay[:8])+".")
+			"against TX "+strings.ToUpper(c.tx.TxidDisplay[:8])+",",
+			"and SIGNED COPY against",
+			c.tx.SignedCopy()+".")
 	}
 	return append(lines, "",
 		"This machine has no camera",
@@ -1364,6 +1369,11 @@ func transactionLegend(c txCandidate, symbols int, ecc qr.Level, plateHasQR bool
 	}
 	lines = append(lines,
 		"txid "+c.tx.TxidDisplay,
+	)
+	if c.confirmed {
+		lines = append(lines, "SIGNED COPY "+c.tx.SignedCopy())
+	}
+	lines = append(lines,
 		fmt.Sprintf("%s, %d bytes, %d qr, ecc %s", signedness, len(c.tx.Raw), symbols, eccName[ecc]),
 	)
 	// What to DO with it, said about the plate it is cut into.
