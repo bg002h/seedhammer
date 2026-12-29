@@ -2931,7 +2931,9 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 	}
 }
 
+// backupWalletFlow owns mnemonic and wipes it on every way out.
 func backupWalletFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic) {
+	defer clear(mnemonic)
 	ss := new(SeedScreen)
 	for {
 		if !ss.Confirm(ctx, th, mnemonic) {
@@ -3096,7 +3098,7 @@ func newInputFlow(ctx *Context, th *Colors) (any, bool) {
 		cs := &ChoiceScreen{
 			Title:   "Input Seed",
 			Lead:    "Choose number of words",
-			Choices: []string{"12 WORDS", "24 WORDS", "M*1 STRING", "SLIP-39", "SEED XOR"},
+			Choices: []string{"12 WORDS", "24 WORDS", "M*1 STRING", "SLIP-39", "SEED XOR", "15, 18 OR 21 WORDS"},
 		}
 		for {
 			choice, ok := cs.Choose(ctx, th)
@@ -3105,10 +3107,8 @@ func newInputFlow(ctx *Context, th *Colors) (any, bool) {
 			}
 			switch choice {
 			case 0, 1:
-				mnemonic := emptyBIP39Mnemonic([]int{12, 24}[choice])
-				inputWordsFlow(ctx, th, mnemonic, 0, "", wordEntryOpts{checksumGate: true})
-				if !isEmptyMnemonic(mnemonic) {
-					return mnemonic, true
+				if m, ok := inputSeedWords(ctx, th, []int{12, 24}[choice]); ok {
+					return m, true
 				}
 			case 2:
 				obj, ok := inputCodex32Flow(ctx, th, "Input m*1 string")
@@ -3145,9 +3145,36 @@ func newInputFlow(ctx *Context, th *Colors) (any, bool) {
 				if ok {
 					return m, true
 				}
+			case 5:
+				lengths := &ChoiceScreen{
+					Title:   "Input Seed",
+					Lead:    "Choose number of words",
+					Choices: []string{"15 WORDS", "18 WORDS", "21 WORDS"},
+				}
+				for {
+					n, ok := lengths.Choose(ctx, th)
+					if !ok {
+						break
+					}
+					if m, ok := inputSeedWords(ctx, th, []int{15, 18, 21}[n]); ok {
+						return m, true
+					}
+				}
 			}
 		}
 	}
+}
+
+// seedWordCounts are the lengths of a BIP-39 seed, the two common ones first.
+var seedWordCounts = []int{12, 24, 15, 18, 21}
+
+// inputSeedWords is the word entry of a seed of n words. Back with words entered
+// hands them to the seed screen, which shows what is there; Back without a word
+// returns false.
+func inputSeedWords(ctx *Context, th *Colors, n int) (bip39.Mnemonic, bool) {
+	m := emptyBIP39Mnemonic(n)
+	inputWordsFlow(ctx, th, m, 0, "", wordEntryOpts{checksumGate: true})
+	return m, !isEmptyMnemonic(m)
 }
 
 type SeedScreen struct {

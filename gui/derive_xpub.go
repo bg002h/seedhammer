@@ -76,7 +76,7 @@ func pathPickerFlow(ctx *Context, th *Colors) (bip32.Path, *chaincfg.Params, str
 	}
 }
 
-// seedEntryFlow reuses the typed BIP-39 word entry (12 or 24 words) and returns
+// seedEntryFlow reuses the typed BIP-39 word entry (12 to 24 words) and returns
 // the SECRET mnemonic. Returns ok==false on Back. The caller MUST scrub the
 // returned mnemonic when done.
 // seedEntryFlow offers every source a seed may come from: typed, scanned, or
@@ -194,13 +194,14 @@ var unfinishedSeedHook func(bip39.Mnemonic)
 // lose track of which seed they are typing. It is short on purpose ("@0", not
 // the whole title): that line also carries the word counter.
 func seedEntryFlowTypedOnlyTitled(ctx *Context, th *Colors, title, wordPrefix string) (bip39.Mnemonic, bool) {
-	cs := &ChoiceScreen{Title: title, Lead: "Choose number of words", Choices: []string{"12 WORDS", "24 WORDS"}}
+	cs := &ChoiceScreen{Title: title, Lead: "Choose number of words",
+		Choices: []string{"12 WORDS", "24 WORDS", "15 WORDS", "18 WORDS", "21 WORDS"}}
 	for {
 		choice, ok := cs.Choose(ctx, th)
 		if !ok {
 			return nil, false
 		}
-		mnemonic := emptyBIP39Mnemonic([]int{12, 24}[choice])
+		mnemonic := emptyBIP39Mnemonic(seedWordCounts[choice])
 		_, confirmed := inputWordsFlow(ctx, th, mnemonic, 0, "", wordEntryOpts{checksumGate: true, titlePrefix: wordPrefix})
 		if confirmed && !isEmptyMnemonic(mnemonic) {
 			return mnemonic, true

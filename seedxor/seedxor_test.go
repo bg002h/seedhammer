@@ -225,3 +225,29 @@ func TestCombineScrubNoCorruption(t *testing.T) {
 		t.Fatalf("mismatched: err = %v, want errMismatchedLengths", err)
 	}
 }
+
+// A part entered twice cancels itself out, and parts that cancel out together
+// give the seed of all zeros.
+func TestCombineRefusesPartsThatCancel(t *testing.T) {
+	for _, v := range loadVectors(t) {
+		parts := make([]bip39.Mnemonic, len(v.Parts))
+		for i, p := range v.Parts {
+			parts[i] = parseM(t, p)
+		}
+		again := append(append([]bip39.Mnemonic{}, parts[:2]...), parts[0])
+		if m, err := Combine(again); !errors.Is(err, errRepeatedPart) || m != nil {
+			t.Errorf("%s: a part entered twice: %v, %v", v.Name, m, err)
+		}
+		// All parts and their result: four different ones that XOR to zero.
+		zero := append(append([]bip39.Mnemonic{}, parts...), parseM(t, v.Result))
+		if m, err := Combine(zero); !errors.Is(err, errZeroResult) || m != nil {
+			t.Errorf("%s: parts that cancel out: %v, %v", v.Name, m, err)
+		}
+	}
+	if got := Describe(errRepeatedPart); got != "the same part was entered twice" {
+		t.Errorf("%q", got)
+	}
+	if got := Describe(errZeroResult); got != "these parts cancel each other out" {
+		t.Errorf("%q", got)
+	}
+}

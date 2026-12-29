@@ -47,8 +47,15 @@ func combineSeedXORFlow(ctx *Context, th *Colors) (bip39.Mnemonic, bool) {
 		return nil, false
 	}
 	parts := make([]bip39.Mnemonic, 0, n)
+	// The parts are secrets: they are wiped on every way out.
+	defer func() {
+		for _, p := range parts {
+			clear(p)
+		}
+	}()
 	for i := 0; i < n; i++ {
 		m := emptyBIP39Mnemonic(nwords)
+		parts = append(parts, m)
 		inputWordsFlow(ctx, th, m, 0, fmt.Sprintf("Part %d of %d", i+1, n), wordEntryOpts{checksumGate: true})
 		// I1 guard: inputWordsFlow returns a PARTIAL slice on Back. Only a
 		// complete, checksum-valid part may be collected — else Entropy()
@@ -56,7 +63,6 @@ func combineSeedXORFlow(ctx *Context, th *Colors) (bip39.Mnemonic, bool) {
 		if !isMnemonicComplete(m) || !m.Valid() {
 			return nil, false
 		}
-		parts = append(parts, m)
 	}
 	seed, err := seedxor.Combine(parts)
 	if err != nil {
@@ -69,6 +75,7 @@ func combineSeedXORFlow(ctx *Context, th *Colors) (bip39.Mnemonic, bool) {
 		return nil, false
 	}
 	if !confirmSeedXORFingerprint(ctx, th, mfp) {
+		clear(seed)
 		return nil, false
 	}
 	return seed, true
