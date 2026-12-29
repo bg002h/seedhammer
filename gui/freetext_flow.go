@@ -568,8 +568,8 @@ const (
 		"%d more characters fit, but no machine reads it."
 	// The next two are for a text that fits at the smallest size and not at the
 	// one that was chosen, with a QR and without one.
-	ftChosenSizeLead = "The text does not fit at the size you chose. Go Back for a " +
-		"smaller one, or remove the QR: then no machine reads it."
+	ftChosenSizeLead = "Too long for the size you chose. Go Back for a smaller one. " +
+		"Removing the QR may help, but then no machine reads it."
 	ftChosenSizeError = "The text does not fit at the size you chose. Go Back for a " +
 		"smaller one, or shorten the Text field."
 	// A proof composition states its own faces and rungs, so both screens say

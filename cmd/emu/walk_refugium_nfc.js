@@ -123,7 +123,7 @@ async function typeSeed(present) {
   const words = SEED_WORDS.split(" ");
   await waitFor("Choose number of words");
   present("word count");
-  await tap([240, rowY(0, 2)], 300);   // 12 WORDS
+  await tap([240, rowY(0, 5)], 300);   // 12 WORDS
   await tap(CONFIRM, 400);
   await waitFor(`Word 1 of ${words.length}`);
   present("keyboard");

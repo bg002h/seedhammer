@@ -19,7 +19,7 @@ func TestTheSignedCopyIsShownWhereTheTxidIs(t *testing.T) {
 		t.Errorf("the plate does not carry %s:\n%s", number, got)
 	}
 	for _, asQR := range []bool{true, false} {
-		if got := strings.Join(transactionPostCutLines(c, asQR, 1), "\n"); !strings.Contains(got, "against TX 2DCF2B97,\nand SIGNED COPY against\nD5717C03.\n") {
+		if got := strings.Join(transactionPostCutLines(c, asQR, 1), "\n"); !strings.Contains(got, "against TX 2DCF2B97,\nand SIGNED COPY D5717C03.\n") {
 			t.Errorf("the last screen does not name %s:\n%s", number, got)
 		}
 	}

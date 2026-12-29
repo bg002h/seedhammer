@@ -1173,8 +1173,7 @@ func transactionPostCutLines(c txCandidate, qr bool, plates int) []string {
 		lines = append(lines,
 			"Check the txid it reports",
 			"against TX "+strings.ToUpper(c.tx.TxidDisplay[:8])+",",
-			"and SIGNED COPY against",
-			c.tx.SignedCopy()+".")
+			"and SIGNED COPY "+c.tx.SignedCopy()+".")
 	}
 	return append(lines, "",
 		"This machine has no camera",

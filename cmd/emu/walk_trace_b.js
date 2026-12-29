@@ -342,7 +342,7 @@ async function enterSeed(slotLabel, typed) {
     await tap([240, rowY(1, 3)], 300);   // TYPE IT
     await tap(CONFIRM, 400);
     await waitFor("Choose number of words");
-    await tap([240, rowY(0, 2)], 300);   // 12 WORDS
+    await tap([240, rowY(0, 5)], 300);   // 12 WORDS
     await tap(CONFIRM, 400);
     await typePhrase(typed, slotLabel);
   }
