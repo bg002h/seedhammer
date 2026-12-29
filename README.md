@@ -33,10 +33,11 @@ feature branches are kept intact):
 - **SLIP-39 recovery — BIP-39-vs-verbatim choice** — recovering a SLIP-39 backup
   engraves the recovered seed as BIP-39 words, which is correct for backups made
   from a BIP-39 phrase or the `mnemonic` toolkit. For a Trezor or other SLIP-39
-  wallet backup, choose **"Engrave 1st share"** at the post-recovery prompt to engrave
-  the words of the share you gave first verbatim, or use the
-  [mnemonic-toolkit](https://github.com/bg002h/mnemonic-toolkit) CLI to recover
-  off-device.
+  wallet, copy the shares themselves: enter each share and press the hammer on its
+  own screen, for **every** share of the backup. One share of a 2-of-3 restores
+  nothing, and **"Engrave 1st share"** at the post-recovery prompt cuts one share
+  only. The [mnemonic-toolkit](https://github.com/bg002h/mnemonic-toolkit) CLI
+  can recover such a backup off-device.
 - **BIP-39 Password** — a top-level program on the start screen that engraves a
   BIP-39 passphrase on its own plate, with two optional master-fingerprint fields (bare
   seed vs. passphrase-derived) and an opt-in QR carrying the passphrase and
@@ -182,13 +183,16 @@ machine in BOOTSEL: hold its button while connecting USB.
 
 ```sh
 $R --sh2-precheck                                       # read-only survey; records the CHIPID
+SER=$(for d in $(grep -l 2e8a /sys/bus/usb/devices/*/idVendor); do
+  cat "${d%/*}/serial"; done); echo "$SER"               # ONE line: this machine's serial (§5)
 $R --sh2-verify-slot 1 --key ~/.sh2/sh2-boot-key.pem    # MUST fail — slot 1 is blank
 $R --make-otp-json --key ~/.sh2/sh2-boot-key.pem --slot 1 --out ~/.sh2/my-otp.json
 #   now open my-otp.json yourself: exactly one top-level key, `bootkey1`,
 #   holding your fingerprint — and NO `crit1`, NO `boot_flags1`.
-picotool otp load ~/.sh2/my-otp.json                    # WRITE 1 — burns the key hash
+picotool otp load ~/.sh2/my-otp.json --ser "${SER:?}"   # WRITE 1 — burns the key hash
 $R --sh2-verify-slot 1 --key ~/.sh2/sh2-boot-key.pem    # must now pass. If it does not, STOP.
-picotool otp set -s BOOT_FLAGS1.KEY_VALID 0x2           # WRITE 2 — marks the slot valid
+#   WRITE 2 — marks slot 1 valid (slot 2: 0x4, slot 3: 0x8)
+picotool otp set -s BOOT_FLAGS1.KEY_VALID 0x2 --ser "${SER:?}"
 $R --sh2-verify-valid 1 --key ~/.sh2/sh2-boot-key.pem   # 0x3, KEY_INVALID 0, all 3 copies agree
 ```
 
@@ -196,6 +200,10 @@ The blank-slot check is run *before* the burn on purpose: seeing it fail is how
 you know it is a real check when it later passes. A slot marked valid whose
 contents are wrong is strictly worse than a blank slot, which is why write 2 is
 gated on the readback rather than bundled with write 1.
+
+These commands are for slot 1. If a failed burn moved you to slot 2 or 3, change
+the slot in **every** one of them, the last two included (§5, §6); the file then
+holds `bootkey2` or `bootkey3`.
 
 Two rules with no exceptions. Use `otp set -s` for the flags row and **never
 `otp load`** — `load` rewrites the row wholesale and can clear slot 0's valid
@@ -230,8 +238,9 @@ and looks exactly like firmware that failed to boot. Give PD negotiation a
 moment before concluding anything.
 
 Success is the normal home screen with **`(UNLOCKED)`** on the version line.
-That suffix is not a warning about a fault — it *is* the confirmation that the
-bootrom found two valid keys and ran the one you signed.
+That suffix is not a warning about a fault: the machine has two valid keys, and
+official firmware shows it from now on too. What tells you that **your** build
+runs is the version itself, `v0.0.0-bg` and the commit you built.
 
 If it does not boot, nothing is lost. Hold the button, plug USB back in, and
 flash the recovery image from step 1.
