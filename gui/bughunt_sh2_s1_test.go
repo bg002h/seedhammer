@@ -164,7 +164,6 @@ func TestBughuntSh204TypedSeedBackHalfTyped(t *testing.T) {
 // After a tag larger than the scan buffer was read to its end, the next small tag
 // scans.
 func TestSh2Row9(t *testing.T) {
-	t.Skip("deferred-minor: sh2-9")
 	sc := new(scanner)
 	big := bytes.NewReader(bytes.Repeat([]byte("A"), 9000))
 	first, err := sc.Scan(big)

@@ -36,9 +36,12 @@ func (s *scanner) Scan(r io.Reader) (any, error) {
 	if s.overflow {
 		// Discard the rest of the content.
 		s.n = 0
+		if err != nil {
+			// The content ends here, so the next read begins another one.
+			s.overflow = false
+		}
 		return nil, errScanOverflow
 	}
-	s.overflow = false
 	switch err {
 	case io.EOF:
 	case nil:
