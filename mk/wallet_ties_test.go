@@ -12,7 +12,7 @@ import (
 )
 
 // v01CorpusJSON is mnemonic-key's crates/mk-codec/src/test_vectors/v0.1.json at
-// 5fb02fbe, the cards of version 1. A new copy changes the sum with it.
+// 44898969, the cards of version 1. A new copy changes the sum with it.
 //
 //go:embed testdata/v0.1.json
 var v01CorpusJSON []byte
