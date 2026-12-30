@@ -152,7 +152,8 @@ func restoreDocScreen(ctx *Context, th *Colors, lines []string) {
 	doneBtn := &Clickable{Button: Button3, AltButton: Center}
 	pageBtn := &Clickable{Button: Button2}
 	dims := ctx.Platform.DisplaySize()
-	lineWidth := dims.X - 2*8
+	// Centred text of this width stays clear of the button column.
+	lineWidth := min(dims.X-2*8, 374)
 	screen := layout.Rectangle{Max: dims}
 	_, content := screen.CutTop(leadingSize)
 	content, _ = content.CutBottom(leadingSize)

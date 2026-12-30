@@ -329,6 +329,9 @@ prefix:
 	// after it, so that retry needs them hoisted first. Attempted and reverted
 	// rather than half-landed; see SPEC_back_button_loses_nothing.md.
 	seedIDs, gathered := gatherSlotSeeds(len(p.SelfSlots), func(i int) (int, bool) {
+		// The registry holds the seeds of the slots before this one and no other:
+		// a seed that Back left is wiped, and no screen or document names it.
+		reg.truncate(i)
 		return buildSeedForSlot(ctx, th, reg, p.SelfSlots[i])
 	})
 	if !gathered {

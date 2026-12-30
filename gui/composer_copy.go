@@ -623,6 +623,47 @@ func composerCopyLastPathEarly(path int, p md.SpendPath) string {
 		"On it, %s can spend %s. Keep it?", path, composerWhoSpends(p.Keys), since)
 }
 
+// composerCopyRemoveLock is asked above "Keep the lock" and "Remove the lock".
+// p still has its lock.
+func composerCopyRemoveLock(path int, p md.SpendPath) string {
+	who := composerWhoSpends(p.Keys)
+	if p.Keys != nil && p.Hash != nil {
+		who += " with the preimage"
+	}
+	return fmt.Sprintf("Path %d has a time lock: %s. Without it, %s can spend at any time.",
+		path, composerLockShort(*p.Lock), who)
+}
+
+// The restore document's words on passphrases (composerPassphraseLines). They speak
+// of this run: a key card may have been cut here earlier, and no card says whether
+// its seed had a passphrase.
+func composerCopyPassphraseNoSeed() string {
+	return "In this run no key of this wallet was made from a seed. This device cannot " +
+		"tell whether one of them needs a BIP-39 passphrase."
+}
+
+// composerCopyPassphraseWithout says what a passphrase is needed for. Another path
+// may open without it, also with the same words, so it does not speak for the whole
+// wallet.
+func composerCopyPassphraseWithout() string {
+	return "Without it, the keys that were made with it cannot be made again from the " +
+		"seed words. Keep it somewhere separate, and make sure whoever needs this backup " +
+		"can also get the passphrase."
+}
+
+func composerCopyPassphraseBelongsTo(f seedPassphraseFact) string {
+	return "The passphrase belongs to " + f.Label + seedFingerprintSuffix(f.MasterFP) + "."
+}
+
+func composerCopyPassphraseNotNeeded(f seedPassphraseFact) string {
+	return "Needs NO passphrase: " + f.Label + seedFingerprintSuffix(f.MasterFP) + "."
+}
+
+func composerCopyPassphraseOtherKeys() string {
+	return "The other keys of this wallet were not made from a seed in this run. This " +
+		"device cannot tell whether one of them needs a BIP-39 passphrase."
+}
+
 func composerCopyRefuseSlotCap() string {
 	return "This wallet already has 32 key slots."
 }
