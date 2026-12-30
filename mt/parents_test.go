@@ -132,7 +132,7 @@ func TestOneAnchorSettlesOneInput(t *testing.T) {
 func TestAFalseInputCountTakesNoMemory(t *testing.T) {
 	raw := make([]byte, 16_363)
 	raw[0] = 2
-	raw[4], raw[5], raw[6] = 0xfd, 0xe6, 0x3f // 16,358 inputs
+	raw[4], raw[5], raw[6] = 0xfd, 0x80, 0x3e // 16,000 inputs, fewer than the bytes that follow
 	n := testing.AllocsPerRun(10, func() {
 		if _, err := ParseTx(raw); err == nil {
 			t.Fatal("taken")
