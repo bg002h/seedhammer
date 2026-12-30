@@ -90,7 +90,7 @@ func TestPassphraseBackBip85(t *testing.T) {
 		defer quit()
 		typedPPSeed(ctx, frame)
 		backFromKeyboard(t, ctx, frame, "Enter Passphrase")
-		backFromQuestion(t, ctx, frame, "Word 1 of 12") // the seed step
+		backFromQuestion(t, ctx, frame, "A seed of 12 words is entered.") // the seed step
 	})
 }
 
@@ -208,7 +208,7 @@ func TestPassphraseBackMultisigVerify(t *testing.T) {
 		}
 		typedPPSeed(ctx, frame)
 		backFromKeyboard(t, ctx, frame, "Enter Passphrase")
-		backFromQuestion(t, ctx, frame, "Word 1 of 12") // the seed step
+		backFromQuestion(t, ctx, frame, "A seed of 12 words is entered.") // the seed step
 	})
 }
 

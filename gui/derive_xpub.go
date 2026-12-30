@@ -140,92 +140,59 @@ func seedEntryFlowTypedOnly(ctx *Context, th *Colors) (bip39.Mnemonic, bool) {
 	return seedEntryFlowTypedOnlyTitled(ctx, th, seedEntryTitle, "")
 }
 
+// seedEntryFlowResume is seedEntryFlow for a Back into a seed that is already
+// held (heldSeedFlow). With no seed held it is seedEntryFlow.
+func seedEntryFlowResume(ctx *Context, th *Colors, held bip39.Mnemonic) (bip39.Mnemonic, bool) {
+	return heldSeedFlow(ctx, th, held, seedEntryFlow)
+}
+
+// seedEntryFlowTypedOnlyResume is seedEntryFlowResume for the verify flows,
+// whose other seed can only be typed (seedEntryFlowTypedOnly).
+func seedEntryFlowTypedOnlyResume(ctx *Context, th *Colors, held bip39.Mnemonic) (bip39.Mnemonic, bool) {
+	return heldSeedFlow(ctx, th, held, seedEntryFlowTypedOnly)
+}
+
+// heldSeedFlow asks whether to keep the held seed or enter another one.
+//
+// A seed is kept whole or replaced whole. Back in the entry of another seed
+// returns to the question, with the held seed as it was; Back at the question
+// returns false, and the held seed stays the caller's to wipe. Once another
+// seed is entered the held one is wiped here.
+func heldSeedFlow(ctx *Context, th *Colors, held bip39.Mnemonic, enter func(*Context, *Colors) (bip39.Mnemonic, bool)) (bip39.Mnemonic, bool) {
+	if len(held) == 0 {
+		return enter(ctx, th)
+	}
+	for !ctx.Done {
+		cs := &ChoiceScreen{
+			Title:   seedEntryTitle,
+			Lead:    fmt.Sprintf("A seed of %d words is entered.", len(held)),
+			Choices: []string{"KEEP THIS SEED", "ENTER ANOTHER"},
+		}
+		choice, ok := cs.Choose(ctx, th)
+		if !ok {
+			return nil, false
+		}
+		if choice == 0 {
+			return held, true
+		}
+		if m, ok := enter(ctx, th); ok {
+			clear(held)
+			return m, true
+		}
+	}
+	return nil, false
+}
+
+// unfinishedSeedHook is a test-only seam to observe the words of an entry left
+// with Back (to assert they are wiped). nil in production. Mirrors
+// singleSigSeedHook.
+var unfinishedSeedHook func(bip39.Mnemonic)
+
 // seedEntryFlowTypedOnlyTitled is the keyboard-only entry under a caller-chosen
 // title. `wordPrefix` names the slot on the WORD screen, which is the long one
 // and therefore the one an operator is most likely to be looking at when they
 // lose track of which seed they are typing. It is short on purpose ("@0", not
 // the whole title): that line also carries the word counter.
-// seedEntryFlowResume is seedEntryFlow that RE-ENTERS with words already typed.
-//
-// Added 2026-08-19 for the operator directive "going back should lose nothing".
-// A step machine that sends Back to an earlier step is only honest if that step
-// comes back up holding what the operator put in it; re-offering a blank
-// keyboard would satisfy the control flow and lose the data anyway.
-//
-// prev == nil behaves exactly like seedEntryFlow, so callers that have nothing
-// to restore need no special case.
-//
-// The prefill works because inputWordsFlow fills its mnemonic IN PLACE: handing
-// it a populated slice resumes rather than restarts. The copy is deliberate --
-// the caller keeps ownership of its own buffer and its scrub, and a shared slice
-// would let this flow zero words the caller still needs.
-func seedEntryFlowResume(ctx *Context, th *Colors, prev bip39.Mnemonic) (bip39.Mnemonic, bool) {
-	if len(prev) == 0 {
-		return seedEntryFlow(ctx, th)
-	}
-	resume := make(bip39.Mnemonic, len(prev))
-	copy(resume, prev)
-	// USE THE RETURNED BOOL, do not infer Back from emptiness. The blank-entry
-	// path upstream can treat "still empty" as "backed out" because it starts
-	// empty; a RESUMED entry never is, so the same inference would report a Back
-	// as a confirmation and walk on with words the operator was trying to leave.
-	// inputWordsFlow returns false only from its Back button (gui.go:1052).
-	// SCRUB THE COPY ON EVERY PATH THAT DOES NOT HAND IT BACK. `resume` holds
-	// the operator's words; returning nil without zeroing it would leave a
-	// second live copy of the seed behind on exactly the Back that was meant to
-	// abandon it. On success the caller takes ownership and scrubs.
-	abandon := func() (bip39.Mnemonic, bool) {
-		for i := range resume {
-			resume[i] = 0
-		}
-		return nil, false
-	}
-	if _, confirmed := inputWordsFlow(ctx, th, resume, 0, "", wordEntryOpts{checksumGate: true, resuming: true}); !confirmed {
-		return abandon()
-	}
-	if isEmptyMnemonic(resume) {
-		return abandon()
-	}
-	return resume, true
-}
-
-// seedEntryFlowTypedOnlyResume is seedEntryFlowTypedOnly that RE-ENTERS with
-// words already typed, for a step machine whose Back returns to seed entry.
-//
-// Added 2026-08-19 with the verify flow's conversion. It is the typed-only twin
-// of seedEntryFlowResume: verify never offers NFC or the camera for a re-typed
-// seed, because the whole point of the readback is that the operator proves the
-// plate by hand.
-//
-// prev == nil behaves exactly like seedEntryFlowTypedOnly, so a first pass needs
-// no special case.
-//
-// USE THE RETURNED BOOL, do not infer Back from emptiness -- a resumed entry
-// never starts empty, so that inference would read a Back as a confirmation.
-// SCRUB THE COPY on every path that does not hand it back: `resume` holds the
-// operator's words, and returning nil without zeroing leaves a second live copy
-// behind on exactly the Back that was meant to abandon it.
-func seedEntryFlowTypedOnlyResume(ctx *Context, th *Colors, prev bip39.Mnemonic) (bip39.Mnemonic, bool) {
-	if len(prev) == 0 {
-		return seedEntryFlowTypedOnly(ctx, th)
-	}
-	resume := make(bip39.Mnemonic, len(prev))
-	copy(resume, prev)
-	abandon := func() (bip39.Mnemonic, bool) {
-		for i := range resume {
-			resume[i] = 0
-		}
-		return nil, false
-	}
-	if _, confirmed := inputWordsFlow(ctx, th, resume, 0, "", wordEntryOpts{checksumGate: true, resuming: true}); !confirmed {
-		return abandon()
-	}
-	if isEmptyMnemonic(resume) {
-		return abandon()
-	}
-	return resume, true
-}
-
 func seedEntryFlowTypedOnlyTitled(ctx *Context, th *Colors, title, wordPrefix string) (bip39.Mnemonic, bool) {
 	cs := &ChoiceScreen{Title: title, Lead: "Choose number of words", Choices: []string{"12 WORDS", "24 WORDS"}}
 	for {
@@ -238,7 +205,12 @@ func seedEntryFlowTypedOnlyTitled(ctx *Context, th *Colors, title, wordPrefix st
 		if confirmed && !isEmptyMnemonic(mnemonic) {
 			return mnemonic, true
 		}
-		// Back out of word entry without finishing -> re-show the count picker.
+		// Back out of word entry without finishing -> wipe what was typed and
+		// re-show the count picker.
+		if unfinishedSeedHook != nil {
+			unfinishedSeedHook(mnemonic)
+		}
+		clear(mnemonic)
 	}
 }
 

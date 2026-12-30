@@ -586,10 +586,10 @@ func TestBip85BackStepsBackAndLosesNothing(t *testing.T) {
 			t.Fatal("Back at the params LEFT bip85DeriveFlow — the pre-2026-08-19 behaviour")
 		}
 
-		// BACK again must return to the SEED — and it must hold the words, so
-		// the screen is a word entry rather than the 12/24 word-count picker.
+		// BACK again must return to the SEED — and it must hold the words, and
+		// say so, rather than show the 12/24 word-count picker.
 		click(&ctx.Router, Button1)
-		c, ok := pumpUntil(frame, "1:", 160)
+		c, ok := pumpUntil(frame, "A seed of 12 words is entered.", 160)
 		if !ok {
 			t.Fatalf("Back at the passphrase did not return to a seed screen holding "+
 				"the typed words; got %q", c)

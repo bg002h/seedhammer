@@ -101,8 +101,8 @@ func singleSigInputs(ctx *Context, th *Colors, a *singleSigAnswers, step int) (o
 		}
 		switch step {
 		case singleSigSeed:
-			// Resumes holding the words, so a Back from the script picker does
-			// not blank a seed the operator already typed.
+			// A Back from the script picker asks whether to keep the seed, so
+			// it does not blank one the operator already typed.
 			m, got := seedEntryFlowResume(ctx, th, a.mnemonic)
 			if !got {
 				return false

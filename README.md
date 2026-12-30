@@ -79,6 +79,8 @@ CLI builds the payloads they read:
   or a card whose seed is not a plain 12 or 24 word English seed, is cut as
   text only. Engrave Text offers its QR as usual. The default build keeps its
   QR plates.
+- **`ms1` cards of a wallet run** — cut on the same plate as a typed `ms1`
+  string, in capital letters: TEXT + QR or TEXT ONLY.
 
 These formats back up arbitrary wallet descriptors across multiple plates. The
 standard NFC scanner can also accept a valid `ms1` seed string. For secret

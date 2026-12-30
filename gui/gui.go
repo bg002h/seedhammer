@@ -1088,23 +1088,6 @@ type wordEntryOpts struct {
 	// arrows, Center and runes, so a nav-slot button structurally cannot reach
 	// Fragment.
 	terminator bool
-	// resuming draws the SAME `done` affordance, but only while every slot is
-	// already filled -- the state a Back into a completed entry lands in.
-	//
-	// It exists because "going back should lose nothing" (2026-08-19 operator
-	// directive) was NOT true without it, and measurably so: the commit path
-	// below skips filled slots and confirms on running off the end, so an
-	// operator returning to a full 12-word entry could only get out of it
-	// FORWARDS by retyping word 1. Eleven words survived the Back and one did
-	// not, which is a strange contract to explain and a pointless thing to
-	// retype.
-	//
-	// It does not weaken §8c's rule that `done` "cannot appear where a length is
-	// already known": here the length is known AND satisfied, and the button
-	// confirms exactly the words the operator already confirmed once. A partial
-	// resume never draws it, so a short mnemonic still cannot be terminated
-	// early.
-	resuming bool
 	// titlePrefix names WHOSE words these are, keeping the "Word N of M" counter
 	// rather than replacing it the way the `title` parameter does.
 	//
@@ -1214,7 +1197,7 @@ func inputWordsFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic, selected 
 		}
 		// §8c: `done` ends variable-length entry. Only drawn when the caller
 		// asked for it, so it cannot appear where a length is already known.
-		if (opt.terminator || (opt.resuming && entered() == len(mnemonic))) && doneBtn.Clicked(ctx) {
+		if opt.terminator && doneBtn.Clicked(ctx) {
 			return entered(), true
 		}
 		for okBtn.Clicked(ctx) {
@@ -1282,7 +1265,7 @@ func inputWordsFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic, selected 
 		// DRAWN AND HANDLED BY THE SAME CONDITION. The paragraph below is why:
 		// an undrawn Clickable installs no touch target, so a `done` that is
 		// accepted but not drawn is unreachable on the machine.
-		if opt.terminator || (opt.resuming && entered() == len(mnemonic)) {
+		if opt.terminator {
 			// §8c's terminator is a SCREEN-LEVEL button, and drawing it is what
 			// makes it one. layoutNavigation is also what installs the touch
 			// target (op.Input, gui.go:2053), and this panel is driven by
@@ -2727,6 +2710,9 @@ func validateMdmk(pl Platform, s, title, footer string) ([]string, []Plate, erro
 // validateMdmkStrings is validateMdmk over a PACKED plate: the strings
 // bundlePlatePlan put on one plate, as separate paragraphs, verbatim (I-4).
 //
+// This is for md1, mk1 and mr1 strings; an ms1 string has plates of its own
+// (validateMS1String).
+//
 // A ONE-STRING PLATE IS BYTE-FOR-BYTE WHAT IT ALWAYS WAS -- the three variants,
 // the same paragraph, the same order -- which is what keeps every non-bundle
 // caller (mdmkFlow, unlockEngraveFlow, deriveXpubFlow) and their goldens
@@ -2764,10 +2750,14 @@ func kitTextOnlyLayout(pl Platform, strs []string, title, footer string) ([]stri
 var plateMarkHook func(title, footer string)
 
 // validateMdmkStringsMode is validateMdmkStrings with the kit door's one
-// switch: textOnly drops the QR variants of a one-string plate.
+// switch: textOnly drops the QR variants of a one-string plate. An ms1 string is
+// a seed and gets the seed-string plates instead (validateMS1String).
 func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, textOnly bool) ([]string, []Plate, error) {
 	if plateMarkHook != nil {
 		plateMarkHook(title, footer)
+	}
+	if slices.ContainsFunc(strs, isMS1String) {
+		return validateMS1String(pl, strs, title, footer, textOnly)
 	}
 	params := pl.EngraverParams()
 	const qrScale = 3
@@ -2776,24 +2766,9 @@ func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, t
 		Paragraphs []backup.Paragraph
 	}
 	var engravings []textEngraving
-	var seedQR engrave.Engraving
-	if len(strs) == 1 && (textOnly || noMS1QR(strs[0])) {
-		// No QR of an ms1 string in the Refugium build. An ms1 seed card's
-		// TEXT + QR is the SeedQR plate instead, cut ahead of TEXT ONLY.
+	if len(strs) == 1 && textOnly {
 		engravings = []textEngraving{
 			{"TEXT ONLY", []backup.Paragraph{{Text: strs[0]}}},
-		}
-		if !textOnly {
-			c, err := codex32.New(strs[0])
-			if err == nil && ms1SeedQRReason(c) == "" {
-				seedQR, err = unlockCodex32SeedQRPlan(params, c, title)
-				if err != nil {
-					return nil, nil, err
-				}
-				if seedStringPlanHook != nil {
-					seedStringPlanHook(seedQR)
-				}
-			}
 		}
 	} else if len(strs) == 1 {
 		qrc, err := qr.Encode(strs[0], qr.L)
@@ -2813,14 +2788,6 @@ func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, t
 	var validLabels []string
 	var validEngravings []Plate
 	var lastErr error
-	if seedQR != nil {
-		if p, err := toPlate(seedQR, params); err != nil {
-			lastErr = err
-		} else {
-			validLabels = append(validLabels, "TEXT + QR")
-			validEngravings = append(validEngravings, p)
-		}
-	}
 	for _, e := range engravings {
 		plate := backup.Text{
 			Paragraphs: e.Paragraphs,
