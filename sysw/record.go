@@ -19,6 +19,10 @@ const (
 	// requires the bytes to PARSE as one transaction (see Classify), so the
 	// prefix cannot smuggle arbitrary bytes into a non-secret class.
 	TxPrefix = "tx:"
+	// ParentPrefix carries a transaction without its witnesses, as lowercase hex: the
+	// one that made a pay-to-anchor output which another transaction here spends. Its
+	// hash proves that coin (mt.Parents). Nothing is engraved from it.
+	ParentPrefix = "parent:"
 )
 
 type Class int
@@ -41,6 +45,9 @@ const (
 	// path. Classification already proved it parses; no confirmation walk
 	// exists for it. Same secrecy reasoning as ClassMt.
 	ClassTx
+	// ClassParent is a parent:-prefixed transaction without its witnesses. Not
+	// secret, as ClassTx.
+	ClassParent
 	// ClassKey, ClassHash, ClassNow are the wallet-policy COMPOSER's records
 	// (SPEC_wallet_policy_composer.md §6a; SPEC_systemwide_payloads.md 5.3):
 	// a cosigner's [fingerprint/path]xpub, a sha256 digest for a hashlock, and
@@ -105,6 +112,8 @@ func DecodeBody(record string) ([]byte, error) {
 		body = record[len(PassPrefix):]
 	case strings.HasPrefix(record, TxPrefix):
 		body = record[len(TxPrefix):]
+	case strings.HasPrefix(record, ParentPrefix):
+		body = record[len(ParentPrefix):]
 	default:
 		return nil, errors.New("sysw: not an encoded record")
 	}
@@ -150,6 +159,12 @@ func Classify(record string) Class {
 			if _, err := mt.ParseTx(b); err == nil {
 				return ClassTx
 			}
+		}
+		return ClassUnknown
+	}
+	if strings.HasPrefix(record, ParentPrefix) {
+		if b, err := DecodeBody(record); err == nil && (mt.Parents{}).Add(b) == nil {
+			return ClassParent
 		}
 		return ClassUnknown
 	}

@@ -224,6 +224,20 @@ func cardKeyOf(record string) (card, int, bool) {
 	return card{}, 0, false
 }
 
+// MTParents reads the `parent:` records among these; others are passed over.
+func MTParents(records []string) mt.Parents {
+	parents := mt.Parents{}
+	for _, r := range records {
+		if Classify(r) != ClassParent {
+			continue
+		}
+		if b, err := DecodeBody(r); err == nil {
+			_ = parents.Add(b) // Classify has read it.
+		}
+	}
+	return parents
+}
+
 // MTUnconfirmed returns the indices of the ClassMt records that are NOT
 // decode-confirmed -- `[mt-decode]`, the mt sibling of MDMKUnconfirmed above,
 // converging on me-cli's sysw::mt::mt_unconfirmed (Rust primary).
@@ -231,13 +245,16 @@ func cardKeyOf(record string) (card, int, bool) {
 // Grouped by chunk_set_id (every mt1 is chunked; there is no non-chunked form
 // and therefore no uniq arm). A group confirms only when it is COMPLETE, the
 // bytes PARSE as one serialized Bitcoin transaction, and the set id equals
-// the top 20 bits of the display txid -- mt.Decode is all three. Reassembly
+// the top 20 bits of the display wtxid -- mt.Decode is all three. Reassembly
 // alone confirms nothing for mt: any complete set of BCH-valid strings
 // reassembles, which is exactly the smuggling channel §5.3.2 names.
 //
 // Indices are into the CALLER'S slice; nothing here refuses anything -- an
 // unconfirmed record loads and counts as SECRET for flag evaluation.
+//
+// The `parent:` records of the same slice prove its pay-to-anchor inputs.
 func MTUnconfirmed(records []string) []int {
+	parents := MTParents(records)
 	groups := make(map[uint32][]int)
 	var order []uint32 // map order is randomised; the walk must not be
 	var out []int
@@ -266,7 +283,7 @@ func MTUnconfirmed(records []string) []int {
 		for j, i := range idxs {
 			set[j] = strings.TrimSpace(records[i])
 		}
-		if _, err := mt.Decode(set); err != nil {
+		if _, err := mt.DecodeWith(set, parents); err != nil {
 			out = append(out, idxs...)
 		}
 	}

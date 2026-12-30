@@ -72,7 +72,7 @@ type syswRecord struct {
 	// unconfirmed is `[mdmk-decode]` (§12.6) for a ClassMDMK record — the
 	// payload does not contain the complete card set this record belongs to,
 	// or that set does not reassemble and decode — and `[mt-decode]` for a
-	// ClassMt record (complete, parses as a transaction, txid binds). Always
+	// ClassMt record (complete, parses as a transaction, wtxid binds). Always
 	// false for every other class.
 	//
 	// Set ONCE, at load, for the same reason `class` is: classification is

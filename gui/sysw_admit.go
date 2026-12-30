@@ -87,11 +87,12 @@ var admitted = map[syswProgram]map[sysw.Class]bool{
 		sysw.ClassPhrase:   true,
 	},
 	progBip85: {sysw.ClassMnemonic: true, sysw.ClassCodex32Secret: true, sysw.ClassPassphrase: true},
-	// Engrave Transaction consumes exactly the two transaction record forms.
+	// Engrave Transaction consumes exactly the two transaction record forms, and the
+	// parents that prove their pay-to-anchor inputs.
 	// NO seed class and no passphrase: the program signs nothing and derives
 	// nothing, so admitting a secret would grant a capability the flow has no
 	// use for — least privilege, same reasoning as progWalletPolicy.
-	progTransaction: {sysw.ClassMt: true, sysw.ClassTx: true},
+	progTransaction: {sysw.ClassMt: true, sysw.ClassTx: true, sysw.ClassParent: true},
 }
 
 // admits reports whether a program may consume a class.
