@@ -22,6 +22,7 @@ var (
 	errEncodePath      = errors.New("mk: invalid path")
 	errEncodeCompact   = errors.New("mk: compact-73 length mismatch")
 	errEncodeNetwork   = errors.New("mk: network does not match the xpub version")
+	errNoShortPath     = errors.New("mk1: this origin path has no short form")
 	// The key-origin rules of mk-codec 0.6.0 (bytecode/encode.rs
 	// check_key_rules, R2-R4): mint-time refusals only.
 	errEncodeMasterParentFP = errors.New("mk: depth-0 key has a non-zero parent fingerprint")
@@ -186,8 +187,13 @@ func encodeBytecode(card Card) ([]byte, error) {
 		hdr |= fingerprintFlagMask
 	}
 
-	pathBytes, err := encodePath(comps)
-	if err != nil {
+	var pathBytes []byte
+	if card.ShortPath {
+		var ok bool
+		if pathBytes, ok = encodeShortPath(comps); !ok {
+			return nil, errNoShortPath
+		}
+	} else if pathBytes, err = encodePath(comps); err != nil {
 		return nil, err
 	}
 
@@ -319,6 +325,52 @@ func standardPathIndicator(comps []uint32) (byte, bool) {
 		}
 	}
 	return 0, false
+}
+
+// oneByteIndicator returns the byte of the short form that names comps by
+// itself, the inverse of oneBytePath.
+func oneByteIndicator(comps []uint32) (byte, bool) {
+	for i := range 256 {
+		if p := oneBytePath(byte(i)); p != nil && slices.Equal(p, comps) {
+			return byte(i), true
+		}
+	}
+	return 0, false
+}
+
+// encodeShortPath is the short form of comps (mk-codec encode_short_path). A
+// path has none when the standard table has it (one byte already), or when the
+// two tables of the short form do not name it.
+func encodeShortPath(comps []uint32) ([]byte, bool) {
+	if _, ok := standardPathIndicator(comps); ok {
+		return nil, false
+	}
+	if ind, ok := oneByteIndicator(comps); ok {
+		return []byte{ind}, true
+	}
+	if len(comps) < 3 {
+		return nil, false
+	}
+	account := comps[2] &^ uint32(hardenedBit)
+	// At most one row has these steps, so the order of the map does not show.
+	// steps hardens every step, so a path with a step that is not matches none.
+	for ind, row := range accountPaths {
+		if slices.Equal(row.steps(account), comps) {
+			return appendLEB128([]byte{ind}, account), true
+		}
+	}
+	return nil, false
+}
+
+// HasShortPath reports whether path has a short form, so that a card at it can
+// be written with ShortPath. A path that does not parse has none.
+func HasShortPath(path string) bool {
+	comps, err := resolvePath(path)
+	if err != nil {
+		return false
+	}
+	_, ok := encodeShortPath(comps)
+	return ok
 }
 
 // appendLEB128 appends the unsigned LEB128 encoding of v (the inverse of

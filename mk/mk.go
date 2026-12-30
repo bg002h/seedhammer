@@ -179,6 +179,7 @@ type Card struct {
 	Fingerprint string    // 8 lowercase hex, or "" if absent
 	WalletTies  [][4]byte // the wallets the card names, ascending; empty: it names none
 	Xpub        string    // base58 "xpub…"/"tpub…"
+	ShortPath   bool      // the origin path is in its short form on the card
 }
 
 type chunkFrag struct {
@@ -334,6 +335,9 @@ func decodeBytecode(b []byte) (Card, error) {
 		}
 		fp = hex.EncodeToString(fpb)
 	}
+	// The card keeps the form of its path: written again in the other one, it
+	// would be other content, with another chunk_set_id.
+	shortPath := cur < len(b) && isShortIndicator(b[cur])
 	comps, err := decodePath(read)
 	if err != nil {
 		return Card{}, err
@@ -349,7 +353,7 @@ func decodeBytecode(b []byte) (Card, error) {
 	if err != nil {
 		return Card{}, err
 	}
-	card := Card{Network: network, Path: pathString(comps), Fingerprint: fp, WalletTies: ties, Xpub: xpub}
+	card := Card{Network: network, Path: pathString(comps), Fingerprint: fp, WalletTies: ties, Xpub: xpub, ShortPath: shortPath}
 	if err := checkKeyRules(card); err != nil {
 		return Card{}, err
 	}
@@ -373,6 +377,82 @@ var standardPaths = map[byte][]uint32{
 	0x15: {h(48), h(1), h(0), h(2)},
 	0x16: {h(48), h(1), h(0), h(1)},
 	0x17: {h(87), h(1), h(0)},
+}
+
+// oneBytePath is the steps of the path that the short form writes as the one
+// byte ind, or nil for any other byte (mk-codec bytecode/path.rs): taproot
+// multisig and the two bg002h templates at account 0, and the 32 Refugium seats
+// of key round 0.
+func oneBytePath(ind byte) []uint32 {
+	switch ind {
+	case 0x08:
+		return []uint32{h(48), h(0), h(0), h(3)}
+	case 0x0a:
+		return []uint32{h(270028), h(0), h(0), h(0)}
+	case 0x0b:
+		return []uint32{h(270028), h(0), h(0), h(1)}
+	case 0x18:
+		return []uint32{h(48), h(1), h(0), h(3)}
+	case 0x1a:
+		return []uint32{h(270028), h(1), h(0), h(0)}
+	case 0x1b:
+		return []uint32{h(270028), h(1), h(0), h(1)}
+	}
+	switch {
+	case ind >= 0x40 && ind <= 0x5f:
+		return []uint32{h(270028), h(0), h(uint32(ind - 0x40))}
+	case ind >= 0x60 && ind <= 0x7f:
+		return []uint32{h(270028), h(1), h(uint32(ind - 0x60))}
+	}
+	return nil
+}
+
+// accountPath is a path of the short form that takes an account number A:
+// m/purpose'/coin'/A', or m/purpose'/coin'/A'/last' when hasLast.
+type accountPath struct {
+	purpose, coin, last uint32
+	hasLast             bool
+}
+
+func (p accountPath) steps(account uint32) []uint32 {
+	out := []uint32{h(p.purpose), h(p.coin), h(account)}
+	if p.hasLast {
+		out = append(out, h(p.last))
+	}
+	return out
+}
+
+// accountPaths is mk-codec's ACCOUNT_PATHS: the indicators that are followed by
+// the account number, as LEB128 without the hardening bit.
+var accountPaths = map[byte]accountPath{
+	0x21: {purpose: 44, coin: 0},
+	0x22: {purpose: 49, coin: 0},
+	0x23: {purpose: 84, coin: 0},
+	0x24: {purpose: 86, coin: 0},
+	0x25: {purpose: 48, coin: 0, last: 2, hasLast: true},
+	0x26: {purpose: 48, coin: 0, last: 1, hasLast: true},
+	0x27: {purpose: 87, coin: 0},
+	0x28: {purpose: 48, coin: 0, last: 3, hasLast: true},
+	0x29: {purpose: 270028, coin: 0},
+	0x2a: {purpose: 270028, coin: 0, last: 0, hasLast: true},
+	0x2b: {purpose: 270028, coin: 0, last: 1, hasLast: true},
+	0x31: {purpose: 44, coin: 1},
+	0x32: {purpose: 49, coin: 1},
+	0x33: {purpose: 84, coin: 1},
+	0x34: {purpose: 86, coin: 1},
+	0x35: {purpose: 48, coin: 1, last: 2, hasLast: true},
+	0x36: {purpose: 48, coin: 1, last: 1, hasLast: true},
+	0x37: {purpose: 87, coin: 1},
+	0x38: {purpose: 48, coin: 1, last: 3, hasLast: true},
+	0x39: {purpose: 270028, coin: 1},
+	0x3a: {purpose: 270028, coin: 1, last: 0, hasLast: true},
+	0x3b: {purpose: 270028, coin: 1, last: 1, hasLast: true},
+}
+
+// isShortIndicator reports whether ind begins a path in the short form.
+func isShortIndicator(ind byte) bool {
+	_, account := accountPaths[ind]
+	return account || oneBytePath(ind) != nil
 }
 
 func decodePath(read func(int) ([]byte, error)) ([]uint32, error) {
@@ -411,6 +491,28 @@ func decodePath(read func(int) ([]byte, error)) ([]uint32, error) {
 		out := make([]uint32, len(p))
 		copy(out, p)
 		return out, nil
+	}
+	if p := oneBytePath(ind); p != nil {
+		return p, nil
+	}
+	if row, ok := accountPaths[ind]; ok {
+		account, err := readLEB128(read)
+		if err != nil {
+			return nil, err
+		}
+		if account >= hardenedBit {
+			return nil, errPathComponent
+		}
+		comps := row.steps(account)
+		// A path that has one byte is written with that byte, not with an
+		// account number.
+		if _, ok := standardPathIndicator(comps); ok {
+			return nil, errPathComponent
+		}
+		if _, ok := oneByteIndicator(comps); ok {
+			return nil, errPathComponent
+		}
+		return comps, nil
 	}
 	return nil, fmt.Errorf("mk: invalid path indicator byte: 0x%02x", ind)
 }
