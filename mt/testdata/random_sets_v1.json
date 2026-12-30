@@ -1,0 +1,989 @@
+{
+ "comment": "Random signed transactions of a Bitcoin Core 31.1 regtest node (seed 20261230). The strings are those of `mt encode`, whole, damaged in 1 to 4 symbols, one missing, two signings mixed, of the older set number, or with one byte of the transaction wrong under right checksums. `takes` names, by wtxid, the transactions that may be read from a list.",
+ "transactions": [
+  {
+   "raw": "020000000001031a0e70ea276482df63de46752a34d9f3b0bd351cd1f311f4a679868c133b85e9130000006a473044022052ad87648d135ac12910f875899a0cfd803b4f7ab616cdde9cae5b07ca496c4002205e536383e279f7692380c87769310331bc68446ff00de0c2b44a74e54ed07cee012103b933079f32e081b4c5b8c4cd873dac00414930fcab42878cc01f93bd7ef02251fdffffff1a0e70ea276482df63de46752a34d9f3b0bd351cd1f311f4a679868c133b85e9090000006a473044022001be0c58d6351f08ac273f08b0cb1094a3b8ff82fdecb3709af3a45d37ffeaef022018e88daa5473088f8cd709ceb63ba365e4b7a9be65780624b52074c91eaa5d3801210342d335356804f21d19fa670c3a91f9de2bd8e7afac906a3e070c22b48c7aac8dfdffffff1a0e70ea276482df63de46752a34d9f3b0bd351cd1f311f4a679868c133b85e90200000000fdffffff0380470400000000002251202d4493fe5c758f8b1a8b84477264925603d9170404401e34696769450f89e0751a9e0100000000001976a914910020a79a58ae5f6cd8eb807fe835b151d8ea5b88acb4f50d000000000016001474590f122a1bb67769a98fa550e9bf7680b7c2960000024730440220366b315f8eedc116d7e310ce3423db302931bfc2cdb1016e31f23d642fc05c4402206f5c6ba3a1371c189041702b7f120ea739dddb473c35ce8c19c32592cd3232940121037bf3e8097bebfa0a1f92c1648f7e5a55751e92fcf3db6c00781d6ece955a27e8a8000000",
+   "txid": "10134fb87975b6581f5dae3a5991a486222d84bc967cd2ce2846da05a1e2ddff",
+   "wtxid": "cffd4e3ebf716517f945c8fb99574715052c719c65431fbe4cad25bd2c9c0dc3"
+  },
+  {
+   "raw": "02000000000101b60fc644f5d235c5429b42dda65a4558756194b3cea638769f540f70164237110300000000fdffffff01bab80b0000000000160014cf4c71037199893a16ae027f1fea931d0c1e049804004730440220656a787423b137eaa9963795cfec0e9238a619509b6cb7710fb697ab02e43a0f0220424796f95cb454df7ca9dc9e4e4cbea24909d268ca6808fcc00c17fe7b0f377c0147304402204a68633a1e37ce873f44151b1ed8bc3fe85e9f60aac2e8f63119aed8766c7a4d0220031cf31459355e70e8aeda95fa68b4769ef896f8e387003ddc707d032b39172a0169522102147bd0d1d2b01576a496f6713e65734cbd91c026acc8521a0ab77fb98b8b24112103ad706be5faf84411b7641c9b8abc4598ef2558e21ee16a72b10bd35a7b693bb221033c28e338d2d91e292b6dda2fb21d864c326f59b0418080871bf039fbf2a8476953ae6b000000",
+   "txid": "0a822d39ebf5e8840c1698bdcdbf25260646c1f27403dee59d60cb6ef557005d",
+   "wtxid": "8bc5d42fa83a310d6a1abd5838490cd63334de9c5c853f37f0825aa0a18ba529"
+  },
+  {
+   "raw": "02000000000101b60fc644f5d235c5429b42dda65a4558756194b3cea638769f540f70164237110300000000fdffffff01bab80b0000000000160014cf4c71037199893a16ae027f1fea931d0c1e049804004730440220656a787423b137eaa9963795cfec0e9238a619509b6cb7710fb697ab02e43a0f0220424796f95cb454df7ca9dc9e4e4cbea24909d268ca6808fcc00c17fe7b0f377c014730440220187883d802626495126ee2d2c6b9e78d23828ef06d55431fd4d761a21cf82ecb02201bd39f905f90d04e870243c0b3af202bb0f4de471dda82ec6eb1bda625e06bd40169522102147bd0d1d2b01576a496f6713e65734cbd91c026acc8521a0ab77fb98b8b24112103ad706be5faf84411b7641c9b8abc4598ef2558e21ee16a72b10bd35a7b693bb221033c28e338d2d91e292b6dda2fb21d864c326f59b0418080871bf039fbf2a8476953ae6b000000",
+   "txid": "0a822d39ebf5e8840c1698bdcdbf25260646c1f27403dee59d60cb6ef557005d",
+   "wtxid": "d513f92c03e276e8f9deefa228d9b2d434015454db332aeae039c2e3ad26609c"
+  },
+  {
+   "raw": "02000000000102a4240290d800a5001b85adc547109d328c94080fe5a1630d67ae6e0a8394037b110000006a473044022060c240463776157f6e3bb2653b4a7fddcdf2bafe75539c67fc7991d97aeb6cd402203e3f1be88e339857fd5f23205e8414bf2b3f9875981455466e8674b94f0e6ef0012102b9191a88c3b2efa1b65afdd2843cc05d91e1c463f99c81eecd3355d44ef008e2feffffffa4240290d800a5001b85adc547109d328c94080fe5a1630d67ae6e0a8394037b1e00000000feffffff01a0151b00000000001976a9147b552edfc4b0e9a2116a05eaf3e8255aea9308a788ac000247304402205269587bdc881c77ff31668c644a1b6c393a2357be43ea3df5ead7526a4e92830220458db9bba09eba45b3dc0f41b1455f9727480ebd93dfb3e20d8981b6b698e58a0121035e38560ae15c1a840ccde1c519d89aa6ec759c6ba5980f7e9dd733ca1a29930780000000",
+   "txid": "cafd5a596aad89cfc9e50de04e1f0b0304b5c0e4f231e806f4d818dfaa4a3bf0",
+   "wtxid": "0cb5ee9ac6fe0e0efe15a11a157ec247f228f2191bf1c7a20a9095761b63a175"
+  },
+  {
+   "raw": "0200000001a4240290d800a5001b85adc547109d328c94080fe5a1630d67ae6e0a8394037b130000006a473044022043a5e9594d701ef5d3b4dc8d9e1b4ef42b347f84ce1afe44176443426b5cc84602206485a4864c5b75db9c2823ba935b1349fd748767fe26ab6e8ee2f4bb7f12498c012102add60493bb5df374462adbbc2a785247e55ca2bb6f438b374dd2ddb3e4e22d41feffffff01339c160000000000160014e8674e90ef7e445cf732f18913a12df8d35b692b46000000",
+   "txid": "4289b8c75e728f467e50dac06f9388a722ee73bc96c27adcb4c0855564220a3b",
+   "wtxid": "4289b8c75e728f467e50dac06f9388a722ee73bc96c27adcb4c0855564220a3b"
+  },
+  {
+   "raw": "0200000001a4240290d800a5001b85adc547109d328c94080fe5a1630d67ae6e0a8394037b090000006a47304402200187c1c2057d410a01b858b2e49da4f94fa29aed4f33eb13d58cba635263b97302201c887f82f1c60729124aa6feba05e4fff64330bba77da5bb5168372c8fd15e4a0121033248164a8928b931e2a6bdfec82dc432762a9af2a67f97d4bc326a34d81d31cbfeffffff01364a03000000000017a9142cb2618cc3ec7b9af4276800ed82cee4e3e0f7cc8704000000",
+   "txid": "aafad643a71021647fa4cf4033c4b1c9556e39a1c92b8696b713195e04bde0b3",
+   "wtxid": "aafad643a71021647fa4cf4033c4b1c9556e39a1c92b8696b713195e04bde0b3"
+  },
+  {
+   "raw": "020000000001010c857bd7bbe6e5cb765c97af34903c3a74fd4837bf00e4dd021a91b71a1364980c000000232200208c9fa5af2c35b4a47f389785274c601826cee33991d76a148bb559776b75ba12ffffffff015a9f120000000000160014a096c8b30c750af4189aad316ccd407ea1259fe50400473044022001c7f751915ff029910589526c1ee8cfdae46872a6807e5e055fc8ec2dd4df3402205c50d1c54339ecc76ef073e54ecc4383f09ccaf230e4bc5ca8d3b5fbd9e64f81014730440220680d452b2adc9888db26a9f8d57ca12c65abbe74a5270254dfb413040bef91e402206ec12abe7f13ea4ba52538329a63c5774eb529fd9aa7a13c49f2aa9ecc4996fb0169522102147bd0d1d2b01576a496f6713e65734cbd91c026acc8521a0ab77fb98b8b24112103ad706be5faf84411b7641c9b8abc4598ef2558e21ee16a72b10bd35a7b693bb221033c28e338d2d91e292b6dda2fb21d864c326f59b0418080871bf039fbf2a8476953ae99000000",
+   "txid": "6097c7498e04baf9fc825c65c2d28e29fd4c8d43ad2d7194541fd022d3dff88c",
+   "wtxid": "0279f403725d0192bb0fcdee312316613a4260ed59d560b1a775a2b5406ce347"
+  },
+  {
+   "raw": "020000000001010c857bd7bbe6e5cb765c97af34903c3a74fd4837bf00e4dd021a91b71a1364980c000000232200208c9fa5af2c35b4a47f389785274c601826cee33991d76a148bb559776b75ba12ffffffff015a9f120000000000160014a096c8b30c750af4189aad316ccd407ea1259fe50400473044022001c7f751915ff029910589526c1ee8cfdae46872a6807e5e055fc8ec2dd4df3402205c50d1c54339ecc76ef073e54ecc4383f09ccaf230e4bc5ca8d3b5fbd9e64f810147304402205819367837d21fcf08e9f7377000a54da2c1b7e86d685f4c49ca54a1f8708152022018cfb122566b074baf5ac918016de1548a8206193e41073a7617b970cbbe26f00169522102147bd0d1d2b01576a496f6713e65734cbd91c026acc8521a0ab77fb98b8b24112103ad706be5faf84411b7641c9b8abc4598ef2558e21ee16a72b10bd35a7b693bb221033c28e338d2d91e292b6dda2fb21d864c326f59b0418080871bf039fbf2a8476953ae99000000",
+   "txid": "6097c7498e04baf9fc825c65c2d28e29fd4c8d43ad2d7194541fd022d3dff88c",
+   "wtxid": "36b788af50b0f0d9495d62e86c32bd744b329d356a84bf36b673a5f199db7838"
+  },
+  {
+   "raw": "020000000001025b7e0fd8d195e2b337449baaa1780d3502e617c86600544f5db2de090746ba56060000001716001482526ba60230f4d0d154b5d2c552ad5a0eba402ffeffffff5b7e0fd8d195e2b337449baaa1780d3502e617c86600544f5db2de090746ba561d00000000feffffff026bec0a000000000017a914b1f841642067e9b3555dbb2b19ee1963e7d7a90a8700000000000000002b6a29e071d3a445f2ff9828af3809e9d08dc0fcfdcfcbc6bad34c0c567ebf8812e4838f548e10a60fbee39902473044022057cc14c2a3a8bdaba66423112e65a7ef1409dd9ceee7c63ea90a982e94d867b6022064156233afd661aced814f2c09c240053ab8dedd34e5ab4520a86cca2f7f0f35012102bf818a8d88a349ed1a02cbc85931eebe0d811a72c7b9fe6782cc732bc162e3070140df4c4fc8aca74ac9c82e4ec0c212ac2299226207bb270d0189e2a937476479c1b81f50215abd793c02c5dadf86b5357c66c52e05f6e8ee99484fdaed686f5c5903000000",
+   "txid": "ba47ce64547d5cf6c9ff41385a39b9fa37669855151e5b887d369fd5e935f419",
+   "wtxid": "702b28049e0bef72a56823691c2f58058f8eb778cbcb89d30705a536f9bd2bbe"
+  },
+  {
+   "raw": "020000000001015b7e0fd8d195e2b337449baaa1780d3502e617c86600544f5db2de090746ba560400000000fdffffff01d0bd1c000000000017a91440603ee36859b1c8711702d6766eed36a954920f8702473044022042b04404d826680f664a0ecb35cfb9213be19431be84962dd46e8fc880cc3bd20220175a0409c0eb93284c246a9cfadb9797f0f13106b2ae45b33bf26d3f6d2d7c270121022b5d4170adca7614918f780918871a9e820f1adad0c0e31d14a505303763417389000000",
+   "txid": "186fddc0fd9a22cda89f57b5546d50ddf082972ae0bb05abaa7dbd88e380a795",
+   "wtxid": "d62100488f47d89835f7f85bf2bb83e182a65f757eea1bc28e2a52b1cad6bb2c"
+  },
+  {
+   "raw": "02000000000102206e1d785633e956f994b53ac3f1179aa2bdab2bb8e4056d70b0f71fb4aa70e100000000fc00473044022059fffebc8c23dc165263ad4382103798eca7d18f90ac0f4df5296c179c2bd53f022066a8b399b326f18aaa9bc36d8bb3e01851a780744e2ff8b431529e1fa7e40d9f01473044022025be881a879adf4443148fa3342a21ad8ad452b32be76f6e3d115ef4dd2aa97e02206022834a03695ddd6749f101577e204cf058d5f4bdf38b0da5448087353cb4c3014c69522102147bd0d1d2b01576a496f6713e65734cbd91c026acc8521a0ab77fb98b8b24112103ad706be5faf84411b7641c9b8abc4598ef2558e21ee16a72b10bd35a7b693bb221033c28e338d2d91e292b6dda2fb21d864c326f59b0418080871bf039fbf2a8476953aeffffffff8ee8249e25fb6415f248aab8bfa4e2f8d78fffbca5192f0ec28c7ab8fd7f4a040d00000000ffffffff01b18728000000000017a914c6952c4586ca30e1ff7fef622be04e633d1b779087000140fc7346bc571358e70fab2710117eb57f69f1be91f10cd303c4491e27e54324f649670c15283687887dec3f7994f757c140e78fda38f6cd08022a8cfec92ae7ad4b000000",
+   "txid": "b5a8fd7522ac05c3867e63479b0ac72f52b6b915fb9c90dc462383e80476cada",
+   "wtxid": "7ace80043260ba37efb2e7c380211f7230a213107e2514bbdbb867cca416625c"
+  },
+  {
+   "raw": "020000000178b776aadfbd71641403f15a99e61b792ed9435e061d1331413f79ffc4586cc001000000fc00473044022039a7798e49b234b51a2672d38b65be267b0e373811d0213f10458f73e17608ee02206e0ba7ea9a3af2b85a922dd7d52655008c3413bf9e6891c81e13adc032a071c20147304402202c2475ab8ea9c90d1b8e7b91d352a9bf320bca6967c5f1719011c33d14fa0228022050165f914ff785b109361fa7cbcb7be266b7c661109dcda0fd6b18940a0fa9ab014c69522102147bd0d1d2b01576a496f6713e65734cbd91c026acc8521a0ab77fb98b8b24112103ad706be5faf84411b7641c9b8abc4598ef2558e21ee16a72b10bd35a7b693bb221033c28e338d2d91e292b6dda2fb21d864c326f59b0418080871bf039fbf2a8476953aeffffffff01d5091700000000001600143be686616bed492f641e40f7be0f515108e7d79396000000",
+   "txid": "d6e865220ed652d70909434f1b5795d0a99144da009db917f81ec7cf7588120e",
+   "wtxid": "d6e865220ed652d70909434f1b5795d0a99144da009db917f81ec7cf7588120e"
+  },
+  {
+   "raw": "020000000178b776aadfbd71641403f15a99e61b792ed9435e061d1331413f79ffc4586cc001000000fc00473044022039a7798e49b234b51a2672d38b65be267b0e373811d0213f10458f73e17608ee02206e0ba7ea9a3af2b85a922dd7d52655008c3413bf9e6891c81e13adc032a071c20147304402200f626870ab4df3a0984ede1d4dfb01abd05665494a9beedfbf795c9c7c1784d302201c93c506b0d4e5ef99988fb8387b1f47cba997a55e76b9bfa53455d6c7dee3dd014c69522102147bd0d1d2b01576a496f6713e65734cbd91c026acc8521a0ab77fb98b8b24112103ad706be5faf84411b7641c9b8abc4598ef2558e21ee16a72b10bd35a7b693bb221033c28e338d2d91e292b6dda2fb21d864c326f59b0418080871bf039fbf2a8476953aeffffffff01d5091700000000001600143be686616bed492f641e40f7be0f515108e7d79396000000",
+   "txid": "14ab241dd30a7f7aaac3bcb5d27cc3ccbf3735b673c21cd5d0cbb2f075160c27",
+   "wtxid": "14ab241dd30a7f7aaac3bcb5d27cc3ccbf3735b673c21cd5d0cbb2f075160c27"
+  },
+  {
+   "raw": "02000000000104a60ce32191d58f977f03782ac9aa36c64a98e7b34efcef53dad0d059cb6af0cb0000000000feffffff88216a75aa496afadb4ebf2353a034c11c18803bfb134ea6de415de93221a7f50b0000006a47304402204a8e5220088fc1695c2c1dd67af410534b78a40127e2f2ccb675340613a7542b02204f6e5b502079958bc3cc2e7c80a6c01fa3fd877ece9d35b4b878fb72e8101333012103abb1dab58eef30f22aad3f72a99e557ab5cdcac0c580b762457c8079a7704948feffffff88216a75aa496afadb4ebf2353a034c11c18803bfb134ea6de415de93221a7f51e00000000feffffff88216a75aa496afadb4ebf2353a034c11c18803bfb134ea6de415de93221a7f5070000006a47304402205c628cf034afa71c3a00db8942b0b18821945eb835557c54f9dec0e5ef80aa93022020713694137cd3bf93cf74f375337ac8a4e332033416ce5853437c0774f3c1580121039f73ec0b68e1dffc4c32428554cbe99d728f890b7e2712fb2937e1c2ad28877cfeffffff02b3763c00000000001976a9140688a3510be6ff85708a2f6f681b7f7b8eb5a4a988ac0000000000000000036a0196040047304402201eec2037cba2ff5a2603db7d2cb384b3e6e2368ea099fe0cd2033406e5d5cbe202201c193ab6ee600373316b5353047cdd7c4e22b16151bedf453306426834e707210147304402206b193a8f16d3a30ca107bffe437712ab3a74f9c02bba74f9e3da8a8cc90d2d5d02200cce25f58d5d217ab8d5bf3e0b3d546d7ae51957e9ddf33fabb99a37a49418600169522102147bd0d1d2b01576a496f6713e65734cbd91c026acc8521a0ab77fb98b8b24112103ad706be5faf84411b7641c9b8abc4598ef2558e21ee16a72b10bd35a7b693bb221033c28e338d2d91e292b6dda2fb21d864c326f59b0418080871bf039fbf2a8476953ae0002473044022033973cefee90e52bed30927620e49313ea003262b6ae4873dd35ec7b7998bee1022039467d45881c2823907ed2421caba11bf0add59d48d3be85e48a5f8c01b1372801210395399257be17b3008020645cfee1240ed457960004367520f46f0c8de325939a007e000000",
+   "txid": "9128206c84610f66b945d285f5de7453ca579ed0381cbe200550b05b56944963",
+   "wtxid": "5682679ea0854f611a5e734a2f68a7e003b0e21516da8696c77f527aec4144d3"
+  },
+  {
+   "raw": "0200000000010188216a75aa496afadb4ebf2353a034c11c18803bfb134ea6de415de93221a7f50500000017160014564a21d51c2cd383423aef6149869ac911535f94feffffff0118dd0a000000000017a91429b5923e9d7ca639e10c9ca02395252dab7581df8702473044022006bea2df19f2c4c96a8bc7e0bf06f51b6c4c98d6fd264190c84b39c499b629c902205e13521bfad50827c7379f3e045955ec09a6743d83ef03c6799f592cce8a223e012103e20ece3413a5e2d1162a2b3991b876247d5f27371a47f836c493b89a13bb67e14c000000",
+   "txid": "8354682fde335abd1c1fe9dcb919df644aff4d16184a0d1724682a5268eaa7a7",
+   "wtxid": "aa47bf1be8e1db79201c40d2ba4140a3e9c890eb506e42f3cfaba4dd98255e39"
+  },
+  {
+   "raw": "020000000275a89be8266bc68b3d02679645770fdace3c0f5dcf688c5a184e19f04e5e7912070000006a47304402203ee6fd3a41f939662ab776077de7ca56c1c9b03b06e1151107fadb6d3406ce1f02206d86f4da9f593db51383b6829bc24491536ba008e65fd70d5b4c9492372ba55e0121038bcef3eadc2985f642c5640fd0eb5aa472b2516f41cd5e22680b9480ef266200fdffffffd540bd266054e67860204b52a727f69a2f92bb2c2698196c3e479e41aeeada5801000000fc0047304402205fdd3f19514de556376d24785b4361b439fdba8159f6fb6eda49b32010a90f76022048d409a0479dbd042159f3715ac8392ffc1e0fb88de85ef6aa1465603b294cbc014730440220465a8b1e785877f629259f6bb2873bc59747877a7ac047996f8b3c86fb6d8293022026f8bdfc6db45cc24b0d23798cc93da706fb698c274c7e81c73dc2c5fa0cc7c6014c69522102147bd0d1d2b01576a496f6713e65734cbd91c026acc8521a0ab77fb98b8b24112103ad706be5faf84411b7641c9b8abc4598ef2558e21ee16a72b10bd35a7b693bb221033c28e338d2d91e292b6dda2fb21d864c326f59b0418080871bf039fbf2a8476953aefdffffff03541f02000000000017a91486768277bbd6ba8e50aa1ec01148a47f05d4510787f85208000000000022512076c57210ac27bd9bf33999e74c115e6e472b61992a68312cc1c047c0a22e3604f8782300000000001976a9140dbd2b2a51beddf85fa1e94a1d767723bbb49d6088ac5c000000",
+   "txid": "a2a0629a874e3afc91a858bff9c4bec58a5678990b908605bd522cecf019ced2",
+   "wtxid": "a2a0629a874e3afc91a858bff9c4bec58a5678990b908605bd522cecf019ced2"
+  },
+  {
+   "raw": "0200000000010175a89be8266bc68b3d02679645770fdace3c0f5dcf688c5a184e19f04e5e79120800000000fdffffff0161ab01000000000017a914e9e1a5eb60c088a6571646527784723aa69575f1870140a111ba7a83397cd4251257a6993e9cbb82a3cf3676155587682ccb0174b01a9fcc7e69175b4509ab9cb9f4b925d927597c6cd72f0439e6512a1497b9c8cbad8da2000000",
+   "txid": "f7c9daa96de598fc64f9ac8c000d49ca72f70fb77948cc139f87e7f6c096f136",
+   "wtxid": "e3c9b73e005b3ab7c2bc322e5b2b6180028762cfb50cdcbf20facec190284534"
+  }
+ ],
+ "cases": [
+  {
+   "kind": "015 whole #189",
+   "strings": [
+    "mt1p30zaqqgqqxyyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhqxfay0sfjsrme4",
+    "mt1p30zaqqgqqy0sq5wvzyqgsy56rr8g0r0n588azp2xc7mz7rl6z7nas24shg7cc3ntkcwek857zxgrj5t0vtv5",
+    "mt1p30zaqqgqqgrc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6u6cqqqqqc4f5aqe75hv3n",
+    "mt1p30zaqqgqq9f5pzqqcu7v29jd27wr52ak54lf5tga57lzt03cu8qq7acuraqv4nj9e2q954ych663pwzz6tlg",
+    "mt1p30zaqqgqqpzypsqqqqqr7lllllqxatszcqqqqqqqqkqq2v7nr3qdcenzf6z6hqylcla2f36f7ax3jnu425qu",
+    "mt1p30zaqqgqqqqgqqqqqqqyqmvr7xgn6aydw9g2d59hdxtfz4satpjjeuaf3cw604grmszeprwsc0hxzhsh88rv",
+    "mt1p30zaqqgqq8d0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjx025nte7h75hq",
+    "mt1p30zaqqgqqr4vpwgws0qgsyy3ukl9wtg4xl0j5ae8jwfjl2yjgf6f5v56qglnqqc9l70v8nw4272whqnhymfe",
+    "mt1p30zaqqgqqzps0qfxqyqprnq3qzypjk57r5ywcn064fjcmetnlvp6fr3fse2zdkedm3p7mfw8hz92z24dzlvc"
+   ],
+   "takes": [
+    "8bc5d42fa83a310d6a1abd5838490cd63334de9c5c853f37f0825aa0a18ba529"
+   ]
+  },
+  {
+   "kind": "015 damaged #190",
+   "strings": [
+    "mt1p30zaqqgqqqqgqqqqqqqyqmvr7xgn6aydw9g2d59hdxtfz4satpjjeuaf3cw604grmszeprwsc0hxzhsh88rv",
+    "mt1p30zaqqgqqpzypsqqqqqr7lllllqxatszcqqqqqqqqkqq2v7nr3qdcenzf6z6hqylcla2f36f7ax3jnu425qu",
+    "mt1p30zaqqgqqzps0qfxqyqprnq3qzypjk57r5ywcn064fjcmetnlvp6fr3fse2zdkedm3p7mfw8hz92z24dzlvc",
+    "mt1p30zaqqgqqr4vpwgws0qgsyy3ukl9wtg4xl0j5ae8jwfjl2yjgf6f5v56qglnqqc9l70v8nw4272whqnhymfe",
+    "mt1p30taqqgqqy0sq5wvzyqgsy56rr8g0r0n588azp2xc7mq7rl6z7nas24shg7cc3ntwcwek857zxgrj5t0vtv5",
+    "mt1p30zaqqgqq9f5pzqqcu7v29jd27wr52ak54lf5tga57lzt03cu8qq7acuraqv4nj9e2q954ych663pwzz6tlg",
+    "mt1p30zaqqgqqxyyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhqxfay0sfjsrme4",
+    "mt1p30zaqqgqq8d0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjx025nte7h75hq",
+    "mt1p30zaqqgqqgrc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6u6cqqqqqc4f5aqe75hv3n"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "015 damaged copy beside #193",
+   "strings": [
+    "mt1p30zaqqgqqqqgqqqqqqqyqmvr7xgn6aydw9g2d59hdxtfz4satpjjeuaf3cw604grmszeprwsc0hxzhsh88rv",
+    "mt1p30zaqqgqqpzypsqqqqqr7lllllqxatszcqqqqqqqqkqq2v7nr3qdcenzf6z6hqylcla2f36f7ax3jnu425qu",
+    "mt1p30zaqqgqqzps0qfxqyqprnq3qzypjk57r5ywcn064fjcmetnlvp6fr3fse2zdkedm3p7mfw8hz92z24dzlvc",
+    "mt1p30zaqqgqqr4vpwgws0qgsyy3ukl9wtg4xl0j5ae8jwfjl2yjgf6f5v56qglnqqc9l70v8nw4272whqnhymfe",
+    "mt1p30zaqqgqqy0sq5wvzyqgsy56rr8g0r0n588azp2xc7mz7rl6z7nas24shg7cc3ntkcwek857zxgrj5t0vtv5",
+    "mt1p30zaqqgqq9f5pzqqcu7v29jd27wr52ak54lf5tga57lzt03cu8qq7acuraqv4nj9e2q954ych663pwzz6tlg",
+    "mt1p30zaqqgqqxyyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhqxfay0sfjsrme4",
+    "mt1p30zaqqgqq8d0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjx025nte7h75hq",
+    "mt1p30zaqqgqqgrc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6u6cqqqqqc4f5aqe75hv3n",
+    "mt1p30zaqqgqqzps0qfxqyqprnq3qzypjk57r5ywcn064fjcmetnlvp6fr3ssepzdkedm3p7mfw8hz92z24dzlvc"
+   ],
+   "takes": [
+    "8bc5d42fa83a310d6a1abd5838490cd63334de9c5c853f37f0825aa0a18ba529"
+   ]
+  },
+  {
+   "kind": "015 string missing #194",
+   "strings": [
+    "mt1p30zaqqgqqqqgqqqqqqqyqmvr7xgn6aydw9g2d59hdxtfz4satpjjeuaf3cw604grmszeprwsc0hxzhsh88rv",
+    "mt1p30zaqqgqqpzypsqqqqqr7lllllqxatszcqqqqqqqqkqq2v7nr3qdcenzf6z6hqylcla2f36f7ax3jnu425qu",
+    "mt1p30zaqqgqqzps0qfxqyqprnq3qzypjk57r5ywcn064fjcmetnlvp6fr3fse2zdkedm3p7mfw8hz92z24dzlvc",
+    "mt1p30zaqqgqqr4vpwgws0qgsyy3ukl9wtg4xl0j5ae8jwfjl2yjgf6f5v56qglnqqc9l70v8nw4272whqnhymfe",
+    "mt1p30zaqqgqqy0sq5wvzyqgsy56rr8g0r0n588azp2xc7mz7rl6z7nas24shg7cc3ntkcwek857zxgrj5t0vtv5",
+    "mt1p30zaqqgqq9f5pzqqcu7v29jd27wr52ak54lf5tga57lzt03cu8qq7acuraqv4nj9e2q954ych663pwzz6tlg",
+    "mt1p30zaqqgqqxyyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhqxfay0sfjsrme4",
+    "mt1p30zaqqgqq8d0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjx025nte7h75hq"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "015 two signings mixed #195",
+   "strings": [
+    "mt1p65flqqgqqqqgqqqqqqqyqmvr7xgn6aydw9g2d59hdxtfz4satpjjeuaf3cw604grmszeprw6z4vnu63rgeh7",
+    "mt1p65flqqgqqpzypsqqqqqr7lllllqxatszcqqqqqqqqkqq2v7nr3qdcenzf6z6hqylcla2f36ry8ayv7ap925w",
+    "mt1p65flqqgqqzps0qfxqyqprnq3qzypjk57r5ywcn064fjcmetnlvp6fr3fse2zdkedm3p7mfwddc7lu85edpc2",
+    "mt1p30zaqqgqqr4vpwgws0qgsyy3ukl9wtg4xl0j5ae8jwfjl2yjgf6f5v56qglnqqc9l70v8nw4272whqnhymfe",
+    "mt1p65flqqgqqy0sq5wvzyqgsps7yrmqpxyey4zfhw95kxh8nc6guz3mcx642rrl2dwcdzrnuzuyhl34h0cx48em",
+    "mt1p65flqqgqq9evpzqx7nn7g9lyxsf6rsys7qkwhjq2as7n0yw8w6stkxavda5cj7q675q954ymtmmfrrfpuqzq",
+    "mt1p30zaqqgqqxyyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhqxfay0sfjsrme4",
+    "mt1p30zaqqgqq8d0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjx025nte7h75hq",
+    "mt1p30zaqqgqqgrc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6u6cqqqqqc4f5aqe75hv3n"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "015 two signings whole #198",
+   "strings": [
+    "mt1p30zaqqgqqr4vpwgws0qgsyy3ukl9wtg4xl0j5ae8jwfjl2yjgf6f5v56qglnqqc9l70v8nw4272whqnhymfe",
+    "mt1p65flqqgqqxyyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhqvn8l6wynyv9d8",
+    "mt1p30zaqqgqqy0sq5wvzyqgsy56rr8g0r0n588azp2xc7mz7rl6z7nas24shg7cc3ntkcwek857zxgrj5t0vtv5",
+    "mt1p65flqqgqqqqgqqqqqqqyqmvr7xgn6aydw9g2d59hdxtfz4satpjjeuaf3cw604grmszeprw6z4vnu63rgeh7",
+    "mt1p65flqqgqqy0sq5wvzyqgsps7yrmqpxyey4zfhw95kxh8nc6guz3mcx642rrl2dwcdzrnuzuyhl34h0cx48em",
+    "mt1p65flqqgqqpzypsqqqqqr7lllllqxatszcqqqqqqqqkqq2v7nr3qdcenzf6z6hqylcla2f36ry8ayv7ap925w",
+    "mt1p30zaqqgqqxyyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhqxfay0sfjsrme4",
+    "mt1p30zaqqgqq8d0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjx025nte7h75hq",
+    "mt1p30zaqqgqq9f5pzqqcu7v29jd27wr52ak54lf5tga57lzt03cu8qq7acuraqv4nj9e2q954ych663pwzz6tlg",
+    "mt1p30zaqqgqqpzypsqqqqqr7lllllqxatszcqqqqqqqqkqq2v7nr3qdcenzf6z6hqylcla2f36f7ax3jnu425qu",
+    "mt1p30zaqqgqqgrc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6u6cqqqqqc4f5aqe75hv3n",
+    "mt1p65flqqgqq8d0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjv4s0x45lr32rj",
+    "mt1p65flqqgqqgrc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6u6cqqqqq8qtwtzevdwwvz",
+    "mt1p30zaqqgqqqqgqqqqqqqyqmvr7xgn6aydw9g2d59hdxtfz4satpjjeuaf3cw604grmszeprwsc0hxzhsh88rv",
+    "mt1p65flqqgqqr4vpwgws0qgsyy3ukl9wtg4xl0j5ae8jwfjl2yjgf6f5v56qglnqqc9l70v8nwlsy3mfdjrt9at",
+    "mt1p65flqqgqqzps0qfxqyqprnq3qzypjk57r5ywcn064fjcmetnlvp6fr3fse2zdkedm3p7mfwddc7lu85edpc2",
+    "mt1p30zaqqgqqzps0qfxqyqprnq3qzypjk57r5ywcn064fjcmetnlvp6fr3fse2zdkedm3p7mfw8hz92z24dzlvc",
+    "mt1p65flqqgqq9evpzqx7nn7g9lyxsf6rsys7qkwhjq2as7n0yw8w6stkxavda5cj7q675q954ymtmmfrrfpuqzq"
+   ],
+   "takes": [
+    "8bc5d42fa83a310d6a1abd5838490cd63334de9c5c853f37f0825aa0a18ba529",
+    "d513f92c03e276e8f9deefa228d9b2d434015454db332aeae039c2e3ad26609c"
+   ]
+  },
+  {
+   "kind": "015 old numbers #199",
+   "strings": [
+    "mt1pp2pzqqgqqqqgqqqqqqqyqmvr7xgn6aydw9g2d59hdxtfz4satpjjeuaf3cw604grmszeprwyjm80l74d2ruw",
+    "mt1pp2pzqqgqqpzypsqqqqqr7lllllqxatszcqqqqqqqqkqq2v7nr3qdcenzf6z6hqylcla2f36a5fkc06e08sl7",
+    "mt1pp2pzqqgqqzps0qfxqyqprnq3qzypjk57r5ywcn064fjcmetnlvp6fr3fse2zdkedm3p7mfwnak4rlrsh0mn6",
+    "mt1pp2pzqqgqqr4vpwgws0qgsyy3ukl9wtg4xl0j5ae8jwfjl2yjgf6f5v56qglnqqc9l70v8nwpq2682fkdflkm",
+    "mt1pp2pzqqgqqy0sq5wvzyqgsy56rr8g0r0n588azp2xc7mz7rl6z7nas24shg7cc3ntkcwek852gjc20aw4p0nk",
+    "mt1pp2pzqqgqq9f5pzqqcu7v29jd27wr52ak54lf5tga57lzt03cu8qq7acuraqv4nj9e2q954yvaw2cu88ch0q2",
+    "mt1pp2pzqqgqqxyyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhqjrf5xdqh2wlxh",
+    "mt1pp2pzqqgqq8d0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjj97y6ksmdnsgz",
+    "mt1pp2pzqqgqqgrc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6u6cqqqqqdcmlj4zj4963m"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "015 wrong byte, right checksums #200",
+   "strings": [
+    "mt1p30zaqqgqqqqgqqqqqqqyqmvr7xgn6aydw9g2d59hdxtfz4satpjjeuaf3cw604grmszeprwsc0hxzhsh88rv",
+    "mt1p30zaqqgqqpzypsqqqqqr7lllllqxatszcqqqqqqqqkqq2v7nr3qdcenzf6z6hqylcla2f36f7ax3jnu425qu",
+    "mt1p30zaqqgqqzps0qfxqyqprnq4czypjk57r5ywcn064fjcmetnlvp6fr3fse2zdkedm3p7mfwge5gcse6mawxt",
+    "mt1p30zaqqgqqr4vpwgws0qgsyy3ukl9wtg4xl0j5ae8jwfjl2yjgf6f5v56qglnqqc9l70v8nw4272whqnhymfe",
+    "mt1p30zaqqgqqy0sq5wvzyqgsy56rr8g0r0n588azp2xc7mz7rl6z7nas24shg7cc3ntkcwek857zxgrj5t0vtv5",
+    "mt1p30zaqqgqq9f5pzqqcu7v29jd27wr52ak54lf5tga57lzt03cu8qq7acuraqv4nj9e2q954ych663pwzz6tlg",
+    "mt1p30zaqqgqqxyyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhqxfay0sfjsrme4",
+    "mt1p30zaqqgqq8d0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjx025nte7h75hq",
+    "mt1p30zaqqgqqgrc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6u6cqqqqqc4f5aqe75hv3n"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "015 two payments #203",
+   "strings": [
+    "mt1pel75qqwqqfqwqywpqqqqqqqqpz2ysz63ynlew8trutr29cg3mjvjf9vq7ezuzqgsq7x35kwrlqzauc42ps2v",
+    "mt1p30zaqqgqqqqgqqqqqqqyqmvr7xgn6aydw9g2d59hdxtfz4satpjjeuaf3cw604grmszeprwsc0hxzhsh88rv",
+    "mt1p30zaqqgqqxyyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhqxfay0sfjsrme4",
+    "mt1pel75qqwqqzql9yjmzqqgs9u5mrs038namfywqvsamfxypnr0rgg3hlqr0qc26y5a89fmg8cj29hvufhadxcg",
+    "mt1pel75qqwqqgagnkfqklv00yvaf2xnvl8v9ax5wdruc37jn8np5vzvact6gzqqqqqq8allll75ewmg8wygaq77",
+    "mt1pel75qqwqqdt3468gfhrsvfqsts9dl3yr4888wak3euxh8gcxwrykfv6v3jjsqjzqmm705qjhfps9j8c8h7jl",
+    "mt1pel75qqwqqracqjzqaexvre7vhqsx6vtwxyekrnmtqqg9ynpl9tg2rcesqljw7haupz287l7j0kxl2777vtar",
+    "mt1pel75qqwqqw004l5zsljtqkfrm7tf2h285jlneakmqq0qwkan54tgn732qqqqqqauy9xhhvwj8wl",
+    "mt1p30zaqqgqqgrc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6u6cqqqqqc4f5aqe75hv3n",
+    "mt1pel75qqwqqpayfsqqqqdfrnq3qzypf2mpmy35f44sffzru8tzv6pn7cqw6002mpdnw7njh9kz6t8gapzutzvr",
+    "mt1pel75qqwqqvgspzqdntx90camwpzmt7xyxwxs3akvpfxxlu9nd3q9hrru3avshuqhzyqgsx7zgk2kmaf8393f",
+    "mt1p30zaqqgqq8d0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjx025nte7h75hq",
+    "mt1p30zaqqgqqpzypsqqqqqr7lllllqxatszcqqqqqqqqkqq2v7nr3qdcenzf6z6hqylcla2f36f7ax3jnu425qu",
+    "mt1pel75qqwqqxqgsp36yd4f28xzy03ntsnn4k8w3kte9h4xlx27qxyj6jqaxfr6496wqpyyp5yn0ppfuantfaq0",
+    "mt1pel75qqwqqqqgqqqqqqqyp35rnsagnkfqklv00yvaf2xnvl8v9ax5wdruc37jn8np5vzvac2yxxq3fqefsw3h",
+    "mt1pel75qqwqqylll35rnsagnkfqklv00yvaf2xnvl8v9ax5wdruc37jn8np5vzvact6gfqqqqqwjtykfktrerrw",
+    "mt1p30zaqqgqq9f5pzqqcu7v29jd27wr52ak54lf5tga57lzt03cu8qq7acuraqv4nj9e2q954ych663pwzz6tlg",
+    "mt1p30zaqqgqqr4vpwgws0qgsyy3ukl9wtg4xl0j5ae8jwfjl2yjgf6f5v56qglnqqc9l70v8nw4272whqnhymfe",
+    "mt1pel75qqwqq86v6n26qy7gw3n7n8psafr7w790vw0tavjp4rupcvy26gc74v3h7lllllrg88q8gr9y82sfynt7",
+    "mt1pel75qqwqq2d9zslz0qw5dfuqgqqqqqqqqew653fygqyzne5k9wtakd36uq0l5rtv23mr49k8m66xafal0d46",
+    "mt1pel75qqwqqt3zktfagdqqqqqqqqzcqpgazepufz5xakwa56nra92r5m7a5qklpfvqqqqfrnq4wqq8x2gn2pcr",
+    "mt1pel75qqwqq9dfrnq3qzyqqmurzc6c637z9vyuls3vxtzz228w8lst77evmsnte6ghfhll4w7yd2989ug0h370",
+    "mt1p30zaqqgqqy0sq5wvzyqgsy56rr8g0r0n588azp2xc7mz7rl6z7nas24shg7cc3ntkcwek857zxgrj5t0vtv5",
+    "mt1p30zaqqgqqzps0qfxqyqprnq3qzypjk57r5ywcn064fjcmetnlvp6fr3fse2zdkedm3p7mfw8hz92z24dzlvc"
+   ],
+   "takes": [
+    "8bc5d42fa83a310d6a1abd5838490cd63334de9c5c853f37f0825aa0a18ba529",
+    "cffd4e3ebf716517f945c8fb99574715052c719c65431fbe4cad25bd2c9c0dc3"
+   ]
+  },
+  {
+   "kind": "057 whole #743",
+   "strings": [
+    "mt1pg2ymqqyqqpqqqqq6j8xpzqygzr5h54jntsrm6a8dxu3k0pknh59v68lpxwrtlyg9mygdpxkp68dhkdwpvm98",
+    "mt1pg2ymqqyqqztnyyvq3qvjz6fpjvtd6ah8pgywafxkcnf87hfpm8lcn2km5wut6tklcjfxxqz2kk857gjhwhq5",
+    "mt1pg2ymqqyqqqqgqqqqqp5sjq9yxcqzjsqxu94hz5wyyax2xfgzq0ukskxrt84ehq4qu5qda3xju3rutqqhd322",
+    "mt1pg2ymqqyqqryyp2m4syjwa4mum5gc4dh0p20pfy0e2u52ak7sutxaxa9hdnun3z6s07llll7yv57hjjsgcr2q",
+    "mt1pg2ymqqyqqyqyeec9sqqqqqqqqkqq2wse6wjrhhu3zu7ue0rzgn5ykl356mdy45vqqqqq803cdlpl0ze9w"
+   ],
+   "takes": [
+    "4289b8c75e728f467e50dac06f9388a722ee73bc96c27adcb4c0855564220a3b"
+   ]
+  },
+  {
+   "kind": "057 damaged #744",
+   "strings": [
+    "mt1pz2ymqqyqqqqgqqqqqp5sjq99xcqzjsqxu94hz5wyyax2xfgzq0ukskxrt84e6q4qu5qda3xju3rutqqhd3n2",
+    "mt1pg2ymqqyqqpqqqqq6j8xpzqygzr5h54jntsrm6a8dxu3k0pknh59v68lpxwrtlyg9mygdpxkp68dhkdwpvm98",
+    "mt1pg2ymqqyqqztnyyvq3qvjz6fpjvtd6ah8pgywafxkcnf87hfpm8lcn2km5wut6tklcjfxxqz2kk857gjhwhq5",
+    "mt1pg2ymqqyqqryyp2m4syjwa4mum5gc4dh0p20pfy0e2u52ak7sutxaxa9hdnun3z6s07llll7yv57hjjsgcr2q",
+    "mt1pg2ymqqyqqyqyeec3sqqqqqqqqkqq2wse6wjrhhu3zu7ue0rzgu5ykl356mdy45vqqqqq803cdlpl0ze9w"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "057 damaged copy beside #747",
+   "strings": [
+    "mt1pg2ymqqyqqqqgqqqqqp5sjq9yxcqzjsqxu94hz5wyyax2xfgzq0ukskxrt84ehq4qu5qda3xju3rutqqhd322",
+    "mt1pg2ymqqyqqpqqqqq6j8xpzqygzr5h54jntsrm6a8dxu3k0pknh59v68lpxwrtlyg9mygdpxkp68dhkdwpvm98",
+    "mt1pg2ymqqyqqztnyyvq3qvjz6fpjvtd6ah8pgywafxkcnf87hfpm8lcn2km5wut6tklcjfxxqz2kk857gjhwhq5",
+    "mt1pg2ymqqyqqryyp2m4syjwa4mum5gc4dh0p20pfy0e2u52ak7sutxaxa9hdnun3z6s07llll7yv57hjjsgcr2q",
+    "mt1pg2ymqqyqqyqyeec9sqqqqqqqqkqq2wse6wjrhhu3zu7ue0rzgn5ykl356mdy45vqqqqq803cdlpl0ze9w",
+    "mt1pg2ymqqyqqqqgqqqqqp5sjq9yxcqzjsqxu94hzcwyyax2xfgzq0ukskxr784ehq4qu5qda3xju3rutq0hd322"
+   ],
+   "takes": [
+    "4289b8c75e728f467e50dac06f9388a722ee73bc96c27adcb4c0855564220a3b"
+   ]
+  },
+  {
+   "kind": "057 string missing #748",
+   "strings": [
+    "mt1pg2ymqqyqqpqqqqq6j8xpzqygzr5h54jntsrm6a8dxu3k0pknh59v68lpxwrtlyg9mygdpxkp68dhkdwpvm98",
+    "mt1pg2ymqqyqqztnyyvq3qvjz6fpjvtd6ah8pgywafxkcnf87hfpm8lcn2km5wut6tklcjfxxqz2kk857gjhwhq5",
+    "mt1pg2ymqqyqqryyp2m4syjwa4mum5gc4dh0p20pfy0e2u52ak7sutxaxa9hdnun3z6s07llll7yv57hjjsgcr2q",
+    "mt1pg2ymqqyqqyqyeec9sqqqqqqqqkqq2wse6wjrhhu3zu7ue0rzgn5ykl356mdy45vqqqqq803cdlpl0ze9w"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "057 old numbers equal #749",
+   "strings": [
+    "mt1pg2ymqqyqqqqgqqqqqp5sjq9yxcqzjsqxu94hz5wyyax2xfgzq0ukskxrt84ehq4qu5qda3xju3rutqqhd322",
+    "mt1pg2ymqqyqqpqqqqq6j8xpzqygzr5h54jntsrm6a8dxu3k0pknh59v68lpxwrtlyg9mygdpxkp68dhkdwpvm98",
+    "mt1pg2ymqqyqqztnyyvq3qvjz6fpjvtd6ah8pgywafxkcnf87hfpm8lcn2km5wut6tklcjfxxqz2kk857gjhwhq5",
+    "mt1pg2ymqqyqqryyp2m4syjwa4mum5gc4dh0p20pfy0e2u52ak7sutxaxa9hdnun3z6s07llll7yv57hjjsgcr2q",
+    "mt1pg2ymqqyqqyqyeec9sqqqqqqqqkqq2wse6wjrhhu3zu7ue0rzgn5ykl356mdy45vqqqqq803cdlpl0ze9w"
+   ],
+   "takes": [
+    "4289b8c75e728f467e50dac06f9388a722ee73bc96c27adcb4c0855564220a3b"
+   ]
+  },
+  {
+   "kind": "057 wrong byte, right checksums #750",
+   "strings": [
+    "mt1pg2ymqqyqqqqgqqqqqp5sjq9yxcqzjsqxu94hz5wyyax2xfgzq0ukskxrt84ehq4mu5qda3xd86zhsvls8vkg",
+    "mt1pg2ymqqyqqpqqqqq6j8xpzqygzr5h54jntsrm6a8dxu3k0pknh59v68lpxwrtlyg9mygdpxkp68dhkdwpvm98",
+    "mt1pg2ymqqyqqztnyyvq3qvjz6fpjvtd6ah8pgywafxkcnf87hfpm8lcn2km5wut6tklcjfxxqz2kk857gjhwhq5",
+    "mt1pg2ymqqyqqryyp2m4syjwa4mum5gc4dh0p20pfy0e2u52ak7sutxaxa9hdnun3z6s07llll7yv57hjjsgcr2q",
+    "mt1pg2ymqqyqqyqyeec9sqqqqqqqqkqq2wse6wjrhhu3zu7ue0rzgn5ykl356mdy45vqqqqq803cdlpl0ze9w"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "057 two payments #753",
+   "strings": [
+    "mt1ppj67qqgqq8f6fgxq3qgkxmnwaqn6aytv7upaqmz32ljun5sr4aj00m8csd3xqmdd5cuk9qzxrdce6880dtx8",
+    "mt1ppj67qqgqqp0vgsqqqqdfrnq3qzypsvyszxxamp2lmw8wex2w620lwumu46le6488r8l3uezhuzp39g3c7ydh",
+    "mt1ppj67qqgqqzm9awkmx5qgsru0cmaz8r8xzhl40jxgz7ss2t72elnp6es9z4gehgva9efu8xuzqk4ajdw5rzwa",
+    "mt1ppj67qqgqqr7qqjzq4erydg3saja7smvkha62zreszaj8sugclenjq7anfn2h2yauqgutl070al8nqh36634f",
+    "mt1pg2ymqqyqqqqgqqqqqp5sjq9yxcqzjsqxu94hz5wyyax2xfgzq0ukskxrt84ehq4qu5qda3xju3rutqqhd322",
+    "mt1pg2ymqqyqqryyp2m4syjwa4mum5gc4dh0p20pfy0e2u52ak7sutxaxa9hdnun3z6s07llll7yv57hjjsgcr2q",
+    "mt1pg2ymqqyqqztnyyvq3qvjz6fpjvtd6ah8pgywafxkcnf87hfpm8lcn2km5wut6tklcjfxxqz2kk857gjhwhq5",
+    "mt1ppj67qqgqq9qrl0llllqxsp2xcqqqqqqqqew653g7649m0ufv8f5ggk5p02705z2kh2jvy2w5eld4l8geqxwp",
+    "mt1ppj67qqgqqqqgqqqqqqqyp2gfqzjrvqpfgqrwz6m328zzwn9ry5pq87tgtrp4n6ums2sw2qxjjteveaxdkr4t",
+    "mt1ppj67qqgqqgyyp4uwzkpts4cx5ypnx7r3gemzd2dmr4n346txq006wawv72rg5expuqqqqqqcx5qp3s2ncaur",
+    "mt1ppj67qqgqqx3zkqqqj8xpzqygzjd9v8hhygr3ml7vtx33jy5xmv8yazx4a7g04rma026afx5gfphr73pc6zks",
+    "mt1pg2ymqqyqqyqyeec9sqqqqqqqqkqq2wse6wjrhhu3zu7ue0rzgn5ykl356mdy45vqqqqq803cdlpl0ze9w",
+    "mt1ppj67qqgqqylll6gfqzjrvqpfgqrwz6m328zzwn9ry5pq87tgtrp4n6ums2sw2qx7c7qqqqqgf8j0lhg0m6h8",
+    "mt1pg2ymqqyqqpqqqqq6j8xpzqygzr5h54jntsrm6a8dxu3k0pknh59v68lpxwrtlyg9mygdpxkp68dhkdwpvm98"
+   ],
+   "takes": [
+    "4289b8c75e728f467e50dac06f9388a722ee73bc96c27adcb4c0855564220a3b",
+    "0cb5ee9ac6fe0e0efe15a11a157ec247f228f2191bf1c7a20a9095761b63a175"
+   ]
+  },
+  {
+   "kind": "060 whole #776",
+   "strings": [
+    "mt1pqfulqqfqqqqgqqqqqqqyqseptm67a7dewtwewf0te5jq7r5a8afqmm7q8ym5pp4ydhrgfkg0cjnc9gd0ccfe",
+    "mt1pqfulqqfqqxdmqj40nlz04yhff98qef5c79wa8t220an2n6z0zf724fanzfjmasz62jyyppgvrgp5fr2vvguc",
+    "mt1pqfulqqfqqzwkap9llllllszk5lzgqqqqqqqqtqq99qjmytxrr4pt6p3x4dx9kv6sr75yje7ldr9pm0vy3syj",
+    "mt1pqfulqqfqqpnqxqqqqqyv3qqgyvn7j67tp4kjj87wyhs5n5ccqcym8wxwv36a4pfza4t9mkkmt0965xr04j8l",
+    "mt1pqfulqqfqq9xpzqygrgp4zjk2kunzydkf4flr2hegfvvk4mua99yup9fha5zvzqhmu3uspzqfuynp593zxapu",
+    "mt1pqfulqqfqqru5zqq3esgspzqqw87agezhls9xgstz2jds0w3n76u3589f5q0e0q2h7gaskagqvrqtzscsrl45",
+    "mt1pqfulqqfqqglpzprdmyrjdc40z9nrhj2k8zrmsk5u43p0f457mf8wezzqeu9r3n35kerc5jk4ea37q4ut6ldq",
+    "mt1pqfulqqfqqfdhdzlvsasexrym6ekpqcpqy8r0crn7lj4prkj5awnyqqqqqx4cyprx2glpck",
+    "mt1pqfulqqfqqymu6qygzu2rgu2seeanrkaurnu48vcsur7zwv4u3suj79e2xnkhaanej0syq5whh5anut2rvnln",
+    "mt1pqfulqqfqq800gdr54sz4m2f9hkwylx2u6vhkguqf4vepfp5z4h07uchzeyzyss8ttsd0jl52rhav8jnf76ng"
+   ],
+   "takes": [
+    "0279f403725d0192bb0fcdee312316613a4260ed59d560b1a775a2b5406ce347"
+   ]
+  },
+  {
+   "kind": "060 damaged #777",
+   "strings": [
+    "mt1pqfulqqfqqqqgqqqqqq4yqseptm67a7dewtwewf0te5mq7r5a8afqmm7q8ym5pp4ydhrgfkg0cjnc9gd0ccfe",
+    "mt1pqfulqqfqqpnqxqqqqqyv3qqgyvn7j67tp4kjj87wyhs5n5ccqcym8wxwv36a4pfza4t9mkkmt0965xr04j8l",
+    "mt1pqfulqqfqqzwkap9llllllszk5lzgqqqqqqqqtqq99qjmytxrr4pt6p3x4dx9kv6sr75yje7ldr9pm0vy3syj",
+    "mt1pqfulqqfqqru5zqq3esgspzqqw87agezhls9xgstz2jds0w3n76u3589f5q0e0q2h7gaskagqvrqtzscsrl45",
+    "mt1pqfulqqfqqymu6qygzu2rgu2seeanrkaurnu48vcsur7zwv4u3suj79e2xnkhaanej0syq5whh5anut2rvnln",
+    "mt1pqfulqqfqq9xpzqygrgp4zjk2kunzydkf4flr2hegfvvk4mua99yup9fha5zvzqhmu3uspzqfuynp593zxapu",
+    "mt1pqfulqqfqqxdmqj40nlz04yhff98qef5c79wa8t220an2n6z0zf724fanzfjmasz62jyyppgvrgp5fr2vvguc",
+    "mt1pqfulqqfqq800gdr54sz4m2f9hkwylx2u6vhkguqf4vepfp5z4h07uchzeyzyss8ttsd0ql52rhav8tnq76ng",
+    "mt1pqfulqqfqqglpzprdmyrjdc40z9nrhj2k8zrmsk5u43p0f457mf8wezzqeu9r3n35kerc5jk4ea37q4ut6ldq",
+    "mt1pqfulqqfqqfdhdzlvsasexrym6ekpqcpqy8r0crn7lj4prkj5awnyqqqqqx4cyprx2glpck"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "060 damaged copy beside #780",
+   "strings": [
+    "mt1pqfulqqfqqqqgqqqqqqqyqseptm67a7dewtwewf0te5jq7r5a8afqmm7q8ym5pp4ydhrgfkg0cjnc9gd0ccfe",
+    "mt1pqfulqqfqqpnqxqqqqqyv3qqgyvn7j67tp4kjj87wyhs5n5ccqcym8wxwv36a4pfza4t9mkkmt0965xr04j8l",
+    "mt1pqfulqqfqqzwkap9llllllszk5lzgqqqqqqqqtqq99qjmytxrr4pt6p3x4dx9kv6sr75yje7ldr9pm0vy3syj",
+    "mt1pqfulqqfqqru5zqq3esgspzqqw87agezhls9xgstz2jds0w3n76u3589f5q0e0q2h7gaskagqvrqtzscsrl45",
+    "mt1pqfulqqfqqymu6qygzu2rgu2seeanrkaurnu48vcsur7zwv4u3suj79e2xnkhaanej0syq5whh5anut2rvnln",
+    "mt1pqfulqqfqq9xpzqygrgp4zjk2kunzydkf4flr2hegfvvk4mua99yup9fha5zvzqhmu3uspzqfuynp593zxapu",
+    "mt1pqfulqqfqqxdmqj40nlz04yhff98qef5c79wa8t220an2n6z0zf724fanzfjmasz62jyyppgvrgp5fr2vvguc",
+    "mt1pqfulqqfqq800gdr54sz4m2f9hkwylx2u6vhkguqf4vepfp5z4h07uchzeyzyss8ttsd0jl52rhav8jnf76ng",
+    "mt1pqfulqqfqqglpzprdmyrjdc40z9nrhj2k8zrmsk5u43p0f457mf8wezzqeu9r3n35kerc5jk4ea37q4ut6ldq",
+    "mt1pqfulqqfqqfdhdzlvsasexrym6ekpqcpqy8r0crn7lj4prkj5awnyqqqqqx4cyprx2glpck",
+    "mt1pqfulqqfqqqqgqqqqqgqdqseptm67a7dewtwewf0te5jq7rea8atqmm7q8ym5pp4ydhrgfkg0cjnc9gd0ccfe"
+   ],
+   "takes": [
+    "0279f403725d0192bb0fcdee312316613a4260ed59d560b1a775a2b5406ce347"
+   ]
+  },
+  {
+   "kind": "060 string missing #781",
+   "strings": [
+    "mt1pqfulqqfqqqqgqqqqqqqyqseptm67a7dewtwewf0te5jq7r5a8afqmm7q8ym5pp4ydhrgfkg0cjnc9gd0ccfe",
+    "mt1pqfulqqfqqpnqxqqqqqyv3qqgyvn7j67tp4kjj87wyhs5n5ccqcym8wxwv36a4pfza4t9mkkmt0965xr04j8l",
+    "mt1pqfulqqfqqzwkap9llllllszk5lzgqqqqqqqqtqq99qjmytxrr4pt6p3x4dx9kv6sr75yje7ldr9pm0vy3syj",
+    "mt1pqfulqqfqqru5zqq3esgspzqqw87agezhls9xgstz2jds0w3n76u3589f5q0e0q2h7gaskagqvrqtzscsrl45",
+    "mt1pqfulqqfqq9xpzqygrgp4zjk2kunzydkf4flr2hegfvvk4mua99yup9fha5zvzqhmu3uspzqfuynp593zxapu",
+    "mt1pqfulqqfqqxdmqj40nlz04yhff98qef5c79wa8t220an2n6z0zf724fanzfjmasz62jyyppgvrgp5fr2vvguc",
+    "mt1pqfulqqfqq800gdr54sz4m2f9hkwylx2u6vhkguqf4vepfp5z4h07uchzeyzyss8ttsd0jl52rhav8jnf76ng",
+    "mt1pqfulqqfqqglpzprdmyrjdc40z9nrhj2k8zrmsk5u43p0f457mf8wezzqeu9r3n35kerc5jk4ea37q4ut6ldq",
+    "mt1pqfulqqfqqfdhdzlvsasexrym6ekpqcpqy8r0crn7lj4prkj5awnyqqqqqx4cyprx2glpck"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "060 two signings mixed #782",
+   "strings": [
+    "mt1pqfulqqfqqqqgqqqqqqqyqseptm67a7dewtwewf0te5jq7r5a8afqmm7q8ym5pp4ydhrgfkg0cjnc9gd0ccfe",
+    "mt1pqfulqqfqqpnqxqqqqqyv3qqgyvn7j67tp4kjj87wyhs5n5ccqcym8wxwv36a4pfza4t9mkkmt0965xr04j8l",
+    "mt1px6mcqqfqqzwkap9llllllszk5lzgqqqqqqqqtqq99qjmytxrr4pt6p3x4dx9kv6sr75yje7768jufmvyrlxy",
+    "mt1pqfulqqfqqru5zqq3esgspzqqw87agezhls9xgstz2jds0w3n76u3589f5q0e0q2h7gaskagqvrqtzscsrl45",
+    "mt1pqfulqqfqqymu6qygzu2rgu2seeanrkaurnu48vcsur7zwv4u3suj79e2xnkhaanej0syq5whh5anut2rvnln",
+    "mt1px6mcqqfqq9xpzqygzcrym8sd7jrl8s360hxacqpf2d5tqm06rddp05cjw22jslsuyp2gpzqkncf0j3mjz9dg",
+    "mt1px6mcqqfqqxrr8mzgjkdvr5ht66eyvqzm0p2j9gypse8eqswwnkz7uhpja7ymcqz62jyyppgur29lqyyz65vw",
+    "mt1pqfulqqfqq800gdr54sz4m2f9hkwylx2u6vhkguqf4vepfp5z4h07uchzeyzyss8ttsd0jl52rhav8jnf76ng",
+    "mt1px6mcqqfqqglpzprdmyrjdc40z9nrhj2k8zrmsk5u43p0f457mf8wezzqeu9r3n35kerc5jk5wexrjputgs0k",
+    "mt1pqfulqqfqqfdhdzlvsasexrym6ekpqcpqy8r0crn7lj4prkj5awnyqqqqqx4cyprx2glpck"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "060 two signings whole #785",
+   "strings": [
+    "mt1px6mcqqfqqpnqxqqqqqyv3qqgyvn7j67tp4kjj87wyhs5n5ccqcym8wxwv36a4pfza4t9mkk6utj8xjr08a9f",
+    "mt1px6mcqqfqq9xpzqygzcrym8sd7jrl8s360hxacqpf2d5tqm06rddp05cjw22jslsuyp2gpzqkncf0j3mjz9dg",
+    "mt1pqfulqqfqqru5zqq3esgspzqqw87agezhls9xgstz2jds0w3n76u3589f5q0e0q2h7gaskagqvrqtzscsrl45",
+    "mt1pqfulqqfqqfdhdzlvsasexrym6ekpqcpqy8r0crn7lj4prkj5awnyqqqqqx4cyprx2glpck",
+    "mt1px6mcqqfqq800gdr54sz4m2f9hkwylx2u6vhkguqf4vepfp5z4h07uchzeyzyss8ttsd0jl5t5n234xnfv437",
+    "mt1px6mcqqfqqzwkap9llllllszk5lzgqqqqqqqqtqq99qjmytxrr4pt6p3x4dx9kv6sr75yje7768jufmvyrlxy",
+    "mt1px6mcqqfqqxrr8mzgjkdvr5ht66eyvqzm0p2j9gypse8eqswwnkz7uhpja7ymcqz62jyyppgur29lqyyz65vw",
+    "mt1px6mcqqfqqfdhdzlvsasexrym6ekpqcpqy8r0crn7lj4prkj5awnyqqqqq5frpvkzuzepr2",
+    "mt1pqfulqqfqq800gdr54sz4m2f9hkwylx2u6vhkguqf4vepfp5z4h07uchzeyzyss8ttsd0jl52rhav8jnf76ng",
+    "mt1px6mcqqfqqymu6qygzu2rgu2seeanrkaurnu48vcsur7zwv4u3suj79e2xnkhaanej0syq5wkqs2wwl2r7ua9",
+    "mt1pqfulqqfqqxdmqj40nlz04yhff98qef5c79wa8t220an2n6z0zf724fanzfjmasz62jyyppgvrgp5fr2vvguc",
+    "mt1pqfulqqfqqpnqxqqqqqyv3qqgyvn7j67tp4kjj87wyhs5n5ccqcym8wxwv36a4pfza4t9mkkmt0965xr04j8l",
+    "mt1px6mcqqfqqqqgqqqqqqqyqseptm67a7dewtwewf0te5jq7r5a8afqmm7q8ym5pp4ydhrgfkgw0ky9hud02ht0",
+    "mt1pqfulqqfqqzwkap9llllllszk5lzgqqqqqqqqtqq99qjmytxrr4pt6p3x4dx9kv6sr75yje7ldr9pm0vy3syj",
+    "mt1px6mcqqfqqglpzprdmyrjdc40z9nrhj2k8zrmsk5u43p0f457mf8wezzqeu9r3n35kerc5jk5wexrjputgs0k",
+    "mt1pqfulqqfqq9xpzqygrgp4zjk2kunzydkf4flr2hegfvvk4mua99yup9fha5zvzqhmu3uspzqfuynp593zxapu",
+    "mt1pqfulqqfqqqqgqqqqqqqyqseptm67a7dewtwewf0te5jq7r5a8afqmm7q8ym5pp4ydhrgfkg0cjnc9gd0ccfe",
+    "mt1px6mcqqfqqru5zqq3esgspzqqw87agezhls9xgstz2jds0w3n76u3589f5q0e0q2h7gaskagpm8hksycs3shz",
+    "mt1pqfulqqfqqymu6qygzu2rgu2seeanrkaurnu48vcsur7zwv4u3suj79e2xnkhaanej0syq5whh5anut2rvnln",
+    "mt1pqfulqqfqqglpzprdmyrjdc40z9nrhj2k8zrmsk5u43p0f457mf8wezzqeu9r3n35kerc5jk4ea37q4ut6ldq"
+   ],
+   "takes": [
+    "0279f403725d0192bb0fcdee312316613a4260ed59d560b1a775a2b5406ce347",
+    "36b788af50b0f0d9495d62e86c32bd744b329d356a84bf36b673a5f199db7838"
+   ]
+  },
+  {
+   "kind": "060 old numbers #786",
+   "strings": [
+    "mt1pvztuqqfqqqqgqqqqqqqyqseptm67a7dewtwewf0te5jq7r5a8afqmm7q8ym5pp4ydhrgfkgham9fjyfukqxn",
+    "mt1pvztuqqfqqpnqxqqqqqyv3qqgyvn7j67tp4kjj87wyhs5n5ccqcym8wxwv36a4pfza4t9mkkrwxntr28um2g4",
+    "mt1pvztuqqfqqzwkap9llllllszk5lzgqqqqqqqqtqq99qjmytxrr4pt6p3x4dx9kv6sr75yje78g2nsvrghlgtc",
+    "mt1pvztuqqfqqru5zqq3esgspzqqw87agezhls9xgstz2jds0w3n76u3589f5q0e0q2h7gaskagcf2k64uurd867",
+    "mt1pvztuqqfqqymu6qygzu2rgu2seeanrkaurnu48vcsur7zwv4u3suj79e2xnkhaanej0syq5w0jatzt8wsztse",
+    "mt1pvztuqqfqq9xpzqygrgp4zjk2kunzydkf4flr2hegfvvk4mua99yup9fha5zvzqhmu3uspzq3ed9srf43g9wk",
+    "mt1pvztuqqfqqxdmqj40nlz04yhff98qef5c79wa8t220an2n6z0zf724fanzfjmasz62jyyppg5xph970wlzsnj",
+    "mt1pvztuqqfqq800gdr54sz4m2f9hkwylx2u6vhkguqf4vepfp5z4h07uchzeyzyss8ttsd0jl5jx7tas7h6szuz",
+    "mt1pvztuqqfqqglpzprdmyrjdc40z9nrhj2k8zrmsk5u43p0f457mf8wezzqeu9r3n35kerc5jkdu580hecc58z2",
+    "mt1pvztuqqfqqfdhdzlvsasexrym6ekpqcpqy8r0crn7lj4prkj5awnyqqqqqevlknjq8nlx7m"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "060 wrong byte, right checksums #787",
+   "strings": [
+    "mt1pqfulqqfqqqqgqqqqqqqyqseptm67a7dewtwewf0te5jq7r5a8afqmm7q8ym5pp4ydhrgfkg0cjnc9gd0ccfe",
+    "mt1pqfulqqfqqpnqxqqqqqyv3qqgyvn7j67tp4kjj87wyhs5n5ccqcym8wxwv36a4pfza4t9mkkmt0965xr04j8l",
+    "mt1pqfulqqfqqzwkap9llllllszk5lzgqqqqqqqqtqq99qjmytxrr4pt6p3x4dx9kv6sr75yje7ldr9pm0vy3syj",
+    "mt1pqfulqqfqqru5zqq3esgspzqqw87agezhls9xgstz2jds0w3n76u3589f5q0e0q2h7gaskagqvrqtzscsrl45",
+    "mt1pqfulqqfqqymu6qygzu2rgu2seeanrkaurnu48vcsur7zwv4u3suj79e2xnkhaanej0syq5whh5anut2rvnln",
+    "mt1pqfulqqfqq9xpzqygrgp4zjk2kunzydkf4flr2hegfvvk4mua99yup9fha5zvzqhmu3uspzqfuynp593zxapu",
+    "mt1pqfulqqfqqxdmqj40nlz04yhff98qef5c79wa8t220an2n7k0zf724fanzfjmasz62jyyppg8tdue3la9hngm",
+    "mt1pqfulqqfqq800gdr54sz4m2f9hkwylx2u6vhkguqf4vepfp5z4h07uchzeyzyss8ttsd0jl52rhav8jnf76ng",
+    "mt1pqfulqqfqqglpzprdmyrjdc40z9nrhj2k8zrmsk5u43p0f457mf8wezzqeu9r3n35kerc5jk4ea37q4ut6ldq",
+    "mt1pqfulqqfqqfdhdzlvsasexrym6ekpqcpqy8r0crn7lj4prkj5awnyqqqqqx4cyprx2glpck"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "060 two payments #790",
+   "strings": [
+    "mt1pqfulqqfqqfdhdzlvsasexrym6ekpqcpqy8r0crn7lj4prkj5awnyqqqqqx4cyprx2glpck",
+    "mt1pqfulqqfqqxdmqj40nlz04yhff98qef5c79wa8t220an2n6z0zf724fanzfjmasz62jyyppgvrgp5fr2vvguc",
+    "mt1pqfulqqfqqglpzprdmyrjdc40z9nrhj2k8zrmsk5u43p0f457mf8wezzqeu9r3n35kerc5jk4ea37q4ut6ldq",
+    "mt1pqfulqqfqqzwkap9llllllszk5lzgqqqqqqqqtqq99qjmytxrr4pt6p3x4dx9kv6sr75yje7ldr9pm0vy3syj",
+    "mt1p4tadqqyqqzvwuhxq3qrjy8lqh3ccrjjyj25mlt5p0yllmyxv9m5a76tw63dqmjer73te9qzcxp8p7z3se8uu",
+    "mt1pqfulqqfqq800gdr54sz4m2f9hkwylx2u6vhkguqf4vepfp5z4h07uchzeyzyss8ttsd0jl52rhav8jnf76ng",
+    "mt1p4tadqqyqqqqgqqqqqp5sjq9yxcqzjsqxu94hz5wyyax2xfgzq0ukskxrt84ehq4qu5qdasjlduglgqz976zt",
+    "mt1pqfulqqfqq9xpzqygrgp4zjk2kunzydkf4flr2hegfvvk4mua99yup9fha5zvzqhmu3uspzqfuynp593zxapu",
+    "mt1pqfulqqfqqru5zqq3esgspzqqw87agezhls9xgstz2jds0w3n76u3589f5q0e0q2h7gaskagqvrqtzscsrl45",
+    "mt1p4tadqqyqqryypnyjqkf2yj3wf3u2ntmlkg9hzrya32nte2vluh6j7ry635mqwnrjl7llll7ftf7p3r24v7pk",
+    "mt1p4tadqqyqqpqqqqq6j8xpzqygqpslquyptagy9qrwzcktjfmf8ef73f4m20x04384vvhf34y8ahzql44h8u87",
+    "mt1pqfulqqfqqqqgqqqqqqqyqseptm67a7dewtwewf0te5jq7r5a8afqmm7q8ym5pp4ydhrgfkg0cjnc9gd0ccfe",
+    "mt1p4tadqqyqqyqymy5qcqqqqqqqqh4y2zevnp3np7c7u67snksq8dst8wfclq7lxgwpqqqqqqhgwpyu0xhllfa",
+    "mt1pqfulqqfqqpnqxqqqqqyv3qqgyvn7j67tp4kjj87wyhs5n5ccqcym8wxwv36a4pfza4t9mkkmt0965xr04j8l",
+    "mt1pqfulqqfqqymu6qygzu2rgu2seeanrkaurnu48vcsur7zwv4u3suj79e2xnkhaanej0syq5whh5anut2rvnln"
+   ],
+   "takes": [
+    "0279f403725d0192bb0fcdee312316613a4260ed59d560b1a775a2b5406ce347",
+    "aafad643a71021647fa4cf4033c4b1c9556e39a1c92b8696b713195e04bde0b3"
+   ]
+  },
+  {
+   "kind": "099 whole #1285",
+   "strings": [
+    "mt1p6cssqqyqqpqsqqqqqqlhllllcp6z73cqqqqqqqq9afz3qxq0hrdpvmrjr3zupdvanwa5m2j4q37d6ma6z6xeuw",
+    "mt1p6cssqqyqqy9dw5zu9defmpfyv00qy33pc6n6pq7xk66rqwx8g555znqdmrg9ecjqqqqqyzt4sgnfgg7uv",
+    "mt1p6cssqqyqqzjg8cwqj8xpzqygzzkpzqfkpxdq8kvjswev6ulwfp80segvd7sjtzm4rw3lygpnquf08gu56puk4f",
+    "mt1p6cssqqyqqr80fqygqhtgzqns8tjv5ycfr2nnadh9uh7rcnzp4j4ezmxwljd5lk6ttuyuqjzqsgxz6wysw9jtsv",
+    "mt1p6cssqqyqqqqgqqqqqqqyq4kls0mrgetc4nxazfh24p0qxn2qhxzlyxvqz5fawm9hsfqart54sdhe905dzygp89"
+   ],
+   "takes": [
+    "d62100488f47d89835f7f85bf2bb83e182a65f757eea1bc28e2a52b1cad6bb2c"
+   ]
+  },
+  {
+   "kind": "099 damaged #1286",
+   "strings": [
+    "mt1p6cssqqyqqqqgqqqqqqqyq4kls0mrgetc4nxazfh24p0qxn2qhxzlyxvqz5fawm9hsfqart54sdhe905dzygp89",
+    "mt1p6cssqqyqqpqsqqqqqqlhllllcp6z73cqqqqqqqq9afz3qxq0hrdpvmrjr3zupdvanwatm2j4q37d6ma6z6xeuw",
+    "mt1p6cssqqyqqzjg8cwqj8xpzqygzzkpzqfkpxdq8kvjswev6ulwfp80segvd7sjtzm4rw3lygpnquf08gu56puk4f",
+    "mt1p6cssqqyqqr80fqygqhtgzqns8tjv5ycfr2nnadh9uh7rcnzp4j4ezmxwljd5lk6ttuyuqjzqsgxz6wysw9jtsv",
+    "mt1p6cssqqyqqy9dw5zu9defmpfyv00qy33pc6n6pq7xk66rqwx8g555znqdmrg9ecjqqqqqyzt4sgnfgg7uv"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "099 damaged copy beside #1289",
+   "strings": [
+    "mt1p6cssqqyqqqqgqqqqqqqyq4kls0mrgetc4nxazfh24p0qxn2qhxzlyxvqz5fawm9hsfqart54sdhe905dzygp89",
+    "mt1p6cssqqyqqpqsqqqqqqlhllllcp6z73cqqqqqqqq9afz3qxq0hrdpvmrjr3zupdvanwa5m2j4q37d6ma6z6xeuw",
+    "mt1p6cssqqyqqzjg8cwqj8xpzqygzzkpzqfkpxdq8kvjswev6ulwfp80segvd7sjtzm4rw3lygpnquf08gu56puk4f",
+    "mt1p6cssqqyqqr80fqygqhtgzqns8tjv5ycfr2nnadh9uh7rcnzp4j4ezmxwljd5lk6ttuyuqjzqsgxz6wysw9jtsv",
+    "mt1p6cssqqyqqy9dw5zu9defmpfyv00qy33pc6n6pq7xk66rqwx8g555znqdmrg9ecjqqqqqyzt4sgnfgg7uv",
+    "mt1pxcssqqyqqy9dw5zu4defmpfyv00qy33pc6n6pq7xk66rqwx8g555zn8dmrg9ecjqqqqqyzt4sgnfgg7uv"
+   ],
+   "takes": [
+    "d62100488f47d89835f7f85bf2bb83e182a65f757eea1bc28e2a52b1cad6bb2c"
+   ]
+  },
+  {
+   "kind": "099 string missing #1290",
+   "strings": [
+    "mt1p6cssqqyqqqqgqqqqqqqyq4kls0mrgetc4nxazfh24p0qxn2qhxzlyxvqz5fawm9hsfqart54sdhe905dzygp89",
+    "mt1p6cssqqyqqzjg8cwqj8xpzqygzzkpzqfkpxdq8kvjswev6ulwfp80segvd7sjtzm4rw3lygpnquf08gu56puk4f",
+    "mt1p6cssqqyqqr80fqygqhtgzqns8tjv5ycfr2nnadh9uh7rcnzp4j4ezmxwljd5lk6ttuyuqjzqsgxz6wysw9jtsv",
+    "mt1p6cssqqyqqy9dw5zu9defmpfyv00qy33pc6n6pq7xk66rqwx8g555znqdmrg9ecjqqqqqyzt4sgnfgg7uv"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "099 old numbers #1291",
+   "strings": [
+    "mt1prphaqqyqqqqgqqqqqqqyq4kls0mrgetc4nxazfh24p0qxn2qhxzlyxvqz5fawm9hsfqart54satxvgx7hnglem",
+    "mt1prphaqqyqqpqsqqqqqqlhllllcp6z73cqqqqqqqq9afz3qxq0hrdpvmrjr3zupdvanwa5m2j4qpzjnu0fhdx8zs",
+    "mt1prphaqqyqqzjg8cwqj8xpzqygzzkpzqfkpxdq8kvjswev6ulwfp80segvd7sjtzm4rw3lygpnqv4sw0w80kugth",
+    "mt1prphaqqyqqr80fqygqhtgzqns8tjv5ycfr2nnadh9uh7rcnzp4j4ezmxwljd5lk6ttuyuqjzqsc6anfkrmjj4wj",
+    "mt1prphaqqyqqy9dw5zu9defmpfyv00qy33pc6n6pq7xk66rqwx8g555znqdmrg9ecjqqqqqu3d0yf6qdwh70"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "099 wrong byte, right checksums #1292",
+   "strings": [
+    "mt1p6cssqqyqqqqgqqqqqqqyq4kls0mrgetc4nxazfh24p0qxn2qhxzlyxvqz5fawm9hsfqart54sdhe905dzygp89",
+    "mt1p6cssqqyqqpqsqqqqqqlhllllcp6z73cqqqqqqqq9afz3qxq0hrdpvmrjr3zupdvanwa5m2j4q37d6ma6z6xeuw",
+    "mt1p6cssqqyqqzjg8cwqj8xpzqygzzkpzqfkpxdq8kvjswev6ulwfp80segvd7sjtzm4rw3lygpnquf08gu56puk4f",
+    "mt1p6cssqqyqqr80fqygqhtgzqns8tjv5ycfr2nnadh9uh7rc7gp4j4ezmxwljd5lk6ttuyuqjzqsj9tq2zsrqyrac",
+    "mt1p6cssqqyqqy9dw5zu9defmpfyv00qy33pc6n6pq7xk66rqwx8g555znqdmrg9ecjqqqqqyzt4sgnfgg7uv"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "099 two payments #1295",
+   "strings": [
+    "mt1pwq4jqqfqq93cg2vra7uwvsy3esgspzq47vznp2829a4wnxggc39ej60mc5p8weemh8ccl2jlmpq280d3rpgk",
+    "mt1pwq4jqqfqq80u8n2qfpq2lcrz5d3z35nmg6qt9uskf3a6lqmqg6wtrmnln8stx8x27pvt3swatf0lwqpde7lu",
+    "mt1pwq4jqqfqqft27hj0qzchddlp44x47xd3fwqhmw3m5efp8a4mtgdaw9jqcqqqqqwuuadhuf555qz",
+    "mt1p6cssqqyqqqqgqqqqqqqyq4kls0mrgetc4nxazfh24p0qxn2qhxzlyxvqz5fawm9hsfqart54sdhe905dzygp89",
+    "mt1p6cssqqyqqr80fqygqhtgzqns8tjv5ycfr2nnadh9uh7rcnzp4j4ezmxwljd5lk6ttuyuqjzqsgxz6wysw9jtsv",
+    "mt1pwq4jqqfqqzjh3txd6ynw42z7qdx5pwv97gvcq9gn6akt0qjp6xhftp6qqqqqq0allllupxkvxvvnyekja8p3",
+    "mt1pwq4jqqfqqqqgqqqqqqqyp9kls0mrgetc4nxazfh24p0qxn2qhxzlyxvqz5fawm9hsfqart5fyul6c495hnrv",
+    "mt1pwq4jqqfqqp2crqqqqqzutqq9yz2f46vq3s7ngdz4946tz49t26p6ayqtl7llll7km7plvdztc7mgna3fj8pq",
+    "mt1pwq4jqqfqqras9qqqqqqqqp02g5k8uyzepqvl5mx42ahv43nmsev0na02g2suqqqqqqqqqqqhjv3yj99h4ce4",
+    "mt1pwq4jqqfqqyqq4k520qw8f6g30jl7vz3tecp85aprwqln7ulj7xhtf5crzk06lcsyhysw84g9wzwtq4g0p9z9",
+    "mt1pwq4jqqfqqxp2vza9xcv7mqygryz43r8t7kvxkwmq209syuysq982udahf5uk452g9gdn9z7sgfzfduaqp3xs",
+    "mt1p6cssqqyqqpqsqqqqqqlhllllcp6z73cqqqqqqqq9afz3qxq0hrdpvmrjr3zupdvanwa5m2j4q37d6ma6z6xeuw",
+    "mt1pwq4jqqfqqgq9qd7nz0ezk2wjkfeqhyasxzz2kz9xfzvgrmkfcdqxy792fhgaj8nsdcragzzh52vx4yhpnmpd",
+    "mt1p6cssqqyqqzjg8cwqj8xpzqygzzkpzqfkpxdq8kvjswev6ulwfp80segvd7sjtzm4rw3lygpnquf08gu56puk4f",
+    "mt1p6cssqqyqqy9dw5zu9defmpfyv00qy33pc6n6pq7xk66rqwx8g555znqdmrg9ecjqqqqqyzt4sgnfgg7uv"
+   ],
+   "takes": [
+    "d62100488f47d89835f7f85bf2bb83e182a65f757eea1bc28e2a52b1cad6bb2c",
+    "702b28049e0bef72a56823691c2f58058f8eb778cbcb89d30705a536f9bd2bbe"
+   ]
+  },
+  {
+   "kind": "111 whole #1445",
+   "strings": [
+    "mt1p6m5xqqgqqgqqqqq9sqzsa7dpnpd0k5jtmyreq000s029gs3e7hjwtqqqqqk7wh0gq30dnha",
+    "mt1p6m5xqqgqqpqqqqplqqgucygq3q8xnhnrjfkg6t2x3xwtfcked7yeasudecz8gzz0csgk8hxy4zpm05w9xr5n",
+    "mt1p6m5xqqgqqzu9mq3mszyphqhfl2nga09wz6jgka04fx25qgcdqnh70x3ywgrcf6mspj5pcuy86ttxuzj9yl2j",
+    "mt1p6m5xqqgqqxd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjlgwgpxljh5nj0",
+    "mt1p6m5xqqgqqqqgqqqqqp0zmhd2klh4ckg9qr79dfnesm0yhdjs67qcw3xv2p8aull3zcdnqqzlhrxye0rpgspu",
+    "mt1p6m5xqqgqqrq9rnq3qzyqkzgadt365ujrgm3eaer56j4xlnyz72d9nutut3jqgux0g5lgpzsv556xwl263pg8",
+    "mt1p6m5xqqgqqyqgs9q9jlj98l0pd3pymplf7teda7ye4hces3p8wd5r7kkxy5pg86n2cpf354yfftyxm2gwpz35",
+    "mt1p6m5xqqgqq9yyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhq7skw45svq5zdq",
+    "mt1p6m5xqqgqq8rc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6allllllsr4gfzuqqqwn8aeq4mme64q"
+   ],
+   "takes": [
+    "d6e865220ed652d70909434f1b5795d0a99144da009db917f81ec7cf7588120e"
+   ]
+  },
+  {
+   "kind": "111 damaged #1446",
+   "strings": [
+    "mt1p6m5xqqgqqqqgqqqqqp0zmhd2klh4ckg9qr79dfnesm0yhdjs67qcw3xv2p8aull3zcdnqqzlhrxye0rpgspu",
+    "mt1p6m5xqqgqqpqqqqplqqgucygq3q8xnhnrjfkg6t2x3xwtfcked7yeasudecz8gzz0csgk8hxy4zpm05w9xr5n",
+    "mt1p6m5xqqgqqzu9mq3mszyphqhfl2nga09wz6jgka04fx25qgcdqnh70x3ywgrcf6mspj5pcuy86ttxuzj9yl2j",
+    "mt1p6m5xqqgqqrq9rnq3q2yqkzgadt365ujrgm3eaer56j4xlnyz72d9futut3jqgux0g5lgpzsv556xwl263pg8",
+    "mt1p6m5xqqgqqyqgs9q9jlj98l0pd3pymplf7teda7ye4hces3p8wd5r7kkxy5pg86n2cpf354yfftyxm2gwpz35",
+    "mt1p6m5xqqgqq9yyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhq7skw45svq5zdq",
+    "mt1p6m5xqqgqqxd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjlgwgpxljh5nj0",
+    "mt1p6m5xqqgqq8rc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6allllllsr4gfzuqqqwn8aeq4mme64q",
+    "mt1p6m5xqqgqqgqqqqq9sqzsa7dpnpd0k5jtmyreq000s029gs3e7hjwtqqqqqk7wh0gq30dnha"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "111 damaged copy beside #1449",
+   "strings": [
+    "mt1p6m5xqqgqqqqgqqqqqp0zmhd2klh4ckg9qr79dfnesm0yhdjs67qcw3xv2p8aull3zcdnqqzlhrxye0rpgspu",
+    "mt1p6m5xqqgqqpqqqqplqqgucygq3q8xnhnrjfkg6t2x3xwtfcked7yeasudecz8gzz0csgk8hxy4zpm05w9xr5n",
+    "mt1p6m5xqqgqqzu9mq3mszyphqhfl2nga09wz6jgka04fx25qgcdqnh70x3ywgrcf6mspj5pcuy86ttxuzj9yl2j",
+    "mt1p6m5xqqgqqrq9rnq3qzyqkzgadt365ujrgm3eaer56j4xlnyz72d9nutut3jqgux0g5lgpzsv556xwl263pg8",
+    "mt1p6m5xqqgqqyqgs9q9jlj98l0pd3pymplf7teda7ye4hces3p8wd5r7kkxy5pg86n2cpf354yfftyxm2gwpz35",
+    "mt1p6m5xqqgqq9yyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhq7skw45svq5zdq",
+    "mt1p6m5xqqgqqxd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjlgwgpxljh5nj0",
+    "mt1p6m5xqqgqq8rc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6allllllsr4gfzuqqqwn8aeq4mme64q",
+    "mt1p6m5xqqgqqgqqqqq9sqzsa7dpnpd0k5jtmyreq000s029gs3e7hjwtqqqqqk7wh0gq30dnha",
+    "mt1p6m5xqqgqqxd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7nhfakjwajyypnc2cr8rfdjlgwgpnljh5nj0"
+   ],
+   "takes": [
+    "d6e865220ed652d70909434f1b5795d0a99144da009db917f81ec7cf7588120e"
+   ]
+  },
+  {
+   "kind": "111 string missing #1450",
+   "strings": [
+    "mt1p6m5xqqgqqqqgqqqqqp0zmhd2klh4ckg9qr79dfnesm0yhdjs67qcw3xv2p8aull3zcdnqqzlhrxye0rpgspu",
+    "mt1p6m5xqqgqqpqqqqplqqgucygq3q8xnhnrjfkg6t2x3xwtfcked7yeasudecz8gzz0csgk8hxy4zpm05w9xr5n",
+    "mt1p6m5xqqgqqzu9mq3mszyphqhfl2nga09wz6jgka04fx25qgcdqnh70x3ywgrcf6mspj5pcuy86ttxuzj9yl2j",
+    "mt1p6m5xqqgqqyqgs9q9jlj98l0pd3pymplf7teda7ye4hces3p8wd5r7kkxy5pg86n2cpf354yfftyxm2gwpz35",
+    "mt1p6m5xqqgqq9yyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhq7skw45svq5zdq",
+    "mt1p6m5xqqgqqxd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjlgwgpxljh5nj0",
+    "mt1p6m5xqqgqq8rc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6allllllsr4gfzuqqqwn8aeq4mme64q",
+    "mt1p6m5xqqgqqgqqqqq9sqzsa7dpnpd0k5jtmyreq000s029gs3e7hjwtqqqqqk7wh0gq30dnha"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "111 two signings mixed #1451",
+   "strings": [
+    "mt1p6m5xqqgqqqqgqqqqqp0zmhd2klh4ckg9qr79dfnesm0yhdjs67qcw3xv2p8aull3zcdnqqzlhrxye0rpgspu",
+    "mt1p6m5xqqgqqpqqqqplqqgucygq3q8xnhnrjfkg6t2x3xwtfcked7yeasudecz8gzz0csgk8hxy4zpm05w9xr5n",
+    "mt1pzj4jqqgqqzu9mq3mszyphqhfl2nga09wz6jgka04fx25qgcdqnh70x3ywgrcf6mspj5pcuy4ngyuzfpsx8f4",
+    "mt1pzj4jqqgqqrq9rnq3qzyq8ky6rs4dxl8gycfm0p6n0mqx4aq4n9f99fhmklhau4e8ruz7zdxt3jjqkkgjsxra",
+    "mt1p6m5xqqgqqyqgs9q9jlj98l0pd3pymplf7teda7ye4hces3p8wd5r7kkxy5pg86n2cpf354yfftyxm2gwpz35",
+    "mt1p6m5xqqgqq9yyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhq7skw45svq5zdq",
+    "mt1p6m5xqqgqqxd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjlgwgpxljh5nj0",
+    "mt1p6m5xqqgqq8rc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6allllllsr4gfzuqqqwn8aeq4mme64q",
+    "mt1pzj4jqqgqqgqqqqq9sqzsa7dpnpd0k5jtmyreq000s029gs3e7hjwtqqqqq88ckmggw2h8gc"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "111 two signings whole #1454",
+   "strings": [
+    "mt1pzj4jqqgqqgqqqqq9sqzsa7dpnpd0k5jtmyreq000s029gs3e7hjwtqqqqq88ckmggw2h8gc",
+    "mt1pzj4jqqgqqxd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjdpd8mc5pzkt3g",
+    "mt1p6m5xqqgqqqqgqqqqqp0zmhd2klh4ckg9qr79dfnesm0yhdjs67qcw3xv2p8aull3zcdnqqzlhrxye0rpgspu",
+    "mt1pzj4jqqgqq9yyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhqve4p02ml4k6w8",
+    "mt1pzj4jqqgqqrq9rnq3qzyq8ky6rs4dxl8gycfm0p6n0mqx4aq4n9f99fhmklhau4e8ruz7zdxt3jjqkkgjsxra",
+    "mt1pzj4jqqgqqpqqqqplqqgucygq3q8xnhnrjfkg6t2x3xwtfcked7yeasudecz8gzz0csgk8hxkupwp3lasymh5",
+    "mt1p6m5xqqgqqpqqqqplqqgucygq3q8xnhnrjfkg6t2x3xwtfcked7yeasudecz8gzz0csgk8hxy4zpm05w9xr5n",
+    "mt1p6m5xqqgqqgqqqqq9sqzsa7dpnpd0k5jtmyreq000s029gs3e7hjwtqqqqqk7wh0gq30dnha",
+    "mt1p6m5xqqgqq9yyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhq7skw45svq5zdq",
+    "mt1p6m5xqqgqq8rc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6allllllsr4gfzuqqqwn8aeq4mme64q",
+    "mt1p6m5xqqgqqrq9rnq3qzyqkzgadt365ujrgm3eaer56j4xlnyz72d9nutut3jqgux0g5lgpzsv556xwl263pg8",
+    "mt1p6m5xqqgqqxd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjlgwgpxljh5nj0",
+    "mt1pzj4jqqgqqqqgqqqqqp0zmhd2klh4ckg9qr79dfnesm0yhdjs67qcw3xv2p8aull3zcdnqqzd7qf78ys52gzm",
+    "mt1pzj4jqqgqqyqgspey79q6cdfe00nxvglwpc0v050jafj7j4ua4eh7jng4wkcl0w8hgpf354yspjvguves234q",
+    "mt1p6m5xqqgqqyqgs9q9jlj98l0pd3pymplf7teda7ye4hces3p8wd5r7kkxy5pg86n2cpf354yfftyxm2gwpz35",
+    "mt1pzj4jqqgqq8rc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6allllllsr4gfzuqqqu6yjr77gwmzk8",
+    "mt1p6m5xqqgqqzu9mq3mszyphqhfl2nga09wz6jgka04fx25qgcdqnh70x3ywgrcf6mspj5pcuy86ttxuzj9yl2j",
+    "mt1pzj4jqqgqqzu9mq3mszyphqhfl2nga09wz6jgka04fx25qgcdqnh70x3ywgrcf6mspj5pcuy4ngyuzfpsx8f4"
+   ],
+   "takes": [
+    "d6e865220ed652d70909434f1b5795d0a99144da009db917f81ec7cf7588120e",
+    "14ab241dd30a7f7aaac3bcb5d27cc3ccbf3735b673c21cd5d0cbb2f075160c27"
+   ]
+  },
+  {
+   "kind": "111 old numbers equal #1455",
+   "strings": [
+    "mt1p6m5xqqgqqqqgqqqqqp0zmhd2klh4ckg9qr79dfnesm0yhdjs67qcw3xv2p8aull3zcdnqqzlhrxye0rpgspu",
+    "mt1p6m5xqqgqqpqqqqplqqgucygq3q8xnhnrjfkg6t2x3xwtfcked7yeasudecz8gzz0csgk8hxy4zpm05w9xr5n",
+    "mt1p6m5xqqgqqzu9mq3mszyphqhfl2nga09wz6jgka04fx25qgcdqnh70x3ywgrcf6mspj5pcuy86ttxuzj9yl2j",
+    "mt1p6m5xqqgqqrq9rnq3qzyqkzgadt365ujrgm3eaer56j4xlnyz72d9nutut3jqgux0g5lgpzsv556xwl263pg8",
+    "mt1p6m5xqqgqqyqgs9q9jlj98l0pd3pymplf7teda7ye4hces3p8wd5r7kkxy5pg86n2cpf354yfftyxm2gwpz35",
+    "mt1p6m5xqqgqq9yyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhq7skw45svq5zdq",
+    "mt1p6m5xqqgqqxd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjlgwgpxljh5nj0",
+    "mt1p6m5xqqgqq8rc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6allllllsr4gfzuqqqwn8aeq4mme64q",
+    "mt1p6m5xqqgqqgqqqqq9sqzsa7dpnpd0k5jtmyreq000s029gs3e7hjwtqqqqqk7wh0gq30dnha"
+   ],
+   "takes": [
+    "d6e865220ed652d70909434f1b5795d0a99144da009db917f81ec7cf7588120e"
+   ]
+  },
+  {
+   "kind": "111 wrong byte, right checksums #1456",
+   "strings": [
+    "mt1p6m5xqqgqqqqgqqqqqp0zmhd2klh4ckg9qr79dfnesm0yhdjs67qcw3xv2p2eull3zcdnqqzuv75m8q5kpx5g",
+    "mt1p6m5xqqgqqpqqqqplqqgucygq3q8xnhnrjfkg6t2x3xwtfcked7yeasudecz8gzz0csgk8hxy4zpm05w9xr5n",
+    "mt1p6m5xqqgqqzu9mq3mszyphqhfl2nga09wz6jgka04fx25qgcdqnh70x3ywgrcf6mspj5pcuy86ttxuzj9yl2j",
+    "mt1p6m5xqqgqqrq9rnq3qzyqkzgadt365ujrgm3eaer56j4xlnyz72d9nutut3jqgux0g5lgpzsv556xwl263pg8",
+    "mt1p6m5xqqgqqyqgs9q9jlj98l0pd3pymplf7teda7ye4hces3p8wd5r7kkxy5pg86n2cpf354yfftyxm2gwpz35",
+    "mt1p6m5xqqgqq9yyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhq7skw45svq5zdq",
+    "mt1p6m5xqqgqqxd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjlgwgpxljh5nj0",
+    "mt1p6m5xqqgqq8rc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6allllllsr4gfzuqqqwn8aeq4mme64q",
+    "mt1p6m5xqqgqqgqqqqq9sqzsa7dpnpd0k5jtmyreq000s029gs3e7hjwtqqqqqk7wh0gq30dnha"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "111 two payments #1459",
+   "strings": [
+    "mt1p0t8gqqtqqrpk0sz3esgspzqfd73qdg0xklg3p3frarxs4zrtv263ftx2l8dahr6y277nwj5sqalcsf0tchuv",
+    "mt1p6m5xqqgqqyqgs9q9jlj98l0pd3pymplf7teda7ye4hces3p8wd5r7kkxy5pg86n2cpf354yfftyxm2gwpz35",
+    "mt1p6m5xqqgqqqqgqqqqqp0zmhd2klh4ckg9qr79dfnesm0yhdjs67qcw3xv2p8aull3zcdnqqzlhrxye0rpgspu",
+    "mt1p0t8gqqtqqy49lqygrqy2p55qmfthwkwj03q9thugzv7pvdta9a7w9smf2yszrn2095cvq5cpk9wqlhuk44t0",
+    "mt1p6m5xqqgqqpqqqqplqqgucygq3q8xnhnrjfkg6t2x3xwtfcked7yeasudecz8gzz0csgk8hxy4zpm05w9xr5n",
+    "mt1p0t8gqqtqqfkxrjsqqqqqqqq9afznrf2tz9sm9rpc0l0lhky2lqfe3n6xmhjzrsqq2ql3e5vdtu8qc5qcz9pv",
+    "mt1p0t8gqqtqqx44cxhe06lpzprdmyrjdc40z9nrhj2k8zrmsk5u43p0f457mf8wezzqeu9r3ns5jry6w965pu7c",
+    "mt1p0t8gqqtqqqqgqqqqqqqypzqmsa0ptr862klx2t2wkr7yte4g4a4v4m3eq9d4ctpaclkj48q2lgamu8x2q0um",
+    "mt1p6m5xqqgqqrq9rnq3qzyqkzgadt365ujrgm3eaer56j4xlnyz72d9nutut3jqgux0g5lgpzsv556xwl263pg8",
+    "mt1p0t8gqqtqq2h3t3xk88p74jwyq3066h7603h6glzrxnq0zyj838u4pjfajfvuxp22pks7y860cpyjlpfkcrpp",
+    "mt1p0t8gqqtqq9d9fzzqs500gdr54sz4m2f9hkwylx2u6vhkguqf4vepfp5z4h07uchzeyzyssxxtmq0kccp0jyx",
+    "mt1p0t8gqqtqqpuyqqqqqqlsqywvzyqgs9nll7hjxz8hqk2f366suzzqme3m986x8eptq0fh6jjptd5h2tx37w0m",
+    "mt1p0t8gqqtqqzdstec2748upzqe4gkwvmxfh3324fhsmd3we7qxz357q8gn30lz6rz557r7n7g2x6264gsrjhm6",
+    "mt1p6m5xqqgqqxd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7ntfakjwajyypnc28r8rfdjlgwgpxljh5nj0",
+    "mt1p6m5xqqgqq9yyppg77s68ftq9tk5jt0vuf7v4e5e0v3cqn2ejzjrg9twlae3w9jgyfpqwkhq7skw45svq5zdq",
+    "mt1p0t8gqqtqqtaslhn98h2lq5peu0mgu0dnggqg4gelkf9tn66jcqqqqq4lgsfl5j9wgdu",
+    "mt1p6m5xqqgqqzu9mq3mszyphqhfl2nga09wz6jgka04fx25qgcdqnh70x3ywgrcf6mspj5pcuy86ttxuzj9yl2j",
+    "mt1p6m5xqqgqqgqqqqq9sqzsa7dpnpd0k5jtmyreq000s029gs3e7hjwtqqqqqk7wh0gq30dnha",
+    "mt1p6m5xqqgqq8rc5jkmw697epmpjvxfh4nvzpszqgwxls88al92z8d9f6allllllsr4gfzuqqqwn8aeq4mme64q",
+    "mt1p0t8gqqtqqgyhakg90jfz4t30ayutud0rllhjj3jtcwc2x84w8a0a9qgrgqqqqqpllllllsz2f4syznd998ea",
+    "mt1p0t8gqqtqq86tv3u2ftdhdzlvsasexrym6ekpqcpqy8r0crn7lj4prkj5awlllllluwaqjfuh8rdxxcwelc3g"
+   ],
+   "takes": [
+    "d6e865220ed652d70909434f1b5795d0a99144da009db917f81ec7cf7588120e",
+    "7ace80043260ba37efb2e7c380211f7230a213107e2514bbdbb867cca416625c"
+   ]
+  },
+  {
+   "kind": "197 whole #2579",
+   "strings": [
+    "mt1p4frmqq9qq9pm8rgya9utg3v23t8xgmsa3y040jwdc6glurd3ynhzdp8wm8u9xqqqqqrdn6sn2geqq7r",
+    "mt1p4frmqq9qqpyxnl2pgqqqqpw9sqz3ty5gw4rskd8q6z8thkzjvxnty3z56ljnl0llllqylx5x53k60r545",
+    "mt1p4frmqq9qqrqgsqd04zmuvl93xfd29u0c9lqm63kmzvnrt06fjpjryykwwynxmznjgzyqcpf20drlquasa",
+    "mt1p4frmqq9qqqqgqqqqqqqyqcsgt2wk4yj6h6md8t7g6n5q6vz8qcsqalky6w5m0yzh0fxg7w92sa2wcqatv",
+    "mt1p4frmqq9qqytcf4yxl665yz03ehnulqgk24asy6vapas0hs83nenavjen52yglqzggrugd7ft7jh0586en",
+    "mt1p4frmqq9qqzrrws5qqqqqqqq9afzs5mty37n472vw0ppjw2qgu4y5k6kavpm7rsy3esgshd7kmdjeucn29"
+   ],
+   "takes": [
+    "aa47bf1be8e1db79201c40d2ba4140a3e9c890eb506e42f3cfaba4dd98255e39"
+   ]
+  },
+  {
+   "kind": "197 damaged #2580",
+   "strings": [
+    "mt1p4frmqq9qqqqgqqqqqqqyqcsgt2wk4yj6h6md8t7g6n5q6vz8qcsqalky6w5m0yzh0fxg7w92sa2wcqatv",
+    "mt1p4frmqq9qqpyxnl2pgqqqqpw9sqz3ty5gw4rskd8q6z8thkzjvxnty3z56ljnl0llllqylx5x53k60r545",
+    "mt1p4frmqq9qqzrrw35qqqqqqqq9afzs5mty37n472vw0ppjw2qgu4y5k6kavpm7rsy3esgshd7kmdjeucn29",
+    "mt1p4frmqq9qqrqgsqd04zmuvl93xfd29u0c9lqm63kmzvnrt06fjpjryykwwynxmznjgzyqcpf20drlquasa",
+    "mt1p4frmqq9qqytcf4yxl665yz03ehnulqgk24asy6vapas0hs83nenavjen52yglqzggrugd7ft7jh0586en",
+    "mt1p4frmqq9qq9pm8rgya9utg3v23t8xgmsa3y040jwdc6glurd3ynhzdp8wm8u9xqqqqqrdn6sn2geqq7r"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "197 damaged copy beside #2583",
+   "strings": [
+    "mt1p4frmqq9qqqqgqqqqqqqyqcsgt2wk4yj6h6md8t7g6n5q6vz8qcsqalky6w5m0yzh0fxg7w92sa2wcqatv",
+    "mt1p4frmqq9qqpyxnl2pgqqqqpw9sqz3ty5gw4rskd8q6z8thkzjvxnty3z56ljnl0llllqylx5x53k60r545",
+    "mt1p4frmqq9qqzrrws5qqqqqqqq9afzs5mty37n472vw0ppjw2qgu4y5k6kavpm7rsy3esgshd7kmdjeucn29",
+    "mt1p4frmqq9qqrqgsqd04zmuvl93xfd29u0c9lqm63kmzvnrt06fjpjryykwwynxmznjgzyqcpf20drlquasa",
+    "mt1p4frmqq9qqytcf4yxl665yz03ehnulqgk24asy6vapas0hs83nenavjen52yglqzggrugd7ft7jh0586en",
+    "mt1p4frmqq9qq9pm8rgya9utg3v23t8xgmsa3y040jwdc6glurd3ynhzdp8wm8u9xqqqqqrdn6sn2geqq7r",
+    "mt1p4frmqq9qqytcf4yxl665yz03ehnulqgk24asy6vapas0hs83nenavjen52yglqzggrugd7ft7jh0n86en"
+   ],
+   "takes": [
+    "aa47bf1be8e1db79201c40d2ba4140a3e9c890eb506e42f3cfaba4dd98255e39"
+   ]
+  },
+  {
+   "kind": "197 string missing #2584",
+   "strings": [
+    "mt1p4frmqq9qqqqgqqqqqqqyqcsgt2wk4yj6h6md8t7g6n5q6vz8qcsqalky6w5m0yzh0fxg7w92sa2wcqatv",
+    "mt1p4frmqq9qqpyxnl2pgqqqqpw9sqz3ty5gw4rskd8q6z8thkzjvxnty3z56ljnl0llllqylx5x53k60r545",
+    "mt1p4frmqq9qqzrrws5qqqqqqqq9afzs5mty37n472vw0ppjw2qgu4y5k6kavpm7rsy3esgshd7kmdjeucn29",
+    "mt1p4frmqq9qqrqgsqd04zmuvl93xfd29u0c9lqm63kmzvnrt06fjpjryykwwynxmznjgzyqcpf20drlquasa",
+    "mt1p4frmqq9qqytcf4yxl665yz03ehnulqgk24asy6vapas0hs83nenavjen52yglqzggrugd7ft7jh0586en"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "197 old numbers #2585",
+   "strings": [
+    "mt1psd2xqq9qqqqgqqqqqqqyqcsgt2wk4yj6h6md8t7g6n5q6vz8qcsqalky6w5m0yzh0fxgf2rg2qmmwydcv",
+    "mt1psd2xqq9qqpyxnl2pgqqqqpw9sqz3ty5gw4rskd8q6z8thkzjvxnty3z56ljnl0llllqygzjywv80e8yx5",
+    "mt1psd2xqq9qqzrrws5qqqqqqqq9afzs5mty37n472vw0ppjw2qgu4y5k6kavpm7rsy3esgsqfc5psrv2ure9",
+    "mt1psd2xqq9qqrqgsqd04zmuvl93xfd29u0c9lqm63kmzvnrt06fjpjryykwwynxmznjgzyq090g4sj2kcdra",
+    "mt1psd2xqq9qqytcf4yxl665yz03ehnulqgk24asy6vapas0hs83nenavjen52yglqzggrug660fy0x6zr22n",
+    "mt1psd2xqq9qq9pm8rgya9utg3v23t8xgmsa3y040jwdc6glurd3ynhzdp8wm8u9xqqqqq334lt3vf5785q"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "197 wrong byte, right checksums #2586",
+   "strings": [
+    "mt1p4frmqq9qqqqgqqqqqqqyqcsgt2wk4yj6h6md8t7g6n5q6vz8qcsqalky6w5m0yzh0fxg7w92sa2wcqatv",
+    "mt1p4frmqq9qqpyxnl2pgqqqqpw9sqz3ty5gw4rskd8q6z8thkzjvxnty3z56ljnl0llllqylx5x53k60r545",
+    "mt1p4frmqq9qqzrrws5qqqqqqqq9afzs5mty37n472vw0ppjw2qgu4y5k6kavpm7rsy3esgshd7kmdjeucn29",
+    "mt1p4frmqq9qqrqgsqd04zmuvl93xfd29u0c9lqm63kmzvnrt06fjpjryykwwynxmznjgzyqcpf20drlquasa",
+    "mt1p4frmqq9qqytcf4yxl665yz03ehnulqgk24asy6vapas0hs83nenavjen52yglqzggr6g65xz6fvqmj6sp",
+    "mt1p4frmqq9qq9pm8rgya9utg3v23t8xgmsa3y040jwdc6glurd3ynhzdp8wm8u9xqqqqqrdn6sn2geqq7r"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "197 two payments #2589",
+   "strings": [
+    "mt1p26pxqqnqqvddf4xprum47yug43v9gmah69xvryy6p5uurjzq28xpzqygrtryag79kn5vx2zpal7yyx94x87tu2p",
+    "mt1p26pxqqnqqpqqqqqq87lllllzppdf665jt2ltd5a0er2wsrfsgurzqrh7cnf6ndus2aayezrfl4sdxc4jfweg58w",
+    "mt1p4frmqq9qqytcf4yxl665yz03ehnulqgk24asy6vapas0hs83nenavjen52yglqzggrugd7ft7jh0586en",
+    "mt1p26pxqqnqqs6dd8k6fmkgssx0pguvud9kg79y4kmk30kgwcvnpjdavmqsvqszr3hupel0e2s3mf6p0rt9hq47pl9",
+    "mt1p26pxqqnqqr2s4sygz0ded4qgrejk9u8npw0jq2dsql507cwlkwn56mfwrcldewsyqnxvqjzqatdvhntgd3t7ypy",
+    "mt1p4frmqq9qqpyxnl2pgqqqqpw9sqz3ty5gw4rskd8q6z8thkzjvxnty3z56ljnl0llllqylx5x53k60r545",
+    "mt1p4frmqq9qq9pm8rgya9utg3v23t8xgmsa3y040jwdc6glurd3ynhzdp8wm8u9xqqqqqrdn6sn2geqq7r",
+    "mt1p26pxqqnqqyk8dttrh0xrez4tflw25eu4t6khxu4sx9szmky3tuspu6wuzffrl0llll3qsk5ad25cya5uqkavem9",
+    "mt1p26pxqqnqq2p0n0lpts3ghk76qm0aacaddy4xy2cqqqqqqqqqqqqqpk5qvkqsqywvzyqgspampqzh6kfmpjs0dye",
+    "mt1p26pxqqnqq32whqqqj8xpzqygpnju7wlm5su5476vyjwcswfycnagqryc4k4ey88hf4a3ahnx97rva6nlq9622zn",
+    "mt1p26pxqqnqqzpvqqqqr2gucygq3qf289ygqg3lqkjhpvrht84aqs2d9h3fqpyl309n9kw56qvya87djvxhtqz904v",
+    "mt1p26pxqqnqqqqgqqqqqqqyz2vr8ryxgatruh0uphs2kf4gmvvj5cu7e5al8020ddp5zeed40pjcq0qvq4rk8jlhmw",
+    "mt1p26pxqqnqqdlephwy4t8f60nspthf60nc7632xvjrfdt5pzqrxwyh6c6hfp02udt0e7pv74gmt6cmkahsfh8l3h3",
+    "mt1p26pxqqnqqnjftmu9anqzqzqezulmsjgrk527tqqppkw5s0gmcv3h3jtyu6qplqqqqqtl89tdfw93pxn",
+    "mt1p4frmqq9qqzrrws5qqqqqqqq9afzs5mty37n472vw0ppjw2qgu4y5k6kavpm7rsy3esgshd7kmdjeucn29",
+    "mt1p26pxqqnqq04ny9yxs2kalmnzutysgjzqadwp47t7hcgsgmwequnw9tc3vcauj43cs7u9489vgt0v6gn93vpfp3l",
+    "mt1p4frmqq9qqqqgqqqqqqqyqcsgt2wk4yj6h6md8t7g6n5q6vz8qcsqalky6w5m0yzh0fxg7w92sa2wcqatv",
+    "mt1p26pxqqnqqgj08hfum4xdav3f8rxgpng9kwtpf5xlq8wneuzkqpyype7ulvpd5wrhlufsey9p25akktwe4xd7tw3",
+    "mt1p26pxqqnqq9f9404k6whu348gp5cywp3qpmlvf5afk7g9w7jv3p5l63uqqqqqq0allll7yzz6n4434gls9qlh7p7",
+    "mt1p26pxqqnqqfe05e6u503y9hufcjlv5n0cwz455gwl87llll7q4nwc7qqqqqqqqpja4fzsrg3g632czcvgvkwqu23",
+    "mt1p26pxqqnqqwu5v406wa7vl6hwv6x7jfgxrqq954yggzz3aap5wjkq2hdfyk7ecnuetnfj7erspxwpmtrrgk5fh6m",
+    "mt1p26pxqqnqqjuypzqw2x04zcs8pgywg8a5jzrj46zxls4h2e6jxnh6z7fzjl3sqmzdegqyss89feqnuskdn9jg38k",
+    "mt1p26pxqqnqqx4fyk47kmf6ljx5aqxnq3cxyq80a3xn4xmeq4m6fjyxnl2pcqqqqx53esgspzqhrz6p5gypjpk0qry",
+    "mt1p26pxqqnqq83ncrfta8rsaqpkufg2ctrzppj30tsd240320nhkquhhcp25nqgszqufkjsfhe5al6gqdgg66fcpmx",
+    "mt1p26pxqqnqqtxl969l66ycpaklfvkwzt8ehzx682px07pnfqxdqxuh2uhcszyqwpjw4kaesqxue3zhzxjvqa85hth",
+    "mt1p4frmqq9qqrqgsqd04zmuvl93xfd29u0c9lqm63kmzvnrt06fjpjryykwwynxmznjgzyqcpf20drlquasa"
+   ],
+   "takes": [
+    "aa47bf1be8e1db79201c40d2ba4140a3e9c890eb506e42f3cfaba4dd98255e39",
+    "5682679ea0854f611a5e734a2f68a7e003b0e21516da8696c77f527aec4144d3"
+   ]
+  },
+  {
+   "kind": "217 whole #2831",
+   "strings": [
+    "mt1pu0ymqqrqqz562htuv8q9q2zyd602pnjlx5y5f90f5e86wthq4reum8v924sa5zejcpwjcp5t977hs3wdpl32",
+    "mt1pu0ymqqrqqpzgyqqqqqqr7lllllq9s6kqgqqqqqqqqh4y2wncd9adsvpz9x2utyv5nhs3er5xhvsgq9u2wgg7",
+    "mt1pu0ymqqrqqrnlx8u6ghtdzsn2uuh86tjfweyavhcmxh9uzrnej39g2f0wwgewkcmgsqqqqqv62v3kksj2hhg",
+    "mt1pu0ymqqrqqqqgqqqqqqqyqht2ymaqnxh35t85px09j9wu8a4n3upawu76yvtgvyux0sfe08japa8ty3n3hee2"
+   ],
+   "takes": [
+    "e3c9b73e005b3ab7c2bc322e5b2b6180028762cfb50cdcbf20facec190284534"
+   ]
+  },
+  {
+   "kind": "217 damaged #2832",
+   "strings": [
+    "mt1pu0ymqqrqqqqgqqqqqqqyqht2ymaqnxh35t85px09j9wu8a4n3upawu76yvtgvyux0sfe08japa8ty3n3hee2",
+    "mt1pu0ymqqrqqpzgyqqqqqqr7lll9lq9s6kqgqqqqqqqqh4y2wncd9adsvps9x2utyv5nhs3er5xhvsgq9u2wpg7",
+    "mt1pu0ymqqrqqz562htuv8q9q2zyd602pnjlx5y5f90f5e86wthq4reum8v924sa5zejcpwjcp5t977hs3wdpl32",
+    "mt1pu0ymqq5qqrnlx8u6ghtdzsn2uuhs6tjfweyavhcmxh9uzrnej39g2f0wwgewkcmgsqqqqqv62v3kksj2hhg"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "217 damaged copy beside #2835",
+   "strings": [
+    "mt1pu0ymqqrqqqqgqqqqqqqyqht2ymaqnxh35t85px09j9wu8a4n3upawu76yvtgvyux0sfe08japa8ty3n3hee2",
+    "mt1pu0ymqqrqqpzgyqqqqqqr7lllllq9s6kqgqqqqqqqqh4y2wncd9adsvpz9x2utyv5nhs3er5xhvsgq9u2wgg7",
+    "mt1pu0ymqqrqqz562htuv8q9q2zyd602pnjlx5y5f90f5e86wthq4reum8v924sa5zejcpwjcp5t977hs3wdpl32",
+    "mt1pu0ymqqrqqrnlx8u6ghtdzsn2uuh86tjfweyavhcmxh9uzrnej39g2f0wwgewkcmgsqqqqqv62v3kksj2hhg",
+    "mt1pu0ymqqrqqpzgyqqqqqqz7lllllq9s6kqgqqqqqqqqh4y2wncd9adsvpz9x2utyv5nhs3er5xhvsgq9u2wgg7"
+   ],
+   "takes": [
+    "e3c9b73e005b3ab7c2bc322e5b2b6180028762cfb50cdcbf20facec190284534"
+   ]
+  },
+  {
+   "kind": "217 string missing #2836",
+   "strings": [
+    "mt1pu0ymqqrqqpzgyqqqqqqr7lllllq9s6kqgqqqqqqqqh4y2wncd9adsvpz9x2utyv5nhs3er5xhvsgq9u2wgg7",
+    "mt1pu0ymqqrqqz562htuv8q9q2zyd602pnjlx5y5f90f5e86wthq4reum8v924sa5zejcpwjcp5t977hs3wdpl32",
+    "mt1pu0ymqqrqqrnlx8u6ghtdzsn2uuh86tjfweyavhcmxh9uzrnej39g2f0wwgewkcmgsqqqqqv62v3kksj2hhg"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "217 old numbers #2837",
+   "strings": [
+    "mt1p7lyaqqrqqqqgqqqqqqqyqht2ymaqnxh35t85px09j9wu8a4n3upawu76yvtgvyux0sfe08jkg96z58gjhwnj",
+    "mt1p7lyaqqrqqpzgyqqqqqqr7lllllq9s6kqgqqqqqqqqh4y2wncd9adsvpz9x2utyv5nhs3er5d75dpsn8fwlzx",
+    "mt1p7lyaqqrqqz562htuv8q9q2zyd602pnjlx5y5f90f5e86wthq4reum8v924sa5zejcpwjcp5qvxr7q84wpgmj",
+    "mt1p7lyaqqrqqrnlx8u6ghtdzsn2uuh86tjfweyavhcmxh9uzrnej39g2f0wwgewkcmgsqqqqqespeql88gd456"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "217 wrong byte, right checksums #2838",
+   "strings": [
+    "mt1pu0ymqqrqqqqgqqqqqqqyqht2ymaqnxh35t85px09j9wu8a4n3upawu76yvtgvyux0sfe08japa8ty3n3hee2",
+    "mt1pu0ymqqrqqpzgyqqqqqqr7lllllq9s6kqgqqqqqqqqh4y2wncd9adsvpz9x2utyv5nhs3er5xhvsgq9u2wgg7",
+    "mt1pu0ymqqrqqz562c4uv8q9q2zyd602pnjlx5y5f90f5e86wthq4reum8v924sa5zejcpwjcp5v3men6wy0gv3l",
+    "mt1pu0ymqqrqqrnlx8u6ghtdzsn2uuh86tjfweyavhcmxh9uzrnej39g2f0wwgewkcmgsqqqqqv62v3kksj2hhg"
+   ],
+   "takes": []
+  },
+  {
+   "kind": "217 two payments #2841",
+   "strings": [
+    "mt1p52sxqqdqqzypkcdax6navnmdgnswmg9x7zgjg4x6aqprn9l4cdtdxffy3h9wj4uqfpqw9uaul26hmucg4s3x7kr",
+    "mt1pu0ymqqrqqqqgqqqqqqqyqht2ymaqnxh35t85px09j9wu8a4n3upawu76yvtgvyux0sfe08japa8ty3n3hee2",
+    "mt1pu0ymqqrqqz562htuv8q9q2zyd602pnjlx5y5f90f5e86wthq4reum8v924sa5zejcpwjcp5t977hs3wdpl32",
+    "mt1p52sxqqdqqqqgqqqqqzwk5fh6pxd0rgk0gzv7ty2ac0mt8rcr6aea5gckscfcvlqnj70yfqwqqqw8u0nndf9gyva",
+    "mt1p52sxqqdqqfepfp5z4h07uchzeyzyss8ttsd0jl47zyzxmkg8ym327ytx80y4vwy8hpdfetzz7nfktn5jfzlp4t5",
+    "mt1p52sxqqdqq8suaut968saa84sz8n9hck0yxldkc9yczyqn0300udk69esjtp53hnrxf8knsd7mfh6zd0encaaans",
+    "mt1p52sxqqdqq9fhj4vdmdy3u9ksmpksulmw5pt8m0kmk6fxejqy9fpamqygzg6sy6q3uah5zzzk0njj02y3t0ncm6v",
+    "mt1p52sxqqdqq2tfakjwajyypnc28r8rfdj83f9dka5tajrkrycvn0txcyrqyqsudlqw0m725yw62n7elms73y5kwnr",
+    "mt1p52sxqqdqqvpqqqqqqqqq39zgrkc4epptp8hkdlxwveuaxpzhnwgu4krxf2dqcjeswqglq2yt3kqv59ts6hl5z5d",
+    "mt1p52sxqqdqqxw9dvswf0ls0qlwydap00d2s5v4srk22vhsq5wvzyqgsyvk5treu9salk9yje76ajpp2vj5hwdyty3",
+    "mt1p52sxqqdqqpqp4ywvzyqgsraeha8fqljwtx92mhvpmaul99dswfkqasdcg4zyrl4kmdxsrvu8cz2gw5xuar7qhwc",
+    "mt1p52sxqqdqqg3sn5cl5pcu7u9306pnruvq2vd9fzzqs500gdr54sz4m2f9hkwylx2u6vhkguqf4v4vc5fenlj54y6",
+    "mt1pu0ymqqrqqpzgyqqqqqqr7lllllq9s6kqgqqqqqqqqh4y2wncd9adsvpz9x2utyv5nhs3er5xhvsgq9u2wgg7",
+    "mt1p52sxqqdqqyvqsyk548ylmf5tujhvkzdxqedsly08jp4m4d5kqpqqqqplqqgucygq3qtlwn7x23wr2z7yawtazra",
+    "mt1pu0ymqqrqqrnlx8u6ghtdzsn2uuh86tjfweyavhcmxh9uzrnej39g2f0wwgewkcmgsqqqqqv62v3kksj2hhg",
+    "mt1p52sxqqdqqt4m7lllllqd2p7qsqqqqqqqqh4y2gva5zw7aadw5w2z4pasq3fzj87pw52yrc07zjfsmzwvad30h9k",
+    "mt1p52sxqqdqqdqnu8sgcqqqqqqqqew653grda9v49r0kalp06r622r4m8wgamkjwkpz9vtsqqqqqr2q8jk5s5dzj8",
+    "mt1p52sxqqdqqrms5ctajzc4jql58tt2j89vj3daqu6h3zdq9efq80ye3qpl0lllla2s9ayes9fencs36u4wz6zuuju"
+   ],
+   "takes": [
+    "e3c9b73e005b3ab7c2bc322e5b2b6180028762cfb50cdcbf20facec190284534",
+    "a2a0629a874e3afc91a858bff9c4bec58a5678990b908605bd522cecf019ced2"
+   ]
+  }
+ ]
+}
