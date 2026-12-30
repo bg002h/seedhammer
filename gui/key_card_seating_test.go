@@ -206,6 +206,14 @@ func TestOneKeyWithTwoParentsIsNotAContest(t *testing.T) {
 			t.Error("the known parent fingerprint was lost")
 		}
 	}
+	other := [4]byte{9, 9, 9, 9}
+	seated, err := seatKeyCards(tmpl, append([]mk.Card{known, withParent(other), unknown}, cards[1:]...))
+	if err != nil {
+		t.Fatalf("one key was treated as two: %v", err)
+	}
+	if !slices.ContainsFunc(seated, func(k md.ExpandedKey) bool { return k.ParentFingerprint == other }) {
+		t.Error("of two known parent fingerprints the later card's does not stay")
+	}
 	_, slots, err := md.ExpandWalletPolicyChunks(tmpl)
 	if err != nil {
 		t.Fatal(err)

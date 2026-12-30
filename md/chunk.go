@@ -23,10 +23,11 @@ var ErrChunkSetIDMismatch = errors.New("md: chunk set id integrity mismatch")
 
 // Chunk errors.
 var (
-	errChunkCountRange   = errors.New("md: chunk count out of range 1..64")
-	errChunkIndexRange   = errors.New("md: chunk index >= count")
-	errChunkSetIDRange   = errors.New("md: chunk set id exceeds 20 bits")
-	errChunkCountExceeds = errors.New("md: payload exceeds 64-chunk maximum")
+	errChunkCountRange = errors.New("md: chunk count out of range 1..64")
+	errChunkIndexRange = errors.New("md: chunk index >= count")
+	errChunkSetIDRange = errors.New("md: chunk set id exceeds 20 bits")
+	// ErrCardTooLong: the card needs more than 64 strings.
+	ErrCardTooLong       = errors.New("md: payload exceeds 64-chunk maximum")
 	errChunkFlagMissing  = errors.New("md: chunk header chunked-flag not set")
 	errChunkSetEmpty     = errors.New("md: empty chunk set")
 	errChunkSetInconsist = errors.New("md: chunk set inconsistent (version/csid/count)")
@@ -130,7 +131,7 @@ func split(d *descriptor) ([]string, error) {
 	payloadBitCountForSizing := len(payloadBytes) * 8
 	chunksNeeded := ceilDiv(payloadBitCountForSizing, singleStringPayloadBitLimit)
 	if chunksNeeded > 64 {
-		return nil, errChunkCountExceeds
+		return nil, ErrCardTooLong
 	}
 	count := chunksNeeded
 	if count == 0 {

@@ -403,6 +403,11 @@ prefix:
 			showError(ctx, th, "Invalid key origin", malformed.Error())
 			return
 		}
+		var nofp errBuildNoFingerprint
+		if errors.As(err, &nofp) {
+			showError(ctx, th, "Card has no fingerprint", nofp.Error())
+			return
+		}
 		var eo errBuildEmptyOrigin
 		if errors.As(err, &eo) {
 			showError(ctx, th, "Key origin missing",
@@ -1293,6 +1298,12 @@ func duplicateSlotPair(all []md.MultisigCosigner) (int, int, bool) {
 	return int(a), int(b), dup
 }
 
+type errBuildNoFingerprint struct{ slot int }
+
+func (e errBuildNoFingerprint) Error() string {
+	return fmt.Sprintf("The key card for slot @%d has no fingerprint, so fingerprints cannot be included. Build again without them, or export that card again with its fingerprint.", e.slot)
+}
+
 type errBuildMalformedOrigin struct{ slot int }
 
 func (e errBuildMalformedOrigin) Error() string {
@@ -1529,6 +1540,9 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 		if cerr != nil {
 			if _, pathErr := bip32.ParsePath(cosigners[gi].Path); pathErr != nil {
 				return nil, nil, errBuildMalformedOrigin{slot}
+			}
+			if p.IncludeFp && cosigners[gi].Fingerprint == "" {
+				return nil, nil, errBuildNoFingerprint{slot}
 			}
 			return nil, nil, cerr
 		}

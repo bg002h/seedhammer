@@ -81,7 +81,8 @@ func seatKeyCards(templateMd1 []string, cards []mk.Card) ([]md.ExpandedKey, erro
 					return nil, fmt.Errorf("%w: @%d claimed by cards %d and %d",
 						errSeatSlotContested, keys[si].Index, prev+1, ci+1)
 				}
-				// The card that knows the parent fingerprint stays.
+				// The card that knows the parent fingerprint stays; of two that know it, the
+				// later one.
 				if k, err := accountKeyFromXpub(c.Xpub); err == nil && k.ParentFingerprint == [4]byte{} {
 					continue
 				}
