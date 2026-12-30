@@ -102,7 +102,7 @@ var syswConsumers = []syswConsumer{
 		"Build Policy's cosigner cards, through cardSet -- unchecked here until the " +
 			"matcher grew takeAll/cardSet at composer S3"},
 	{"transaction.go", "payloadTransactions", []syswProgram{progTransaction},
-		"Engrave Transaction's two record sweeps (ClassMt and ClassTx), through takeAll"},
+		"Engrave Transaction's record sweeps (ClassMt, ClassTx, ClassParent), through takeAll"},
 	{"composer_sources.go", "composerKeySources", []syswProgram{progWalletPolicy},
 		"the composer's key: records (§6a), admitted at Wallet Policy alone"},
 	{"composer_sources.go", "composerCardSources", []syswProgram{progWalletPolicy},
@@ -157,11 +157,12 @@ var classNames = map[string]sysw.Class{
 	// takeAll, so it was invisible to the matcher until composer S3 grew it;
 	// with the site now visible but its classes unmapped, the oracle reported
 	// "names no sysw.Class constant" about a site that names two of them.
-	"ClassMt":   sysw.ClassMt,
-	"ClassTx":   sysw.ClassTx,
-	"ClassKey":  sysw.ClassKey,
-	"ClassHash": sysw.ClassHash,
-	"ClassNow":  sysw.ClassNow,
+	"ClassMt":     sysw.ClassMt,
+	"ClassTx":     sysw.ClassTx,
+	"ClassParent": sysw.ClassParent,
+	"ClassKey":    sysw.ClassKey,
+	"ClassHash":   sysw.ClassHash,
+	"ClassNow":    sysw.ClassNow,
 	// H6's two, for the SAME reason again: the two new `Which hash?` bands
 	// hard-code them, and a site naming an unmapped class is reported as
 	// "names no sysw.Class constant" -- a true failure with a false cause.

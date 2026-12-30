@@ -11,30 +11,32 @@ import (
 // (mnemonic-engrave/scripts/gen-mt1-vectors.py) against a real node — so they
 // can falsify both mt-codec and this port.
 
-// "even": a real signed 222-byte P2WPKH tx, 6 chunks of 37 B, set 0x2dcf2.
+// "even": a real signed 222-byte P2WPKH tx, 6 chunks of 37 B, set 0xd5717
+// (its wtxid is d5717c03…, its txid 2dcf2b97…).
 var even = []string{
-	"mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax",
-	"mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp",
-	"mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5",
-	"mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz",
-	"mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve",
-	"mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf",
+	"mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf",
+	"mt1p64chqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsuspvzvuar3fcw",
+	"mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm",
+	"mt1p64chqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsj20mpprffz3kd",
+	"mt1p64chqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyss872ftn0072q8k",
+	"mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x",
 }
 
 const evenRawHex = "020000000001017c8da925af70e49a12b0cea7b639df5037c87b7fa61f262b86ac32c47aa3ba1a0000000000fdffffff02404b4c0000000000160014c1de0dd435d1d4ad97ed1f51d63f91c800cc4eab3ea1b92901000000160014751097c299d6354fbb2c5a84512dd708f2902f5e0247304402207debc7d89984c7717940b622504318d2c184966a618b32cf8b700d0f125b3ffa02206ef875f9c0b5931e0ea1cf0c109bdb8512835c8e51526f99b3419929a2ea7259012103718f5fd45b926226357e2b0400574b41a32d0bf0ae69a02eebea5fbc542ff52060000000"
 const evenTxid = "2dcf2b973d52044b1e58c988a5a59d388073ff05598b0a1e93eeb04c72ebf630"
+const evenWtxid = "d5717c031917116bbd4fcaff0bcc3abe9d456899991414f2177a5281ed836f51"
 
 // "uneven": 284 B, 4 outputs, 8 chunks of 36 B with a short 32 B final chunk,
-// set 0x3b426 — exercises the short-final-chunk path.
+// set 0x48300 — exercises the short-final-chunk path.
 var uneven = []string{
-	"mt1p8dpxqq8qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky0gukj5httfg6h7u",
-	"mt1p8dpxqq8qqp5wap5qqqqqqqpl0llllsgszzpuqqqqqqqqtqq9rdnsfazpda3cnggdxz0yfaj3pagq9d42j",
-	"mt1p8dpxqq8qqz90aylmzacqeknyju4g5szqqqqqtqq98sgd0rn6x5tj577dkjzlzq0f5pzyckjju6fpmqh96",
-	"mt1p8dpxqq8qqrf83ylqyyrcqqqqqqqqtqq9xur0xnerhulyyhqvdy24udptewpdatz47qcc0mvtxgxe3pcvn",
-	"mt1p8dpxqq8qqy95qqqqqqqqtqq9rxttg3c8z9u53cphq2ddudk066c4mtkgszgucygq3qdsudzl26yqsqxcp",
-	"mt1p8dpxqq8qq9ehdgpydwehxr77hcne7fycxrlx2hzpaqs8f8dz47au7e0j798ypzqur95cyr3vzslwgnlgm",
-	"mt1p8dpxqq8qqx6x7jqlleq76ku4e0d98tkufltxahwluu73u2gjfq8nwu7kspyyphrr6l6srk58kpq022ayd",
-	"mt1p8dpxqq8qq8twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcsqqqqqylatwa94hql0v",
+	"mt1pfqcqqq8qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky0gpan7hq8paj5kc",
+	"mt1pfqcqqq8qqp5wap5qqqqqqqpl0llllsgszzpuqqqqqqqqtqq9rdnsfazpda3cnggdxz0y5knmpkygs9kzk",
+	"mt1pfqcqqq8qqz90aylmzacqeknyju4g5szqqqqqtqq98sgd0rn6x5tj577dkjzlzq0f5pzy9ancu39fwg5d7",
+	"mt1pfqcqqq8qqrf83ylqyyrcqqqqqqqqtqq9xur0xnerhulyyhqvdy24udptewpdatz47qccjsdpxr23yfmyh",
+	"mt1pfqcqqq8qqy95qqqqqqqqtqq9rxttg3c8z9u53cphq2ddudk066c4mtkgszgucygq3qdspxr423gg9g9s9",
+	"mt1pfqcqqq8qq9ehdgpydwehxr77hcne7fycxrlx2hzpaqs8f8dz47au7e0j798ypzqur95cegsxzmnxamuql",
+	"mt1pfqcqqq8qqx6x7jqlleq76ku4e0d98tkufltxahwluu73u2gjfq8nwu7kspyyphrr6l6s7a4dk2v8lz7vf",
+	"mt1pfqcqqq8qq8twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcsqqqqq9lakv265je6x7",
 }
 
 const unevenTxid = "3b426e922a2cbf018fb6cd5650a39f60f3eb40fe85ca435cc049f6551b3462b9"
@@ -47,7 +49,7 @@ const unevenTxid = "3b426e922a2cbf018fb6cd5650a39f60f3eb40fe85ca435cc049f6551b34
 const smuggled = "mt1pm6kmqqqqqq4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w4sqxxtg7uwrnug7"
 
 // foreign: the REAL even transaction encoded under chunk_set_id 0x00000 —
-// reassembles, parses, and fails the txid binding.
+// reassembles, parses, and fails the wtxid binding.
 var foreign = []string{
 	"mt1pqqqqqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023shuayazhuzld98",
 	"mt1pqqqqqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsxsd4wuqyhcptq",
@@ -63,7 +65,7 @@ func TestParseHeader(t *testing.T) {
 		if err != nil {
 			t.Fatalf("chunk %d: %v", i, err)
 		}
-		want := Header{Version: 1, ChunkSetID: 0x2dcf2, TotalChunks: 6, ChunkIndex: i}
+		want := Header{Version: 1, ChunkSetID: 0xd5717, TotalChunks: 6, ChunkIndex: i}
 		if h != want {
 			t.Errorf("chunk %d: got %+v, want %+v", i, h, want)
 		}
@@ -132,6 +134,28 @@ func TestDecodeRefusesWhatItMust(t *testing.T) {
 	}
 }
 
+// One changed byte in a signature makes another set number: a set in which one
+// string was read wrongly and "repaired" into another valid one does not confirm.
+func TestASetWithAnotherSignatureByteIsRefused(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		at   int
+		s    string
+	}{
+		{"chunk 4 of 6", 3, "mt1p64chqq9qqrqfrnq3qzyp77h3e8nxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsxcjuzad9e8wap"},
+		{"chunk 5 of 6", 4, "mt1p64chqq9qqylgpzqmhcwhunldvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssy33ypumd97p4v"},
+	} {
+		set := append([]string{}, even...)
+		set[tc.at] = tc.s
+		if _, err := ParseHeader(tc.s); err != nil {
+			t.Fatalf("%s: premise: %v", tc.name, err)
+		}
+		if _, err := Decode(set); err != errWtxidBinding {
+			t.Errorf("%s: got %v, want %v", tc.name, err, errWtxidBinding)
+		}
+	}
+}
+
 // The two arms that make confirmation SEMANTIC rather than structural.
 func TestSmuggledEntropyAndForgedSetIdAreRefused(t *testing.T) {
 	// 32 bytes of entropy: complete, BCH-valid, reassembles — not a tx.
@@ -140,7 +164,7 @@ func TestSmuggledEntropyAndForgedSetIdAreRefused(t *testing.T) {
 	}
 	// A real transaction under a foreign chunk_set_id: parses — binding fails.
 	if _, err := Decode(foreign); err == nil {
-		t.Error("a foreign chunk_set_id must fail the txid binding")
+		t.Error("a foreign chunk_set_id must fail the wtxid binding")
 	}
 }
 
@@ -153,8 +177,11 @@ func TestParseTxMatchesTheNode(t *testing.T) {
 	if tx.TxidDisplay != evenTxid {
 		t.Errorf("txid %s, want %s", tx.TxidDisplay, evenTxid)
 	}
-	if tx.ChunkSetID() != 0x2dcf2 {
-		t.Errorf("ChunkSetID %#x, want 0x2dcf2", tx.ChunkSetID())
+	if tx.WtxidDisplay != evenWtxid {
+		t.Errorf("wtxid %s, want %s", tx.WtxidDisplay, evenWtxid)
+	}
+	if tx.ChunkSetID() != 0xd5717 {
+		t.Errorf("ChunkSetID %#x, want 0xd5717", tx.ChunkSetID())
 	}
 	// Refusals: truncations never parse and never panic; trailing bytes refuse.
 	for n := range raw {
@@ -196,6 +223,10 @@ func TestAStrippedTransactionIsNotSigned(t *testing.T) {
 	}
 	if s.EveryInputSigned {
 		t.Error("the stripped body has no witness and an empty scriptSig -- unsigned")
+	}
+	// Without a witness the wtxid is the txid (BIP-141).
+	if s.WtxidDisplay != s.TxidDisplay || h.WtxidDisplay == h.TxidDisplay {
+		t.Errorf("wtxid: stripped %s, honest %s, txid %s", s.WtxidDisplay, h.WtxidDisplay, h.TxidDisplay)
 	}
 }
 

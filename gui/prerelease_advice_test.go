@@ -38,12 +38,9 @@ func TestSeveralTransactionQRsSayTheirOrder(t *testing.T) {
 		t.Fatal("premise: the parts in another order are not")
 	}
 	for name, text := range map[string]string{
-		"after the cut":              strings.Join(transactionPostCutLines(c, true, 3), " "),
-		"legend beside a QR":         transactionLegend(c, 3, qr.M, true),
-		"legend on a plate alone":    transactionLegend(c, 3, qr.M, false),
-		"legend of an unsigned one":  transactionLegend(txCandidate{tx: tx, subst: legendUnsigned}, 3, qr.M, true),
-		"legend of it, plate alone":  transactionLegend(txCandidate{tx: tx, subst: legendUnsigned}, 3, qr.M, false),
-		"after the cut, an unsigned": strings.Join(transactionPostCutLines(txCandidate{tx: tx, subst: legendUnsigned}, true, 3), " "),
+		"after the cut":           strings.Join(transactionPostCutLines(c, true, 3), " "),
+		"legend beside a QR":      transactionLegend(c, 3, qr.M, true),
+		"legend on a plate alone": transactionLegend(c, 3, qr.M, false),
 	} {
 		low := strings.ToLower(text)
 		if strings.Contains(low, "any order") || strings.Contains(low, "order does not matter") {

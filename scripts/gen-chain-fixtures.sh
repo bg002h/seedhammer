@@ -39,12 +39,12 @@ trap 'rm -rf "$work"' EXIT
 # The pinned "even" vector: the same 6-chunk mt1 set gui/transaction_test.go
 # holds, so the chain and the unit tests are exercised on ONE artifact.
 cat > "$work/even.mt1" <<'EOF'
-mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax
-mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp
-mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5
-mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz
-mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve
-mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf
+mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf
+mt1p64chqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsuspvzvuar3fcw
+mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm
+mt1p64chqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsj20mpprffz3kd
+mt1p64chqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyss872ftn0072q8k
+mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x
 EOF
 
 # The raw signed transaction comes from `mt decode` over that set, never from a
@@ -53,10 +53,6 @@ EOF
 "$MT" decode --in "$work/even.mt1" --quiet > "$work/even.rawhex"
 tr -d '\n' < "$work/even.rawhex" > "$work/even.hex"
 signed="$(cat "$work/even.hex")"
-
-# The signature-stripped form of the SAME transaction: 113 bytes, identical
-# txid. This is G-P3.10's input, and `me` refuses it without the escape hatch.
-stripped='02000000017c8da925af70e49a12b0cea7b639df5037c87b7fa61f262b86ac32c47aa3ba1a0000000000fdffffff02404b4c0000000000160014c1de0dd435d1d4ad97ed1f51d63f91c800cc4eab3ea1b92901000000160014751097c299d6354fbb2c5a84512dd708f2902f5e60000000'
 
 mkdir -p "$(dirname "$out")"
 
@@ -135,11 +131,6 @@ PY
 emit chain-tx \
   "one transaction delivered BOTH ways: the complete 6-chunk mt1 set and a tx: record of the same 222 bytes. Both plate kinds are offered." \
   "$work/chain-tx.rec"
-
-{ cat "$work/even.mt1"; printf 'tx:%s\n' "$stripped"; } > "$work/chain-gp310.rec"
-emit chain-gp310 \
-  "G-P3.10's input: the same mt1 set plus the SIGNATURE-STRIPPED form of its transaction (113 B, identical txid). me names it on stderr and packs it under --allow-unsigned-inputs; the device DROPS it." \
-  "$work/chain-gp310.rec" --allow-unsigned-inputs
 
 printf 'tx:%s\n' "$signed" > "$work/chain-txonly.rec"
 emit chain-txonly \

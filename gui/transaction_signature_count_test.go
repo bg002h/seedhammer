@@ -66,7 +66,7 @@ func TestTheReviewSaysThatSignaturesMayBeMissing(t *testing.T) {
 	for road, c := range signatureCountRoads(t) {
 		t.Run(road, func(t *testing.T) {
 			// A warning, not a refusal: a finished 1-of-2 looks the same.
-			if !c.confirmed || len(c.unsigned) != 0 {
+			if !c.confirmed || c.problem != "" {
 				t.Fatalf("want a confirmed candidate, got %+v", c)
 			}
 			joined := strings.Join(transactionReviewLines(c), "\n")
@@ -176,20 +176,6 @@ func TestTheReviewNamesEveryInputOfUnknownCount(t *testing.T) {
 	want := "\nInputs 0, 3 and 4 hold 1 signature each.\nInput 1 holds 2 signatures.\nThis device cannot tell if\nmore are needed.\n"
 	if !strings.Contains(joined, want) {
 		t.Errorf("want %q in:\n%s", want, joined)
-	}
-}
-
-// An input that is not fully signed keeps its own screen and legend, also
-// beside one whose count is unknown.
-func TestAnUnsignedInputOutranksAnUnknownCount(t *testing.T) {
-	c := payloadCandidateFor(t, []string{"tx:" + txStrippedHex})
-	c.tx.SignatureCountUnknown = []mt.SignaturesHeld{{Input: 1, Held: 1}}
-	legend := transactionLegend(c, 1, qr.M, true)
-	if !strings.HasPrefix(legend, legendUnsigned+"\n") || strings.Contains(legend, "broadcast") {
-		t.Errorf("the unsigned legend is not kept:\n%s", legend)
-	}
-	if !strings.Contains(legend, "NOT BROADCASTABLE") || strings.Contains(legend, legendCountUnknown) {
-		t.Errorf("the reserve stands beside or in place of the worse legend:\n%s", legend)
 	}
 }
 

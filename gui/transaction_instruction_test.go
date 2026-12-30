@@ -172,26 +172,6 @@ func TestThePostCutScreenNamesTheRightCommandForTextPlates(t *testing.T) {
 	}
 }
 
-// AN UNCONFIRMED SET MUST NOT BE SENT OFF TO CHECK A TXID IT DOES NOT HAVE.
-// Telling the operator to compare a txid that was never derived sends them to
-// a host tool to be told the same thing again -- and invites them to read the
-// failure as a problem with the plate.
-func TestThePostCutScreenDoesNotPromiseATxidAnUnconfirmedSetLacks(t *testing.T) {
-	ctx := NewContext(newPlatform())
-	ctx.sysw = sessionWith(txEven[:3]...)
-	cands, _ := payloadTransactions(ctx)
-	if cands[0].confirmed {
-		t.Fatal("premise broken: this set confirms")
-	}
-	got := strings.Join(transactionPostCutLines(cands[0], false, 1), " ")
-	if !strings.Contains(got, "did NOT confirm") {
-		t.Errorf("it must say the set did not confirm here: %q", got)
-	}
-	if strings.Contains(got, "2DCF2B97") {
-		t.Errorf("it must not name a txid this set never produced: %q", got)
-	}
-}
-
 // EVERY LINE IS REACHABLE ON THE PANEL. The first draft of this screen was a
 // showNotice modal, and ErrorScreen does not page: the body stopped
 // mid-sentence at "Order does not matter - it is inside", so the operator

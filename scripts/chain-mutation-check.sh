@@ -49,7 +49,7 @@ trap 'rm -rf "$work"' EXIT
 # non-secret one would stop at assertF1 and never reach the digest screen the
 # mutation is aimed at.
 CASES=(
-  "chain-tx|TestChainFromAMePackedPayloadToACutQRPlate|chain-tx|chain-txonly|tx-qr|tx-unsigned-qr"
+  "chain-tx|TestChainFromAMePackedPayloadToACutQRPlate|chain-tx|chain-txonly|tx-qr|tx-text"
   "chain-seed|TestChainMnemonicFromAMePackedPayloadToASeedPlate|chain-seed|chain-codex32|chain-seed|chain-pass"
   "chain-codex32|TestChainCodex32FromAMePackedPayloadToAnMs1Plate|chain-codex32|chain-pass|chain-codex32|chain-seed"
   "chain-text|TestChainFreeTextFromAMePackedPayloadToATextPlate|chain-text|chain-txonly|chain-text|chain-pass"

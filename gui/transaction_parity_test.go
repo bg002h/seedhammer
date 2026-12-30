@@ -1,7 +1,6 @@
 package gui
 
 import (
-	"strings"
 	"testing"
 
 	"seedhammer.com/mt"
@@ -9,15 +8,8 @@ import (
 
 // G-P3.9 — ONE CONDITION, ONE BEHAVIOUR, WHICHEVER DOOR IT CAME IN.
 //
-// A complete mt1 set that does not confirm reached the device two ways and was
-// treated two ways:
-//
-//	payload  -> offered, engraveable, legend replaced   (ruling 2026-08-25b)
-//	NFC      -> "Set complete but does not confirm as one transaction. Dropped."
-//
-// The NFC arm threw away every string the operator had just scanned, one at a
-// time, off a tag -- and it contradicted the ruling outright while the payload
-// arm three functions up obeyed it.
+// A complete mt1 set that does not confirm reaches the device as a payload and
+// off tags. Both roads refuse it with the same words (ruling 2026-12-27).
 
 // The SMUGGLED set: 32 bytes of entropy as a complete, BCH-valid 1-chunk mt1
 // set. It reassembles and is not a transaction -- the C3 channel.
@@ -63,20 +55,14 @@ func payloadCandidateFor(t *testing.T, set []string) txCandidate {
 }
 
 // THE PARITY ASSERTION. For each of the three ways a set fails, the two
-// delivery paths must produce the same verdict, the same legend and the same
+// delivery paths must produce the same verdict, the same words and the same
 // strings -- differing only in `src`, which is what F3 exists to name.
 func TestBothDeliveryPathsTreatABrokenSetTheSameWay(t *testing.T) {
 	// COMPLETE sets only, and that scoping is itself a finding rather than a
 	// convenience. An INCOMPLETE set is not a divergence: the payload is
 	// finite, so the payload path knows the set will never grow, while the
 	// gather's operator can always present another tag -- "String 3 of 6.
-	// 3 to go." is the right answer there, not a substituted legend.
-	//
-	// What that leaves OPEN, recorded rather than invented: an operator who
-	// holds only 3 of 6 tags has no way to engrave the three from the gather.
-	// The payload path offers exactly that (ruling 2026-08-25). Closing it
-	// means a second button inside a live scanning loop, which changes what
-	// Back means -- an operator-shaped decision, not a mechanical one.
+	// 3 to go." is the right answer there, not a refusal.
 	cases := []struct {
 		name string
 		set  []string
@@ -98,9 +84,9 @@ func TestBothDeliveryPathsTreatABrokenSetTheSameWay(t *testing.T) {
 			if payload.confirmed != nfc.confirmed {
 				t.Errorf("confirmed: payload=%v nfc=%v", payload.confirmed, nfc.confirmed)
 			}
-			if payload.subst != nfc.subst {
-				t.Errorf("legend substitution differs:\n  payload %q\n  nfc     %q",
-					payload.subst, nfc.subst)
+			if payload.confirmed || payload.problem == "" || payload.problem != nfc.problem {
+				t.Errorf("the refusals differ:\n  payload %q\n  nfc     %q",
+					payload.problem, nfc.problem)
 			}
 			if len(payload.strs) != len(nfc.strs) {
 				t.Errorf("strings: payload=%d nfc=%d -- the NFC path DROPPED them",
@@ -117,31 +103,50 @@ func TestBothDeliveryPathsTreatABrokenSetTheSameWay(t *testing.T) {
 	}
 }
 
-// The THREE substitutions are three sentences, and the unsigned one is not
-// "DOES NOT DECODE" -- those bytes decode perfectly, which is the hazard.
-func TestTheSubstitutionNamesWhatActuallyWentWrong(t *testing.T) {
-	incomplete := payloadCandidateFor(t, txEven[:3]).subst
-	broken := payloadCandidateFor(t, []string{mtSmuggled}).subst
-	unsigned := payloadCandidateFor(t, mtStrippedSet).subst
+// Two sets of eight strings with one number, made with mt-codec from bytes that are no
+// transaction: only their headers matter here.
+var mtEight = []string{
+	"mt1pqqqqqq8qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg4xca0w7px7sl",
+	"mt1pqqqqqq8qqpqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq9aqkkzjusqsm9",
+	"mt1pqqqqqq8qqzqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqj92yt4l622zxz",
+	"mt1pqqqqqq8qqrqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqldv2qcrcmvvdc",
+	"mt1pqqqqqq8qqyqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4u7fcj9kh704v",
+	"mt1pqqqqqq8qq9qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqc5c8nle5xcp7k",
+	"mt1pqqqqqq8qqxqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq0vj4wg5jujnr3",
+	"mt1pqqqqqq8qq8qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzy5m99gsd5agt",
+}
 
-	if !strings.Contains(incomplete, "MISSING STRINGS") {
-		t.Errorf("incomplete: %q", incomplete)
-	}
-	if !strings.Contains(broken, "DOES NOT DECODE") {
-		t.Errorf("non-decoding: %q", broken)
-	}
-	if strings.Contains(unsigned, "DOES NOT DECODE") {
-		t.Errorf("an unsigned set decodes fine; telling the operator to re-encode "+
-			"a correctly-encoded payload sends them nowhere: %q", unsigned)
-	}
-	if !strings.Contains(unsigned, "UNSIGNED") {
-		t.Errorf("unsigned: %q", unsigned)
-	}
-	for i, a := range []string{incomplete, broken, unsigned} {
-		for j, b := range []string{incomplete, broken, unsigned} {
-			if i < j && a == b {
-				t.Errorf("substitutions %d and %d are the same sentence: %q", i, j, a)
-			}
+var mtOtherEight = []string{
+	"mt1pqqqqqq8qqqllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllt0vmkz6shxsnl",
+	"mt1pqqqqqq8qqpllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllx824a0xjxq7c9",
+	"mt1pqqqqqq8qqzllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll3lq8qct5u2v9z",
+	"mt1pqqqqqq8qqrlllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllluhxft4hkdvzwc",
+	"mt1pqqqqqq8qqyllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllkx52nl3cp7pkv",
+	"mt1pqqqqqq8qq9llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllmwjycjd6sc0ak",
+	"mt1pqqqqqq8qqxllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllvkck99qu2jaq3",
+	"mt1pqqqqqq8qq8llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllp77cwgu7m5ntt",
+}
+
+// Each way a set fails has its own sentence, because the remedies differ.
+func TestTheRefusalNamesWhatIsWrong(t *testing.T) {
+	for _, tc := range []struct {
+		set  []string
+		want string
+	}{
+		{txEven[:5], "Missing: string 6 of 6. Load the whole set."},
+		{txEven[:3], "Missing: strings 4, 5 and 6 of 6. Load the whole set."},
+		{mtEight[:2], "6 of 8 strings are missing. Load the whole set."},
+		{append(append([]string{}, mtEight...), mtOtherEight[:6]...),
+			"6 of 8 strings are here twice and differ. Leave out the wrong ones."},
+		{append(append([]string{}, mtEight...), mtOtherEight[0]),
+			"Two different copies of string 1 of 8. Leave out the wrong one."},
+		{[]string{mtSmuggled}, "The strings do not make the transaction that their set number names. A string is " +
+			"wrong, or they are of different signings, or an old `mt` made them. Check them with `mt verify`."},
+		{mtStrippedSet, "Not every input is fully signed, so this is not engraved. An input that spends a pay-to-anchor output needs no signature: pack it with `me sysw pack --parent`. " +
+			"Otherwise export the finished transaction from your wallet and encode it again."},
+	} {
+		if got := payloadCandidateFor(t, tc.set).problem; got != tc.want {
+			t.Errorf("got  %q\nwant %q", got, tc.want)
 		}
 	}
 }

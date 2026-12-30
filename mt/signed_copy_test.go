@@ -2,6 +2,7 @@ package mt
 
 import (
 	"encoding/hex"
+	"strings"
 	"testing"
 )
 
@@ -22,6 +23,10 @@ func TestSignedCopyIsTheStartOfTheWtxid(t *testing.T) {
 		}
 		if got := tx.SignedCopy(); got != c.want {
 			t.Errorf("%s: SIGNED COPY %s, want %s", c.name, got, c.want)
+		}
+		// The same number is the start of the wtxid that the set number is taken from.
+		if got, want := tx.SignedCopy(), strings.ToUpper(tx.WtxidDisplay[:8]); got != want {
+			t.Errorf("%s: SIGNED COPY %s, the wtxid begins %s", c.name, got, want)
 		}
 		// Another signature is another number under the same txid.
 		raw := append([]byte(nil), tx.Raw...)
