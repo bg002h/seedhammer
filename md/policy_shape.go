@@ -26,6 +26,8 @@ package md
 // and a rendering that cannot be re-parsed is the defect the whole cycle's
 // invariant exists to prevent.
 
+import "slices"
+
 // KeyPathKind describes a taproot internal key.
 type KeyPathKind uint8
 
@@ -650,6 +652,10 @@ func collectNode(n node, br *Branch, keys map[uint8]struct{}) ([]node, bool) {
 			}
 		case tagAndOr:
 			zeroArm = len(b.children) > 2 && b.children[2].tag == tagFalse
+			// X and Y are both required: a dead one leaves no way to spend.
+			if zeroArm && slices.ContainsFunc(b.children[:2], neverMet) {
+				return nil, false
+			}
 		}
 		if !zeroArm {
 			return nil, false
@@ -665,10 +671,8 @@ func collectNode(n node, br *Branch, keys map[uint8]struct{}) ([]node, bool) {
 		// A required false conjunct also kills the synthetic X-and-Y
 		// path of andor(X,Y,Z). Optional zero alternatives stay valid.
 		if n.tag == tagAndV || n.tag == tagAndB {
-			for _, child := range b.children {
-				if child.tag == tagFalse {
-					return nil, false
-				}
+			if slices.ContainsFunc(b.children, neverMet) {
+				return nil, false
 			}
 		}
 		return b.children, true
@@ -677,6 +681,35 @@ func collectNode(n node, br *Branch, keys map[uint8]struct{}) ([]node, bool) {
 		// a tag this walk has not been taught. Refuse rather than guess.
 		return nil, false
 	}
+}
+
+// neverMet reports whether a condition can never be met: `0`, any chain of
+// one-child wrappers over such a condition, or an or_i whose two arms both can
+// never be met, such as l:0 = or_i(0,0). It walks with an explicit stack.
+func neverMet(root node) bool {
+	work := []node{root}
+	for len(work) > 0 {
+		n := work[len(work)-1]
+		work = work[:len(work)-1]
+		switch n.tag {
+		case tagFalse:
+		case tagCheck, tagVerify, tagSwap, tagAlt, tagDupIf, tagNonZero, tagZeroNotEqual:
+			c, ok := soleChild(n)
+			if !ok {
+				return false
+			}
+			work = append(work, c)
+		case tagOrI:
+			b, ok := n.body.(childrenBody)
+			if !ok || len(b.children) != 2 {
+				return false
+			}
+			work = append(work, b.children...)
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // anyOfRoot is the thresh an any-of entry is rooted at: n itself, or, only as

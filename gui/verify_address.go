@@ -105,7 +105,7 @@ func scanAddressFlow(ctx *Context, th *Colors) (string, bool) {
 		if msg != "" {
 			lines = append(lines, msg)
 		}
-		lineWidth := dims.X - 2*8
+		lineWidth := bodyTextWidth(dims)
 		y := leadingSize + 8
 		body := make([]op.Op, 0, len(lines))
 		for _, ln := range lines {
@@ -158,7 +158,7 @@ func runVerify(ctx *Context, th *Colors, desc *bip380.Descriptor, candidate stri
 	}
 	// Back-able result screen (mirror descriptorAddressFlow's nav/render).
 	backBtn := &Clickable{Button: Button1}
-	lineWidth := dims.X - 2*8
+	lineWidth := bodyTextWidth(dims)
 	for !ctx.Done {
 		if backBtn.Clicked(ctx) {
 			return

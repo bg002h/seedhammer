@@ -558,11 +558,20 @@ func ftQRChoiceFlow(ctx *Context, th *Colors, prior bool, blocks []backup.Block)
 const ftSizeAutoFit = "Auto-fit"
 
 const (
-	ftFaceLead = "The face the whole plate is cut in. font/sh is this " +
-		"program's own; font/constant is the face every seed, descriptor and " +
-		"passphrase plate uses."
+	ftFaceLead = "The face of the whole plate. font/constant is that of the " +
+		"seed, descriptor and passphrase plates."
 	ftSizeLead = "The size the whole plate is cut at. Auto-fit takes the " +
 		"largest that holds the text."
+	// ftTooLongLead takes the lines used, the lines of a plate at the smallest
+	// size, and the characters that fit without the QR.
+	ftTooLongLead = "The text needs %d lines, a plate holds %d. Without the QR about " +
+		"%d more characters fit, but no machine reads it."
+	// The next two are for a text that fits at the smallest size and not at the
+	// one that was chosen, with a QR and without one.
+	ftChosenSizeLead = "Too long for the size you chose. Go Back for a smaller one. " +
+		"Removing the QR may help, but then no machine reads it."
+	ftChosenSizeError = "The text does not fit at the size you chose. Go Back for a " +
+		"smaller one, or shorten the Text field."
 	// A proof composition states its own faces and rungs, so both screens say
 	// what it is rather than offering to change it.
 	ftFaceLeadFixed = "This pattern states its own faces. They are not a choice here."
@@ -951,6 +960,10 @@ func ftRefuse(ctx *Context, th *Colors, params engrave.Params, plan *ftPlan, f f
 			f.linesUsed, f.linesAvail))
 		return false
 	}
+	if !useQR && f.ok {
+		showError(ctx, th, "Text", ftChosenSizeError)
+		return false
+	}
 	if !useQR {
 		showError(ctx, th, "Text", fmt.Sprintf(
 			"The text needs %d lines and a plate holds %d, at the smallest size. Shorten the Text field.",
@@ -963,10 +976,12 @@ func ftRefuse(ctx *Context, th *Colors, params engrave.Params, plan *ftPlan, f f
 	cs := &ChoiceScreen{
 		Title: "Too Long",
 		Lead: fmt.Sprintf(
-			"The Text field needs %d lines and a plate holds %d, at the smallest size. "+
-				"Removing the QR frees about %d characters, and the plate stops being machine-readable.",
+			ftTooLongLead,
 			f.linesUsed, f.linesAvail, freed),
 		Choices: []string{"Keep the QR", "Remove the QR"},
+	}
+	if f.ok {
+		cs.Lead = ftChosenSizeLead
 	}
 	hookPPWidget("refusal", cs)
 	sel, ok := cs.Choose(ctx, th)

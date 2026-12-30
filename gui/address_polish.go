@@ -52,7 +52,7 @@ func addressListFlow(ctx *Context, th *Colors, at func(index uint32, change bool
 	pageBtn := &Clickable{Button: Button3}
 
 	dims := ctx.Platform.DisplaySize()
-	lineWidth := dims.X - 2*8
+	lineWidth := bodyTextWidth(dims)
 	screen := layout.Rectangle{Max: dims}
 	_, content := screen.CutTop(leadingSize)
 	content, _ = content.CutBottom(leadingSize)

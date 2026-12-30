@@ -148,7 +148,12 @@ func (j *pathJudge) give(i int, blocks int64) {
 	if got := j.at("What kind of time lock?"); uiContains(got, "height") {
 		j.fail("Path %d is offered a date or a height.\nFrame: %q", i+1, got)
 	}
-	j.take(map[bool]int{true: 1}[blocks > 0] - map[bool]int{true: 1}[was < 0])
+	// The menu opens on the wait, also on one that is still to be typed.
+	j.take(map[bool]int{true: 1}[blocks > 0] - map[bool]int{true: 1}[was != 0])
+	if blocks == 0 && was > 0 {
+		j.at("Keep the lock Remove the lock")
+		j.take(1)
+	}
 	if blocks > 0 {
 		if got := j.at("Measured how?"); uiContains(got, "Days") {
 			j.fail("Path %d is offered days.\nFrame: %q", i+1, got)

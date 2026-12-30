@@ -1,5 +1,8 @@
 # md/testdata/legacy_check — the legacy `Check(PkK)` / `Check(PkH)` wire
 
+> **This fork is not version 1 yet.** The fork has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 Bug hunt 2026-11-25, SH#1. mnemonic-toolkit before 0.55.0 (2026-06-12) and
 md-cli before 0.30 wrote every `pk()`/`pkh()` as `Tag::Check` over a bare
 `PkK`/`PkH` (the bare tag already means `c:pk_k`/`c:pk_h`), and such cards are

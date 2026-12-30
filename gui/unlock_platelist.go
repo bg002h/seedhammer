@@ -90,7 +90,7 @@ func unlockPlateListFlow(ctx *Context, th *Colors, plates []unlockPlate) {
 	entries := make([]Clickable, len(plates))
 
 	dims := ctx.Platform.DisplaySize()
-	lineWidth := dims.X - 2*8
+	lineWidth := bodyTextWidth(dims)
 	contentTop := leadingSize + 8
 	contentBottom := dims.Y - leadingSize
 	start, sel := 0, 0

@@ -1088,23 +1088,6 @@ type wordEntryOpts struct {
 	// arrows, Center and runes, so a nav-slot button structurally cannot reach
 	// Fragment.
 	terminator bool
-	// resuming draws the SAME `done` affordance, but only while every slot is
-	// already filled -- the state a Back into a completed entry lands in.
-	//
-	// It exists because "going back should lose nothing" (2026-08-19 operator
-	// directive) was NOT true without it, and measurably so: the commit path
-	// below skips filled slots and confirms on running off the end, so an
-	// operator returning to a full 12-word entry could only get out of it
-	// FORWARDS by retyping word 1. Eleven words survived the Back and one did
-	// not, which is a strange contract to explain and a pointless thing to
-	// retype.
-	//
-	// It does not weaken §8c's rule that `done` "cannot appear where a length is
-	// already known": here the length is known AND satisfied, and the button
-	// confirms exactly the words the operator already confirmed once. A partial
-	// resume never draws it, so a short mnemonic still cannot be terminated
-	// early.
-	resuming bool
 	// titlePrefix names WHOSE words these are, keeping the "Word N of M" counter
 	// rather than replacing it the way the `title` parameter does.
 	//
@@ -1214,7 +1197,7 @@ func inputWordsFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic, selected 
 		}
 		// §8c: `done` ends variable-length entry. Only drawn when the caller
 		// asked for it, so it cannot appear where a length is already known.
-		if (opt.terminator || (opt.resuming && entered() == len(mnemonic))) && doneBtn.Clicked(ctx) {
+		if opt.terminator && doneBtn.Clicked(ctx) {
 			return entered(), true
 		}
 		for okBtn.Clicked(ctx) {
@@ -1282,7 +1265,7 @@ func inputWordsFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic, selected 
 		// DRAWN AND HANDLED BY THE SAME CONDITION. The paragraph below is why:
 		// an undrawn Clickable installs no touch target, so a `done` that is
 		// accepted but not drawn is unreachable on the machine.
-		if opt.terminator || (opt.resuming && entered() == len(mnemonic)) {
+		if opt.terminator {
 			// §8c's terminator is a SCREEN-LEVEL button, and drawing it is what
 			// makes it one. layoutNavigation is also what installs the touch
 			// target (op.Input, gui.go:2053), and this panel is driven by
@@ -2504,6 +2487,13 @@ type NavButton struct {
 	Progress  float32
 }
 
+// bodyTextWidth is the width for body text that is centred on the screen and
+// has the buttons of layoutNavigation beside it. Text of this width stays clear
+// of their column.
+func bodyTextWidth(dims image.Point) int {
+	return min(dims.X-2*8, 374)
+}
+
 func layoutNavigation(buf *op.Buffer, th *Colors, dims image.Point, btns ...NavButton) (op.Op, image.Rectangle) {
 	navsz := assets.NavBtnPrimary.Bounds().Size()
 	button := func(buf *op.Buffer, b NavButton, t op.Tag, pressed bool) op.Op {
@@ -2727,6 +2717,9 @@ func validateMdmk(pl Platform, s, title, footer string) ([]string, []Plate, erro
 // validateMdmkStrings is validateMdmk over a PACKED plate: the strings
 // bundlePlatePlan put on one plate, as separate paragraphs, verbatim (I-4).
 //
+// This is for md1, mk1 and mr1 strings; an ms1 string has plates of its own
+// (validateMS1String).
+//
 // A ONE-STRING PLATE IS BYTE-FOR-BYTE WHAT IT ALWAYS WAS -- the three variants,
 // the same paragraph, the same order -- which is what keeps every non-bundle
 // caller (mdmkFlow, unlockEngraveFlow, deriveXpubFlow) and their goldens
@@ -2764,10 +2757,14 @@ func kitTextOnlyLayout(pl Platform, strs []string, title, footer string) ([]stri
 var plateMarkHook func(title, footer string)
 
 // validateMdmkStringsMode is validateMdmkStrings with the kit door's one
-// switch: textOnly drops the QR variants of a one-string plate.
+// switch: textOnly drops the QR variants of a one-string plate. An ms1 string is
+// a seed and gets the seed-string plates instead (validateMS1String).
 func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, textOnly bool) ([]string, []Plate, error) {
 	if plateMarkHook != nil {
 		plateMarkHook(title, footer)
+	}
+	if slices.ContainsFunc(strs, isMS1String) {
+		return validateMS1String(pl, strs, title, footer, textOnly)
 	}
 	params := pl.EngraverParams()
 	const qrScale = 3
@@ -2776,24 +2773,9 @@ func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, t
 		Paragraphs []backup.Paragraph
 	}
 	var engravings []textEngraving
-	var seedQR engrave.Engraving
-	if len(strs) == 1 && (textOnly || noMS1QR(strs[0])) {
-		// No QR of an ms1 string in the Refugium build. An ms1 seed card's
-		// TEXT + QR is the SeedQR plate instead, cut ahead of TEXT ONLY.
+	if len(strs) == 1 && textOnly {
 		engravings = []textEngraving{
 			{"TEXT ONLY", []backup.Paragraph{{Text: strs[0]}}},
-		}
-		if !textOnly {
-			c, err := codex32.New(strs[0])
-			if err == nil && ms1SeedQRReason(c) == "" {
-				seedQR, err = unlockCodex32SeedQRPlan(params, c, title)
-				if err != nil {
-					return nil, nil, err
-				}
-				if seedStringPlanHook != nil {
-					seedStringPlanHook(seedQR)
-				}
-			}
 		}
 	} else if len(strs) == 1 {
 		qrc, err := qr.Encode(strs[0], qr.L)
@@ -2813,14 +2795,6 @@ func validateMdmkStringsMode(pl Platform, strs []string, title, footer string, t
 	var validLabels []string
 	var validEngravings []Plate
 	var lastErr error
-	if seedQR != nil {
-		if p, err := toPlate(seedQR, params); err != nil {
-			lastErr = err
-		} else {
-			validLabels = append(validLabels, "TEXT + QR")
-			validEngravings = append(validEngravings, p)
-		}
-	}
 	for _, e := range engravings {
 		plate := backup.Text{
 			Paragraphs: e.Paragraphs,
@@ -2957,7 +2931,9 @@ func mdmkFlow(ctx *Context, th *Colors, s mdmkText) {
 	}
 }
 
+// backupWalletFlow owns mnemonic and wipes it on every way out.
 func backupWalletFlow(ctx *Context, th *Colors, mnemonic bip39.Mnemonic) {
+	defer clear(mnemonic)
 	ss := new(SeedScreen)
 	for {
 		if !ss.Confirm(ctx, th, mnemonic) {
@@ -3122,7 +3098,7 @@ func newInputFlow(ctx *Context, th *Colors) (any, bool) {
 		cs := &ChoiceScreen{
 			Title:   "Input Seed",
 			Lead:    "Choose number of words",
-			Choices: []string{"12 WORDS", "24 WORDS", "M*1 STRING", "SLIP-39", "SEED XOR"},
+			Choices: []string{"12 WORDS", "24 WORDS", "M*1 STRING", "SLIP-39", "SEED XOR", "15, 18 OR 21 WORDS"},
 		}
 		for {
 			choice, ok := cs.Choose(ctx, th)
@@ -3131,10 +3107,8 @@ func newInputFlow(ctx *Context, th *Colors) (any, bool) {
 			}
 			switch choice {
 			case 0, 1:
-				mnemonic := emptyBIP39Mnemonic([]int{12, 24}[choice])
-				inputWordsFlow(ctx, th, mnemonic, 0, "", wordEntryOpts{checksumGate: true})
-				if !isEmptyMnemonic(mnemonic) {
-					return mnemonic, true
+				if m, ok := inputSeedWords(ctx, th, []int{12, 24}[choice]); ok {
+					return m, true
 				}
 			case 2:
 				obj, ok := inputCodex32Flow(ctx, th, "Input m*1 string")
@@ -3171,9 +3145,36 @@ func newInputFlow(ctx *Context, th *Colors) (any, bool) {
 				if ok {
 					return m, true
 				}
+			case 5:
+				lengths := &ChoiceScreen{
+					Title:   "Input Seed",
+					Lead:    "Choose number of words",
+					Choices: []string{"15 WORDS", "18 WORDS", "21 WORDS"},
+				}
+				for {
+					n, ok := lengths.Choose(ctx, th)
+					if !ok {
+						break
+					}
+					if m, ok := inputSeedWords(ctx, th, []int{15, 18, 21}[n]); ok {
+						return m, true
+					}
+				}
 			}
 		}
 	}
+}
+
+// seedWordCounts are the lengths of a BIP-39 seed, the two common ones first.
+var seedWordCounts = []int{12, 24, 15, 18, 21}
+
+// inputSeedWords is the word entry of a seed of n words. Back with words entered
+// hands them to the seed screen, which shows what is there; Back without a word
+// returns false.
+func inputSeedWords(ctx *Context, th *Colors, n int) (bip39.Mnemonic, bool) {
+	m := emptyBIP39Mnemonic(n)
+	inputWordsFlow(ctx, th, m, 0, "", wordEntryOpts{checksumGate: true})
+	return m, !isEmptyMnemonic(m)
 }
 
 type SeedScreen struct {

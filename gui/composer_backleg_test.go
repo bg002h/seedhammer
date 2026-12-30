@@ -524,7 +524,11 @@ func TestComposerLockEditUnderTrDiscardsTheSeatsItMoves(t *testing.T) {
 		if got, ok = pumpUntil(frame, "What kind of time lock?", 24); !ok {
 			t.Fatalf("the lock editor never drew after the confirm.\nLast frame: %q", got)
 		}
-		click(&ctx.Router, Button3) // None: clears path 1's lock
+		click(&ctx.Router, Up, Button3) // the menu opens on the wait; "None" is above it
+		if got, ok = pumpUntil(frame, "Remove the lock", 24); !ok {
+			t.Fatalf("None did not ask before it removes a lock.\nLast frame: %q", got)
+		}
+		click(&ctx.Router, Down, Button3) // clears path 1's lock
 		for range 8 {
 			frame()
 		}

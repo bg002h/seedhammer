@@ -103,7 +103,7 @@ func composerEngraveModePick(ctx *Context, th *Colors, st *composerState) (bool,
 	cs := &ChoiceScreen{
 		Title:   "Engrave Mode",
 		Lead:    "What to engrave?",
-		Choices: []string{buildFullModeLabel(st.reg.usesPassphrase()), "Watch-only (keys)"},
+		Choices: []string{buildFullModeLabel(composerSeatedSeeds(st).usesPassphrase()), "Watch-only (keys)"},
 	}
 	sel, ok := cs.Choose(ctx, th)
 	return sel == 0, ok

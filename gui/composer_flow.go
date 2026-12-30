@@ -572,7 +572,7 @@ func composerEngraveStep(ctx *Context, th *Colors, st *composerState, template, 
 	}
 	if done {
 		composerRestoreDoc(ctx, th, keyed,
-			composerCensusLines(ctx.Platform.EngraverParams(), cards, plates))
+			append(composerCensusLines(ctx.Platform.EngraverParams(), cards, plates), composerPassphraseLines(st)...))
 	}
 	return done
 }
@@ -640,6 +640,57 @@ func composerSeedDerivedSlots(st *composerState) bool {
 		}
 	}
 	return false
+}
+
+// composerSeatedSeeds lists the seeds that made a key of this wallet, one entry
+// per slot, with the label that Multisig Build gives its slots. A seed that was
+// typed and then not seated is not in it. The words are those of st.reg, which
+// wipes them: this list is only read.
+func composerSeatedSeeds(st *composerState) *seedRegistry {
+	seated := &seedRegistry{}
+	for i, a := range st.assigned {
+		if a.src < 0 || a.src >= len(st.sources) || st.sources[a.src].kind != composerSourceSeed {
+			continue
+		}
+		if seed, ok := st.reg.at(st.sources[a.src].seedID); ok {
+			seed.Label = fmt.Sprintf("your seed for @%d", i)
+			seated.seeds = append(seated.seeds, seed)
+		}
+	}
+	return seated
+}
+
+// composerPassphraseLines says on the restore document which seeds of this wallet
+// need a BIP-39 passphrase. It speaks only for the seeds that were seated in this
+// run: a key that was read, and a slot without a key, may come from a seed with a
+// passphrase, and no card says so.
+func composerPassphraseLines(st *composerState) []string {
+	seated := composerSeatedSeeds(st)
+	facts := seated.passphraseFacts()
+	others := seated.count() < len(st.assigned)
+	if len(facts) == 0 {
+		return []string{composerCopyPassphraseNoSeed()}
+	}
+	var lines []string
+	switch {
+	case seated.usesPassphrase():
+		lines = buildPassphraseInventoryLines(facts, false)
+		lines[1] = composerCopyPassphraseWithout()
+		if len(facts) == 1 {
+			// The lines name the seeds only where there are several.
+			lines = append(lines, composerCopyPassphraseBelongsTo(facts[0]))
+		}
+	case others:
+		for _, f := range facts {
+			lines = append(lines, composerCopyPassphraseNotNeeded(f))
+		}
+	default:
+		lines = buildPassphraseInventoryLines(facts, false)
+	}
+	if others {
+		lines = append(lines, composerCopyPassphraseOtherKeys())
+	}
+	return lines
 }
 
 // composerSecretCards is §7f's "a seed that filled several slots is cut

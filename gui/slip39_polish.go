@@ -98,10 +98,10 @@ func confirmSLIP39Flow(ctx *Context, th *Colors, s slip39words.Share) slip39Conf
 	recover := recoverableSLIP39(s)
 	lines := []string{
 		fmt.Sprintf("id %d", s.Identifier),
-		fmt.Sprintf("member %d of %d", s.MemberIndex+1, s.MemberThreshold),
+		fmt.Sprintf("member %d, any %d needed", s.MemberIndex+1, s.MemberThreshold),
 	}
 	if s.GroupCount > 1 {
-		lines = append(lines, fmt.Sprintf("group %d of %d", s.GroupIndex+1, s.GroupCount))
+		lines = append(lines, fmt.Sprintf("group %d of %d, any %d needed", s.GroupIndex+1, s.GroupCount, s.GroupThreshold))
 	}
 	lines = append(lines, fmt.Sprintf("%d words", len(s.Mnemonic)))
 	if recover {
@@ -142,7 +142,7 @@ func confirmSLIP39Flow(ctx *Context, th *Colors, s slip39words.Share) slip39Conf
 		body := make([]op.Op, 0, len(lines))
 		y := content.Min.Y + 8
 		for _, ln := range lines {
-			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, dims.X-2*8, th.Text, ln)
+			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, bodyTextWidth(dims), th.Text, ln)
 			body = append(body, lbl.Offset(image.Pt((dims.X-sz.X)/2, y)))
 			y += sz.Y + 6
 		}
@@ -397,6 +397,9 @@ func engraveSLIP39(ctx *Context, th *Colors, scan slip39words.Share) bool {
 	}
 }
 
+const slip39RecoveredLead = "How was this backup made? BIP-39 phrase or this toolkit: seed. " +
+	"Trezor or other: go Back, engrave every share."
+
 // engraveRecoveredSLIP39 forks on how the recovered backup was made (SPEC §3
 // interpretation ambiguity). The BIP-39 arm hands off to the §5.4 always-on
 // master-fingerprint check then backupWalletFlow (the native BIP-39 seed-plate
@@ -412,8 +415,8 @@ func engraveRecoveredSLIP39(ctx *Context, th *Colors, scan slip39words.Share, m 
 	choice := &ChoiceScreen{
 		Title: "Recovered Seed",
 		// The Lead IS width-wrapped (widget.Labelw) — put the explanation here.
-		Lead: "How was this backup made? A BIP-39 phrase / this toolkit recovers as a " +
-			"seed. A Trezor or other SLIP-39 wallet should engrave its shares verbatim, one share at a time.",
+		// Two lines of it fit.
+		Lead: slip39RecoveredLead,
 		// The choice buttons are SINGLE-LINE (widget.Label, NOT wrapped), so keep
 		// them short; detail lives in the Lead above.
 		Choices: []string{
@@ -477,7 +480,7 @@ func confirmSLIP39Fingerprint(ctx *Context, th *Colors, mfp uint32) bool {
 		body := make([]op.Op, 0, len(lines))
 		y := content.Min.Y + 8
 		for _, ln := range lines {
-			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, dims.X-2*8, th.Text, ln)
+			lbl, sz := widget.Labelw(&ctx.B, ctx.Styles.body, bodyTextWidth(dims), th.Text, ln)
 			body = append(body, lbl.Offset(image.Pt((dims.X-sz.X)/2, y)))
 			y += sz.Y + 6
 		}
@@ -488,6 +491,17 @@ func confirmSLIP39Fingerprint(ctx *Context, th *Colors, mfp uint32) bool {
 	return false
 }
 
+// slip39PlateTitle names a share by its member number, how many members are
+// needed, and its group where the backup has several. The longest one is
+// "32767 G16#16 ANY16", which is backup.MaxTitleLen long.
+func slip39PlateTitle(s slip39words.Share) string {
+	group := ""
+	if s.GroupCount > 1 {
+		group = fmt.Sprintf("G%d", s.GroupIndex+1)
+	}
+	return fmt.Sprintf("%d %s#%d ANY%d", s.Identifier, group, s.MemberIndex+1, s.MemberThreshold)
+}
+
 // engraveSLIP39Verbatim engraves a single share's words verbatim onto a plate.
 // It returns false when the person went Back on the engraving screen.
 func engraveSLIP39Verbatim(ctx *Context, th *Colors, scan slip39words.Share) bool {
@@ -495,7 +509,7 @@ func engraveSLIP39Verbatim(ctx *Context, th *Colors, scan slip39words.Share) boo
 		Mnemonic:     scan.Mnemonic, // canonical uppercase words; verbatim
 		ShortestWord: slip39words.ShortestWord,
 		LongestWord:  slip39words.LongestWord,
-		Title:        fmt.Sprintf("%d #%d/%d", scan.Identifier, scan.MemberIndex+1, scan.MemberThreshold), // max "32767 #16/16" = 12 <= MaxTitleLen 18
+		Title:        slip39PlateTitle(scan),
 		Font:         constant.Font,
 	}
 	params := ctx.Platform.EngraverParams()

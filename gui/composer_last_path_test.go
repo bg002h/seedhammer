@@ -15,16 +15,16 @@ import (
 // lastPathAsk begins the question that Done asks.
 const lastPathAsk = "can open before another path, or on the same day"
 
-// lockKind opens path row's lock menu and takes the kind that is move rows from
-// the highlighted one: "None", or the last kind for a path that opens at a
-// height or whose lock is still to be typed.
-func (w *composerWalk) lockKind(row, move int) {
+// lockKind opens path row's lock menu and takes the kind on row kind of it, 0 for
+// "None", whatever row the menu opens on.
+func (w *composerWalk) lockKind(row, kind int) {
 	w.t.Helper()
 	w.take(row)
 	w.at("Remove path")
 	w.take(1) // Time lock
 	w.at("What kind of time lock?")
-	w.take(move)
+	click(&w.ctx.Router, Up, Up)
+	w.take(kind)
 }
 
 // typeLock types s on the pad that asks for lead, reads the lock back and goes
@@ -56,16 +56,16 @@ func (w *composerWalk) waitOf(row int, blocks string) {
 	w.typeLock(row, "How many blocks?", blocks)
 }
 
-// lastNone and lastWait give Path 3 its first lock. The menu opens on the wait.
+// lastNone and lastWait answer for the lock of Path 3 that is still to be typed.
 func (w *composerWalk) lastNone() {
 	w.t.Helper()
-	w.lockKind(2, -1)
+	w.lockKind(2, 0)
 	w.leaveLock()
 }
 
 func (w *composerWalk) lastWait(blocks string) {
 	w.t.Helper()
-	w.lockKind(2, 0)
+	w.lockKind(2, 1)
 	w.at("Measured how?")
 	w.take(0)
 	w.typeLock(2, "How many blocks?", blocks)
@@ -96,8 +96,8 @@ func (w *composerWalk) goesOn(done int) {
 }
 
 // onlyBlocks reads path row's lock menus: no lock or a wait, and a wait in
-// blocks. move is where the wait is from the highlighted row.
-func (w *composerWalk) onlyBlocks(row, move int) {
+// blocks. The path has a lock, or one still to be typed, so the menu opens on the wait.
+func (w *composerWalk) onlyBlocks(row int) {
 	w.t.Helper()
 	w.take(row)
 	w.at("Remove path")
@@ -105,7 +105,7 @@ func (w *composerWalk) onlyBlocks(row, move int) {
 	if got := w.at("What kind of time lock?"); !uiContains(got, "None After a wait") || uiContains(got, "height") {
 		w.t.Errorf("Path %d is offered a date or a height.\nFrame: %q", row+1, got)
 	}
-	w.take(move)
+	w.take(0)
 	if got := w.at("Measured how?"); !uiContains(got, "Blocks") || uiContains(got, "Days") {
 		w.t.Errorf("Path %d is offered days.\nFrame: %q", row+1, got)
 	}
@@ -139,12 +139,12 @@ func TestComposerDecayingOffersOnlyBlocks(t *testing.T) {
 					w := newTemplateWalk(t, records...)
 					w.start(script, templateRowDecaying)
 					if row < 2 {
-						w.onlyBlocks(row, 1)
+						w.onlyBlocks(row)
 						return
 					}
-					w.onlyBlocks(row, 0)
+					w.onlyBlocks(row)
 					w.lastWait("26424")
-					w.onlyBlocks(row, 1)
+					w.onlyBlocks(row)
 					w.goesOn(5)
 				})
 			}
@@ -230,7 +230,7 @@ func TestComposerDecayingAfterOtherPaths(t *testing.T) {
 			if got := w.at("Path 3"); uiContains(got, "184 days") {
 				t.Errorf("the lock outlived its path.\nFrame: %q", got)
 			}
-			w.onlyBlocks(tc.row, 1)
+			w.onlyBlocks(tc.row)
 			w.lastWait("26424")
 			w.goesOn(5)
 
@@ -332,7 +332,7 @@ func TestComposerDecayingLastPathWaitIsAsked(t *testing.T) {
 func TestComposerDecayingWithAnOldPayload(t *testing.T) {
 	w := newTemplateWalk(t, composerRecord("now:", "1798156800,930000"))
 	w.start(1, templateRowDecaying)
-	w.onlyBlocks(2, 0)
+	w.onlyBlocks(2)
 	w.lastWait("27281") // 977280 - 950000, and one
 	w.goesOn(5)
 	w.waitOf(1, "40000")

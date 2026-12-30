@@ -47,7 +47,7 @@ func ms1DecodeFlow(ctx *Context, th *Colors, scan codex32.String) {
 	backBtn := &Clickable{Button: Button1}
 	pageBtn := &Clickable{Button: Button3}
 	dims := ctx.Platform.DisplaySize()
-	lineWidth := dims.X - 2*8
+	lineWidth := bodyTextWidth(dims)
 	screen := layout.Rectangle{Max: dims}
 	_, content := screen.CutTop(leadingSize)
 	content, _ = content.CutBottom(leadingSize)

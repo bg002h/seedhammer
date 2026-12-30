@@ -1,11 +1,13 @@
 package gui
 
 import (
+	"errors"
 	"strings"
 
 	"seedhammer.com/backup"
 	"seedhammer.com/codex32"
 	"seedhammer.com/engrave"
+	"seedhammer.com/font/constant"
 )
 
 // THE REFUGIUM BUILD ENGRAVES NO QR OF AN ms1 STRING. The string already
@@ -141,4 +143,61 @@ func ms1PlateChoice(ctx *Context, th *Colors, s codex32.String) (withQR, ok bool
 	}
 	idx, ok := cs.Choose(ctx, th)
 	return ok && why == "" && idx == 0, ok
+}
+
+// errMS1NotAlone: the seed-string plate holds one string and has no footer row.
+var errMS1NotAlone = errors.New("an ms1 string is cut alone, on a plate without a footer")
+
+// validateMS1String is validateMdmkStringsMode for an ms1 string. Every variant
+// is a seed-string plate of package backup, as on the codex32 screen and for a
+// sealed ms1 record: TEXT + QR and TEXT ONLY, and no QR ONLY. In the Refugium
+// build TEXT + QR is the SeedQR plate, offered when ms1SeedQRReason is empty.
+func validateMS1String(pl Platform, strs []string, title, footer string, textOnly bool) ([]string, []Plate, error) {
+	if len(strs) != 1 || footer != "" {
+		return nil, nil, errMS1NotAlone
+	}
+	params := pl.EngraverParams()
+	seed := backup.SeedString{Title: title, Seed: strs[0], Font: constant.Font}
+	var labels []string
+	var plates []Plate
+	var lastErr error
+	add := func(label string, plan engrave.Engraving, err error) {
+		var p Plate
+		if err == nil {
+			p, err = toPlate(plan, params)
+		}
+		if err != nil {
+			lastErr = err
+			return
+		}
+		plateTextSeq++
+		p.id = plateTextSeq
+		labels, plates = append(labels, label), append(plates, p)
+	}
+	switch {
+	case textOnly:
+	case refugiumProfile:
+		c, err := codex32.New(strs[0])
+		if err != nil || ms1SeedQRReason(c) != "" {
+			break
+		}
+		plan, err := unlockCodex32SeedQRPlan(params, c, title)
+		if err != nil {
+			return nil, nil, err
+		}
+		if seedStringPlanHook != nil {
+			seedStringPlanHook(plan)
+		}
+		add("TEXT + QR", plan, nil)
+	default:
+		plan, err := engraveSeedStringPlate(params, seed)
+		add("TEXT + QR", plan, err)
+	}
+	plan, err := backup.EngraveSeedStringTextOnly(params, seed)
+	add("TEXT ONLY", plan, err)
+	if len(plates) == 0 {
+		return nil, nil, lastErr
+	}
+	notifyPlateText(pl, plates, strs)
+	return labels, plates, nil
 }

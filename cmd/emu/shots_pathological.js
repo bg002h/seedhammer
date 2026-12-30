@@ -213,8 +213,8 @@ export async function run({ shotURL = "http://127.0.0.1:8732" } = {}) {
 
   // 12 WORDS IS ALREADY SELECTED, so this confirms rather than picks a row.
   //
-  // The picker has FIVE choices here -- 12 WORDS, 24 WORDS, M*1 STRING,
-  // SLIP-39, SEEDXOR -- not the two a seed-length picker suggests. Computing a
+  // The picker has SIX choices here -- 12 WORDS, 24 WORDS, M*1 STRING,
+  // SLIP-39, SEEDXOR, 15, 18 OR 21 WORDS -- not the two a seed-length picker suggests. Computing a
   // row for the wrong count is how the first run of this driver ended up typing
   // into "Input m*1 string" with a digits keyboard, three screens from where it
   // thought it was. Confirming the default needs no count at all, and the

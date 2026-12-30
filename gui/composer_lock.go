@@ -205,19 +205,36 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 	if st.onlyBlocks {
 		kindCS.Choices, units = kindCS.Choices[:2], units[:1]
 	}
-	// A path that opens at a height, or whose lock is still to be typed, opens this
-	// menu on its last row: on "None", pressing straight through would take the
-	// lock off.
-	before := st.list.Paths[idx].Lock
-	atHeight := before != nil && before.Kind == md.LockAfterHeight
-	if atHeight {
-		kindCS.Initial = len(kindCS.Choices) - 1
+	// The menus open on the lock that the path has. One that is still to be typed
+	// (composerHeightMissing) opens the first menu on its last row.
+	path := st.list.Paths[idx]
+	inDays := path.Lock != nil && path.Lock.Kind == md.LockOlderUnits
+	atHeight := path.Lock != nil && path.Lock.Kind == md.LockAfterHeight
+	if path.Lock != nil {
+		kindCS.Initial = 1
+		if atHeight || path.Lock.Kind == md.LockAfterTime {
+			kindCS.Initial = len(kindCS.Choices) - 1
+		}
 	}
-	kindSel, ok := kindCS.Choose(ctx, th)
-	if !ok {
-		return false
-	}
-	if kindSel == 0 {
+	kindSel := 0
+	for kindSel == 0 {
+		var ok bool
+		if kindSel, ok = kindCS.Choose(ctx, th); !ok {
+			return false
+		}
+		if kindSel != 0 {
+			break
+		}
+		empty := path.Keys == nil && path.Hash == nil
+		if path.Lock != nil && !composerHeightMissing(path) && !empty {
+			sel, ok := composerPickScreen(ctx, th, title, composerCopyRemoveLock(idx+1, path), composerRemoveLockRows)
+			if !ok {
+				continue // Back: the kinds again
+			}
+			if sel == 0 {
+				return false
+			}
+		}
 		st.list.Paths[idx].Lock = nil
 		return true
 	}
@@ -225,6 +242,9 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 	var lock md.Lock
 	if kindSel == 1 {
 		unitCS := &ChoiceScreen{Title: title, Lead: "Measured how?", Choices: units}
+		if inDays {
+			unitCS.Initial = len(units) - 1
+		}
 		unitSel, ok := unitCS.Choose(ctx, th)
 		if !ok {
 			return false
@@ -295,6 +315,9 @@ func composerLockEdit(ctx *Context, th *Colors, st *composerState, idx int) bool
 	st.list.Paths[idx].Lock = &lock
 	return true
 }
+
+// composerRemoveLockRows opens on keeping the lock.
+var composerRemoveLockRows = []string{"Keep the lock", "Remove the lock"}
 
 func composerLockTitle(idx int) string { return fmt.Sprintf("Path %d lock", idx+1) }
 

@@ -359,10 +359,14 @@ func buildPassphraseInventoryLines(seeds []seedPassphraseFact, passphrasePlateCu
 	} else {
 		lines = []string{
 			"A BIP-39 passphrase WAS used. It is not on these plates and cannot be " +
-				"recovered from them: nothing this device engraves carries a passphrase.",
+				"recovered from them.",
 			"Without it, these plates do not reach the money. Keep it somewhere " +
 				"separate, and make sure whoever needs this backup can also get the " +
 				"passphrase.",
+		}
+		if len(seeds) > 1 {
+			// The other seeds may be enough to spend.
+			lines[1] = composerCopyPassphraseWithout()
 		}
 	}
 	// ONE SEED: the shipped two lines (or, when a passphrase plate was cut this

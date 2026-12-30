@@ -257,20 +257,30 @@ func composerOriginWarning(st *composerState, i int) string {
 	return composerCopyNotExpectedPath(uint8(i), composerDisplayOrigin(a.origin), composerDisplayOrigin(want))
 }
 
-// composerMappingLines is the review body: slot, fingerprint, origin VERBATIM,
+// composerSlotPlace says where a slot stands in the policy, in the words of the
+// seating prompt.
+func composerSlotPlace(list md.PathList, slot uint8) string {
+	path, keyIdx, keyCount, keyPath := composerSlotPosition(list, slot)
+	if keyPath {
+		return "key path"
+	}
+	return fmt.Sprintf("Path %d key %d of %d", path, keyIdx, keyCount)
+}
+
+// composerMappingLines is the review body: slot, its place in the policy, fingerprint, origin VERBATIM,
 // then what the device did NOT check.
 func composerMappingLines(st *composerState) []string {
 	var lines []string
 	for i, a := range st.assigned {
 		if a.src < 0 {
-			lines = append(lines, fmt.Sprintf("@%d: unseated", i))
+			lines = append(lines, fmt.Sprintf("@%d, %s: unseated", i, composerSlotPlace(st.list, uint8(i))))
 			continue
 		}
 		fp := "no fingerprint"
 		if a.fpPresent {
 			fp = fmt.Sprintf("%x", a.fingerprint)
 		}
-		lines = append(lines, fmt.Sprintf("@%d: %s %s", i, fp, composerDisplayOrigin(a.origin)))
+		lines = append(lines, fmt.Sprintf("@%d, %s: %s %s", i, composerSlotPlace(st.list, uint8(i)), fp, composerDisplayOrigin(a.origin)))
 	}
 	// F-217, said plainly. The xpub's DEPTH and its LAST component are checked
 	// against the declared path; the account and every interior component are

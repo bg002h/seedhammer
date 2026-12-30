@@ -358,3 +358,42 @@ func TestRootZeroLeftArmIsNotASpendingBranch(t *testing.T) {
 		t.Fatalf("or_i(0,pk) should show only the live key branch: %+v", s)
 	}
 }
+
+// TestDeadPathIsNotListed: a path with a condition that can never be met is not a
+// way to spend, however the 0 is wrapped, so the policy is not summarised.
+func TestDeadPathIsNotListed(t *testing.T) {
+	pk := func(i uint8) node { return tpWrap(tagCheck, tpKey(tagPkK, i)) }
+	v := func(x node) node { return tpWrap(tagVerify, x) }
+	zero, one := tpEmpty(tagFalse), tpEmpty(tagTrue)
+	l := func(x node) node { return tpPair(tagOrI, zero, x) }
+	u := func(x node) node { return tpPair(tagOrI, x, zero) }
+	andOr := func(x, y, z node) node {
+		return node{tag: tagAndOr, body: childrenBody{children: []node{x, y, z}}}
+	}
+	// or_d(pk(@0), X): one live path beside the one under test.
+	wrap := func(x node) node { return tpWsh(tpPair(tagOrD, pk(0), x)) }
+	for _, c := range []struct {
+		name     string
+		tree     node
+		complete bool
+	}{
+		{"and_v(v:0,pk)", wrap(tpPair(tagAndV, v(zero), pk(1))), false},
+		{"and_v(v:l:0,pk)", wrap(tpPair(tagAndV, v(l(zero)), pk(1))), false},
+		{"and_v(v:u:l:0,pk)", wrap(tpPair(tagAndV, v(u(l(zero))), pk(1))), false},
+		{"and_v(v:pk,n:0)", wrap(tpPair(tagAndV, v(pk(1)), tpWrap(tagZeroNotEqual, zero))), false},
+		{"and_b(pk,a:0)", wrap(tpPair(tagAndB, pk(1), tpWrap(tagAlt, zero))), false},
+		{"andor(0,pk,0)", wrap(andOr(zero, pk(1), zero)), false},
+		{"andor(pk,l:0,0)", wrap(andOr(pk(1), l(zero), zero)), false},
+		{"and_v(v:pk,l:pk)", wrap(tpPair(tagAndV, v(pk(1)), l(pk(2)))), true},
+		{"and_v(v:pk,u:pk)", wrap(tpPair(tagAndV, v(pk(1)), u(pk(2)))), true},
+		{"and_v(v:pk,l:1)", wrap(tpPair(tagAndV, v(pk(1)), l(one))), true},
+		{"andor(pk,pk,0)", wrap(andOr(pk(1), pk(2), zero)), true},
+	} {
+		if !treeTypeChecks(c.tree) {
+			t.Errorf("%s: the tree is not a valid policy, so the case tests nothing", c.name)
+		}
+		if got := policyShape(c.tree).Complete; got != c.complete {
+			t.Errorf("%s: Complete = %v, want %v", c.name, got, c.complete)
+		}
+	}
+}
