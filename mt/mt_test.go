@@ -134,6 +134,22 @@ func TestDecodeRefusesWhatItMust(t *testing.T) {
 	}
 }
 
+// All twenty bits of the set number are held against the wtxid: here it is d5716, and
+// the transaction's is d5717.
+func TestASetNumberThatIsOneOffIsRefused(t *testing.T) {
+	set := []string{
+		"mt1p64ckqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sfzh8ugzu7nq7w",
+		"mt1p64ckqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clscw8k0k4yt5vsf",
+		"mt1p64ckqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qjtqssnwltgzlu",
+		"mt1p64ckqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsk5fpvm2sp8572",
+		"mt1p64ckqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssrqvnxfxkk0903",
+		"mt1p64ckqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqqt6462p3z86h8p",
+	}
+	if _, err := Decode(set); err != errWtxidBinding {
+		t.Errorf("got %v, want %v", err, errWtxidBinding)
+	}
+}
+
 // One changed byte in a signature makes another set number: a set in which one
 // string was read wrongly and "repaired" into another valid one does not confirm.
 func TestASetWithAnotherSignatureByteIsRefused(t *testing.T) {

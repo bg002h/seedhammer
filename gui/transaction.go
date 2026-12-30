@@ -96,10 +96,10 @@ func transactionPlateKinds(c txCandidate) []string {
 // number, an unsigned transaction, or strings that make no transaction with the
 // number they carry. BOTH DELIVERY PATHS use it.
 func setProblem(set []string, err error) string {
-	if missing, total := missingChunkIndices(set); len(missing) > 5 {
-		return fmt.Sprintf("%d of %d strings are missing. Load the whole set.", len(missing), total)
-	} else if len(missing) > 0 {
-		return fmt.Sprintf("Missing: %s. Load the whole set.", namedChunks(missing, total))
+	if missing, named, total := missingChunkIndices(set); missing > 5 {
+		return fmt.Sprintf("%d of %d strings are missing. Load the whole set.", missing, total)
+	} else if missing > 0 {
+		return fmt.Sprintf("Missing: %s. Load the whole set.", namedChunks(named, total))
 	}
 	if dup, total := duplicateChunkIndices(set); len(dup) > 5 {
 		return fmt.Sprintf("%d of %d strings are here twice and differ. Leave out the wrong ones.", len(dup), total)
@@ -115,9 +115,11 @@ func setProblem(set []string, err error) string {
 		"or they are of different signings, or an old `mt` made them. Check them with `mt verify`."
 }
 
-// missingChunkIndices names every index that no string of the set has, and the
-// number of strings that the set declares.
-func missingChunkIndices(set []string) (idx []int, total int) {
+// missingChunkIndices counts the indices that no string of the set has and names them
+// when they are five or fewer; total is the number of strings that the set declares.
+// One string can declare 32,768: a list of all the missing ones would take most of the
+// chip's memory.
+func missingChunkIndices(set []string) (missing int, named []int, total int) {
 	seen := map[int]bool{}
 	for _, s := range set {
 		h, err := mt.ParseHeader(s)
@@ -127,12 +129,16 @@ func missingChunkIndices(set []string) (idx []int, total int) {
 		total = max(total, h.TotalChunks)
 		seen[h.ChunkIndex] = true
 	}
+	// ParseHeader holds each index below its own string's count, so below total.
+	if missing = total - len(seen); missing > 5 {
+		return missing, nil, total
+	}
 	for i := range total {
 		if !seen[i] {
-			idx = append(idx, i)
+			named = append(named, i)
 		}
 	}
-	return idx, total
+	return missing, named, total
 }
 
 // legendCountUnknown is the RESERVE on the plate of a transaction with an input

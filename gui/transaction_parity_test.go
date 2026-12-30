@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"runtime"
 	"testing"
 
 	"seedhammer.com/mt"
@@ -148,5 +149,21 @@ func TestTheRefusalNamesWhatIsWrong(t *testing.T) {
 		if got := payloadCandidateFor(t, tc.set).problem; got != tc.want {
 			t.Errorf("got  %q\nwant %q", got, tc.want)
 		}
+	}
+}
+
+// One string can declare 32,768 strings. A list of the missing ones would take most of
+// the chip's memory.
+func TestAFalseStringCountTakesNoMemory(t *testing.T) {
+	set := []string{"mt1pzg69lllqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqc7r5d0fnvklz5"}
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	got := setProblem(set, nil)
+	runtime.ReadMemStats(&after)
+	if want := "32767 of 32768 strings are missing. Load the whole set."; got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+	if n := after.TotalAlloc - before.TotalAlloc; n > 32<<10 {
+		t.Errorf("%d bytes allocated for one string", n)
 	}
 }

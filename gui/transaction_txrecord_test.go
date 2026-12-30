@@ -139,6 +139,19 @@ func TestAnUnsignedTxRecordIsRefused(t *testing.T) {
 	w.refused(want)
 }
 
+// The refusal of a tx: record names every input that is not signed, not only the first.
+func TestEveryUnsignedInputIsNamed(t *testing.T) {
+	raw := "0200000003"
+	for _, coin := range []string{"11", "22", "33"} {
+		raw += strings.Repeat(coin, 32) + "00000000" + "00" + "fdffffff"
+	}
+	raw += "01" + "e803000000000000" + "160014" + strings.Repeat("44", 20) + "00000000"
+	c := payloadCandidateFor(t, []string{"tx:" + raw})
+	if c.confirmed || !strings.HasPrefix(c.problem, "Inputs 0, 1 and 2 are not fully signed, so this is not engraved.") {
+		t.Errorf("confirmed %v, %q", c.confirmed, c.problem)
+	}
+}
+
 // A half-signed multisig record is refused like one with no signature at all. The vectors are package mt's, judged by a node.
 func TestAHalfSignedRecordIsRefused(t *testing.T) {
 	raw, err := os.ReadFile("../mt/testdata/signed_shared_v1.json")
