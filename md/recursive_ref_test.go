@@ -530,6 +530,9 @@ func collectRec(n node, br *Branch, keys map[uint8]struct{}) bool {
 			}
 		case tagAndOr:
 			zeroArm = len(b.children) > 2 && b.children[2].tag == tagFalse
+			if zeroArm && (neverMetRec(b.children[0]) || neverMetRec(b.children[1])) {
+				return false
+			}
 		}
 		if !zeroArm {
 			return false
@@ -548,7 +551,7 @@ func collectRec(n node, br *Branch, keys map[uint8]struct{}) bool {
 			return false
 		}
 		for _, c := range b.children {
-			if c.tag == tagFalse && (n.tag == tagAndB || n.tag == tagAndV) {
+			if neverMetRec(c) && (n.tag == tagAndB || n.tag == tagAndV) {
 				return false
 			}
 			if !collectRec(c, br, keys) {
@@ -561,6 +564,19 @@ func collectRec(n node, br *Branch, keys map[uint8]struct{}) bool {
 		// a tag this walk has not been taught. Refuse rather than guess.
 		return false
 	}
+}
+
+func neverMetRec(n node) bool {
+	b, _ := n.body.(childrenBody)
+	switch n.tag {
+	case tagFalse:
+		return true
+	case tagCheck, tagVerify, tagSwap, tagAlt, tagDupIf, tagNonZero, tagZeroNotEqual:
+		return len(b.children) == 1 && neverMetRec(b.children[0])
+	case tagOrI:
+		return len(b.children) == 2 && neverMetRec(b.children[0]) && neverMetRec(b.children[1])
+	}
+	return false
 }
 
 func walkForPlaceholdersRec(n node, seen []bool, firstOccurrences *[]uint8) error {

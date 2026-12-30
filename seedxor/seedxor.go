@@ -7,6 +7,7 @@ package seedxor
 
 import (
 	"errors"
+	"slices"
 
 	"seedhammer.com/bip39"
 )
@@ -15,6 +16,8 @@ var (
 	errTooFewParts       = errors.New("seedxor: need at least 2 parts")
 	errBadLength         = errors.New("seedxor: unsupported length (use 12/18/24 words)")
 	errMismatchedLengths = errors.New("seedxor: all parts must be the same length")
+	errRepeatedPart      = errors.New("seedxor: a part was entered twice")
+	errZeroResult        = errors.New("seedxor: the parts cancel out")
 )
 
 // interopLen reports whether n is a Coldcard-interop entropy length. The
@@ -31,6 +34,10 @@ func wipe(b []byte) {
 // Combine reconstructs the original BIP-39 seed from N Seed-XOR parts. Each
 // part must be a VALID BIP-39 mnemonic (Entropy panics otherwise — the GUI
 // flow enforces validity per-part before calling; tests pass parsed vectors).
+//
+// It refuses a part that is there twice, which cancels itself out, and parts
+// that cancel out together: their result is the seed of all zeros, which is
+// public.
 func Combine(parts []bip39.Mnemonic) (bip39.Mnemonic, error) {
 	if len(parts) < 2 {
 		return nil, errTooFewParts
@@ -54,6 +61,17 @@ func Combine(parts []bip39.Mnemonic) (bip39.Mnemonic, error) {
 		}
 		wipe(e) // M3: scrub this part's entropy copy after it is XORed into out
 	}
+	for i, p := range parts {
+		for _, q := range parts[:i] {
+			if slices.Equal(p, q) {
+				wipe(out)
+				return nil, errRepeatedPart
+			}
+		}
+	}
+	if !slices.ContainsFunc(out, func(b byte) bool { return b != 0 }) {
+		return nil, errZeroResult
+	}
 	m := bip39.New(out) // safe: len(out) ∈ {16,24,32}, all valid for New
 	wipe(out)
 	return m, nil
@@ -70,6 +88,10 @@ func Describe(err error) string {
 		return "unsupported length (use 12/18/24 words)"
 	case errors.Is(err, errMismatchedLengths):
 		return "all parts must be the same length"
+	case errors.Is(err, errRepeatedPart):
+		return "the same part was entered twice"
+	case errors.Is(err, errZeroResult):
+		return "these parts cancel each other out"
 	default:
 		return "invalid"
 	}

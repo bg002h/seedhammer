@@ -385,7 +385,7 @@ func TestModalsThisBlockTouchesAreDrawnInFull(t *testing.T) {
 		// H6 Task 9. Every DEVICE body the Done review adds, measured ALONE as
 		// it is drawn.
 		{"H6 §8.4a, no preimage plate was cut", composerCopyAbortNoPreimage()},
-		{"H6 §8.4b, a preimage plate was cut and no policy plate was", composerCopyAbortPreimageCut()},
+		{"H6 §8.4b, a preimage plate was cut and the set is not complete", composerCopyAbortPreimageCut()},
 		{"H6 §10.1, HASH ON EVERY PATH held form", composerCopyHashEveryPathHeld()},
 		{"H6 §10.1, HASH ON EVERY PATH held-phrase form", composerCopyHashEveryPathHeldPhrase()},
 		{"H6 §8.3, the stand-alone unused-preimage notice", composerCopyPreimageOnlyNotice()},

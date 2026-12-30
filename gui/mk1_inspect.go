@@ -159,7 +159,7 @@ func mk1DisplayFlow(ctx *Context, th *Colors, card mk.Card) {
 	backBtn := &Clickable{Button: Button1}
 	pageBtn := &Clickable{Button: Button3}
 	dims := ctx.Platform.DisplaySize()
-	lineWidth := dims.X - 2*8
+	lineWidth := bodyTextWidth(dims)
 	screen := layout.Rectangle{Max: dims}
 	_, content := screen.CutTop(leadingSize)
 	content, _ = content.CutBottom(leadingSize)
@@ -268,7 +268,7 @@ func mk1GatherFlow(ctx *Context, th *Colors, first string) (mk.Card, bool) {
 		if msg != "" {
 			lines = append(lines, msg)
 		}
-		lineWidth := dims.X - 2*8
+		lineWidth := bodyTextWidth(dims)
 		y := leadingSize + 8
 		body := make([]op.Op, 0, len(lines))
 		for _, ln := range lines {

@@ -140,7 +140,7 @@ func md1PolicyFlow(ctx *Context, th *Colors, tpl md.Template, header []string, a
 	addrBtn := &Clickable{Button: Button2}
 	pageBtn := &Clickable{Button: Button3}
 	dims := ctx.Platform.DisplaySize()
-	lineWidth := dims.X - 2*8
+	lineWidth := bodyTextWidth(dims)
 	screen := layout.Rectangle{Max: dims}
 	_, content := screen.CutTop(leadingSize)
 	content, _ = content.CutBottom(leadingSize)

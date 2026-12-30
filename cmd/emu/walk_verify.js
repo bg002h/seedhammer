@@ -513,7 +513,7 @@ export async function run({ payload = "cards", n = 3, k = 2, selfSlot = 0,
   // readback taken from the session "would compare the engrave against itself".
   // Master A is BIP-39's own published all-zero vector (cmd/emu/sysw_cards_payload.go).
   await waitFor("Choose number of words");
-  await tap([240, rowY(0, 2)], 300);          // 12 WORDS
+  await tap([240, rowY(0, 5)], 300);          // 12 WORDS
   await tap(CONFIRM, 400);
   const words = MASTER_A_WORDS.trim().split(/\s+/);
   for (let i = 0; i < words.length; i++) {

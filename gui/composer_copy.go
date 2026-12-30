@@ -1403,7 +1403,7 @@ func composerCopyAbortNoPreimage() string {
 
 // composerCopyAbortPreimageCut is §8.4b.
 func composerCopyAbortPreimageCut() string {
-	return "A PREIMAGE PLATE WAS CUT and no policy plate was. Store or destroy it " +
+	return "A PREIMAGE PLATE WAS CUT, but not every plate of this set. Store or destroy it " +
 		"now; do not leave it with the blanks."
 }
 

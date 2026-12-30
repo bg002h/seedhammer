@@ -77,6 +77,10 @@ no support path that puts the chip back the way it was.
 - A **SeedHammer II** and its own power supply (not just a laptop USB cable)
 - A **Raspberry Pi Pico 2** to rehearse on — treat this as mandatory, see §2
 - [Nix](https://nixos.org/) with flakes enabled
+- `picotool`, `openssl` and `xxd` (`xxd` often comes with vim). Without `xxd` the
+  key checks below print the hash of nothing, which looks like a wrong key
+- Blank plates. If yours have corner holes, the holes must stay within the outer
+  5 mm: the largest QR codes begin there
 - This firmware repo, plus the tooling repo that implements the procedure:
 
 ```sh
@@ -273,6 +277,20 @@ different machine, and checks that the OTP pages are still writable. It also
 reads the redundant `CRIT1` (×8) and `BOOT_FLAGS1` (×3) rows individually, so a
 partial earlier write can't hide behind a majority vote.
 
+Now read the machine's serial number. The two permanent commands of §6 name it,
+and `picotool` refuses to write to any other board:
+
+```sh
+SER=$(for d in $(grep -l 2e8a /sys/bus/usb/devices/*/idVendor); do
+  cat "${d%/*}/serial"; done); echo "$SER"
+```
+
+It must print **one** line of 16 characters, 0-9 and A-F. More than one line means
+that another board is connected: unplug it. The serial is the CHIPID of the survey
+in capitals, with its four groups of four in the opposite order: CHIPID
+`44443333bbbbaaaa` is serial `AAAABBBB33334444`. If it is not, stop: that is
+another machine. In a new terminal, run this again before §6.
+
 **On page locks:** you will see `PAGE1_LOCK1 = 0x040404`. That is the RP2350
 **factory default**, not a problem — a blank Pico 2 reads identically. It
 decodes to `LOCK_S=0` (Secure may write), `LOCK_BL=0`, `LOCK_NS=1` (non-secure
@@ -309,13 +327,14 @@ hash and nothing else. Your machine keeps booting official firmware.
 ### Write 1 — burn the hash
 
 ```sh
-picotool otp load ~/.sh2/my-otp.json
+picotool otp load ~/.sh2/my-otp.json --ser "${SER:?}"
 ```
 
 This is a roughly one-second window with no recovery. If it is interrupted, rows
 `0..k` burn and the rest stay blank, and **re-running cannot repair it** — the
 bootrom refuses to rewrite a programmed ECC row. That costs you the slot; you
-would move to slot 2 with one spare left. Don't bump the cable, don't let the
+would move to slot 2 with one spare left, and change the slot in every command
+from here on (see "Another slot than 1" below). Don't bump the cable, don't let the
 machine sleep, let it finish.
 
 Then verify — the same command that just failed must now pass:
@@ -331,12 +350,27 @@ contents are wrong is strictly worse than a blank slot.
 ### Write 2 — mark it valid
 
 ```sh
-picotool otp set -s BOOT_FLAGS1.KEY_VALID 0x2
+picotool otp set -s BOOT_FLAGS1.KEY_VALID 0x2 --ser "${SER:?}"
 ```
 
 `-s` means set-bits: it ORs `0x2` into the existing `0x1`, giving `0x3`. Use
 `otp set -s` here and **never** `otp load` — `load` would rewrite the row
 wholesale and could clear slot 0's valid bit, taking your recovery path with it.
+
+**Another slot than 1.** `0x2` marks slot 1 and no other. The value belongs to
+the slot, and a valid bit cannot be cleared again:
+
+| your slot | in `--make-otp-json` | the value here | `KEY_VALID` afterwards |
+|---|---|---|---|
+| 1 | `--slot 1`, key `bootkey1` | `0x2` | `0x3` |
+| 2 | `--slot 2`, key `bootkey2` | `0x4` | `0x5` |
+| 3 | `--slot 3`, key `bootkey3` | `0x8` | `0x9` |
+
+The two checks take the number of your slot as well: `--sh2-verify-slot 2`,
+`--sh2-verify-valid 2`. If you marked slot 1 although your key is in slot 2,
+mark slot 2 with `0x4` as well: the machine should then boot your build (not
+tried on a machine). `KEY_VALID` reads `0x7`, and `--sh2-verify-valid 2` ends with
+STOP because of the extra bit.
 
 Then close the loop:
 
@@ -344,7 +378,7 @@ Then close the loop:
 $R --sh2-verify-valid 1 --key ~/.sh2/sh2-boot-key.pem
 ```
 
-Expect `KEY_VALID is 0x3`, `KEY_INVALID 0`, and **all three redundant
+Expect `KEY_VALID is 0x3` (for slot 1), `KEY_INVALID 0`, and **all three redundant
 `BOOT_FLAGS1` copies agreeing**. That last check is why this mode exists: a bare
 `picotool otp get` prints `3` even for a degraded 2-of-3 majority write, which
 reads as success while sitting one bit-flip from trouble.
@@ -410,8 +444,9 @@ so don't bother with `picotool reboot` — unplug USB, connect the machine's own
 power supply, and switch it on.
 
 **Success looks like** the normal home screen with `(UNLOCKED)` on the version
-line. That suffix is not a warning about a problem; it *is* the confirmation
-that the bootrom found two valid keys and ran the one you signed.
+line. That suffix is not a warning about a problem: the machine has two valid
+keys, and official firmware shows it from now on too. What tells you that
+**your** build runs is the version itself, `v0.0.0-bg` and the commit you built.
 
 ### If it doesn't boot
 
@@ -457,6 +492,18 @@ valid key, and valid bits cannot be cleared.
 unsigned images. What changes is the trust set: your key is now as powerful as
 SeedHammer's on this machine. The security of the device now depends on the
 security of your private key.
+
+It also depends on who can hold the machine. While a boot-key slot is free,
+anyone who has the machine and a USB cable can burn a key of their own into it,
+as you did, and run firmware that keeps the seeds you type. That is so on a new
+machine too. Keep the machine where only you can reach it.
+
+**Can I close the free slots?** Yes, and it is as permanent as the rest: a closed
+slot can never hold a key again, so a botched burn or a lost key can no longer be
+answered with another slot. There is no ready command for it yet:
+`scripts/refugium-otp.sh invalidate-spare-keys` in mnemonic-engrave works only on
+a machine whose values were recorded there first. Do not set `KEY_INVALID` by
+hand: one wrong bit revokes slot 0.
 
 ---
 

@@ -317,7 +317,7 @@ func bundleGatherFlowResume(ctx *Context, th *Colors, title string, prev []bundl
 		if scr.msg != "" {
 			lines = append(lines, scr.msg)
 		}
-		lineWidth := dims.X - 2*8
+		lineWidth := bodyTextWidth(dims)
 		y := leadingSize + 8
 		body := make([]op.Op, 0, len(lines))
 		for _, ln := range lines {
@@ -1012,7 +1012,7 @@ func kitPickCard(ctx *Context, th *Colors, v kitVerdict, plan []bundlePlate, sel
 	okBtn := &Clickable{Button: Button3, AltButton: Center}
 	entries := make([]Clickable, len(v.cards))
 	dims := ctx.Platform.DisplaySize()
-	lineWidth := dims.X - 2*8
+	lineWidth := bodyTextWidth(dims)
 	contentTop := leadingSize + 8
 	contentBottom := dims.Y - leadingSize
 	first := 0 // the first entry on the page

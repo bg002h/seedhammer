@@ -126,6 +126,12 @@
               # a folder takes the place of the first.
               PROFILE=""
               case " $* " in
+                *refugium*debug* | *debug*refugium*)
+                  echo "build-firmware: the tags refugium and debug are not built together" >&2
+                  exit 1
+                  ;;
+              esac
+              case " $* " in
                 *refugium*) PROFILE="-refugium" ;;
                 *debug*) PROFILE="-debug" ;;
               esac

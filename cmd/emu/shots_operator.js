@@ -213,9 +213,10 @@ export async function run({ shotURL = "http://127.0.0.1:8732", measure = false }
   await waitFor("Choose number of words");
   if (!measure) await shot("j01-backup-enter.png");
 
-  // The picker has FIVE rows: 12 WORDS, 24 WORDS, M*1 STRING, SLIP-39, SEEDXOR.
+  // The picker has SIX rows: 12 WORDS, 24 WORDS, M*1 STRING, SLIP-39, SEEDXOR and
+  // 15, 18 OR 21 WORDS.
   // M*1 STRING is row 2, and the shot is of it SELECTED, before confirming.
-  await tap([240, rowY(2, 5)], 400);
+  await tap([240, rowY(2, 6)], 400);
   if (!measure) await shot("j02-sel-mstring.png");
   await tap(CONFIRM, 700);
   await waitFor("Input m*1 string");

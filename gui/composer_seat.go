@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"slices"
 
 	"seedhammer.com/md"
 )
@@ -157,6 +158,7 @@ func composerSeatFlow(ctx *Context, th *Colors, st *composerState) bool {
 			st.assigned[i].src = -1
 		}
 	}
+	typed := -1 // the source just typed, on which the list of keys opens
 	for i := 0; i < n && !ctx.Done; {
 		if st.assigned[i].src >= 0 {
 			// Already seated -- resume past it rather than re-asking.
@@ -174,7 +176,8 @@ func composerSeatFlow(ctx *Context, th *Colors, st *composerState) bool {
 			srcIdx = append(srcIdx, j)
 		}
 		rows = append(rows, "Type a seed", "Leave unseated")
-		sel, ok := composerPickScreen(ctx, th, "Seat keys", composerSeatPrompt(st, slot), rows)
+		sel, ok := composerPickScreenFrom(ctx, th, "Seat keys", composerSeatPrompt(st, slot), rows, slices.Index(srcIdx, typed))
+		typed = -1
 		if !ok {
 			if i == 0 {
 				return false
@@ -205,6 +208,7 @@ func composerSeatFlow(ctx *Context, th *Colors, st *composerState) bool {
 			if !ok {
 				continue
 			}
+			typed = len(st.sources)
 			st.sources = append(st.sources, src)
 		default:
 			// Left unseated on purpose: the shortfall screen below is what

@@ -264,8 +264,7 @@ func TestFableSpecBackOnThePassphraseKeyboardIsADecline(t *testing.T) {
 		if !uiContains(got, "seed 1") {
 			t.Fatalf("the seat prompt after Back offers no seed row.\nFrame: %q", got)
 		}
-		click(&ctx.Router, Down, Down) // K1, K2 -> seed 1 (any slots)
-		click(&ctx.Router, Button3)
+		click(&ctx.Router, Button3) // the list opens on seed 1
 		if got, ok = pumpUntil(frame, "Slot @1", 24); !ok {
 			t.Fatalf("slot @1 never asked.\nLast frame: %q", got)
 		}
@@ -440,7 +439,7 @@ func TestFableSpecEngraveModeIsAskedOnlyForSeedDerivedSlots(t *testing.T) {
 		if got, ok := pumpUntil(frame, "Slot @0", 24); !ok || !uiContains(got, "seed 1") {
 			t.Fatalf("no seat prompt with the seed row.\nLast frame: %q", got)
 		}
-		click(&ctx.Router, Button3) // K1
+		click(&ctx.Router, Up, Up, Button3) // the list opens on the seed: up to K1
 		pumpUntil(frame, "Slot @1", 24)
 		click(&ctx.Router, Button3) // K2 (K1 is used)
 		if got, ok := pumpUntil(frame, "Key mapping", 24); !ok {
@@ -851,8 +850,7 @@ func TestFableKeyThenSeedThenBackReachesThePlannerAsShown(t *testing.T) {
 		if got, ok = pumpUntil(frame, "Slot @0", 24); !ok || !uiContains(got, "seed 1") {
 			t.Fatalf("no seat prompt with the seed row.\nLast frame: %q", got)
 		}
-		click(&ctx.Router, Down, Down) // K1, K2 -> seed 1 (any slots)
-		click(&ctx.Router, Button3)
+		click(&ctx.Router, Button3) // the list opens on seed 1
 		// @1 = K2.
 		if got, ok = pumpUntil(frame, "Slot @1", 24); !ok {
 			t.Fatalf("no @1 prompt.\nLast frame: %q", got)
@@ -862,7 +860,7 @@ func TestFableKeyThenSeedThenBackReachesThePlannerAsShown(t *testing.T) {
 		if got, ok = pumpUntil(frame, "Key mapping", 24); !ok {
 			t.Fatalf("no mapping review.\nLast frame: %q", got)
 		}
-		for _, want := range []string{"@0: 73c5da0a m/48h/0h/0h/2h", "@1: 73c5da0a m/48h/0h/1h/2h"} {
+		for _, want := range []string{"@0, Path 1 key 1 of 2: 73c5da0a m/48h/0h/0h/2h", "@1, Path 1 key 2 of 2: 73c5da0a m/48h/0h/1h/2h"} {
 			if !uiContains(got, want) {
 				t.Errorf("mapping review lacks %q: %q", want, got)
 			}

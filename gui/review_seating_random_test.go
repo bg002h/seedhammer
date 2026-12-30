@@ -160,7 +160,7 @@ func TestSeatingAtRandom(t *testing.T) {
 		}
 		screen := strings.Join(composerMappingLines(st), "\n")
 		for i, a := range st.assigned {
-			if want := fmt.Sprintf("@%d: %x m/48h/0h/%dh/2h", i, a.fingerprint, a.origin[2].Value); !strings.Contains(screen, want) {
+			if want := fmt.Sprintf("@%d, %s: %x m/48h/0h/%dh/2h", i, composerSlotPlace(st.list, uint8(i)), a.fingerprint, a.origin[2].Value); !strings.Contains(screen, want) {
 				t.Fatalf("round %d: Key mapping lacks %q:\n%s", round, want, screen)
 			}
 		}

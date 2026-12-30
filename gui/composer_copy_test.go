@@ -299,7 +299,7 @@ func composerCopyTable() []composerCopyRow {
 		{"composerCopyAbortNoPreimage", "H6-8.4a", composerCopyAbortNoPreimage(),
 			"NO PREIMAGE PLATE WAS CUT. The phrase dies with this composition. Do not fund this wallet."},
 		{"composerCopyAbortPreimageCut", "H6-8.4b", composerCopyAbortPreimageCut(),
-			"A PREIMAGE PLATE WAS CUT and no policy plate was. Store or destroy it now; do not leave it with the blanks."},
+			"A PREIMAGE PLATE WAS CUT, but not every plate of this set. Store or destroy it now; do not leave it with the blanks."},
 		{"composerCopyHashEveryPathHeld", "H6-10.1", composerCopyHashEveryPathHeld(),
 			"HASH ON EVERY PATH Every way to spend this wallet needs the preimage of a hash. This composition holds the preimage for each one and can cut a plate for it at Done. Store those plates apart from these, and apart from each other."},
 		{"composerCopyHashEveryPathHeldPhrase", "H6-10.1", composerCopyHashEveryPathHeldPhrase(),

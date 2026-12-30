@@ -178,7 +178,7 @@ func composerKeyLabel(fp [4]byte, origin bip32.Path) string {
 // (C8's "remaining"); a SEED is never used up (C12), so its row stays.
 func composerSourceRow(s composerSource) string {
 	if s.kind == composerSourceSeed {
-		return s.label + "  (any slots)"
+		return fmt.Sprintf("%s  %x  (any slots)", s.label, s.fingerprint)
 	}
 	return s.label
 }
