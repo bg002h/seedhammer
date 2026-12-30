@@ -141,7 +141,7 @@ func expandedKeysToBip380(keys []md.ExpandedKey) ([]bip380.Key, bool) {
 			Children:          children,
 			KeyData:           append([]byte(nil), k.Xpub[32:65]...), // compressed pubkey.
 			ChainCode:         append([]byte(nil), k.Xpub[0:32]...),  // 32-byte chain code.
-			ParentFingerprint: 0,
+			ParentFingerprint: fpFromBytes(k.ParentFingerprint),
 		})
 	}
 	return bkeys, true

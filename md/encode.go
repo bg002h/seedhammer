@@ -304,27 +304,6 @@ func writeTLVSection(w *bitWriter, s tlvSection, keyIndexWidth uint8) error {
 		entries = append(entries, tlvEntry{tlvFingerprints, sub.intoBytes(), sub.bitLen()})
 	}
 
-	if s.pubPresent {
-		if len(s.pubkeys) == 0 {
-			return errEmptyTLVEncode
-		}
-		var sub bitWriter
-		var last uint8
-		haveLast := false
-		for _, e := range s.pubkeys {
-			if haveLast && e.idx <= last {
-				return errOverrideOrder
-			}
-			haveLast = true
-			last = e.idx
-			sub.write(uint64(e.idx), int(keyIndexWidth))
-			for _, by := range e.xpub {
-				sub.write(uint64(by), 8)
-			}
-		}
-		entries = append(entries, tlvEntry{tlvPubkeys, sub.intoBytes(), sub.bitLen()})
-	}
-
 	if s.originPresent {
 		if len(s.originOverrides) == 0 {
 			return errEmptyTLVEncode
@@ -344,6 +323,30 @@ func writeTLVSection(w *bitWriter, s tlvSection, keyIndexWidth uint8) error {
 			}
 		}
 		entries = append(entries, tlvEntry{tlvOriginPathOverrides, sub.intoBytes(), sub.bitLen()})
+	}
+
+	if s.pubPresent {
+		if len(s.pubkeys) == 0 {
+			return errEmptyTLVEncode
+		}
+		var sub bitWriter
+		var last uint8
+		haveLast := false
+		for _, e := range s.pubkeys {
+			if haveLast && e.idx <= last {
+				return errOverrideOrder
+			}
+			haveLast = true
+			last = e.idx
+			sub.write(uint64(e.idx), int(keyIndexWidth))
+			for _, by := range e.parentFP {
+				sub.write(uint64(by), 8)
+			}
+			for _, by := range e.xpub {
+				sub.write(uint64(by), 8)
+			}
+		}
+		entries = append(entries, tlvEntry{tlvPubkeys, sub.intoBytes(), sub.bitLen()})
 	}
 
 	for _, u := range s.unknown {

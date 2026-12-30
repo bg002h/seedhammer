@@ -34,6 +34,17 @@ import "slices"
 // The supply path engraves a supplied template VERBATIM and does NOT call this
 // — StripToTemplate is the DEVICE-BUILT leg only.
 func StripToTemplate(md1Chunks []string) ([]string, error) {
+	return stripToTemplate(md1Chunks, false)
+}
+
+// StripToTemplateWithFingerprints is StripToTemplate without mutation 2: the
+// card still says which seed goes with which key. For one wallet, never for a
+// template that is passed on.
+func StripToTemplateWithFingerprints(md1Chunks []string) ([]string, error) {
+	return stripToTemplate(md1Chunks, true)
+}
+
+func stripToTemplate(md1Chunks []string, keepFingerprints bool) ([]string, error) {
 	d, err := Reassemble(md1Chunks)
 	if err != nil {
 		return nil, err
@@ -44,8 +55,10 @@ func StripToTemplate(md1Chunks []string) ([]string, error) {
 	d.tlv.pubPresent = false
 
 	// Mutation 2 — null the fingerprints (C1: clear the present-flag too).
-	d.tlv.fingerprints = nil
-	d.tlv.fpPresent = false
+	if !keepFingerprints {
+		d.tlv.fingerprints = nil
+		d.tlv.fpPresent = false
+	}
 
 	// Mutation 3 — conditional origin elision: all slots or none.
 	//

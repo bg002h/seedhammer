@@ -50,15 +50,16 @@ func deriveSingleSigBundle(m bip39.Mnemonic, passphrase string, net *chaincfg.Pa
 
 	// (2) Decode the xpub → (chainCode, compressedPubkey) AND the REAL parentFP,
 	// in the SAME decode (R0-I1; mk/encode.go compactFromXpub pattern).
-	chainCode, compressedPubkey, parentFP, err := decodeXpubBytes(xpub)
+	key, err := accountKeyFromXpub(xpub)
 	if err != nil {
 		return bundle.Bundle{}, 0, 0, "", err
 	}
+	parentFP = binary.BigEndian.Uint32(key.ParentFingerprint[:])
 
 	// (3) md1 — EncodeSingleSig.fp = the account masterFP (NOT parentFP).
 	var fp [4]byte
 	binary.BigEndian.PutUint32(fp[:], masterFP)
-	md1, err := md.EncodeSingleSig(chainCode, compressedPubkey, fp, originComponents(path), script)
+	md1, err := md.EncodeSingleSig(key, fp, originComponents(path), script)
 	if err != nil {
 		return bundle.Bundle{}, 0, 0, "", err
 	}
@@ -120,6 +121,20 @@ func decodeXpubBytes(xpub string) (chainCode [32]byte, compressedPubkey [33]byte
 	copy(compressedPubkey[:], pubBytes)
 	parentFP = key.ParentFingerprint()
 	return chainCode, compressedPubkey, parentFP, nil
+}
+
+// accountKeyFromXpub is an xpub as an md1 card holds it: the xpub's own parent
+// fingerprint, its chain code and its public key.
+func accountKeyFromXpub(xpub string) (md.AccountKey, error) {
+	cc, pk, parentFP, err := decodeXpubBytes(xpub)
+	if err != nil {
+		return md.AccountKey{}, err
+	}
+	var k md.AccountKey
+	binary.BigEndian.PutUint32(k.ParentFingerprint[:], parentFP)
+	copy(k.Key[:32], cc[:])
+	copy(k.Key[32:], pk[:])
+	return k, nil
 }
 
 // originComponents converts a bip32.Path (in-band hardening: value +

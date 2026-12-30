@@ -408,7 +408,7 @@ func (e errBuildUnreadableCard) Error() string {
 // indistinguishable for the whole of S4; TestGateDerivesAtTheCardsOwnOrigin is
 // the mutation that separates them, on a card declaring m/48'/0'/1'/2'.
 func bothSlotKey(card mk.Card) (md.ExpandedKey, error) {
-	cc, pk, _, err := decodeXpubBytes(card.Xpub)
+	k, err := accountKeyFromXpub(card.Xpub)
 	if err != nil {
 		return md.ExpandedKey{}, err
 	}
@@ -416,10 +416,7 @@ func bothSlotKey(card mk.Card) (md.ExpandedKey, error) {
 	if err != nil {
 		return md.ExpandedKey{}, err
 	}
-	var x [65]byte
-	copy(x[0:32], cc[:])
-	copy(x[32:65], pk[:])
-	return md.ExpandedKey{OriginPath: origin, Xpub: x, XpubPresent: true}, nil
+	return md.ExpandedKey{OriginPath: origin, Xpub: k.Key, XpubPresent: true, ParentFingerprint: k.ParentFingerprint}, nil
 }
 
 // buildSlotGate is SPEC 4.3's consistency gate, run at construction time over
@@ -429,8 +426,7 @@ func bothSlotKey(card mk.Card) (md.ExpandedKey, error) {
 // its own passphrase at the KEY's declared origin and compares chain code ‖
 // pubkey -- which is findUserSlot's existing comparison, REUSED rather than
 // reimplemented (gui/multisig_match.go). Fingerprints cannot be the mechanism:
-// a serialized xpub carries a PARENT fingerprint, the constellation drops even
-// that at encode (md/expand.go: ExpandedKey.Xpub is 32B chain code ‖ 33B pubkey),
+// a serialized xpub carries a PARENT fingerprint, which is no proof of a key,
 // and this flow omits the master fingerprint by default, so a fingerprint-keyed
 // gate would be silent on most real payloads.
 //

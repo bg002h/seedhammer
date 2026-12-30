@@ -76,9 +76,15 @@ func seatKeyCards(templateMd1 []string, cards []mk.Card) ([]md.ExpandedKey, erro
 				continue
 			}
 			seated = true
-			if prev := filledBy[si]; prev >= 0 && !sameCardKey(cards[prev], c) {
-				return nil, fmt.Errorf("%w: @%d claimed by cards %d and %d",
-					errSeatSlotContested, keys[si].Index, prev+1, ci+1)
+			if prev := filledBy[si]; prev >= 0 {
+				if !sameCardKey(cards[prev], c) {
+					return nil, fmt.Errorf("%w: @%d claimed by cards %d and %d",
+						errSeatSlotContested, keys[si].Index, prev+1, ci+1)
+				}
+				// The card that knows the parent fingerprint stays.
+				if k, err := accountKeyFromXpub(c.Xpub); err == nil && k.ParentFingerprint == [4]byte{} {
+					continue
+				}
 			}
 			filledBy[si] = ci
 		}
@@ -94,12 +100,12 @@ func seatKeyCards(templateMd1 []string, cards []mk.Card) ([]md.ExpandedKey, erro
 		if ci < 0 {
 			return nil, fmt.Errorf("%w: @%d (%s)", errSeatSlotUnfilled, out[si].Index, out[si].OriginPath)
 		}
-		cc, pk, _, err := decodeXpubBytes(cards[ci].Xpub)
+		k, err := accountKeyFromXpub(cards[ci].Xpub)
 		if err != nil {
 			return nil, err
 		}
-		copy(out[si].Xpub[0:32], cc[:])
-		copy(out[si].Xpub[32:65], pk[:])
+		out[si].Xpub = k.Key
+		out[si].ParentFingerprint = k.ParentFingerprint
 		out[si].XpubPresent = true
 	}
 	return out, nil
@@ -185,4 +191,10 @@ func equalFingerprint(want [4]byte, got string) bool {
 
 // sameCardKey reports whether two cards carry the same key, so that one master
 // seated at one slot by two scans of the SAME card is not read as a contest.
-func sameCardKey(a, b mk.Card) bool { return a.Xpub == b.Xpub }
+// The parent fingerprint does not count: a card can state 00000000 for a
+// parent that was not known.
+func sameCardKey(a, b mk.Card) bool {
+	ka, oka := composerKeyMaterial(a.Xpub)
+	kb, okb := composerKeyMaterial(b.Xpub)
+	return oka && okb && ka == kb
+}
