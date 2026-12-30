@@ -241,7 +241,9 @@ func composerOutput(t *testing.T, st *composerState) (cards []mk.Card, out strin
 
 // Everything the composer writes for a wallet that is not on a test network is
 // what it was before the test-network cards. The digests of 14837489 changed once,
-// with the wallet ties: only the mk1 strings became others.
+// with the wallet ties: only the mk1 strings became others. They changed again
+// when the keyed md1 took each key's parent fingerprint: only the keyed md1
+// strings became others.
 func TestComposerMainnetOutputUnchanged(t *testing.T) {
 	user, legal := composerKeyRecordAt(t, originsUser, "m/48'/0'/0'/2'"), composerKeyRecordAt(t, originsLegal, "m/48'/0'/0'/2'")
 	legalCard, err := mk.Encode(netCard(t, originsLegal, "m/48'/0'/0'/2'", "mainnet"))
@@ -255,19 +257,19 @@ func TestComposerMainnetOutputUnchanged(t *testing.T) {
 		want    string
 	}{
 		{"key records", []any{user, legal},
-			"fcd73c8f619c829f17e5481afd5c356b3ae8df0c58100724b8da1ff4fd1a4d28"},
+			"ce917656acb957eea9a618296b79c495bf69b485cb33c08c48d1b8e80ee31aec"},
 		{"seed and key record", []any{"seed", legal},
-			"fcd73c8f619c829f17e5481afd5c356b3ae8df0c58100724b8da1ff4fd1a4d28"},
+			"ce917656acb957eea9a618296b79c495bf69b485cb33c08c48d1b8e80ee31aec"},
 		{"seed at two slots", []any{"seed", "seed"},
-			"58b09513aa5b8b6870f89c823e85d337f0fafe5f2600e8850b9f0435459baaee"},
+			"50dd8dd4a4d4cde76960a7f8549aa5c74c60283299dec7f7c12b0a39d2569e4e"},
 		{"key card", []any{user, legalCard},
-			"fcd73c8f619c829f17e5481afd5c356b3ae8df0c58100724b8da1ff4fd1a4d28"},
+			"ce917656acb957eea9a618296b79c495bf69b485cb33c08c48d1b8e80ee31aec"},
 		{"seed, and a key at coin type 1", []any{"seed", legalTest},
-			"27e99496704472067368052d53a2290c6bcadb14c9cca649f230a95003a62c28"},
+			"ba37fd876f5c59e4da7aa60ed906ad870e332ac743b6a6dfe6d636471c37232c"},
 		{"a key at coin type 1 and an open slot", []any{legalTest, ""},
 			"d52f684af4f5eb9e127533cef3feb3141a69e891f2f8c763dec5f4aeddc922d4"},
 		{"no coin type", []any{composerKeyRecordAt(t, originsUser, "m/48'/2'/0'/2'"), composerKeyRecordAt(t, originsLegal, "m/48'/2'/0'/2'")},
-			"4bf183509e026e1b51a4e10c5a30ec4a1c67cc13e303581be53f8cfb9850617a"},
+			"7761897b1834bcf22c118543e8d09b9168490679bad7af5509fd77d18794fac4"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			st := composerSeated(t, c.sources...)

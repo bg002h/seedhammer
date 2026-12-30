@@ -21,8 +21,8 @@ func TestFixShHashlockPlateStubOneString(t *testing.T) {
 		multi  = "md1pqjtvyyy4qqxppcgsc95gm6kmamcscux5qnkahepd" // 2-of-3 wsh sortedmulti
 	)
 	keyed := []string{ // wpkh(@0/<0;1>/*) with its xpub
-		"md1p5e6yqgqyq802gggqpsq25zz22ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0zqke2eze9cwwfkp",
-		"md1p5e6yqg8k2jg0cqns0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvl30mq23jdupds",
+		"md1plh5tsgqyq802gggqpsq652qqqqqqqjjn5z4jrwwujkrfcn5j59s3jnsrcrhnlagpftrf9aq6svd6k9r8m7my",
+		"md1plh5tsg9nc3m9fy8uqfc85cha4npxa2dk8vwpj7gx74hwqxqdp083jehp5tdrfa0n5zdfkhpxvuptweywsq",
 	}
 	for _, tc := range []struct {
 		name string

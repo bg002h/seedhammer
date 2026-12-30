@@ -80,7 +80,7 @@ const (
 // with the two strings printed side by side. Re-derive it by running
 // TestChainMdMkFromTheEmulatorsOwnPayloadToFourPlates -v, which logs the whole
 // nine-plate census.
-const chainMdMkMd1Chunk1 = "md1plccepgqyzfdsssj5qqcy8pzrptc0za6p372zc9gwrh7h9q2hyxs7s5yl6smtcxsqaxu8d8puywch"
+const chainMdMkMd1Chunk1 = "md1plajm3gqyzfdsssj5qqcy8pzrrtelqw099ckhwsv0jskp2rsal4egz4ep5859p875x6ltednh0me52zz"
 
 // chainGoldenCompare is CompareBSpline over a chain golden, at the production
 // stroke and the real plate bounds.

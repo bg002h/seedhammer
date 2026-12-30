@@ -14,10 +14,10 @@ import (
 // made from it at step 0: one key in both slots.
 var (
 	twoDepthCard = []string{
-		"md1p3d47scq9p802ggyh4yyqyqqcyxppgpwptsfz22ws2kgdemj2cd8zwj2skzx2wq0qw70c2hcfp2ahzp0kz",
-		"md1p3d47sc86szjkxjt6r83rk2jg0cqns0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgskzugzwex8uv75",
-		"md1p3d47sctdrfa0n5zdfht7ch7vj8z9p4s0dzj6e677w6r2v0v0d3ywy6q9g2vassvgyjtgjqpr0gwhxjler",
-		"md1p3d47scvwqzxc8faug3yms6y7qge6qjqmpxfh5nymu05kjd933m7g8jxhk0v59sqdchegmh4rlfm0",
+		"md1pln0wscq9p802ggyh4yyqyqqcyxppgpwrt3fqqqqqqqjjn5z4jrwwujkrfcn5j59s3jnsrcqegfelwgs48xwe",
+		"md1pln0wsc8hnlagpftrf9apnc3m9fy8uqfc85cha4npxa2dk8vwpj7gx74hwqxqdp083jehp5gx9sevuzmvsq62",
+		"md1pln0wsctdrfa0n5zdfhqqqqqqzlk9lny3c3gdvrmg5kkwhhnks6nrmrmvfr3xsp2zn8vyrzq9exfe0mtuqqgn",
+		"md1pln0wscdyj68qprvr577ygjdcdz0qyvaqfqdsnym6fjd786tfxjccalyrertm8k2zcqhe496dwtpyjg8",
 	}
 	twoDepthTemplate = []string{"md1pgfm6jzp9afpqpqqxppsg2qtsu20pg7jyt4l6n"}
 )

@@ -347,12 +347,12 @@ func TestEncodeMultisigFullPolicyParity(t *testing.T) {
 // testdata, so the 6 strings are inlined; they are guarded by A3 byte-equality
 // AND by the gui-side TestSuppliedMultisigFixtureIsFullPolicy).
 var t6bChunks = []string{
-	"md1p633jpgqyzfdsssj5qqcy8pzrptc0qgpzysnzs23v9ccrydpk8qarc0jqgfzyvjqug4mut48rcht4",
-	"md1p633jpgx2f389q5j52ev95hz7qaf899z7xj0n9sn5utf2my9grmdhfh33ycuycusdyl0qad6trm2q",
-	"md1p633jpgfqu3pkfnaws90ydhwsv0jskp2rsal4egz4ep5859p875x67p5s3wem7sgx20t6gv3h2qp7",
-	"md1p633jpgvluxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jw5h6jseax4uwzad",
-	"md1p633jpgjzae8efsszyfpx9q4zct3sxg6rvwp68slyqsjygeyy5nzw2pf9g4jctfv0tm8mr3l0puj6",
-	"md1p633jpgk9upvvprlj3q76ltdxpz5qm54cp7dshrh3e9cemeu5746czdet3cfaegqq6trhwhknnrgd",
+	"md1pck9dpgqyzfdsssj5qqcy8pzrrtelqqqqqqqzqg3yyc5z5tpwxqergd3c8g7ruszzgsmlueph63gfkhd",
+	"md1pck9dpgxxfp9ycnjs2f29vkz6t30qw5njj30rf8ejcf6w954djz5pakm5mccjvwzvwgwmue20yaqpud9",
+	"md1pck9dpgfqu3pkfnaws90ydqqqqqq9m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwuj5g8uya0qdyt",
+	"md1pck9dpgdlgy07r0ck4wcczrgalt7lhxlg0x6vnl4rdcjgnpya7k5edv487ph7e30f825xxdz82fgm6ca",
+	"md1pck9dpgjzae8efsqqqqqqyq3zgf3g9gkzuvpjxsmrsw3u8eqyy3zxfp9ycnjs2f29vkdc0zmm3l5v6df",
+	"md1pck9dpg595hz7qkxq3legs0d04knq32qd62uqlxct3mcujuvau7202avpxu4cuy7u5qdah6px8vtepv0",
 }
 
 // TestEncodeMultisigT6bByteExact (A3): fed the three decoded T6b cosigners

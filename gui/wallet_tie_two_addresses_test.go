@@ -15,12 +15,12 @@ import (
 // name the sortedmulti wallet of the same keys, and the two have receive address 0
 // in common.
 var multiTwinPolicy = []string{
-	"md1pl996pgq9zfds3cff9kz89ff9kz8rj5qqcyxpzrptc0qw5l04am9n7rtm3fsye05u0ctterzqa49a4rr",
-	"md1pl996pg8m8pdwwn5cpcpzqh0xrk63qadmjrsp4dr4p7ds9rytw6xmfpsu7z25wwpsrkjnyd68n9n3456",
-	"md1pl996pgg5qh5cvuhegru533f2nvw48vhgavyp7c7medm6zz4w76n2rk9lh98784fww78adwzmmkhem7q",
-	"md1pl996pg0lz9xkqh8nghmlqpcy4g8yaelkm05pemsecz00p56ug9utu92lhq6m40wgaxeytyuhjxfzl65",
-	"md1pl996pgjxu79u2l6nu9qjj4flxl5puadal5n2whp75s5dyl2y4a667n6mt70rfefgf22ye8y3t09ahfa",
-	"md1pl996pg5pezm879rj88n344aftlmumu660qstyg3lc4kdrws5g8cevk8y7m4qcktxexgntgn7m",
+	"md1ph4q0pgq9zfds3cff9kz89ff9kz8rj5qqcyxpzrrtelqqqqqqqr48ma0wevls67u2vpxtawqzrjl0khjyec",
+	"md1ph4q0pgyu0eanskh8f6vquq3qthnpmdgswkaepcq6k36slxcz3j9hdrd5scw0p9288qcpm82hq4zwugdru4",
+	"md1ph4q0pgg5qh5cvuhegru533f2nvw4yqqqqqqm968tpq0k8k7tw7ss4thk56sa30aefl3a2rc5gch64wc7xd",
+	"md1ph4q0pgdwwll3zntqtne5talsquz25rjwulmdh6quacvup8hs6dwyz797z40msdd6hhywn0fyehq7nll6lk",
+	"md1ph4q0pgjxu79u2lcqqqqqq5lpgy5420ehaq08t00ay6n4c04y9rf86390wkh57k6lnc6w2klwla8pjpme5z",
+	"md1ph4q0pg4gf2qu3dnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6swnr9fv4v7vx4h",
 }
 
 const (
@@ -136,10 +136,11 @@ func TestTheRunShowsTheAddressesOnTheCardsNetwork(t *testing.T) {
 // sh(wsh(or_d(pk(A),and_v(v:pkh(B),older(10))))), by the pinned md: this device
 // works out its tie, and has no address for the shape.
 var noAddressPolicy = []string{
-	"md1pezasscq9pfds3cff9kz8rj5qqcxzvz3xd9msqqqqq2zhqjp6na7hhvk0cd0w9xqn97n3lpg9vwpvsrr85z",
-	"md1pezasscy7ecttn5axqwqgs9mesak5g8twusuqdtgag0nvpgezmk3k6gv88sj4rnsvqajszgx33lqt78sr7v",
-	"md1pezassct6vxwtu5p72gc54fk82knu9qjj4flxl5puadal5n2whp75s5dyl2y4a667n6mt7duglla0x9dn2t",
-	"md1pezasscdud899p9grj9k0u28yw08rtt6jhlhehe457pqkg3rl3tv6xapgs03jevwfah2q2hu4gmhjaqexs",
+	"md1pn9ukpqq9pfds3cff9kz8rj5qqcxzvz3xd9msqqqqq2xhzjqqqqqqqw5l04ac2s86eu296d0jw",
+	"md1pn9ukpq9jelp4ac5czvh6w8u7ecttn5axqwqgs9mesak5g8twusuqdtgag0ngmuepvqlh484vv",
+	"md1pn9ukpq2q5v3dmgmdyxrncf23ecxqwegp0fsee0js8efrzj4xca2sqqqqqznc8eqyeens8clag",
+	"md1pn9ukpqwzsff25ln06q7wk7l6f48tsl2g2xj04z27ad0fad4l835u55y4qwgs7477u6mk8vl9k",
+	"md1pn9ukpqnvlc5wgu7wxkh490l0n0ntfuzpv3z8lzke5d6z3qlr9jcunmw5qugra0xqsc5rda",
 }
 
 // Where the device has no address for the policy, it says so under the question.

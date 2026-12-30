@@ -21,7 +21,7 @@ import (
 //     the depth/child invariant constrains the path). mk.Encode is deterministic,
 //     so the csid is a pure function of the card bytecode.
 //   - md1 (two distinct cards): the two chunked-md1 sets already reachable from
-//     gui tests — wshSortedmultiChunks (csid 0x944a2, embedded in
+//     gui tests — wshSortedmultiChunks (csid 0x6b663, embedded in
 //     gui/md1_gather_test.go) and wsh_multi_chunked (csid 0xaaf62, via
 //     loadChunkedVectorString).
 
@@ -102,7 +102,7 @@ func encodeMK1Card(tb testing.TB, card mk.Card) []string {
 	return strs
 }
 
-// md1CardA returns the wshSortedmultiChunks set (csid 0x944a2): a complete,
+// md1CardA returns the wshSortedmultiChunks set (csid 0x6b663): a complete,
 // integrity-verified chunked md1 descriptor set with real xpubs.
 func md1CardA(tb testing.TB) []string {
 	tb.Helper()
@@ -161,9 +161,9 @@ func TestBundleFixturesDistinct(t *testing.T) {
 	if csidMDA == csidMDB {
 		t.Fatalf("md1 card csids collide: %#x", csidMDA)
 	}
-	// Documented expected csids (recon-refresh): md1CardA=0x944a2, md1CardB=0xaaf62.
-	if csidMDA != 0x944a2 {
-		t.Fatalf("md1CardA csid = %#x, want 0x944a2", csidMDA)
+	// Documented expected csids (recon-refresh): md1CardA=0x6b663, md1CardB=0xaaf62.
+	if csidMDA != 0x6b663 {
+		t.Fatalf("md1CardA csid = %#x, want 0x6b663", csidMDA)
 	}
 	if csidMDB != 0xaaf62 {
 		t.Fatalf("md1CardB csid = %#x, want 0xaaf62", csidMDB)

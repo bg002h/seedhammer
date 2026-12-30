@@ -8,9 +8,9 @@ import "testing"
 // joins. Records: that row's three rewritten md1 strings (counts 3, 3, 2).
 func TestSyswMDMKRunGroupBoundByFirstStringsCount(t *testing.T) {
 	recs := []string{
-		"md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq",
-		"md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu",
-		"md1pesneqgyq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4ggkc36j68yv8nc",
+		"md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk",
+		"md1p33ceqsy94ms7gqw47lsycv0fmntzckj6440phx39n3kqfttv5zskkjr2r6y45lcqax",
+		"md1p33ceqgyq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4geefvvc0jvxq7v",
 	}
 	g := mdmkGroups(recs)
 	if len(g) != 1 || len(g[0].idxs) != 3 {

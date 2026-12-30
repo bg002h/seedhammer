@@ -14,12 +14,12 @@ import (
 // same lock. Made with this repository's encoder, as `md encode` refuses the
 // policies.
 var unspendableCards = []struct{ policy, card string }{
-	{"wsh(and_v(v:pk(@0),0))", "md1pug4pqsqyqfdsssj5qqcynxj5g95zuxskxcz4q3nvn6ry620lhnvclflj0ngvgh0zex md1pug4pqsykvx3us2v244anqeuk6k7vk3rtxv3x32nwjn5prhsmsh0ncfu6sf9earlya3 md1pug4pqsfglmx665wpsc450pnq9p2zllr5p5ryvzaukay8e7sqrqn4wqy0queja2j"},
-	{"wsh(and_v(v:0,pk(@0)))", "md1p3vapqsqyqfdss3e2qqvzfnvg5z6p753am4p2sgjqykuh2h37h8v74l397k706962c8 md1p3vapqs96zaqrsys5wuj8e9c0zlftr5r6cvyuk94c3kwquc0zeu8ya5mxugtgngp4d7 md1p3vapqst4qr6rggys957fw4ywu04zw8gs2cdvzx2qzgx4qpufnsmsedcm726fctr"},
-	{"tr(NUMS,and_v(v:pk(@0),0))", "md1pmxm4ssqyqfdss3e2qqvp4xd9gstgxxmc4hy92ppmamjn68s9dd28xjfha47vvvpgfy md1pmxm4ss8dtqg4cyh9w8sge5g9gdgcheqcdtrrxn7vhzqqzlf7yeecqjrfkwql4afe7x md1pmxm4ssfncd3hfedqq0azd34edrydchkf6wywa4tgequ6y0e3k7mvv9hsl4xz6eg"},
-	{"wsh(and_v(v:pk(@0),and_v(v:older(256),older(4194305))))", "md1p6vmpssqyqfdsssj5qqcynxnpfxdwqqqqpqpcqzqqqqsks883w6pg25z9m5r5avxh79kvhq8 md1p6vmpssyx8egtq4pcwl6u5p2us6r6zsnl2rd0q6gghvalgy07r0ck4wcczznc6hghkzvf7ep md1p6vmpss23m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efqlcqny2dzeyfxg"},
-	{"wsh(and_v(v:pk(@0),and_v(v:after(900000),after(1800000000))))", "md1pact5qsqyqfdsssj5qqcynxnpfxddsqrdm5pk66f6gqqks883w6pg25z9m54xk6hpfa3almn md1pact5qsyx8egtq4pcwl6u5p2us6r6zsnl2rd0q6gghvalgy07r0ck4wcczzvqk5ghp74q0gr md1pact5qs23m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efqqqvsy267qdch2"},
-	{"tr(NUMS,and_v(v:pk(@0),and_v(v:older(256),older(4194305))))", "md1p3z7aqsqyqfdsssj5qqcr2v6v9ye4cqqqqyq8qqgqqqzz6qu79mg9p2sghwm5nuzm2x3lzxw md1p3z7aqs9qcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz64mrqg3gpgdkg9zc5wv md1p3z7aqsg6806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9ywywfqqfpm4tvu"},
+	{"wsh(and_v(v:pk(@0),0))", "md1pnqgussqyqfdsssj5qqcynxj5g95zuxskxcx4zsqqqqqqvmy7sexjnlu740fupz9gww29 md1pnqguss9umx8evcdreq5c4ttmxpned4duedzxkvezdz4xa98gz80phpvgva2ue3jerdhx md1pnqguss2l8s50andd28qcv268seszs4p0l36q6pjxpw7twjrulgqpstdc4kxsf53y45"},
+	{"wsh(and_v(v:0,pk(@0)))", "md1pu7yfqsqyqfdss3e2qqvzfnvg5z6p753am4r23gqqqqqqysp9h964u056a9vwn25vfa9g md1pu7yfqs9em84t596q8qfpgaey0jts797jk8g84scfevtt3rvupes79ncnxtx4fhk997dj md1pu7yfqsgwfm6spap5yzgz60yh2j8w8638r5g9vxkpr9qpyr2sq7yecnacrqqhvjzym9"},
+	{"tr(NUMS,and_v(v:pk(@0),0))", "md1pajpsssqyqfdss3e2qqvp4xd9gstgxxmc4hyd29qqqqqqqwlwu573upg6pdgp7gyx6xen md1pajpsss8t23ek6kq3tsfw2u0q3ngs2s6330jps6kxxd8uewyqq97nufsvpn5z8uz5nwtl md1pajpssstnsqeuxcm5uksq873xc6uk3jxutmya8z8w645vswdz8ucm0czvdarlu74qra"},
+	{"wsh(and_v(v:pk(@0),and_v(v:older(256),older(4194305))))", "md1pnwptqsqyqfdsssj5qqcynxnpfxdwqqqqpqpcqzqqqqsks883w6pg652qqqqqq7a368ulzr2m7d md1pnwptqsy9m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp0d6thrrxn2jxe md1pnwptqs23m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efqfxwuafdnkj6y4"},
+	{"wsh(and_v(v:pk(@0),and_v(v:after(900000),after(1800000000))))", "md1p6xxassqyqfdsssj5qqcynxnpfxddsqrdm5pk66f6gqqks883w6pg652qqqqqq0y5c2pqqwtlmy md1p6xxassy9m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpph7kw0w4ervzrz md1p6xxass23m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efqhgzyyh95qf9cx"},
+	{"tr(NUMS,and_v(v:pk(@0),and_v(v:older(256),older(4194305))))", "md1p627hqsqyqfdsssj5qqcr2v6v9ye4cqqqqyq8qqgqqqzz6qu79mg9r23gqqqqqpjemz7c8z4ty3 md1p627hqsyqhwsv0jskp2rsal4egz4ep5859p875x67p5s3wem7sgluxl3d2a3syh5s9xhndkum6w md1p627hqsg6806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yaye2ush62062c"},
 }
 
 const nobodySentence = "NOBODY can ever spend from this card"
@@ -45,7 +45,7 @@ func TestUnspendableCardIsWarnedOnEveryRoad(t *testing.T) {
 // as one that is open without a key.
 func TestDeadBranchIsNotCalledOpen(t *testing.T) {
 	// wsh(or_i(pk(@0),and_v(v:older(256),older(4194305))))
-	const card = "md1pka5pqsqyqfdsssj5qqcyexzjv6uqqqqzqrsqyqqqppdqw0za5zs4gythgxy79pz87pr5dtj md1pka5pqsy0jskp2rsal4egz4ep5859p875x67p5s3wem7sgluxl3d2a3syxs9vjupykwfc5nd md1pka5pqstha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjqne7emvccyp37t"
+	const card = "md1pmqdnqsqyqfdsssj5qqcyexzjv6uqqqqzqrsqyqqqppdqw0za5z34g5qqqqqqmqn6g0kwpfxvf md1pmqdnqsypwaqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz64mrqzd9zkzaxzap2j md1pmqdnqsgyx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efqdwhj4qgpmyhdr"
 	for _, r := range exampleHashRoads(t) {
 		t.Run(r.name, func(t *testing.T) {
 			if walkRoadTo(t, r, strings.Fields(card), "can be spent with NO key") {

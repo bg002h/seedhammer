@@ -82,14 +82,14 @@ func TestShWpkhFirstAddressEqualsMd(t *testing.T) {
 	}{
 		{"pathless template and mk1", []string{"md1p72umqqqyqpqqxpsqqp0rf3r2ggg9vk"}, "37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf", []mk.Card{card}},
 		{"keyed", []string{
-			"md1plzqpqsqyq8d3sssqrqcq95peutks2z4qsm42udj6urs2p24cgvjc05td4yxtqqmq7",
-			"md1plzqpqsx0ulxhdsaepyp4lzy705l3hpr6ngre0m9s9u0ng7y3kg8s08uejgevfy380",
-			"md1plzqpqst4dr4w8mycd8alkeau4dhntqex7y8vcs34d024jwwsq3qtfrt8fltl9d",
+			"md1plfwcssqyq8d3sssqrqcq95peutks2x4zsqqqqqqxa2hrvkhquzs246snlxvysynpz7",
+			"md1plfwcss9cgvjule7dwmpmjzgrt7yfulflrwz84xs8jlktqtclx3ufr2nds2tje8yuax",
+			"md1plfwcssfjpa6k36hrajvxn7lmv772kme4svn0zrkvgg6kh42e88gqtee3wew524y32",
 		}, "37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf", nil},
 		{"keyed at m/49'/1'/1'", []string{
-			"md1pe5w6ssqyq8d33cuqqcxqpdqw0za5zs4gy2qk2ks0s9y0he6fwxtq5xadcjuhwhh9l",
-			"md1pe5w6ssylkp9wwm3cqvqzu0agvm2qlxkl5zd6rtygpkutgnsxzmxgc96t6mg3px3j4",
-			"md1pe5w6ssgc6ssjhpnxnr9tnu9qux6ptjuqwfkcx66jcdz22keqqwrpzzntf943zy",
+			"md1p68n3qsqyq8d33cuqqcxqpdqw0za5z34g5qqqqqqzs9j45rupfra7wqsmfhkzdrfsym",
+			"md1p68n3qsxfwxtplvz2uahrsqcq9cl6sek5p7ddlgym5xkgsrdck38qvyrppdlchl84tt",
+			"md1p68n3qsgkejvdggftsenf3j4e7zswrdq4ewq8ymvrddfvx399tvsqh0386gvkhkehg",
 		}, "2N3QbAwmmFko9xpTp9hsXiLQ8xSXNhUEoF3", nil}, // --network testnet
 	} {
 		t.Run(c.name, func(t *testing.T) {

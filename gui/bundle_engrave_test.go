@@ -98,8 +98,8 @@ func TestBundlePlanSingleMD1OnePlate(t *testing.T) {
 // every plate in the field.
 func TestBundlePlanPacksACardOntoFewerPlates(t *testing.T) {
 	chunk := md1CardA(t)[0]
-	if len(chunk) != 85 {
-		t.Fatalf("the fixture chunk is %d chars, not the 85 these numbers were measured at", len(chunk))
+	if len(chunk) != 88 {
+		t.Fatalf("the fixture chunk is %d chars, not the 88 these numbers were measured at", len(chunk))
 	}
 	for _, tc := range []struct {
 		strings int
@@ -136,7 +136,7 @@ func TestBundlePlanPacksACardOntoFewerPlates(t *testing.T) {
 	}
 }
 
-// bundlePlateMD1Capacity is how many 85-character md1 chunk strings fit one
+// bundlePlateMD1Capacity is how many 88-character md1 chunk strings fit one
 // plate side at the shipped font, packed against the worst-case marking.
 // Measured by TestBundlePlanPacksACardOntoFewerPlates, which also re-derives it.
 const bundlePlateMD1Capacity = 5

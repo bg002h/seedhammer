@@ -185,6 +185,12 @@ var summaryGoldens = map[string][]string{
 	"condition_or_d_hashlock":    {"Spend paths: 2", "  1: 1 key(s), custom", "  2: 0 key(s), custom +hashlock"},
 	"condition_or_d_and_n_older": {"Spend paths: 2", "  1: 1 key(s), custom", "  2: 1 key(s), custom +timelock"},
 	"typed_witness_items_84":     {"Spend path: 1", "  1: 20 key(s), custom"},
+	// An older() under a wrapper keeps both arms: a key alone, and a key
+	// after the wait. The same shape as condition_or_d_and_n_older.
+	"live_and_v_l_older":        {"Spend paths: 2", "  1: 1 key(s), custom", "  2: 1 key(s), custom +timelock"},
+	"live_and_v_verify_l_older": {"Spend paths: 2", "  1: 1 key(s), custom", "  2: 1 key(s), custom +timelock"},
+	"live_and_b_s_l_n_older":    {"Spend paths: 2", "  1: 1 key(s), custom", "  2: 1 key(s), custom +timelock"},
+	"live_and_n_l_older":        {"Spend paths: 2", "  1: 1 key(s), custom", "  2: 1 key(s), custom +timelock"},
 }
 
 // TestPolicySummaryLinesForEveryVendoredCase: every complete case prints its
