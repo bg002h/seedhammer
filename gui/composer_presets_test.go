@@ -130,7 +130,7 @@ func composerLoadPhraseChunks(t *testing.T, vector string) []string {
 // primary's MANIFEST binding did when the vector was made. Comparing an
 // UNBOUND template's chunks against a keyed phrase would compare two different
 // artifacts and fail for a reason that is not the shape.
-func composerVectorTLV(t *testing.T, vector string) (map[uint8][65]byte, map[uint8][4]byte) {
+func composerVectorTLV(t *testing.T, vector string) (map[uint8]md.AccountKey, map[uint8][4]byte) {
 	t.Helper()
 	p := composerVectorPath(vector, "descriptor.json")
 	raw, err := os.ReadFile(p)
@@ -140,8 +140,9 @@ func composerVectorTLV(t *testing.T, vector string) (map[uint8][65]byte, map[uin
 	}
 	var doc struct {
 		TLV struct {
-			Fingerprints [][2]json.RawMessage `json:"fingerprints"`
-			Pubkeys      [][2]json.RawMessage `json:"pubkeys"`
+			Fingerprints       [][2]json.RawMessage `json:"fingerprints"`
+			Pubkeys            [][2]json.RawMessage `json:"pubkeys"`
+			ParentFingerprints [][2]json.RawMessage `json:"parent_fingerprints"`
 		} `json:"tlv"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
@@ -162,11 +163,15 @@ func composerVectorTLV(t *testing.T, vector string) (map[uint8][65]byte, map[uin
 		}
 		return idx, b
 	}
-	pubkeys := map[uint8][65]byte{}
+	pubkeys := map[uint8]md.AccountKey{}
 	for _, row := range doc.TLV.Pubkeys {
 		idx, b := decode(row[0], row[1], 65)
-		var k [65]byte
-		copy(k[:], b)
+		pubkeys[idx] = md.AccountKey{Key: [65]byte(b)}
+	}
+	for _, row := range doc.TLV.ParentFingerprints {
+		idx, b := decode(row[0], row[1], 4)
+		k := pubkeys[idx]
+		k.ParentFingerprint = [4]byte(b)
 		pubkeys[idx] = k
 	}
 	fps := map[uint8][4]byte{}

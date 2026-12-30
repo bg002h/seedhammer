@@ -96,7 +96,7 @@ func composerVectorArtifacts(t *testing.T, v composerVector) (st *composerState,
 	st = &composerState{list: v.list, reg: &seedRegistry{}}
 	st.assigned = make([]composerAssignment, n)
 	st.sources = make([]composerSource, n)
-	pub := map[uint8][65]byte{}
+	pub := map[uint8]md.AccountKey{}
 	fps := map[uint8][4]byte{}
 	scriptType := uint32(2)
 	if v.list.Wrapper == md.ComposeTr {
@@ -111,14 +111,11 @@ func composerVectorArtifacts(t *testing.T, v composerVector) (st *composerState,
 			src: i, account: uint32(i), origin: origin,
 			fingerprint: fp, fpPresent: true, xpub: x,
 		}
-		cc, pk, _, err := decodeXpubBytes(x)
+		key, err := accountKeyFromXpub(x)
 		if err != nil {
-			t.Fatalf("%s: decodeXpubBytes: %v", v.name, err)
+			t.Fatalf("%s: accountKeyFromXpub: %v", v.name, err)
 		}
-		var b [65]byte
-		copy(b[0:32], cc[:])
-		copy(b[32:65], pk[:])
-		pub[uint8(i)] = b
+		pub[uint8(i)] = key
 		fps[uint8(i)] = fp
 	}
 	ct, err := md.ComposeWith(v.list, declared)

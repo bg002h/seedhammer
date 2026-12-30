@@ -126,9 +126,9 @@ func tryTieSet(t testing.TB, r *rand.Rand, kind string) (s tieSet, ok bool) {
 			return nil, false
 		}
 		if keys != nil {
-			pub, fps := map[uint8][65]byte{}, map[uint8][4]byte{}
+			pub, fps := map[uint8]md.AccountKey{}, map[uint8][4]byte{}
 			for i, k := range keys {
-				pub[uint8(i)] = k.bytes()
+				pub[uint8(i)] = md.AccountKey{Key: k.bytes()}
 				if declared[i].FpPresent {
 					fps[uint8(i)] = declared[i].Fingerprint
 				}

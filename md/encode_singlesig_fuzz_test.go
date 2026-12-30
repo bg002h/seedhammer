@@ -38,7 +38,7 @@ func FuzzEncodeSingleSig(f *testing.F) {
 		// origin requirement and exercises the path-varint.
 		origin := []PathComponent{{Hardened: true, Value: originHead}}
 
-		chunks, err := EncodeSingleSig(cc, pk, fp, origin, script)
+		chunks, err := EncodeSingleSig(AccountKey{Key: [65]byte(append(append([]byte{}, cc[:]...), pk[:]...))}, fp, origin, script)
 		if err != nil {
 			return // unsupported script kind or other guarded error — benign skip
 		}

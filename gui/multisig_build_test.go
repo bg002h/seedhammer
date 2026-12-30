@@ -128,13 +128,13 @@ func TestAssembleBuildPolicy_T6bByteMatch(t *testing.T) {
 		var pk [33]byte
 		copy(cc[:], k.Xpub[0:32])
 		copy(pk[:], k.Xpub[32:65])
-		return md.MultisigCosigner{ChainCode: cc, CompressedPubkey: pk, FpPresent: false}
+		return md.MultisigCosigner{ChainCode: cc, CompressedPubkey: pk, ParentFingerprint: k.ParentFingerprint}
 	}
-	selfCC, selfPK, _, err := decodeXpubBytes(selfXpub)
+	selfCC, selfPK, selfParentFP, err := decodeXpubBytes(selfXpub)
 	if err != nil {
 		t.Fatalf("decodeXpubBytes(self): %v", err)
 	}
-	selfCos := md.MultisigCosigner{ChainCode: selfCC, CompressedPubkey: selfPK, FpPresent: false}
+	selfCos := md.MultisigCosigner{ChainCode: selfCC, CompressedPubkey: selfPK, ParentFingerprint: fpBytes(selfParentFP)}
 
 	req := md.EncodeMultisigRequest{
 		Cosigners:    []md.MultisigCosigner{foreign(keys[0]), selfCos, foreign(keys[2])}, // @0, @1=self, @2
@@ -162,20 +162,14 @@ func TestAssembleBuildPolicy_T6bByteMatch(t *testing.T) {
 }
 
 // xpubFromExpandedKey rebuilds a base58 mainnet xpub from a decoded fixture
-// slot's 65-byte ExpandedKey.Xpub (chainCode[0:32] ‖ compressedPubkey[32:65]).
-// decodeXpubBytes (the production path) extracts ONLY the chain code and the
-// compressed pubkey, so the depth/childNum/parentFP carried in the base58 string
-// do not affect the round-trip — any valid values produce an xpub whose decode
-// yields the SAME 65 bytes (verified by TestAssembleBuildPolicy_T6bWrapperByteMatch
-// asserting a byte-exact fixture match). We use the foreign key's real synthetic
-// chain code + pubkey, a depth of 4 (m/48'/0'/0'/2' has 4 components), childNum 0,
-// and a zero parent fingerprint.
+// slot: its chain code, public key and parent fingerprint, which is all that
+// decodeXpubBytes (the production path) takes from it. Depth 4 (m/48'/0'/0'/2'
+// has 4 components) and child number 0 are not on the card.
 func xpubFromExpandedKey(t *testing.T, k md.ExpandedKey) string {
 	t.Helper()
 	cc := k.Xpub[0:32]
 	pk := k.Xpub[32:65]
-	var parentFP [4]byte // not recovered by decodeXpubBytes; any value round-trips
-	ek := hdkeychain.NewExtendedKey(chaincfg.MainNetParams.HDPublicKeyID[:], pk, cc, parentFP[:], 4, 0, false)
+	ek := hdkeychain.NewExtendedKey(chaincfg.MainNetParams.HDPublicKeyID[:], pk, cc, k.ParentFingerprint[:], 4, 0, false)
 	return ek.String()
 }
 

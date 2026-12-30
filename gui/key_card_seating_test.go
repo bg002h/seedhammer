@@ -3,9 +3,12 @@ package gui
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/btcsuite/btcd/btcutil/v2/hdkeychain"
+	"github.com/btcsuite/btcd/chaincfg/v2"
 	"seedhammer.com/md"
 	"seedhammer.com/mk"
 )
@@ -171,6 +174,44 @@ func TestTheSameCardTwiceIsNotAContest(t *testing.T) {
 	}
 	if got, _ := at(0, false); got != want {
 		t.Fatalf("re-scanning changed the wallet: got %s want %s", got, want)
+	}
+}
+
+// Two cards of one key are one key, also when only one of them knows the parent
+// fingerprint. Its xpub is the one that is seated, in either order.
+func TestOneKeyWithTwoParentsIsNotAContest(t *testing.T) {
+	tmpl, cards, _ := seatFixture(t)
+	key, err := hdkeychain.NewKeyFromString(cards[0].Xpub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub, err := key.ECPubKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	withParent := func(fp [4]byte) mk.Card {
+		c := cards[0]
+		c.Xpub = hdkeychain.NewExtendedKey(chaincfg.MainNetParams.HDPublicKeyID[:], pub.SerializeCompressed(),
+			key.ChainCode(), fp[:], key.Depth(), key.ChildIndex(), false).String()
+		return c
+	}
+	parent := [4]byte{0xba, 0xc1, 0x48, 0x39}
+	known, unknown := withParent(parent), withParent([4]byte{})
+	for _, pair := range [][]mk.Card{{known, unknown}, {unknown, known}} {
+		seated, err := seatKeyCards(tmpl, append(pair, cards[1:]...))
+		if err != nil {
+			t.Fatalf("one key was treated as two: %v", err)
+		}
+		if !slices.ContainsFunc(seated, func(k md.ExpandedKey) bool { return k.ParentFingerprint == parent }) {
+			t.Error("the known parent fingerprint was lost")
+		}
+	}
+	_, slots, err := md.ExpandWalletPolicyChunks(tmpl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(presentCardKeys(slots, []mk.Card{known}), func(k md.ExpandedKey) bool { return k.ParentFingerprint == parent }) {
+		t.Error("presentCardKeys lost the parent fingerprint")
 	}
 }
 
