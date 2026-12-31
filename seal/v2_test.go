@@ -265,7 +265,7 @@ func TestV2VectorsMatchTheIndependentGenerator(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(readme, []byte(wantFile)) || !bytes.Contains(readme, []byte("bf5004f72b3d18b010a17284b63afe5c0e947f89")) {
+	if !bytes.Contains(readme, []byte(wantFile)) || !bytes.Contains(readme, []byte("3e0c0c3eda2412ca0f335ec97b9f3babcca812d3")) {
 		t.Error("testdata/README.md does not carry the digest and the source commit of the v2 vectors")
 	}
 	for _, v := range loadV2Vectors(t) {

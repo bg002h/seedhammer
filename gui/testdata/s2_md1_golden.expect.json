@@ -6,46 +6,46 @@
     "oracles": [
       {
         "name": "md",
-        "commit": "cac1b41d7e904607e70e4c236f6bc24d9f83c30c",
-        "sha256": "0c61506fb89c27e5c3637e5ed596e30ae9fcb80f3c7e419ac6440ba000256fe2",
-        "version": "md 0.28.0"
+        "commit": "bf2a27a24feb7029cf01bf31a7acc233f498b292",
+        "sha256": "99ab9fc5cf8003ba7d09afa4f6414617fd481abb98858e3ea78a1553c5f7a1a1",
+        "version": "md 0.29.0-dev"
       }
     ],
     "args": [
       "md encode wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*)) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX --key @2=xpub6DnEBNkSJKBYQmsbhS1sP9cNdtU5c9PLFGCjTJmxicxc13WB8zNNGQazabQpyFAGW5bV9tMko4uBxDxjUKL6dSAcx1tEbgEHtgSqyRsekh6 --path m/48h/0h/0h/2h --network mainnet --group-size 0 --force-chunked"
     ],
-    "derived_at": "2026-12-26T10:46:25Z"
+    "derived_at": "2026-12-31T16:05:52Z"
   },
   "artifacts": [
     {
       "kind": "md1",
       "label": "Trace A 2-of-3 wsh policy, chunk 0",
-      "string": "md1plccepgqyzfdsssj5qqcy8pzrptc0za6p372zc9gwrh7h9q2hyxs7s5yl6smtcxsqaxu8d8puywch"
+      "string": "md1plajm3gqyzfdsssj5qqcy8pzrrtelqw099ckhwsv0jskp2rsal4egz4ep5859p875x6ltednh0me52zz"
     },
     {
       "kind": "md1",
       "label": "Trace A 2-of-3 wsh policy, chunk 1",
-      "string": "md1plccepgxz9m806prlsm794tkxqs6806lhaeh6reknylagmwyjycf8044xtt9flsvsakymy0vpa2t6"
+      "string": "md1plajm3g9urfpzanhaq3lcdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcx6gwk5vuy4ql9j"
     },
     {
       "kind": "md1",
       "label": "Trace A 2-of-3 wsh policy, chunk 2",
-      "string": "md1plccepgflkvt6f6cthyl995uegwmm4s4r09ca2gzst5yk9agjwux8epphg2njh8vewy2wwzpsp4wq"
+      "string": "md1plajm3gflkvt6f6cthyl99llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5urlg7ppay2eywz"
     },
     {
       "kind": "md1",
       "label": "Trace A 2-of-3 wsh policy, chunk 3",
-      "string": "md1plccepg04pugvazuhsxwt3qdt2f9njdjzxjf3pk2mwxeza6dduqqnvtpl3vsgcjum8k7a4mf53lgc"
+      "string": "md1plajm3gdtnh6s7yxw3wtcr89csx44yjeexeprfycsm9dhrv3waxk7qqfk9slckgyvfwwkey8m2p8vkln"
     },
     {
       "kind": "md1",
       "label": "Trace A 2-of-3 wsh policy, chunk 4",
-      "string": "md1plccepgjvs58sls39p0l68ewgkud5t4n95k8j84204m9xvr7cunrjqfurja893l5jya9amx3kg48k"
+      "string": "md1plajm3gjvs58sl3pn9jqcyfgtl737tj9hrdzaved93u3a2nawefnqlk8ycusz0quhfct4tujn96zg6tr"
     },
     {
       "kind": "md1",
       "label": "Trace A 2-of-3 wsh policy, chunk 5",
-      "string": "md1plccepgkxup4z7tw6q2yvs4fk9pjhxf00s49ugex8rue307wdslgcj5r8x9t5jsqav7jdd5emhdm0"
+      "string": "md1plajm3gkclmrwq6309hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fgqwakam692qu8sl"
     }
   ]
 }

@@ -61,7 +61,7 @@ type shapeCase struct {
 }
 
 // policyShapeCaseCount is the number of cases at the pinned primary commit
-// (descriptor-mnemonic 8b988d4f). A count, not ">0": a truncated copy that kept
+// (descriptor-mnemonic bf2a27a2). A count, not ">0": a truncated copy that kept
 // one case would otherwise pass.
 const policyShapeCaseCount = 137
 

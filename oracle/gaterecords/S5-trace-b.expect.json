@@ -14,15 +14,15 @@
       },
       {
         "name": "md",
-        "commit": "cac1b41d7e904607e70e4c236f6bc24d9f83c30c",
-        "sha256": "0c61506fb89c27e5c3637e5ed596e30ae9fcb80f3c7e419ac6440ba000256fe2",
-        "version": "md 0.28.0"
+        "commit": "bf2a27a24feb7029cf01bf31a7acc233f498b292",
+        "sha256": "99ab9fc5cf8003ba7d09afa4f6414617fd481abb98858e3ea78a1553c5f7a1a1",
+        "version": "md 0.29.0-dev"
       },
       {
         "name": "mk",
-        "commit": "f91f77ecbe674a1fd39ccdc295d49d49d0559682",
-        "sha256": "1224b9f4a90ca04b0217343045e0e784ae41031c9664a3f710a3e71d1c3a283d",
-        "version": "mk 0.24.0"
+        "commit": "dceb72ee256ce5441901a04cd5188b314efb905c",
+        "sha256": "e8e233bd0b22c28cfcc55b0e2fbdef7b2cc8c99ea65004ca02a6afca20371987",
+        "version": "mk 0.25.0-dev"
       }
     ],
     "args": [
@@ -33,7 +33,7 @@
       "mk encode --xpub <account xpub from ms derive> --origin-path m/48'/0'/0'/2' --origin-fingerprint <master fp from ms derive> --from-md1 <each md1 string of md encode> --group-size 0",
       "mk encode --xpub <account xpub from ms derive> --origin-path m/48'/0'/1'/2' --origin-fingerprint <master fp from ms derive> --from-md1 <each md1 string of md encode> --group-size 0"
     ],
-    "derived_at": "2026-12-26T13:32:09Z"
+    "derived_at": "2026-12-31T16:05:47Z"
   },
   "artifacts": [
     {
@@ -100,42 +100,42 @@
     {
       "kind": "md1",
       "label": "wsh(sortedmulti(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/0'/2'/<0;1>/*,@3/48'/0'/0'/2'/<0;1>/*)) (md1 policy, chunk 0)",
-      "string": "md1pnfuqpcq9rfdsssjjtvyyw2fdsssjjtvyyy4qqxppcscmzeq5za6p372zc9gwrh7hqfr0acjvllzqte"
+      "string": "md1pj0d0pcq9rfdsssjjtvyyw2fdsssjjtvyyy4qqxppcscmxez5qw099ckhwsv0jskp2rsc7jysl76sdpjq5"
     },
     {
       "kind": "md1",
       "label": "wsh(sortedmulti(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/0'/2'/<0;1>/*,@3/48'/0'/0'/2'/<0;1>/*)) (md1 policy, chunk 1)",
-      "string": "md1pnfuqpc9gz4ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halwd7s7d5e8l2xmsuhflsk7qjf23z"
+      "string": "md1pj0d0pcxl6u5p2us6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlg0x6vnl4rdcp8mmkc29y2zkz"
     },
     {
       "kind": "md1",
       "label": "wsh(sortedmulti(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/0'/2'/<0;1>/*,@3/48'/0'/0'/2'/<0;1>/*)) (md1 policy, chunk 2)",
-      "string": "md1pnfuqpcgfyfsjwlt2vkk2nlqmlvch5n4shwf72txtqcj3lluycagp8vv3nmlgam2uqdmvasg6kzes0w"
+      "string": "md1pj0d0pcgfyfsjwlt2vkk2nlqmlvch5n4shwf7220kl8atejcxy50llpx82qfmryv7l68gm38hcptf7ln8v"
     },
     {
       "kind": "md1",
       "label": "wsh(sortedmulti(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/0'/2'/<0;1>/*,@3/48'/0'/0'/2'/<0;1>/*)) (md1 policy, chunk 3)",
-      "string": "md1pnfuqpcwragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyq4pe9munkclp6s"
+      "string": "md1pj0d0pc0dt3p75feg52qpln6pv7sunhq8kxupyjz229sgx620d93cwcs6he5skltczfzqs68rwej8ffqet"
     },
     {
       "kind": "md1",
       "label": "wsh(sortedmulti(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/0'/2'/<0;1>/*,@3/48'/0'/0'/2'/<0;1>/*)) (md1 policy, chunk 4)",
-      "string": "md1pnfuqpcj0n8ek4aj5kk9satjt7uw5uegwmm4s4r09ca2gzst5yk9agjwux8epphg2skzwej0ka0py7m"
+      "string": "md1pj0d0pcj0n8ek4aj5kk9satjt7uwllvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggg5d694p8tmdt4q"
     },
     {
       "kind": "md1",
       "label": "wsh(sortedmulti(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/0'/2'/<0;1>/*,@3/48'/0'/0'/2'/<0;1>/*)) (md1 policy, chunk 5)",
-      "string": "md1pnfuqpc5u4emag0zr8gh9upnjugr26jfvunvs35jvgdjkm3kghwnt0qqymzc0utyzq23qclh7g97wvd"
+      "string": "md1pj0d0pckap2w2ua7583pn5tj7qeewyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jpqgp37f5v5h7fl3"
     },
     {
       "kind": "md1",
       "label": "wsh(sortedmulti(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/0'/2'/<0;1>/*,@3/48'/0'/0'/2'/<0;1>/*)) (md1 policy, chunk 6)",
-      "string": "md1pnfuqpce39uepg0pl3z2zll50ju3dcmghtxtfv0y025ltk2vc8a3ex8yqnc896wtrsg8vd8e0eewgyr"
+      "string": "md1pj0d0pce39uepg0pljrxtypsgjshlaruhytwx696ej6trer6486ajnxplvwf3eqy7pews3dc467jjkpdf5"
     },
     {
       "kind": "md1",
       "label": "wsh(sortedmulti(3,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/0'/2'/<0;1>/*,@3/48'/0'/0'/2'/<0;1>/*)) (md1 policy, chunk 7)",
-      "string": "md1pnfuqpclmrwq6309hdq9zxg25mzsetnyhhc2j7yvnr37vchl8xc05vf2pnnz46fg9zvz0rq0szskf"
+      "string": "md1pj0d0pcaev0a3hqdghjmksz3ry92d3gv4ejtmu9f0zxf3clxvtlnnv86xy4qee32ay580d0wrqc5ptuz"
     }
   ]
 }
