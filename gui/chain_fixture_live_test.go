@@ -129,9 +129,8 @@ func TestChainFixturesStillMatchWhatMeEmits(t *testing.T) {
 			out := filepath.Join(dir, p.Name+".bin")
 			// The recorded command with its two placeholders resolved. Taking
 			// the flags FROM THE FIXTURE rather than restating them here is what
-			// makes the audit an audit: a fixture built with an escape hatch
-			// (--allow-unsigned-inputs) is re-built with it, and a fixture that
-			// quietly gained one is visible in the diff of this file's data.
+			// makes the audit an audit: a fixture that quietly gained one is visible in
+			// the diff of this file's data.
 			var args []string
 			for _, a := range p.Command[1:] {
 				switch a {

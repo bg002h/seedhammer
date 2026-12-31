@@ -13,7 +13,7 @@ import (
 )
 
 // SHA256 is R58's pinned digest of the vector file.
-const SHA256 = "c57066b2784f7f5e2d212a0816de55df3f4da6f681c06b0cf67db6ca0f58e34f"
+const SHA256 = "ab877659162df91fbe45bff4b5eea9fbe99ceb47568d317cd6328190d2ca514c"
 
 // Counts is the number of rows the file has for each format.
 var Counts = map[string]int{"md1": 122, "mr1": 114, "mk1": 120, "mt1": 65, "ms1": 57}

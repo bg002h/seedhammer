@@ -12,15 +12,15 @@ import (
 )
 
 // The pinned "even" vector (mt-codec corpus): a real signed 222-byte tx,
-// 6 chunks, set 0x2dcf2, txid 2dcf2b97… — the same fixture the sysw and mt
+// 6 chunks, set 0xd5717, txid 2dcf2b97… — the same fixture the sysw and mt
 // packages pin, so every layer is exercised on one artifact.
 var txEven = []string{
-	"mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax",
-	"mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp",
-	"mt1p9h8jqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qd8pwskxfl7ju5",
-	"mt1p9h8jqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsfcglv7zx43yaz",
-	"mt1p9h8jqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyssuvddxvwqze4ve",
-	"mt1p9h8jqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq5k5y2ye5nv8yf",
+	"mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf",
+	"mt1p64chqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636clsuspvzvuar3fcw",
+	"mt1p64chqq9qqzj8yqpnzw4vl2rwffqyqqqqqkqq282yyhc2vavd20hvk94pz39hts3u5s9a0qk4x2af8xrd8hm",
+	"mt1p64chqq9qqrqfrnq3qzyp77h37cnxzvwutegzmzy5zrrrfvrpykdfsckvk03dcq6rcjtvlsj20mpprffz3kd",
+	"mt1p64chqq9qqylgpzqmhcwhuupdvnrc82rncvzzdahpgjsdwgu52jd7vmxsve9x3w5ujeqyss872ftn0072q8k",
+	"mt1p64chqq9qq9qdcc7h75twfxyf340c4sgqzhfdq6xtgt7zhxngpwa049l0z59l6jqcqqqqqq0ynq8mcm0lj0x",
 }
 
 const txEvenTxid = "2dcf2b973d52044b1e58c988a5a59d388073ff05598b0a1e93eeb04c72ebf630"
@@ -159,10 +159,7 @@ func TestPayloadTransactionsConfirmsAndMerges(t *testing.T) {
 		t.Fatalf("tx: alone: %+v", cands)
 	}
 
-	// RULING 2026-08-25a: an incomplete set IS offered -- reported loudly and
-	// engraveable -- not dropped. This assertion previously required 0
-	// candidates, which was the pre-ruling behaviour: the device did `continue`
-	// and the operator lost a signing ceremony to a set missing one string.
+	// An incomplete set is a candidate that is refused by name, not dropped.
 	ctx.sysw = sessionWith(txEven[:4]...)
 	cands, incomplete = payloadTransactions(ctx)
 	if len(cands) != 1 || incomplete != 4 {
@@ -171,11 +168,8 @@ func TestPayloadTransactionsConfirmsAndMerges(t *testing.T) {
 	if cands[0].confirmed {
 		t.Error("an incomplete set must not be marked confirmed")
 	}
-	if cands[0].subst == "" {
-		t.Error("an unconfirmed candidate must carry the legend that replaces the operator's")
-	}
-	if len(cands[0].strs) != 4 {
-		t.Errorf("the four strings the operator HAS must still be engraveable, got %d", len(cands[0].strs))
+	if cands[0].problem != "Missing: strings 5 and 6 of 6. Load the whole set." {
+		t.Errorf("%q", cands[0].problem)
 	}
 }
 
@@ -214,7 +208,7 @@ func TestSessionMarksIncompleteMtSetsUnconfirmed(t *testing.T) {
 // only thing the operator can compare — plus the bearer warning.
 func TestTransactionReviewLines(t *testing.T) {
 	// confirmed: true is REQUIRED -- the zero value is UNCONFIRMED, so a
-	// candidate that nothing confirmed fails closed (rulings 2026-08-25).
+	// candidate that nothing confirmed fails closed.
 	c := txCandidate{tx: evenTx(t), strs: txEven, src: srcPayload, confirmed: true}
 	joined := strings.Join(transactionReviewLines(c), "\n")
 	if !strings.Contains(joined, txEvenTxid[:16]) ||
@@ -302,35 +296,6 @@ func TestQRPlanScalesWithTransactionSize(t *testing.T) {
 		if strings.Contains(note, "ECC L") {
 			t.Errorf("%d B: below the ECC floor: %s", tc.bytes, note)
 		}
-	}
-}
-
-// RULING 2026-08-25: an unconfirmed set is ENGRAVEABLE, and the operator's
-// legend is replaced un-overridably. Before this, the device DROPPED such a set
-// -- the payload path did `continue` and the NFC path said "Dropped."
-func TestUnconfirmedSetIsEngraveableWithASubstitutedLegend(t *testing.T) {
-	c := txCandidate{
-		strs: txEven[:3], src: srcPayload, csid: 0x2dcf2,
-		confirmed: false, subst: legendSubstitution(false),
-	}
-	lines := strings.Join(transactionReviewLines(c), "\n")
-	if !strings.Contains(lines, "UNCONFIRMED SET") {
-		t.Error("the review screen must say the set is unconfirmed")
-	}
-	if !strings.Contains(lines, c.subst) {
-		t.Error("the review screen must show the legend that will REPLACE the operator's")
-	}
-	if !strings.Contains(lines, "QR plates are unavailable") {
-		t.Error("QR needs transaction bytes an unconfirmed set does not have")
-	}
-
-	pl := newPlatform()
-	plates, _, err := planTransactionTextPlates(pl, c)
-	if err != nil {
-		t.Fatalf("an unconfirmed set must still ENGRAVE: %v", err)
-	}
-	if len(plates) == 0 {
-		t.Fatal("no plates produced for an unconfirmed set")
 	}
 }
 

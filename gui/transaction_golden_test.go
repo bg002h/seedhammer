@@ -16,19 +16,15 @@ import (
 // clipped at the plate edge, or drawn at a size the steel cannot hold, and the
 // string assertions all pass.
 //
-// These four goldens are the artifacts themselves -- the b-spline the engraver
-// executes, through the real planner and toPlate -- for the four plates this
+// These two goldens are the artifacts themselves -- the b-spline the engraver
+// executes, through the real planner and toPlate -- for the two plates this
 // feature can produce:
 //
 //	tx-qr          a signed transaction as one QR plate with its legend
 //	tx-text        a confirmed 6-string set as one TEXT plate
-//	tx-unconfirmed an incomplete set, legend REPLACED (ruling 2026-08-25)
-//	tx-unsigned-qr an unsigned transaction, legend REPLACED (2026-08-25b)
 //
-// The last two are the point. The rulings put a warning into STEEL, and steel
-// is the one output that cannot be recut cheaply; a substitution that is right
-// in a string and wrong on the plate is exactly the failure the rulings exist
-// to prevent, and it is invisible to every assertion above.
+// Nothing else is engraved: a transaction that is not whole and signed is refused
+// (ruling 2026-12-27).
 //
 // THE CONTRACT IS freetext_sizeproof_golden_test.go's, not backup/testdata's:
 // these exist in order to MOVE. What they buy is that a movement is SEEN and
@@ -52,8 +48,6 @@ func TestTransactionPlateGoldens(t *testing.T) {
 	}{
 		{"tx-qr", []string{"tx:" + rawHexOfEven(t)}, true},
 		{"tx-text", txEven, false},
-		{"tx-unconfirmed", txEven[:3], false},
-		{"tx-unsigned-qr", []string{"tx:" + txStrippedHex}, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

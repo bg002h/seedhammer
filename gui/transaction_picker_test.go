@@ -16,14 +16,8 @@ import (
 // screen. So a payload holding a single incomplete mt1 set crashed the Engrave
 // Transaction program outright.
 //
-// It has been live since the ruling-2026-08-25 fold made unconfirmed sets
-// engraveable (verified at the phase's base commit, 82fad4a), and the
-// acceptance sheet recorded the picker row as MET, "keyed on the 5-hex csid --
-// honest, since no txid exists". The intent was right; the code never got
-// there.
-//
-// The payload that triggers it is the ordinary one the ruling exists FOR: an
-// operator who packed the strings they had.
+// The payload that triggers it is an ordinary one: an operator who packed the
+// strings they had.
 
 // The direct assertion. Row-building is a pure function now, so the crashing
 // case is a value rather than a screen.
@@ -36,21 +30,21 @@ func TestThePickerRowSurvivesEveryCandidateShape(t *testing.T) {
 	if len(incomplete) != 1 || incomplete[0].confirmed {
 		t.Fatalf("premise: %+v", incomplete)
 	}
-	row := transactionChoiceRow(incomplete[0])
-	if !strings.Contains(row, "2DCF2") {
+	row := transactionChoiceRow(incomplete[0], incomplete)
+	if !strings.Contains(row, "D5717") {
 		t.Errorf("an unconfirmed candidate is keyed on its SET id: %q", row)
 	}
 	if strings.Contains(row, "TX ") {
 		t.Errorf("it must not be labelled TX -- there is no txid: %q", row)
 	}
 	if !strings.Contains(row, "3 strings") {
-		t.Errorf("it must say what the operator would be cutting: %q", row)
+		t.Errorf("it must say how many strings there are: %q", row)
 	}
 
 	// (2) A confirmed set.
 	ctx.sysw = sessionWith(txEven...)
 	confirmed, _ := payloadTransactions(ctx)
-	row = transactionChoiceRow(confirmed[0])
+	row = transactionChoiceRow(confirmed[0], confirmed)
 	if !strings.Contains(row, "TX 2DCF2B97") || !strings.Contains(row, "6 strings") {
 		t.Errorf("%q", row)
 	}
@@ -58,7 +52,7 @@ func TestThePickerRowSurvivesEveryCandidateShape(t *testing.T) {
 	// (3) A signed tx: record: bytes, no strings.
 	ctx.sysw = sessionWith("tx:" + rawHexOf(t, evenTx(t)))
 	rec, _ := payloadTransactions(ctx)
-	row = transactionChoiceRow(rec[0])
+	row = transactionChoiceRow(rec[0], rec)
 	if !strings.Contains(row, "TX 2DCF2B97") || !strings.Contains(row, "raw bytes") {
 		t.Errorf("%q", row)
 	}
@@ -67,7 +61,7 @@ func TestThePickerRowSurvivesEveryCandidateShape(t *testing.T) {
 	// offered under the same label as a spendable one.
 	ctx.sysw = sessionWith("tx:" + txStrippedHex)
 	unsigned, _ := payloadTransactions(ctx)
-	row = transactionChoiceRow(unsigned[0])
+	row = transactionChoiceRow(unsigned[0], unsigned)
 	if !strings.Contains(row, "UNSIGNED") {
 		t.Errorf("an unsigned transaction must be labelled in the picker, where "+
 			"the operator chooses: %q", row)
@@ -80,7 +74,7 @@ func TestThePickerRowSurvivesEveryCandidateShape(t *testing.T) {
 func TestTheProgramDoesNotCrashOnAPayloadOfIncompleteStrings(t *testing.T) {
 	w := newTxWalk(t, txEven[:3]...)
 	defer w.quit()
-	w.until("UNCONFIRMED SET")
+	w.refused("Missing: strings 4, 5 and 6 of 6. Load the whole set.")
 }
 
 // ...and with a picker actually SHOWN, over a mixture with no txid in it at
@@ -88,7 +82,7 @@ func TestTheProgramDoesNotCrashOnAPayloadOfIncompleteStrings(t *testing.T) {
 // before the screen is decided on, so nothing about it depended on the picker
 // being displayed.
 //
-// Two different chunk_set_ids: an incomplete set (0x2dcf2) and a complete
+// Two different chunk_set_ids: an incomplete set (0xd5717) and a complete
 // 1-chunk set of entropy that does not decode. Neither has a txid.
 func TestThePickerShowsTwoUnconfirmedSetsWithoutATxidBetweenThem(t *testing.T) {
 	w := newTxWalk(t, txEven[0], mtSmuggled)

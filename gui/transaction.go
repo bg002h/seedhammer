@@ -28,7 +28,7 @@ import (
 //
 // NOTHING HERE SIGNS, BUILDS OR BROADCASTS. The device engraves what it was
 // handed, and only after the set CONFIRMS: complete, reassembling to bytes
-// that parse as one transaction whose txid matches the set's chunk_set_id
+// that parse as one transaction whose wtxid matches the set's chunk_set_id
 // (mt.Decode). An unconfirmed set is refused with the missing piece named —
 // steel is the one output that cannot be recut cheaply.
 
@@ -40,22 +40,9 @@ const transactionFontMM = 3.0
 
 // txCandidate is one engraveable transaction and where it came from.
 //
-// UNCONFIRMED CANDIDATES ARE STILL ENGRAVEABLE (operator rulings 2026-08-25a
-// and 2026-08-25b). An incomplete set, or one that does not reassemble into a
-// transaction, is REPORTED LOUDLY AND ENGRAVED -- it is not refused and it is
-// not dropped. Two reasons, both operator-stated:
-//
-//   - a tx: payload is NOT necessarily regenerable. It carries a finalized
-//     signing ceremony, and re-signing changes the artifact. Refusing can cost
-//     the operator the ceremony; reporting cannot.
-//   - every mt1 chunk is independently valid and BCH-protected, and carries
-//     its own index and count. 201 engraved chunks plus a 202nd recovered
-//     later reassemble -- which is how md/mk multi-card backups already work.
-//
-// What the operator loses instead is the LEGEND: `subst` replaces their chosen
-// text, un-overridably, so the warning rides on the steel. The device has no
-// camera and can never read a plate back to warn anyone later, so the plate is
-// the only surface where a warning outlives the session.
+// AN UNCONFIRMED CANDIDATE IS NEVER ENGRAVED (operator ruling 2026-12-27: "if we
+// engraved it, it should be valid modulo a time lock"). It stays a candidate so
+// that the picker names it and the refusal says what is wrong with it.
 type txCandidate struct {
 	// tx is the zero value when !confirmed -- an unconfirmed set has no txid.
 	tx mt.Tx
@@ -79,35 +66,13 @@ type txCandidate struct {
 	// csid identifies the set even when nothing else does. Zero for a tx:
 	// record, which is not a set and has no chunk_set_id.
 	csid uint32
-	// subst is the MANDATORY legend when !confirmed. Empty when confirmed.
-	subst string
-	// unsigned lists the inputs that are not fully signed (mt.Tx.UnsignedInputs).
-	// Only ever non-empty for a tx: RECORD -- an mt1 set carrying an unsigned
-	// transaction does not decode at all (mt.Decode refuses it), so it arrives
-	// with no tx and no bytes.
-	unsigned []int
-	// dupIdx lists the chunk indices, 0-BASED and ascending, at which the set
-	// held more than one distinct string. `strs` holds the LAST of each
-	// (operator ruling 2026-08-26: last wins) -- these are the slots where the
-	// others were dropped, and the review screen names them so the operator
-	// can re-pack in another order and cut a different copy.
-	//
-	// It is carried on the candidate rather than recomputed at the screen
-	// because `strs` is already deduped by the time a screen sees it: the
-	// evidence does not survive orderByIndex.
-	dupIdx []int
-	// dupTotal is the set's DECLARED chunk count, from the header. Never
-	// len(strs), which is the deduped number.
-	dupTotal int
+	// problem says why nothing is engraved, and what to do. Set when !confirmed.
+	problem string
 }
 
 // hasBytes reports whether there are transaction bytes to put into a QR.
 //
-// An unconfirmed SET has none: it never reassembled, so there is nothing to
-// encode and the choice is withheld rather than offered and then failed. An
-// UNSIGNED tx: record has all of them -- it parses perfectly, it simply cannot
-// be broadcast -- so it engraves under the substituted legend, which is the
-// 2026-08-25b posture applied to the class the ruling did not name.
+// An unconfirmed SET has none: mt.Decode gave no transaction.
 func (c txCandidate) hasBytes() bool { return len(c.tx.Raw) > 0 }
 
 // transactionPlateKinds is what the operator may choose for this candidate.
@@ -127,52 +92,54 @@ func transactionPlateKinds(c txCandidate) []string {
 	return choices
 }
 
-// setIsComplete reads the chunk headers alone: count declared, and every index
-// 0..count-1 present exactly once. It needs no reassembly, which is the point --
-// it distinguishes "missing strings" from "will not decode" for the legend.
-func setIsComplete(set []string) bool {
-	if len(set) == 0 {
-		return false
+// setProblem says why a set is not engraved: missing strings, two strings for one
+// number, an unsigned transaction, or strings that make no transaction with the
+// number they carry. BOTH DELIVERY PATHS use it.
+func setProblem(set []string, err error) string {
+	if missing, named, total := missingChunkIndices(set); missing > 5 {
+		return fmt.Sprintf("%d of %d strings are missing. Load the whole set.", missing, total)
+	} else if missing > 0 {
+		return fmt.Sprintf("Missing: %s. Load the whole set.", namedChunks(named, total))
 	}
-	h, err := mt.ParseHeader(set[0])
-	if err != nil {
-		return false
+	if dup, total := duplicateChunkIndices(set); len(dup) > 5 {
+		return fmt.Sprintf("%d of %d strings are here twice and differ. Leave out the wrong ones.", len(dup), total)
+	} else if len(dup) > 0 {
+		return fmt.Sprintf("Two different copies of %s. Leave out the wrong %s.", namedChunks(dup, total),
+			plural(len(dup), "one", "ones"))
 	}
-	seen := make(map[int]bool, len(set))
-	for _, r := range set {
-		hh, err := mt.ParseHeader(r)
-		if err != nil || hh.TotalChunks != h.TotalChunks {
-			return false
+	if errors.Is(err, mt.ErrUnsignedInputs) {
+		return "Not every input is fully signed, so this is not engraved. An input that spends a pay-to-anchor output needs no signature: pack it with `me sysw pack --parent`. " +
+			"Otherwise export the finished transaction from your wallet and encode it again."
+	}
+	return "The strings do not make the transaction that their set number names. A string is wrong, " +
+		"or they are of different signings, or an old `mt` made them. Check them with `mt verify`."
+}
+
+// missingChunkIndices counts the indices that no string of the set has and names them
+// when they are five or fewer; total is the number of strings that the set declares.
+// One string can declare 32,768: a list of all the missing ones would take most of the
+// chip's memory.
+func missingChunkIndices(set []string) (missing int, named []int, total int) {
+	seen := map[int]bool{}
+	for _, s := range set {
+		h, err := mt.ParseHeader(s)
+		if err != nil {
+			continue
 		}
-		seen[hh.ChunkIndex] = true
+		total = max(total, h.TotalChunks)
+		seen[h.ChunkIndex] = true
 	}
-	return len(seen) == h.TotalChunks
-}
-
-// legendSubstitution is the text that replaces the operator's own legend on an
-// unconfirmed plate (ruling 2026-08-25b). It is not dismissible: a warning the
-// operator can turn off is not a control.
-func legendSubstitution(complete bool) string {
-	if complete {
-		return "INCOMPLETE - DOES NOT DECODE - RE-ENCODE PAYLOAD"
+	// ParseHeader holds each index below its own string's count, so below total.
+	if missing = total - len(seen); missing > 5 {
+		return missing, nil, total
 	}
-	return "INCOMPLETE - MISSING STRINGS - RE-ENCODE PAYLOAD"
+	for i := range total {
+		if !seen[i] {
+			named = append(named, i)
+		}
+	}
+	return missing, named, total
 }
-
-// legendUnsigned is the THIRD substitution, for the case the ruling did not
-// name because the class was supposed to be refused at the host: a tx: record
-// that parses and whose txid is right and which CANNOT BE BROADCAST.
-//
-// It reaches the device only when the operator passed `me sysw pack
-// --allow-unsigned-inputs`, which exists for honest empty inputs (P2A anchor
-// spends). Refusing here would make that override useless; engraving it under
-// the operator's own legend would put a plate in a drawer that looks like a
-// backup of a spendable transaction and is not. So: engrave, and put the
-// warning where it outlives the session.
-//
-// Kept SHORT deliberately -- it shares plate 1 with a QR symbol, and
-// TestTheUnsignedLegendStillFitsAQRPlate is what stops it growing past that.
-const legendUnsigned = "UNSIGNED INPUT - CANNOT BE BROADCAST - RE-EXPORT"
 
 // legendCountUnknown is the RESERVE on the plate of a transaction with an input
 // that does not show how many signatures it needs (mt.Tx.SignatureCountUnknown).
@@ -182,10 +149,9 @@ const legendUnsigned = "UNSIGNED INPUT - CANNOT BE BROADCAST - RE-EXPORT"
 const legendCountUnknown = "MAY BE HALF-SIGNED - CHECK WITH mt inspect"
 
 // plateReserve is legendCountUnknown where it applies, else "". It is read from
-// the transaction, so every road that fills c.tx has it. A substituted legend
-// says something worse and outranks it.
+// the transaction, so every road that fills c.tx has it.
 func (c txCandidate) plateReserve() string {
-	if c.subst != "" || len(c.tx.SignatureCountUnknown) == 0 {
+	if len(c.tx.SignatureCountUnknown) == 0 {
 		return ""
 	}
 	return legendCountUnknown
@@ -250,25 +216,6 @@ func sighashLines(notAll []mt.HashTypeInputs) []string {
 		lines = append(lines, "If you did not choose that, sign the transaction again in your wallet with SIGHASH_ALL.", "")
 	}
 	return lines
-}
-
-// substitutionFor picks the legend that replaces the operator's own, from what
-// ACTUALLY went wrong.
-//
-// ONE FUNCTION, USED BY BOTH DELIVERY PATHS, and that is the point of G-P3.9:
-// the payload path engraved a complete-but-non-decoding set under a
-// substituted legend while the NFC gather DROPPED the identical set with
-// "Set complete but does not confirm as one transaction. Dropped." Two
-// behaviours for one condition, and the drop contradicted ruling 2026-08-25b
-// outright -- the operator loses every string they scanned.
-func substitutionFor(set []string, err error) string {
-	if errors.Is(err, mt.ErrUnsignedInputs) {
-		// The bytes ARE a transaction and the txid IS right. Calling that
-		// "DOES NOT DECODE" would send the operator to re-encode a payload
-		// that is encoded perfectly well.
-		return legendUnsigned
-	}
-	return legendSubstitution(setIsComplete(set))
 }
 
 // txNothingToEngrave is R11' as one function, so the two situations cannot
@@ -371,6 +318,8 @@ func txClassName(c sysw.Class) string {
 		return "mt1 chunk"
 	case sysw.ClassTx:
 		return "raw transaction"
+	case sysw.ClassParent:
+		return "parent transaction"
 	case sysw.ClassMr:
 		return "mr1 string"
 	}
@@ -420,7 +369,7 @@ func engraveTransactionFlowSeeded(ctx *Context, th *Colors, seed string) {
 	// Pick a transaction. One is the common case; the payload MAY hold several.
 	choices := make([]string, 0, len(cands)+1)
 	for _, c := range cands {
-		choices = append(choices, transactionChoiceRow(c))
+		choices = append(choices, transactionChoiceRow(c, cands))
 	}
 	if hasReader {
 		choices = append(choices, "Scan instead")
@@ -453,14 +402,16 @@ func engraveTransactionFlowSeeded(ctx *Context, th *Colors, seed string) {
 //
 // The rows are built for ALL candidates before `len(choices) > 1` decides
 // whether to show the screen, so a payload holding ONE incomplete mt1 set
-// crashed the program with no picker ever displayed -- and that payload is the
-// ordinary one ruling 2026-08-25 exists for: an operator who packed the
-// strings they had.
+// crashed the program with no picker ever displayed. An older `me` packed such
+// payloads.
 //
 // So the row is derived from what the candidate ACTUALLY has, and the three
 // shapes are labelled apart. A picker where a spendable transaction and one
 // that can never be broadcast look alike is the R10 hazard in miniature.
-func transactionChoiceRow(c txCandidate) string {
+//
+// TWO SIGNINGS OF ONE PAYMENT are two sets with one txid, so their rows would
+// read alike. Such a row names the number that mt prints as SIGNED COPY.
+func transactionChoiceRow(c txCandidate, all []txCandidate) string {
 	what := "raw bytes"
 	if len(c.strs) > 0 {
 		what = fmt.Sprintf("%d strings", len(c.strs))
@@ -474,8 +425,15 @@ func transactionChoiceRow(c txCandidate) string {
 	if !c.confirmed {
 		label = "UNSIGNED"
 	}
+	id := c.tx.TxidDisplay
+	for _, o := range all {
+		if c.confirmed && o.confirmed && o.tx.TxidDisplay == id && o.tx.WtxidDisplay != c.tx.WtxidDisplay {
+			label, id = "SIGNED COPY", c.tx.WtxidDisplay
+			break
+		}
+	}
 	return fmt.Sprintf("%s %s | %d B | %s", label,
-		strings.ToUpper(c.tx.TxidDisplay[:8]), len(c.tx.Raw), what)
+		strings.ToUpper(id[:8]), len(c.tx.Raw), what)
 }
 
 // payloadTransactions collects every CONFIRMED transaction the loaded payload
@@ -492,6 +450,9 @@ func payloadTransactions(ctx *Context) (cands []txCandidate, incomplete int) {
 	if !ok {
 		return nil, 0
 	}
+	// They prove the coin of a pay-to-anchor input (mt.Parents). Nothing is cut from them.
+	parentRecs, _ := ctx.sysw.takeAll(sysw.ClassParent)
+	parents := sysw.MTParents(parentRecs)
 	sets := map[uint32][]string{}
 	var order []uint32
 	for _, r := range mtRecs {
@@ -508,27 +469,17 @@ func payloadTransactions(ctx *Context) (cands []txCandidate, incomplete int) {
 	for _, csid := range order {
 		set := sets[csid]
 		ordered := orderByIndex(set)
-		// BEFORE the dedup is consumed: orderByIndex keeps the last string per
-		// index and the rest are gone, so which indices collided is only
-		// knowable from `set`.
-		dupIdx, dupTotal := duplicateChunkIndices(set)
-		tx, err := mt.Decode(set)
+		tx, err := mt.DecodeWith(set, parents)
 		if err != nil {
-			// RULING 2026-08-25: report loudly, do not refuse. The set is still
-			// offered; the operator engraves the strings they have and the
-			// legend says so. `complete` distinguishes the two messages: a full
-			// set that will not decode is a different problem from a gap.
 			incomplete += len(set)
 			cands = append(cands, txCandidate{
-				strs: ordered, src: srcPayload, csid: csid,
-				confirmed: false, subst: substitutionFor(set, err),
-				dupIdx: dupIdx, dupTotal: dupTotal,
+				strs: ordered, src: srcPayload, csid: csid, problem: setProblem(set, err),
 			})
 			continue
 		}
 		cands = append(cands, txCandidate{
 			tx: tx, strs: ordered, src: srcPayload, csid: csid,
-			confirmed: true, dupIdx: dupIdx, dupTotal: dupTotal,
+			confirmed: true,
 		})
 	}
 	txRecs, ok := ctx.sysw.takeAll(sysw.ClassTx)
@@ -551,6 +502,7 @@ func payloadTransactions(ctx *Context) (cands []txCandidate, incomplete int) {
 					continue next // merged: the set candidate already carries the bytes
 				}
 			}
+			parents.Settle(&tx)
 			if !tx.EveryInputSigned {
 				// The signature predicate, on the tx: class, ON THE DEVICE.
 				// sysw.Classify requires only a structural parse, so this
@@ -559,8 +511,10 @@ func payloadTransactions(ctx *Context) (cands []txCandidate, incomplete int) {
 				// txid ignores the witnesses. Nothing else on this screen can
 				// tell the two apart.
 				cands = append(cands, txCandidate{
-					tx: tx, src: srcPayload, confirmed: false,
-					subst: legendUnsigned, unsigned: tx.UnsignedInputs,
+					tx: tx, src: srcPayload,
+					problem: namedInputs(tx.UnsignedInputs) + " " + plural(len(tx.UnsignedInputs), "is", "are") +
+						" not fully signed, so this is not engraved. An input that spends a pay-to-anchor output needs no signature: pack it with `me sysw pack --parent`. " +
+						"Otherwise export the finished transaction from your wallet and pack it again.",
 				})
 				continue
 			}
@@ -600,17 +554,9 @@ func orderByIndex(set []string) []string {
 // strings that are NOT the same string -- the indices orderByIndex thins,
 // keeping the last -- together with the set's DECLARED chunk count.
 //
-// IT EXISTS BECAUSE THE THINNING USED TO BE SILENT (P5 I-2). A set can hold two
-// different strings for one index without any collision luck: sign the same
-// PSBT twice and the second ceremony differs only in witness bytes, which the
-// txid ignores, so the chunk_set_id, the count and the lengths are all
-// identical. mt.Decode refuses such a set and the legend is substituted -- but
-// the review screen then reported the DEDUPED count and nothing named the
-// strings that would never be cut.
-//
-// OPERATOR RULING 2026-08-26: "last wins is fine but message to user that this
-// is the rule is required so they can try again in different order." So the
-// dedup is unchanged and this is what the message is built from.
+// mt.Decode refuses such a set: a damaged string that something repaired into a
+// wrong one stands beside the good one. (Two signings of one payment have two
+// set numbers and never meet here.) setProblem names the numbers.
 //
 // EQUALITY IS CASE-BLIND, deliberately. mt.Decode compares PAYLOAD BYTES and
 // tolerates an exact duplicate ("a well-kept drawer, not an error"), and a
@@ -630,13 +576,12 @@ func orderByIndex(set []string) []string {
 // ParseHeader bounds ChunkIndex against THAT STRING'S OWN TotalChunks
 // (mt/mt.go: `h.ChunkIndex >= h.TotalChunks`) and nothing bounds it against the
 // first string's. Mixed declared counts inside one csid group are a case the
-// rest of the code explicitly ANTICIPATES -- setIsComplete rejects them just
-// above, and mt.Decode returns a count mismatch -- so the assumption was
-// contradicted two functions away.
+// rest of the code explicitly ANTICIPATES -- mt.Decode returns a count
+// mismatch.
 //
 // The consequence is cosmetic and needs a spliced set: >=3 strings and >=2
-// distinct declared counts, first-parsed smallest. It renders as "Duplicate
-// string 5 of 2 found" -- a number that cannot exist, weird enough that nobody
+// distinct declared counts, first-parsed smallest. It renders as "Two
+// different copies of string 5 of 2" -- a number that cannot exist, weird enough that nobody
 // would act on it. Left as-is deliberately; the FALSE COMMENT was the hazard,
 // because a future reader would have believed the invariant and relied on it.
 func duplicateChunkIndices(set []string) (idx []int, total int) {
@@ -702,42 +647,6 @@ func namedChunks(idx []int, total int) string {
 	}
 }
 
-// transactionDuplicateLines is the message operator ruling 2026-08-26
-// requires: the rule stated, every colliding index named, and the one action
-// that changes the outcome.
-//
-// IT NAMES INDICES AND NEVER STRINGS. An mt1 string is a chunk of a signed
-// transaction -- bearer material -- so which slot collided is the message and
-// the string body is not.
-func transactionDuplicateLines(idx []int, total int, src syswSource) []string {
-	if len(idx) == 0 {
-		return nil
-	}
-	// THE REMEDY MUST BE ONE THIS OPERATOR HAS (fold review B-1). The first
-	// version said "re-pack the payload" unconditionally -- advice for a
-	// channel an NFC operator does not have. They scanned these strings; there
-	// is no payload of theirs to re-pack, and the action that changes the
-	// outcome is to scan the copy they want LAST.
-	remedy := []string{
-		"engraved. Re-pack the payload",
-		"in a different order to cut a",
-		"different copy.",
-	}
-	if src == srcNFC {
-		remedy = []string{
-			"engraved. Scan the copy you",
-			"want kept LAST, then retry.",
-		}
-	}
-	return append([]string{
-		"DUPLICATE STRINGS - LAST WINS",
-		"",
-		fmt.Sprintf("Duplicate %s found, last wins.", namedChunks(idx, total)),
-		"",
-		"The earlier copies are NOT",
-	}, remedy...)
-}
-
 // ─── NFC gather ──────────────────────────────────────────────────────────────
 
 // txGather is the gather's STATE AND DECISION, lifted out of the frame loop.
@@ -793,30 +702,16 @@ func (g *txGather) offer(s string) (txCandidate, bool) {
 				h.ChunkIndex+1, h.TotalChunks, h.TotalChunks-len(distinct))
 			return txCandidate{}, false
 		}
-		dupIdx, dupTotal := duplicateChunkIndices(set)
 		tx, err := mt.Decode(set)
 		if err != nil {
-			// G-P3.9. Complete and WRONG. This used to DROP the set --
-			// `delete(sets, ...)` and "Set complete but does not confirm as
-			// one transaction. Dropped." -- which threw away every string the
-			// operator had just scanned, and contradicted ruling 2026-08-25b
-			// while the PAYLOAD path, three functions up, engraved the
-			// identical set under a substituted legend. Two behaviours for one
-			// condition.
-			//
-			// Now it is offered exactly as the payload path offers it: an
-			// unconfirmed candidate whose legend is replaced. The review
-			// screen says what is wrong and the operator decides. More
-			// scanning cannot fix it, so returning is right -- dropping was
-			// not.
+			// G-P3.9. Complete and WRONG: more scanning cannot fix it. The candidate is
+			// that of the payload path, and the screen says what is wrong.
 			return txCandidate{
-				strs: orderByIndex(set), src: srcNFC, csid: h.ChunkSetID,
-				confirmed: false, subst: substitutionFor(set, err),
-				dupIdx: dupIdx, dupTotal: dupTotal,
+				strs: orderByIndex(set), src: srcNFC, csid: h.ChunkSetID, problem: setProblem(set, err),
 			}, true
 		}
 		return txCandidate{tx: tx, strs: orderByIndex(set), src: srcNFC, csid: h.ChunkSetID,
-			confirmed: true, dupIdx: dupIdx, dupTotal: dupTotal}, true
+			confirmed: true}, true
 	}
 }
 
@@ -881,75 +776,6 @@ func transactionGatherFlow(ctx *Context, th *Colors, seed string) (txCandidate, 
 // or `me tx`'s own report: the FULL txid (the value the host printed), the
 // size, and the source (§3.3.3 F3 — anything not typed names its source).
 func transactionReviewLines(c txCandidate) []string {
-	if !c.confirmed && c.hasBytes() {
-		// A tx: record that PARSES and cannot be BROADCAST. Its txid can be the
-		// one the operator expects -- that is the whole hazard -- so the
-		// screen states the txid AND immediately states what it is not worth.
-		lines := append([]string{"UNSIGNED TRANSACTION", ""}, sighashLines(c.tx.SighashNotAll)...)
-		lines = append(lines, chunkString(c.tx.TxidDisplay, 16)...)
-		lines = append(lines, "",
-			fmt.Sprintf("%d bytes, %d in, %d out", len(c.tx.Raw), c.tx.Inputs, c.tx.Outputs),
-			namedInputs(c.unsigned)+" "+plural(len(c.unsigned), "is", "are")+" not fully signed.",
-			"This CANNOT be broadcast.",
-			"",
-			"Signing keeps this txid only",
-			"if every input is native",
-			"segwit or taproot.",
-			"",
-			"The plate legend WILL be",
-			"replaced with:",
-			c.subst,
-			"",
-			"Source: "+syswSourceName(c.src))
-		return lines
-	}
-	if !c.confirmed {
-		// RULING 2026-08-25: engraveable, loudly. No txid exists to show -- the
-		// set never reassembled -- so the set id is the only identifier there is.
-		lines := []string{
-			"UNCONFIRMED SET", "",
-			fmt.Sprintf("Set %05x, %d string(s).", c.csid, len(c.strs)),
-			"",
-		}
-		// RULING 2026-08-26, and it goes HERE -- third block, above the
-		// legend: on the shipped 480x320 panel page one of this screen holds
-		// about seven lines, and this warning is the only place the DEDUPED
-		// count above it is explained. `%d string(s)` counts what will be cut;
-		// these lines say what will not.
-		lines = append(lines, transactionDuplicateLines(c.dupIdx, c.dupTotal, c.src)...)
-		if len(c.dupIdx) > 0 {
-			lines = append(lines, "")
-		}
-		return append(lines,
-			// RULED 2026-08-26 (operator): say what was OBSERVED, not why.
-			// The previous wording asserted a cause, and for an UNSIGNED set
-			// both halves were false -- it DOES reassemble and it DOES decode,
-			// which contradicted this file's own comment at substitutionFor.
-			// "did not confirm" is exactly the condition tested (!confirmed)
-			// and is true for all three causes: incomplete, undecodable, and
-			// unsigned. The closing caveat is the operator's: this device does
-			// not parse every transaction, so the operator must know their own.
-			"This did not confirm as a",
-			"transaction on this device.",
-			"The strings are engraveable",
-			"and each is valid.",
-			// The earlier ruling here narrowed this to "incomplete/does not
-			// decode", which fixed the two-run payload case and left the
-			// UNSIGNED one still wrong. Naming no cause at all covers both,
-			// and the legend below still distinguishes them.
-			"",
-			"This device does not parse",
-			"every transaction. Know what",
-			"you are engraving.",
-			"",
-			"The plate legend WILL be",
-			"replaced with:",
-			c.subst,
-			"",
-			"QR plates are unavailable:",
-			"there are no transaction bytes.",
-		)
-	}
 	// THE BEARER WARNING IS ABOVE THE TXID (G-P3.20): it stands on page one,
 	// beside the question, and not behind the number the operator came to check.
 	lines := []string{
@@ -978,21 +804,14 @@ func transactionReviewLines(c txCandidate) []string {
 	if reserve != "" {
 		lines = append(lines, "", "The plate will also say:", reserve)
 	}
-	// ON A CONFIRMED CANDIDATE THIS BLOCK IS ALL BUT UNREACHABLE, and it is
-	// emitted anyway rather than argued away. mt.Decode compares payload
-	// BYTES, so a set it confirmed cannot hold two indices whose payloads
-	// disagree; the only strings that are distinct here and identical there
-	// differ in the FINAL chunk's padding bits, which payloadBytes truncates
-	// (mt.go: the primary truncates rather than rejecting), so it takes a
-	// forged string to reach. Nothing of value is dropped in that case, which
-	// is why the block goes LAST here and third from the top on the
-	// unconfirmed screen: page one of the confirmed review is the bearer
-	// warning's, ruled by G-P3.20, and a near-unreachable notice must not
-	// displace it.
-	return append(lines, transactionDuplicateLines(c.dupIdx, c.dupTotal, c.src)...)
+	return lines
 }
 
 func transactionReviewAndEngrave(ctx *Context, th *Colors, c txCandidate) {
+	if !c.confirmed {
+		showError(ctx, th, "Not Engraved", c.problem)
+		return
+	}
 	// Continue waits for the last page, whatever the lines are.
 	if !confirmReviewScreen(ctx, th, "Transaction", transactionReviewLines(c)) {
 		return
@@ -1129,52 +948,10 @@ func transactionPostCutLines(c txCandidate, qr bool, plates int) []string {
 			"Order does not matter.")
 	}
 	lines = append(lines, "")
-	// B-2 (fold review 2026-08-26): discriminate by CAUSE, not by channel.
-	// This read `c.subst != "" && len(c.strs) == 0` — "arrived as a payload
-	// rather than as loose strings" — so an unsigned SET, which has strings,
-	// fell through to the branch predicting failure. Both paths already set
-	// legendUnsigned for this cause (the set path via substitutionFor, the
-	// payload path directly). It is NOT enough on its own: a `tx:` record carries
-	// BYTES and will decode whatever legend was substituted, which the legend
-	// test alone would have broken -- caught by
-	// TestPostCutDoesNotPredictFailureForARecordThatWillDecode, not by reasoning.
-	//
-	// So the question is "will this decode there", and it has two independent
-	// yeses:
-	//   bytes present            -- a tx: record, any subst
-	//   legendUnsigned           -- an unsigned SET, whose bytes Go's decoder
-	//                               discards (F-262) but which DID decode
-	// and one no: an unconfirmed set with neither, where the decode genuinely
-	// fails and the original prediction is correct.
-	// c.subst != "" keeps CONFIRMED candidates out: they have Raw too, and they
-	// belong in the else branch that names their txid. Dropping it swallowed them
-	// -- caught by TestThePostCutScreenNamesOneCommandAndThePlateOrder.
-	if c.subst != "" && (len(c.tx.Raw) > 0 || c.subst == legendUnsigned) {
-		// P5 M-4 — a tx: record admitted with --allow-unsigned-inputs carries a
-		// substituted legend AND engraves QR plates, but its bytes DO decode:
-		// `mt inspect` on the scan-back succeeds and prints the transaction.
-		// Telling the operator to "expect it to fail there too" predicts an
-		// outcome that will not happen, and an instruction that mispredicts is
-		// one they stop trusting. What did not hold here is the SIGNATURE
-		// check, not the decode.
-		lines = append(lines,
-			"This WILL decode there.",
-			"What did not hold here is",
-			"that every input is signed.",
-			"The plate legend says so",
-			"permanently.")
-	} else if c.subst != "" {
-		lines = append(lines,
-			"This set did NOT confirm",
-			"here, so expect it to fail",
-			"there too. The plate legend",
-			"says so permanently.")
-	} else {
-		lines = append(lines,
-			"Check the txid it reports",
-			"against TX "+strings.ToUpper(c.tx.TxidDisplay[:8])+",",
-			"and SIGNED COPY "+c.tx.SignedCopy()+".")
-	}
+	lines = append(lines,
+		"Check the txid it reports",
+		"against TX "+strings.ToUpper(c.tx.TxidDisplay[:8])+",",
+		"and SIGNED COPY "+c.tx.SignedCopy()+".")
 	return append(lines, "",
 		"This machine has no camera",
 		"and can never read a plate",
@@ -1238,12 +1015,6 @@ func transactionPlateTitle(tx mt.Tx, n, m int) string {
 	return fmt.Sprintf("TX %s %d/%d", strings.ToUpper(tx.TxidDisplay[:8]), n, m)
 }
 
-// transactionSetPlateTitle names an UNCONFIRMED set, which has no txid because
-// it never reassembled. The set id is the only identifier it has.
-func transactionSetPlateTitle(csid uint32, n, m int) string {
-	return fmt.Sprintf("SET %05X %d/%d", csid, n, m)
-}
-
 // planTransactionTextPlates packs the mt1 strings onto plates verbatim, in
 // index order, AS MANY PER PLATE AS FIT — the brief's stated requirement, to
 // minimise total plates. Greedy first-fit is optimal here because every chunk
@@ -1256,22 +1027,14 @@ func transactionSetPlateTitle(csid uint32, n, m int) string {
 func planTransactionTextPlates(pl Platform, c txCandidate) ([]Plate, []string, error) {
 	strs := c.strs
 	params := pl.EngraverParams()
-	// RULING 2026-08-25b: an unconfirmed set engraves, and the operator's own
-	// legend is REPLACED -- un-overridably -- by the warning. There is no code
-	// path that restores it: a warning the operator can turn off is not a
-	// control, and the plate is the only surface that outlives the session on a
-	// device with no camera.
-	subst := c.subst
-	if subst == "" {
-		// The strings claim nothing, but the plate outlives the review screen.
-		subst = c.plateReserve()
-	}
+	// The strings claim nothing, but the plate outlives the review screen.
+	reserve := c.plateReserve()
 	// Two passes: first count the plates (titles carry n/m), then build.
 	// build constructs the i-th plate holding strs[lo:hi] with title t.
 	build := func(lo, hi int, title string) (Plate, error) {
 		paras := make([]backup.Paragraph, 0, hi-lo+1)
-		if subst != "" {
-			paras = append(paras, backup.Paragraph{Text: subst})
+		if reserve != "" {
+			paras = append(paras, backup.Paragraph{Text: reserve})
 		}
 		for _, s := range strs[lo:hi] {
 			paras = append(paras, backup.Paragraph{Text: s})
@@ -1309,12 +1072,7 @@ func planTransactionTextPlates(pl Platform, c txCandidate) ([]Plate, []string, e
 	plates := make([]Plate, 0, len(bounds))
 	titles := make([]string, 0, len(bounds))
 	for i, b := range bounds {
-		var title string
-		if c.confirmed {
-			title = transactionPlateTitle(c.tx, i+1, len(bounds))
-		} else {
-			title = transactionSetPlateTitle(c.csid, i+1, len(bounds))
-		}
+		title := transactionPlateTitle(c.tx, i+1, len(bounds))
 		p, err := build(b[0], b[1], title)
 		if err != nil {
 			return nil, nil, err
@@ -1332,14 +1090,6 @@ func planTransactionTextPlates(pl Platform, c txCandidate) ([]Plate, []string, e
 // but a phone shows the bytes alone, and bytes joined in another order are not
 // the transaction.
 //
-// IT TAKES THE CANDIDATE, NOT THE TRANSACTION, and that is the whole reason
-// this signature changed. When `c.subst` is set the operator's legend is
-// replaced un-overridably (ruling 2026-08-25b) — and so is OURS. Built from
-// `mt.Tx` alone, this function could not know, so an UNSIGNED transaction
-// would have been cut under "raw signed bitcoin tx … scan, then broadcast":
-// a plate stating in steel that a transaction which can never be broadcast is
-// signed and ready to. The review screen promised a substitution the plate did
-// not make.
 // eccName is the engraved/reported name of an error-correction level. ONE
 // table: it appears on the plate legend, in the plan note and in R16's
 // refusal, and three copies is three chances to disagree.
@@ -1353,14 +1103,6 @@ var eccName = map[qr.Level]string{qr.L: "L", qr.M: "M", qr.Q: "Q", qr.H: "H"}
 func transactionLegend(c txCandidate, symbols int, ecc qr.Level, plateHasQR bool) string {
 	signedness := "raw signed bitcoin tx"
 	var lines []string
-	if c.subst != "" {
-		// The warning goes FIRST, and the word "signed" and the instruction to
-		// broadcast both go away. Everything else stays: the txid is still how
-		// this plate is identified, and scan order is still a fact a recoverer
-		// needs.
-		lines = append(lines, c.subst)
-		signedness = "raw bitcoin tx, NOT BROADCASTABLE"
-	}
 	reserve := c.plateReserve()
 	if reserve != "" {
 		lines = append(lines, reserve)
@@ -1377,10 +1119,7 @@ func transactionLegend(c txCandidate, symbols int, ecc qr.Level, plateHasQR bool
 	)
 	// What to DO with it, said about the plate it is cut into.
 	verb := "then broadcast"
-	if c.subst != "" {
-		// Nothing here is broadcastable, and the plate must not say it is.
-		verb = "to read it back"
-	} else if reserve != "" {
+	if reserve != "" {
 		verb = "check it, then broadcast"
 	}
 	switch {

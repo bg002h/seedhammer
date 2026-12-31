@@ -46,7 +46,8 @@ func unsignedForm(t *testing.T, raw []byte) (bare []byte, scriptSig bool) {
 	for range out {
 		_, err := p.take(8)
 		need(err)
-		need(p.skipBytes())
+		_, err = p.bytesLen()
+		need(err)
 	}
 	bare = append(bare, raw[from:p.pos]...)
 	return append(bare, raw[len(raw)-4:]...), scriptSig

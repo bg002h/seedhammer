@@ -22,7 +22,8 @@
 // of BCH-valid mt1 strings "reassembles" — the payload is opaque bytes. The
 // semantic check mt has is the one the format builds in: the bytes must parse
 // as one serialized Bitcoin transaction, and the set's 20-bit chunk_set_id
-// must equal the top 20 bits of the display txid (SPEC_mt_v0_1 §10.13 c).
+// must equal the top 20 bits of the display wtxid (SPEC_mt_v0_1 §10.13 c),
+// which is taken over every byte, the signatures included.
 // Without it, 32 bytes of seed entropy wrap into a "confirmed" public record
 // — the §5.3.2 smuggling channel, reopened for a new HRP.
 package mt
@@ -59,11 +60,10 @@ var (
 	errCountMismatch  = errors.New("mt: chunk count disagrees between chunks")
 	errAmbiguousChunk = errors.New("mt: two different payloads for one chunk index")
 	errUnevenChunks   = errors.New("mt: non-final chunks differ in length")
-	errTxidBinding    = errors.New("mt: chunk_set_id does not match the transaction's txid")
+	errWtxidBinding   = errors.New("mt: chunk_set_id does not match the transaction's wtxid")
 	// ErrUnsignedInputs is EXPORTED because the caller must be able to tell
 	// this failure from the others: it is the only one where the bytes are a
-	// real transaction with the right txid, so it earns its own legend
-	// substitution rather than "DOES NOT DECODE", which would be false.
+	// real transaction with the right wtxid, so it earns its own refusal.
 	ErrUnsignedInputs  = errors.New("mt: an input is not fully signed")
 	errNotATransaction = errors.New("mt: reassembled bytes are not one serialized transaction")
 )
@@ -88,7 +88,7 @@ func checkVersion(syms []byte) error {
 // Header is the parsed 11-symbol header of one mt1 string.
 type Header struct {
 	Version     int
-	ChunkSetID  uint32 // top 20 bits of the display txid
+	ChunkSetID  uint32 // top 20 bits of the display wtxid
 	TotalChunks int    // stored on the wire as count-1
 	ChunkIndex  int    // 0-based
 }
@@ -131,7 +131,7 @@ func parseHeaderSyms(syms []byte) (Header, error) {
 // the primary (mt-codec pipeline.rs decode_chunk, plan=None) truncates rather
 // than rejecting non-zero padding, and this port is bound to the primary's
 // answers. The encoder always pads with zeros; the difference is only
-// reachable by a forged string, whose set then still has to pass the txid
+// reachable by a forged string, whose set then still has to pass the wtxid
 // binding.
 func payloadBytes(syms []byte) []byte {
 	var acc uint32
@@ -153,9 +153,13 @@ func payloadBytes(syms []byte) []byte {
 type Tx struct {
 	Raw         []byte
 	TxidDisplay string // byte-reversed lowercase hex, the form a user reads
-	Inputs      int
-	Outputs     int
-	SegWit      bool
+	// WtxidDisplay is the hash of every byte, the signatures included (BIP-141),
+	// in the same form. It is the txid when no input has a witness. Its first
+	// eight digits are the SIGNED COPY number that mt prints.
+	WtxidDisplay string
+	Inputs       int
+	Outputs      int
+	SegWit       bool
 	// EveryInputSigned: every input carries a signature, that is an item of its
 	// witness or scriptSig has the shape of one and stands where one can stand
 	// (stackItems.holdsWitnessSignature, readScriptSig), and the script it spends,
@@ -167,7 +171,8 @@ type Tx struct {
 	// (G-P3.2) This is the ONLY thing separating a signature-stripped
 	// transaction from the honest one it came from: stripping the witness is
 	// exactly the operation the txid is defined to ignore, so both have the
-	// same txid, the same ChunkSetID, and pass every other check here. The
+	// same txid. A set made from the stripped bytes carries their own
+	// ChunkSetID and passes every other check here. The
 	// parser previously called skipBytes for the scriptSig and DISCARDED the
 	// length, so the device had no signal at all.
 	//
@@ -194,6 +199,57 @@ type Tx struct {
 	// signature does not fix the whole payment. Mirrors sysw::tx's
 	// `sighash_not_all`.
 	SighashNotAll []HashTypeInputs
+	// EmptyInputs are the inputs with nothing in them, and the coin that each names.
+	// All are in UnsignedInputs until Parents.settle proves the coin an anchor.
+	EmptyInputs []EmptyInput
+	// AnchorOutputs are the outputs with the script payToAnchor.
+	AnchorOutputs []uint32
+}
+
+// EmptyInput is an input without scriptSig and witness, and the coin that it names.
+type EmptyInput struct {
+	Input       int
+	TxidDisplay string
+	Vout        uint32
+}
+
+// payToAnchor is the script of a pay-to-anchor output, OP_1 <4e73>, whose spend is
+// empty (Bitcoin Core CScript::IsPayToAnchor).
+var payToAnchor = []byte{0x51, 0x02, 0x4e, 0x73}
+
+// Parents are transactions that made a coin which another one spends, by txid.
+//
+// The txid is the hash of a transaction without its witnesses, so these bytes prove
+// the script of the coin that an input names. That is the only way to tell the empty
+// spend of a pay-to-anchor output from an input that nobody signed. Mirrors
+// sysw::tx's `Parents`.
+type Parents map[string]Tx
+
+// Add reads the body of a `parent:` record. Whether it is signed is not asked. One
+// with witnesses is refused: the record goes without them, and its bytes are the same
+// for every signing.
+func (p Parents) Add(raw []byte) error {
+	tx, err := ParseTx(raw)
+	if err != nil || tx.SegWit {
+		return errNotATransaction
+	}
+	p[tx.TxidDisplay] = tx
+	return nil
+}
+
+// Settle takes the inputs that spend a proven anchor out of the unsigned ones. Of two
+// inputs that name one output only the first is: no node takes such a transaction.
+func (p Parents) Settle(tx *Tx) {
+	for n, in := range tx.EmptyInputs {
+		again := slices.ContainsFunc(tx.EmptyInputs[:n], func(e EmptyInput) bool {
+			return e.TxidDisplay == in.TxidDisplay && e.Vout == in.Vout
+		})
+		if again || !slices.Contains(p[in.TxidDisplay].AnchorOutputs, in.Vout) {
+			continue
+		}
+		tx.UnsignedInputs = slices.DeleteFunc(tx.UnsignedInputs, func(i int) bool { return i == in.Input })
+	}
+	tx.EveryInputSigned = len(tx.UnsignedInputs) == 0
 }
 
 // SignaturesHeld is an input and the number of signatures it holds.
@@ -207,14 +263,14 @@ type HashTypeInputs struct {
 	Inputs   []int
 }
 
-// ChunkSetID returns the top 20 bits of the display txid — the value every
+// ChunkSetID returns the top 20 bits of the display wtxid — the value every
 // chunk of this transaction's mt1 set must carry.
 func (t Tx) ChunkSetID() uint32 {
 	// The first five hex characters, as mt-codec's
-	// content_id_from_txid_display reads them.
+	// content_id_from_wtxid_display reads them.
 	var v uint32
 	for i := 0; i < 5; i++ {
-		c := t.TxidDisplay[i]
+		c := t.WtxidDisplay[i]
 		var d uint32
 		switch {
 		case c >= '0' && c <= '9':
@@ -229,7 +285,7 @@ func (t Tx) ChunkSetID() uint32 {
 
 // Decode reassembles a COMPLETE set of BCH-valid mt1 strings (any order,
 // byte-identical duplicates tolerated) and confirms it: the bytes must parse
-// as one serialized Bitcoin transaction whose display txid's top 20 bits
+// as one serialized Bitcoin transaction whose display wtxid's top 20 bits
 // equal the set's chunk_set_id. Anything less is an error — this is the
 // decode-confirmation `[mt-decode]` names, and the engrave path refuses an
 // unconfirmed set.
@@ -239,7 +295,11 @@ func (t Tx) ChunkSetID() uint32 {
 // share one length (the primary trims order-dependently), and every chunk
 // must declare the same TotalChunks (the primary reads count from the first
 // readable chunk only).
-func Decode(in []string) (Tx, error) {
+func Decode(in []string) (Tx, error) { return DecodeWith(in, nil) }
+
+// DecodeWith is Decode, where parents prove the pay-to-anchor coins that the empty
+// inputs name.
+func DecodeWith(in []string, parents Parents) (Tx, error) {
 	if len(in) == 0 {
 		return Tx{}, errEmptyInput
 	}
@@ -307,14 +367,13 @@ func Decode(in []string) (Tx, error) {
 		return Tx{}, err
 	}
 	if tx.ChunkSetID() != first.ChunkSetID {
-		return Tx{}, errTxidBinding
+		return Tx{}, errWtxidBinding
 	}
 	// (G-P3.2) A set carrying an UNSIGNED transaction does not confirm. The
-	// binding above cannot see it: stripping the witnesses leaves the txid
-	// unchanged, so the set id still matches. Under the 2026-08-25 rulings the
-	// consequence is NOT a refusal -- the caller offers the set with the
-	// operator's legend REPLACED, exactly as it does for any other set that
-	// fails to confirm.
+	// binding above cannot see it: a set made from the stripped bytes carries
+	// the number of those bytes. The caller engraves nothing (ruling
+	// 2026-12-27), as with any other set that fails to confirm.
+	parents.Settle(&tx)
 	if !tx.EveryInputSigned {
 		return Tx{}, ErrUnsignedInputs
 	}
@@ -663,7 +722,8 @@ func readScriptSig(items stackItems, onlyPushes bool) (signed bool, countUnknown
 }
 
 // ParseTx structurally parses one serialized Bitcoin transaction and computes
-// its txid over the witness-stripped form (BIP-141). Structural ONLY: no
+// its txid over the witness-stripped form and its wtxid over every byte
+// (BIP-141). Structural ONLY: no
 // script validation and no signature VALIDITY check -- that needs prevout
 // scripts and amounts an offline device cannot have. It does report whether
 // every input carries a signature at all (EveryInputSigned), which is
@@ -694,7 +754,9 @@ func ParseTx(raw []byte) (Tx, error) {
 	anyWitness := false
 	coreStart := p.pos
 	nIn, err := p.count()
-	if err != nil || nIn == 0 {
+	// An input has 41 bytes or more: without this bound a false count of 16,000 takes
+	// 350 kB for the tables below.
+	if err != nil || nIn == 0 || nIn > (len(raw)-p.pos)/41 {
 		return Tx{}, errNotATransaction
 	}
 	// Per input, not per transaction: a mixed transaction keeps its legacy
@@ -703,6 +765,9 @@ func ParseTx(raw []byte) (Tx, error) {
 	signed := make([]bool, nIn)
 	countUnknown := make([]int, nIn)
 	noScriptSig := make([]bool, nIn)
+	outpoints := make([][]byte, nIn)
+	witnessItems := make([]int, nIn)
+	var anchors []uint32
 	var notAll []HashTypeInputs
 	note := func(input int, found []placedHashType) {
 		for _, h := range found {
@@ -716,7 +781,7 @@ func ParseTx(raw []byte) (Tx, error) {
 		}
 	}
 	for i := 0; i < nIn; i++ {
-		if _, err := p.take(36); err != nil { // outpoint
+		if outpoints[i], err = p.take(36); err != nil {
 			return Tx{}, errNotATransaction
 		}
 		n, err := p.bytesLen() // scriptSig
@@ -743,8 +808,12 @@ func ParseTx(raw []byte) (Tx, error) {
 		if _, err := p.take(8); err != nil { // value
 			return Tx{}, errNotATransaction
 		}
-		if err := p.skipBytes(); err != nil { // scriptPubKey
+		n, err := p.bytesLen() // scriptPubKey
+		if err != nil {
 			return Tx{}, errNotATransaction
+		}
+		if bytes.Equal(p.buf[p.pos-n:p.pos], payToAnchor) {
+			anchors = append(anchors, uint32(i))
 		}
 	}
 	coreEnd := p.pos
@@ -763,6 +832,7 @@ func ParseTx(raw []byte) (Tx, error) {
 				stack.push(p.buf[p.pos-n : p.pos])
 			}
 			note(i, stack.witnessNotAll(noScriptSig[i]))
+			witnessItems[i] = items
 			if items > 0 {
 				anyWitness = true
 				countUnknown[i] = 0
@@ -795,7 +865,14 @@ func ParseTx(raw []byte) (Tx, error) {
 	// Mirrors sysw::tx::parse's `unsigned`.
 	var unsigned []int
 	var unknown []SignaturesHeld
+	var empty []EmptyInput
 	for i, ok := range signed {
+		if noScriptSig[i] && witnessItems[i] == 0 {
+			txid, vout := outpoints[i][:32], outpoints[i][32:]
+			empty = append(empty, EmptyInput{
+				Input: i, TxidDisplay: displayOrder(txid), Vout: binary.LittleEndian.Uint32(vout),
+			})
+		}
 		if !ok {
 			unsigned = append(unsigned, i)
 		}
@@ -808,16 +885,11 @@ func ParseTx(raw []byte) (Tx, error) {
 	h.Write(version)
 	h.Write(raw[coreStart:coreEnd])
 	h.Write(locktime)
-	d1 := h.Sum(nil)
-	d2 := sha256.Sum256(d1)
-	// Display form: byte-reversed.
-	rev := make([]byte, 32)
-	for i, b := range d2 {
-		rev[31-i] = b
-	}
+	all := sha256.Sum256(raw)
 	return Tx{
 		Raw:              raw,
-		TxidDisplay:      hex.EncodeToString(rev),
+		TxidDisplay:      displayHash(h.Sum(nil)),
+		WtxidDisplay:     displayHash(all[:]),
 		Inputs:           nIn,
 		Outputs:          nOut,
 		SegWit:           segwit,
@@ -826,7 +898,23 @@ func ParseTx(raw []byte) (Tx, error) {
 
 		SignatureCountUnknown: unknown,
 		SighashNotAll:         notAll,
+		EmptyInputs:           empty,
+		AnchorOutputs:         anchors,
 	}, nil
+}
+
+// displayHash hashes a SHA-256 digest once more and writes the result as a user
+// reads a transaction id: byte-reversed lowercase hex.
+func displayHash(digest []byte) string {
+	d := sha256.Sum256(digest)
+	return displayOrder(d[:])
+}
+
+// displayOrder writes a hash as a user reads it: byte-reversed lowercase hex.
+func displayOrder(hash []byte) string {
+	d := slices.Clone(hash)
+	slices.Reverse(d)
+	return hex.EncodeToString(d)
 }
 
 type parser struct {
@@ -911,9 +999,7 @@ func (p *parser) count() (int, error) {
 	return int(v), nil
 }
 
-// bytesLen skips a length-prefixed byte string and RETURNS its length, which
-// skipBytes discards. The signature predicate needs to know whether a scriptSig
-// was empty, and "no error" cannot say.
+// bytesLen skips a length-prefixed byte string and returns its length.
 func (p *parser) bytesLen() (int, error) {
 	n, err := p.varint()
 	if err != nil {
@@ -924,16 +1010,4 @@ func (p *parser) bytesLen() (int, error) {
 	}
 	p.pos += int(n)
 	return int(n), nil
-}
-
-func (p *parser) skipBytes() error {
-	n, err := p.varint()
-	if err != nil {
-		return err
-	}
-	if n > uint64(len(p.buf)-p.pos) {
-		return errNotATransaction
-	}
-	p.pos += int(n)
-	return nil
 }

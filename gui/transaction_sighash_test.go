@@ -70,8 +70,8 @@ func TestTheReviewWarnsOfAHashTypeOtherThanAll(t *testing.T) {
 }
 
 // scriptRowHex is the first transaction of package mt's vectors in which every
-// input is finished (or, with unsigned, some input is not) and one has hash type h.
-func scriptRowHex(t *testing.T, h int, unsigned bool) string {
+// input is finished and one has hash type h.
+func scriptRowHex(t *testing.T, h int) string {
 	t.Helper()
 	raw, err := os.ReadFile("../mt/testdata/signed_by_script_v1.json")
 	if err != nil {
@@ -95,7 +95,7 @@ func scriptRowHex(t *testing.T, h int, unsigned bool) string {
 			open = open || i.Says == "unsigned"
 			has = has || len(i.NotAll) == 1 && i.NotAll[0] == h
 		}
-		if has && open == unsigned {
+		if has && !open {
 			return v.Hex
 		}
 	}
@@ -108,15 +108,14 @@ func scriptRowHex(t *testing.T, h int, unsigned bool) string {
 func TestTheHashTypeWarningIsDrawnBeforeTheCheckMark(t *testing.T) {
 	for _, tc := range []struct {
 		hashType int
-		unsigned bool
 		name     string
 	}{
-		{2, false, "SIGHASH_NONE, not"}, {3, false, "SIGHASH_SINGLE, not"},
-		{0x81, false, "SIGHASH_ALL|ANYONECANPAY, not"}, {0x82, false, "SIGHASH_NONE|ANYONECANPAY, not"},
-		{0x83, false, "SIGHASH_SINGLE|ANYONECANPAY, not"}, {0x82, true, "SIGHASH_NONE|ANYONECANPAY, not"},
+		{2, "SIGHASH_NONE, not"}, {3, "SIGHASH_SINGLE, not"},
+		{0x81, "SIGHASH_ALL|ANYONECANPAY, not"}, {0x82, "SIGHASH_NONE|ANYONECANPAY, not"},
+		{0x83, "SIGHASH_SINGLE|ANYONECANPAY, not"},
 	} {
 		func() {
-			w := newTxWalk(t, "tx:"+scriptRowHex(t, tc.hashType, tc.unsigned))
+			w := newTxWalk(t, "tx:"+scriptRowHex(t, tc.hashType))
 			defer w.quit()
 			w.until("Transaction")
 			drawn, passed := "", false
@@ -138,7 +137,7 @@ func TestTheHashTypeWarningIsDrawnBeforeTheCheckMark(t *testing.T) {
 			}
 			for _, want := range []string{tc.name, "If you did not choose that, sign the transaction again in your wallet with SIGHASH_ALL."} {
 				if !uiContains(drawn, want) {
-					t.Errorf("type %x, unsigned %v: %q is on no page", tc.hashType, tc.unsigned, want)
+					t.Errorf("type %x: %q is on no page", tc.hashType, want)
 				}
 			}
 		}()

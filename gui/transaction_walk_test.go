@@ -21,7 +21,7 @@ import (
 // throughout.
 //
 // These walks drive the real flow with the real screens, for TEXT and for QR,
-// confirmed and substituted, and they finish the engrave -- so a screen that
+// and they finish the engrave -- so a screen that
 // nothing reaches fails here rather than passing everywhere else.
 
 // txWalk is the harness: a platform with a real test engraver, a session, and
@@ -235,83 +235,38 @@ func TestWalkTextPathFromAConfirmedSetToThePostCutScreen(t *testing.T) {
 	})
 }
 
-// ─── the legend-substitution walk ───────────────────────────────────────────
+// ─── what is refused ─────────────────────────────────────────────────────────
 
-// RULING 2026-08-25b, walked. An unconfirmed set is engraveable and the
-// operator's legend is replaced un-overridably. The screens have to SAY so
-// before the cut, and the post-cut screen must not send the operator off to
-// check a txid this set never produced.
-func TestWalkAnUnconfirmedSetIsEngravedUnderASubstitutedLegend(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		w := newTxWalk(t, txEven[:3]...)
-		defer w.quit()
-
-		got := w.until("UNCONFIRMED SET")
-		if !uiContains(got, "Set 2dcf2") {
-			t.Errorf("the set id is the only identifier an unconfirmed set has: %q", got)
+// refused asserts the refusal, whole on one screen, and that closing it ends the
+// flow: nothing leads from it to a plate.
+func (w *txWalk) refused(problem string) {
+	w.t.Helper()
+	w.until("Not Engraved")
+	if !uiContains(w.last, problem) {
+		w.t.Errorf("the screen does not say %q: %q", problem, w.last)
+	}
+	click(&w.ctx.Router, Button3)
+	for range 64 {
+		got, ok := w.frame()
+		if !ok {
+			return
 		}
-		// The substitution is stated BEFORE the cut, which is the whole point:
-		// the operator is told what the plate will say instead of their legend.
-		got = w.paged("MISSING STRINGS")
-		if !uiContains(got, "RE-ENCODE PAYLOAD") {
-			t.Errorf("the substituted legend must be shown in full: %q", got)
+		if uiContains(got, "Choose plate kind") {
+			w.t.Fatalf("a refused transaction is offered as plates: %q", got)
 		}
-		w.confirm()
-
-		got = w.until("Choose plate kind")
-		if uiContains(got, "QR PLATES") {
-			t.Errorf("an unconfirmed set has no transaction bytes to encode: %q", got)
-		}
-		if !uiContains(got, "TEXT PLATES") {
-			t.Fatalf("the strings the operator HAS are still worth cutting: %q", got)
-		}
-		w.confirm()
-
-		got = w.until("Engrave?")
-		if !uiContains(got, "3 string(s)") {
-			t.Errorf("%q", got)
-		}
-		w.confirm()
-
-		got = w.until("Engrave this plate")
-		if !uiContains(got, "SET 2DCF2") {
-			t.Errorf("an unconfirmed set's plates are titled by SET, not by TX: %q", got)
-		}
-		w.engraveOnePlate()
-		synctest.Wait()
-		click(&w.ctx.Router, Button3)
-		synctest.Wait()
-
-		w.until("TEST THEM NOW")
-		got = w.paged("did NOT confirm")
-		if uiContains(got, "2DCF2B97") {
-			t.Errorf("it must not name a txid this set never produced: %q", got)
-		}
-	})
+	}
+	w.t.Error("the flow goes on after the refusal")
 }
 
-// The UNSIGNED tx: record: the third substitution, and the one that reaches a
-// QR plate. It is here rather than in a unit test because the promise the
-// review screen makes ("the legend WILL be replaced") is kept by a different
-// function three calls away.
-func TestWalkAnUnsignedTxRecordIsEngravedUnderTheUnsignedLegend(t *testing.T) {
-	w := newTxWalk(t, "tx:"+txStrippedHex)
-	defer w.quit()
-
-	w.until("UNSIGNED TRANSACTION")
-	got := w.paged("Input 0")
-	if !uiContains(got, "Input 0") {
-		t.Errorf("it must name which input: %q", got)
+// RULING 2026-12-27: "if we engraved it, it should be valid modulo a time lock".
+// Every way a set is not a signed transaction ends on the refusal.
+func TestWalkWhatIsNotASignedTransactionIsNotEngraved(t *testing.T) {
+	forged := []string{mtSmuggled}
+	for _, set := range [][]string{txEven[:3], txEven[1:], mtStrippedSet, forged, txEvenTwoRuns()} {
+		w := newTxWalk(t, set...)
+		w.refused(payloadCandidateFor(t, set).problem)
+		w.quit()
 	}
-	got = w.paged("CANNOT BE BROADCAST")
-	readAndContinue(w.ctx, w.frame)
-
-	got = w.until("Choose plate kind")
-	if !uiContains(got, "QR PLATES") {
-		t.Fatalf("the bytes are all there; QR is still offered: %q", got)
-	}
-	w.confirm()
-	w.until("Engrave?")
 }
 
 // ─── the picker ─────────────────────────────────────────────────────────────

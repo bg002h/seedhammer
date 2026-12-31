@@ -69,8 +69,8 @@ func TestScan(t *testing.T) {
 			// carrier type IS the routing, because engraveObjectFlow switches
 			// on it.
 			Name:    "mt1",
-			Encoded: "mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax",
-			Content: mtText("mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax"),
+			Encoded: "mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf",
+			Content: mtText("mt1p64chqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023sdu3a3jt9kk9kf"),
 		},
 		{
 			Name:    "Command",
