@@ -147,10 +147,10 @@ func hasTag(tags []string, want string) bool {
 	return false
 }
 
-func composeTlvPubkeys(d *descriptor) map[uint8][65]byte {
-	out := map[uint8][65]byte{}
+func composeTlvPubkeys(d *descriptor) map[uint8]AccountKey {
+	out := map[uint8]AccountKey{}
 	for _, p := range d.tlv.pubkeys {
-		out[p.idx] = p.xpub
+		out[p.idx] = AccountKey{ParentFingerprint: p.parentFP, Key: p.xpub}
 	}
 	return out
 }

@@ -142,12 +142,12 @@ func TestFixCi3ShMd1DoorsRefuseSixteenKeySh(t *testing.T) {
 // takes the whole admission like a scanned one.
 func TestFixCi3ShGatheredDescriptorRunsAdmission(t *testing.T) {
 	chunks := []string{
-		"md1pkygw3gqyzfdsssj5qqcy8pzrqhesksgqn34dqsp8r5m4n2uq90pudh6qvhd8qusvtqmcccqxyvqpf0gyj",
-		"md1pkygw3g9rs62h702xp00nsr2eqd3v6vhn94qjqz6nvwqp6jw229udylxtp8fckj4kg2sqtrltuatyhd2qd",
-		"md1pkygw3gtmdhfh33ycuycu3qu3pkfnaws90ydgw8077emx6mdzxnq5gkvhycxa63stvzrsj63zmmn4d3uhm",
-		"md1pkygw3gd784qn4vjsq2audecz9szyxt2msjlmctfl6fwwpmfqkgsyf6a9dqvexrhd64tsu4t5ljzycqm4e",
-		"md1pkygw3g39wp2scf4ay49dnfyfexla978rzqk6jtw6hmc23wcj7q3vxkk2mu688zd3d8mgne4dtvyw6sujj",
-		"md1pkygw3ghzs97mj2pluyrwm4y5ervtufw6xvyc2myagsmnnzagr8w6ruw78sknd939mt60gekrys",
+		"md1pu55y3gqyzfdsssj5qqcy8pzrqhesksgqn34dqsp8r5m4n2uqd08uqqqqqqrd7sr9mfc8yrq5tsyrynmdzf33",
+		"md1pu55y3gxcx73cd9tl84rqhhecp4vsxckdxtej6sfqpdfk8qqaf899z7xj0n9sn5utf2my9gqwxafpktnjasep",
+		"md1pu55y3gtmdhfh33ycuycu3qu3pkfnaws90ydqqqqqqzr3mlhkwekkmg35c9z9n9exphw5vzc2dzj6k9e9htcj",
+		"md1pu55y3g0qsulr6sf6kfgq9w7xuupzcpzr94dcf0au95layh8qa5stygzyawjksxvnpmka24c92sqx0g7dyy4r",
+		"md1pu55y3g39wp2scf4ay5qqqqqqftv6fzwfhlf03ccs9k5jmk477z5tkyhsytp44jklx3ecnvgy2uqwwzjvu07d",
+		"md1pu55y3ghf7m3gzlde9ql7zphd6j2v3k97yhdrxzv9djw5gdee3w5pnhdp780rctfksprunrlc446ssc",
 	}
 	synctest.Test(t, func(t *testing.T) {
 		p := newPlatform()

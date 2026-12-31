@@ -668,6 +668,13 @@ func composerCopyRefuseSlotCap() string {
 	return "This wallet already has 32 key slots."
 }
 
+// composerCopyRefuseCardTooLong: the wallet card would need more than 64 strings.
+// Only a wallet of more than twenty keys is that long.
+func composerCopyRefuseCardTooLong() string {
+	return "The keys of this wallet do not fit on one wallet card. Make the wallet " +
+		"with fewer keys: open a path, then Keys."
+}
+
 // ─── §8o, §8p, §8q ───────────────────────────────────────────────────────────
 
 func composerCopyBelowBoundDate() string {

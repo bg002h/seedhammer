@@ -69,7 +69,7 @@ func lianaCaseChunks(t *testing.T, c lianaDeviceCase, kind md.UnspendableKind) [
 		t.Fatalf("%s: %d origins for %d leaf keys", c.Name, len(origins), len(c.LeafTLVHex))
 	}
 	declared := make([]*md.SlotOrigin, len(origins))
-	pubs := map[uint8][65]byte{}
+	pubs := map[uint8]md.AccountKey{}
 	fps := map[uint8][4]byte{}
 	for i, o := range origins {
 		var fp [4]byte
@@ -90,9 +90,7 @@ func lianaCaseChunks(t *testing.T, c lianaDeviceCase, kind md.UnspendableKind) [
 		if err != nil || len(raw) != 65 {
 			t.Fatalf("%s: leaf %d TLV: %v (len %d)", c.Name, i, err, len(raw))
 		}
-		var b [65]byte
-		copy(b[:], raw)
-		pubs[uint8(i)] = b
+		pubs[uint8(i)] = md.AccountKey{Key: [65]byte(raw)}
 		fps[uint8(i)] = fp
 	}
 	composed, err := md.ComposeWithUnspendable(list, declared, kind)

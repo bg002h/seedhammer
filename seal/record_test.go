@@ -211,7 +211,7 @@ func TestDecodesACompleteCardSet(t *testing.T) {
 func TestRefusesAnIncompleteCardSet(t *testing.T) {
 	d := vectorNamed(t, "D")
 	// D's public section is mk1 chunks 0-1 (csid 92715) then md1 chunks 0-2
-	// (csid 398802) — measured.
+	// (csid 101938) — measured.
 	for _, c := range []struct {
 		name    string
 		records []string
@@ -274,7 +274,7 @@ func TestGroupsByHRPAndChunkSetID(t *testing.T) {
 		{groupKey{hrp: 'k', chunked: true, csid: 153721}, 2},
 		{groupKey{hrp: 'k', chunked: true, csid: 153720}, 2},
 		{groupKey{hrp: 'k', chunked: true, csid: 153723}, 2},
-		{groupKey{hrp: 'd', chunked: true, csid: 682991}, 6},
+		{groupKey{hrp: 'd', chunked: true, csid: 831896}, 6},
 	}
 	if len(keys) != len(want) {
 		t.Fatalf("grouped into %d cards, want %d — HRP-alone grouping gives 2", len(keys), len(want))

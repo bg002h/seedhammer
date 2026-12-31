@@ -136,6 +136,8 @@ func composerCopyTable() []composerCopyRow {
 			"Legacy wrappers hold one plain multisig only. Use wsh or tr."},
 		{"composerCopyRefuseSlotCap", "8m", composerCopyRefuseSlotCap(),
 			"This wallet already has 32 key slots."},
+		{"composerCopyRefuseCardTooLong", "8m", composerCopyRefuseCardTooLong(),
+			"The keys of this wallet do not fit on one wallet card. Make the wallet with fewer keys: open a path, then Keys."},
 		{"composerCopyRefuseExampleHash", "8m", composerCopyRefuseExampleHash(1),
 			"Path 1 has the template's example hash. Nobody has its preimage, so that path could never be spent. Open Path 1, then Hash lock, and set your own hash."},
 		{"composerCopyOnlyBlocks", "8m", composerCopyOnlyBlocks(3, md.LockOlderUnits),
@@ -525,8 +527,9 @@ func TestComposerCopyTableCoversEveryBody(t *testing.T) {
 	// 104 SINCE that template refuses every lock but a wait in blocks.
 	// 105 SINCE "None" asks before it takes a time lock off a path.
 	// 110 SINCE the restore document says what this device knows about passphrases.
-	if declared != 110 {
-		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 110 -- "+
+	// 111 SINCE a wallet that does not fit on one wallet card has a sentence.
+	if declared != 111 {
+		t.Errorf("composer_copy.go declares %d bodies, the plan and the table know 111 -- "+
 			"if that is deliberate, update both", declared)
 	}
 }

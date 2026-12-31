@@ -79,6 +79,11 @@ func TestCanonicalizeNormalizesPermuted(t *testing.T) {
 		tlv: tlvSection{
 			fpPresent:    true,
 			fingerprints: []idxFP{{idx: 0, fp: fp0}, {idx: 1, fp: fp1}},
+			pubPresent:   true,
+			pubkeys: []idxPub{
+				{idx: 0, parentFP: [4]byte{0xa0}, xpub: [65]byte{0xa1}},
+				{idx: 1, parentFP: [4]byte{0xb0}, xpub: [65]byte{0xb1}},
+			},
 		},
 	}
 
@@ -110,6 +115,15 @@ func TestCanonicalizeNormalizesPermuted(t *testing.T) {
 	}
 	if c.tlv.fingerprints[1].idx != 1 || c.tlv.fingerprints[1].fp != fp0 {
 		t.Fatalf("fingerprints[1] = %+v, want {1, fp0}", c.tlv.fingerprints[1])
+	}
+
+	// A key moves with its parent fingerprint.
+	want := []idxPub{
+		{idx: 0, parentFP: [4]byte{0xb0}, xpub: [65]byte{0xb1}},
+		{idx: 1, parentFP: [4]byte{0xa0}, xpub: [65]byte{0xa1}},
+	}
+	if !reflect.DeepEqual(c.tlv.pubkeys, want) {
+		t.Fatalf("pubkeys = %+v, want %+v", c.tlv.pubkeys, want)
 	}
 
 	// Input must be untouched (operates on a clone).

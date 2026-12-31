@@ -146,7 +146,7 @@ func bs(ss []string) [][]byte {
 // case the README moves first and the port follows, which is the whole of the
 // Rust-primary rule.
 func TestVectorFileMatchesTheDigestTheREADMERecords(t *testing.T) {
-	const want = "33d20125042774b48aad184725b5118bf86ffe3fc57d7189fd13089b37dcc62d"
+	const want = "3d3a12a6f3e25aba67b80b64eb3d560862009fb92c4368e52957a61c02d81134"
 	raw, err := os.ReadFile("testdata/vectors.json")
 	if err != nil {
 		t.Fatalf("read vectors: %v", err)

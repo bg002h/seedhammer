@@ -28,12 +28,12 @@ var (
 )
 
 // EncodeSingleSig encodes a single-sig wallet-policy md1 over the given account
-// key (chainCode ‖ compressedPubkey form the 65-byte Pubkeys TLV entry), master
+// key (one Pubkeys TLV entry), master
 // fingerprint fp, explicit BIP origin (e.g. m/84'/0'/0'), and script shape. It
 // returns the chunked codex32 md1 strings (>=2). An empty origin is rejected
 // (the explicit origin is mandatory — BIP-49 sh(wpkh) requires it on the wire,
 // and the toolkit emits it for every shape for determinism).
-func EncodeSingleSig(chainCode [32]byte, compressedPubkey [33]byte, fp [4]byte, origin []PathComponent, script ScriptKind) ([]string, error) {
+func EncodeSingleSig(key AccountKey, fp [4]byte, origin []PathComponent, script ScriptKind) ([]string, error) {
 	if len(origin) == 0 {
 		return nil, errSingleSigEmptyOrigin
 	}
@@ -44,11 +44,6 @@ func EncodeSingleSig(chainCode [32]byte, compressedPubkey [33]byte, fp [4]byte, 
 		comps[i] = pathComponent{hardened: c.Hardened, value: c.Value}
 	}
 	sharedOrigin := originPath{components: comps}
-
-	// 65-byte Pubkeys TLV payload = chainCode ‖ compressedPubkey.
-	var xpub [65]byte
-	copy(xpub[:32], chainCode[:])
-	copy(xpub[32:], compressedPubkey[:])
 
 	// The single-sig tree per script shape (R0-C2): 4 DISTINCT bodies.
 	tree, err := singleSigTree(script)
@@ -71,7 +66,7 @@ func EncodeSingleSig(chainCode [32]byte, compressedPubkey [33]byte, fp [4]byte, 
 		tree: tree,
 		tlv: tlvSection{
 			pubPresent:   true,
-			pubkeys:      []idxPub{{idx: 0, xpub: xpub}},
+			pubkeys:      []idxPub{{idx: 0, parentFP: key.ParentFingerprint, xpub: key.Key}},
 			fpPresent:    true,
 			fingerprints: []idxFP{{idx: 0, fp: fp}},
 		},

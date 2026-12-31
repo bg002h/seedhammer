@@ -62,6 +62,7 @@ func TestComposerRefusalBodyMapsEverySentinelToItsSection8mLine(t *testing.T) {
 		{md.ErrComposeKeylessUnderTr, composerCopyRefuseKeylessTr()},
 		{md.ErrComposeLegacyWrapperShape, composerCopyRefuseLegacyShape()},
 		{md.ErrComposeTooManySlots, composerCopyRefuseSlotCap()},
+		{md.ErrCardTooLong, composerCopyRefuseCardTooLong()},
 		{md.ErrComposeTwoKeylessPaths, composerCopyRefuseTwoKeylessPaths()},
 		// NOT a §8m sentinel but the same contract: md's Bind refusal must
 		// draw §7d's body rather than the codec's `md:`-prefixed text.

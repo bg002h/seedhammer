@@ -1,6 +1,7 @@
 package md
 
 import (
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -156,8 +157,8 @@ func TestKeyedConformanceAgreesWithRust(t *testing.T) {
 //	D1   the HEADER: the xpub base58-decodes with a valid checksum, its depth
 //	     equals the number of origin components, its child number is the
 //	     terminal origin component (hardened-encoded; 0 for an empty path),
-//	     and its parent fingerprint is zero (the parent point is not on the
-//	     md1 wire).
+//	     and its parent fingerprint is the card's (zero where the card does
+//	     not know it).
 //	D1'  the TEMPLATE: each descriptor reduces back to the record's own
 //	     `template` — replace every `[fp/origin]xkey` with `@N/origin`, where N
 //	     is the slot whose 65 bytes match, and compare STRICTLY against
@@ -444,10 +445,6 @@ func assertDescriptorsAgree(t *testing.T, name string, rec keyedConformanceRecor
 						chain, fp, originText, wantChild, parsed.child)
 				}
 			}
-			if parsed.parentFP != 0 {
-				t.Errorf("chain %s: [%s%s] xpub carries parent fingerprint %08x, want 0 — the parent "+
-					"point is not on the md1 wire", chain, fp, originText, parsed.parentFP)
-			}
 
 			// D2a: the record's own two spellings.
 			slot, inRecord := recSlotOf[parsed.material]
@@ -465,6 +462,10 @@ func assertDescriptorsAgree(t *testing.T, name string, rec keyedConformanceRecor
 			} else {
 				seenGoSlot[goSlot] = true
 				gk := goKeys[goSlot]
+				if want := binary.BigEndian.Uint32(gk.ParentFingerprint[:]); parsed.parentFP != want {
+					t.Errorf("chain %s: [%s%s] xpub carries parent fingerprint %08x, the card %08x",
+						chain, fp, originText, parsed.parentFP, want)
+				}
 				if !gk.FingerprintPresent {
 					t.Errorf("chain %s: the Go expansion's @%d declares no fingerprint, so the "+
 						"record's [%s…] is bound to nothing", chain, goSlot, fp)

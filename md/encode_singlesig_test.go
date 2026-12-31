@@ -134,7 +134,7 @@ func TestEncodeSingleSigPayloadParity(t *testing.T) {
 			m := loadSinglesigMeta(t, set)
 			cc, pk, fp, origin, script := metaInputs(t, m)
 
-			got, err := EncodeSingleSig(cc, pk, fp, origin, script)
+			got, err := EncodeSingleSig(AccountKey{Key: [65]byte(append(append([]byte{}, cc[:]...), pk[:]...))}, fp, origin, script)
 			if err != nil {
 				t.Fatalf("EncodeSingleSig: %v", err)
 			}
@@ -172,7 +172,7 @@ func TestEncodeSingleSigStringEquality(t *testing.T) {
 		t.Run(set, func(t *testing.T) {
 			m := loadSinglesigMeta(t, set)
 			cc, pk, fp, origin, script := metaInputs(t, m)
-			got, err := EncodeSingleSig(cc, pk, fp, origin, script)
+			got, err := EncodeSingleSig(AccountKey{Key: [65]byte(append(append([]byte{}, cc[:]...), pk[:]...))}, fp, origin, script)
 			if err != nil {
 				t.Fatalf("EncodeSingleSig: %v", err)
 			}
@@ -199,7 +199,7 @@ func TestEncodeSingleSigRoundTrip(t *testing.T) {
 		t.Run(set, func(t *testing.T) {
 			m := loadSinglesigMeta(t, set)
 			cc, pk, fp, origin, script := metaInputs(t, m)
-			got, err := EncodeSingleSig(cc, pk, fp, origin, script)
+			got, err := EncodeSingleSig(AccountKey{Key: [65]byte(append(append([]byte{}, cc[:]...), pk[:]...))}, fp, origin, script)
 			if err != nil {
 				t.Fatalf("EncodeSingleSig: %v", err)
 			}
@@ -253,7 +253,7 @@ func scriptRoot(s ScriptKind) ScriptKind {
 func TestEncodeSingleSigEmptyOriginRejected(t *testing.T) {
 	m := loadSinglesigMeta(t, "singlesig_sh_wpkh")
 	cc, pk, fp, _, script := metaInputs(t, m)
-	if _, err := EncodeSingleSig(cc, pk, fp, nil, script); err == nil {
+	if _, err := EncodeSingleSig(AccountKey{Key: [65]byte(append(append([]byte{}, cc[:]...), pk[:]...))}, fp, nil, script); err == nil {
 		t.Error("empty origin accepted for sh-wpkh, want error")
 	}
 }
@@ -263,7 +263,7 @@ func TestEncodeSingleSigEmptyOriginRejected(t *testing.T) {
 func TestEncodeSingleSigTrBody(t *testing.T) {
 	m := loadSinglesigMeta(t, "singlesig_tr")
 	cc, pk, fp, origin, _ := metaInputs(t, m)
-	got, err := EncodeSingleSig(cc, pk, fp, origin, ScriptTr)
+	got, err := EncodeSingleSig(AccountKey{Key: [65]byte(append(append([]byte{}, cc[:]...), pk[:]...))}, fp, origin, ScriptTr)
 	if err != nil {
 		t.Fatalf("EncodeSingleSig(tr): %v", err)
 	}

@@ -622,9 +622,26 @@ func readNodeHead(r *bitReader, kiw uint8) (node, decodeFrame, error) {
 const (
 	tlvUseSitePathOverrides uint8 = 0x00
 	tlvFingerprints         uint8 = 0x01
-	tlvPubkeys              uint8 = 0x02
 	tlvOriginPathOverrides  uint8 = 0x03
+	tlvPubkeys              uint8 = 0x06
 )
+
+// isKnownTLV reports whether this release reads field t.
+func isKnownTLV(t uint8) bool {
+	switch t {
+	case tlvUseSitePathOverrides, tlvFingerprints, tlvOriginPathOverrides, tlvPubkeys:
+		return true
+	}
+	return false
+}
+
+// AccountKey is one account key as a keyed card holds it.
+type AccountKey struct {
+	// ParentFingerprint is the xpub's own parent fingerprint; zero is not known.
+	ParentFingerprint [4]byte
+	// Key is the 32-byte chain code, then the 33-byte compressed public key.
+	Key [65]byte
+}
 
 type idxUseSite struct {
 	idx  uint8
@@ -635,8 +652,9 @@ type idxFP struct {
 	fp  [4]byte
 }
 type idxPub struct {
-	idx  uint8
-	xpub [65]byte
+	idx      uint8
+	parentFP [4]byte
+	xpub     [65]byte
 }
 type idxOrigin struct {
 	idx  uint8
@@ -736,7 +754,7 @@ func readTLVEntry(r *bitReader, kiw uint8, n uint8, section *tlvSection, haveLas
 	}
 	// An unknown field of no bits is still an unknown field (tlv.rs): only a
 	// known one may not be empty.
-	if bitLen == 0 && t <= tlvOriginPathOverrides {
+	if bitLen == 0 && isKnownTLV(t) {
 		return false, errEmptyTLV
 	}
 	switch t {
@@ -914,6 +932,14 @@ func readPubkeys(r *bitReader, bitLen int, kiw uint8, n uint8, t uint8) ([]idxPu
 			if err != nil {
 				return err
 			}
+			var parentFP [4]byte
+			for i := range parentFP {
+				v, err := r.read(8)
+				if err != nil {
+					return err
+				}
+				parentFP[i] = uint8(v)
+			}
 			var xpub [65]byte
 			for i := range xpub {
 				v, err := r.read(8)
@@ -924,7 +950,7 @@ func readPubkeys(r *bitReader, bitLen int, kiw uint8, n uint8, t uint8) ([]idxPu
 			}
 			haveLast = true
 			last = idx
-			entries = append(entries, idxPub{idx: idx, xpub: xpub})
+			entries = append(entries, idxPub{idx: idx, parentFP: parentFP, xpub: xpub})
 		}
 		return nil
 	}()

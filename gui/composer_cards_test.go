@@ -30,7 +30,7 @@ func composerCardFixture(t *testing.T) (st *composerState, template, keyed []str
 	st = &composerState{list: list, reg: &seedRegistry{}}
 	st.assigned = make([]composerAssignment, len(xpubs))
 	st.sources = make([]composerSource, len(xpubs))
-	pub := map[uint8][65]byte{}
+	pub := map[uint8]md.AccountKey{}
 	fps := map[uint8][4]byte{}
 	for i, x := range xpubs {
 		origin := composerTestOrigin(2, uint32(i))
@@ -40,14 +40,11 @@ func composerCardFixture(t *testing.T) (st *composerState, template, keyed []str
 			src: i, account: uint32(i), origin: origin,
 			fingerprint: fp, fpPresent: true, xpub: x,
 		}
-		cc, pk, _, err := decodeXpubBytes(x)
+		key, err := accountKeyFromXpub(x)
 		if err != nil {
-			t.Fatalf("decodeXpubBytes(%s): %v", x[:12], err)
+			t.Fatalf("accountKeyFromXpub(%s): %v", x[:12], err)
 		}
-		var b [65]byte
-		copy(b[0:32], cc[:])
-		copy(b[32:65], pk[:])
-		pub[uint8(i)] = b
+		pub[uint8(i)] = key
 		fps[uint8(i)] = fp
 	}
 

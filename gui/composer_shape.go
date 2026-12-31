@@ -59,6 +59,8 @@ func composerRefusalBody(err error) (string, bool) {
 		return composerCopyRefuseLegacyShape(), true
 	case errors.Is(err, md.ErrComposeTooManySlots):
 		return composerCopyRefuseSlotCap(), true
+	case errors.Is(err, md.ErrCardTooLong):
+		return composerCopyRefuseCardTooLong(), true
 	// §8v IS the body for this condition, and without the arm composerShowRefusal
 	// drew the codec's own text -- "md: compose: two slots declare the same
 	// origin without two distinct fingerprints ... slots @0 and @1" -- an

@@ -163,12 +163,12 @@ func presentCardKeys(slots []md.ExpandedKey, cards []mk.Card) []md.ExpandedKey {
 			if ok, err := slotMatchesCard(keys[i], c); err != nil || !ok {
 				continue
 			}
-			cc, pk, _, err := decodeXpubBytes(c.Xpub)
+			k, err := accountKeyFromXpub(c.Xpub)
 			if err != nil {
 				continue
 			}
-			copy(keys[i].Xpub[:32], cc[:])
-			copy(keys[i].Xpub[32:], pk[:])
+			keys[i].Xpub = k.Key
+			keys[i].ParentFingerprint = k.ParentFingerprint
 			keys[i].XpubPresent = true
 			break
 		}

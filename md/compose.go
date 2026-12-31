@@ -476,7 +476,7 @@ func (c Composed) TemplateID() ([16]byte, error) { return WalletDescriptorTempla
 // required) and optional fingerprints (added to, or replacing, the ones the
 // declarations carried), producing the KEYED form. It is what Rust's MANIFEST
 // binding did to make the keyed_compose_* vectors.
-func (c *Composed) Bind(pubkeys map[uint8][65]byte, fingerprints map[uint8][4]byte) error {
+func (c *Composed) Bind(pubkeys map[uint8]AccountKey, fingerprints map[uint8][4]byte) error {
 	n := int(c.d.n)
 	if len(pubkeys) != n {
 		return fmt.Errorf("md: compose: Bind needs a key for each of %d slots, got %d", n, len(pubkeys))
@@ -506,11 +506,11 @@ func (c *Composed) Bind(pubkeys map[uint8][65]byte, fingerprints map[uint8][4]by
 		if !ok {
 			return fmt.Errorf("md: compose: Bind has no key for slot @%d", i)
 		}
-		if j, dup := seen[x]; dup {
+		if j, dup := seen[x.Key]; dup {
 			return RepeatedKeyMaterialError{A: uint8(j), B: uint8(i)}
 		}
-		seen[x] = i
-		pubs[i] = idxPub{idx: uint8(i), xpub: x}
+		seen[x.Key] = i
+		pubs[i] = idxPub{idx: uint8(i), parentFP: x.ParentFingerprint, xpub: x.Key}
 	}
 	c.d.tlv.pubkeys = pubs
 	c.d.tlv.pubPresent = true

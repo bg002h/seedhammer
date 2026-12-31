@@ -24,7 +24,7 @@
   ],
   "repo": "descriptor-mnemonic",
   "remote": "git@github.com:bg002h/descriptor-mnemonic.git",
-  "commit": "dca903fc4ff0954ff81fddf5d7e34582e72d9cf8",
+  "commit": "bf2a27a24feb7029cf01bf31a7acc233f498b292",
   "commit_on_branch": "HEAD",
   "path": "crates/md-codec/tests/vectors",
   "files": [
@@ -35,6 +35,6 @@
   ],
   "file_count": 1,
   "vectors": 1,
-  "recorded_at": "2026-12-22",
+  "recorded_at": "2026-12-31",
   "repo_clean_when_recorded": true
 }

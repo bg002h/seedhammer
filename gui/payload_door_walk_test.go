@@ -57,11 +57,11 @@ import (
 // ("record N ... an md1/mk1 this tool could not decode").
 const (
 	f76Md1CardPayload    = "testdata/f76_md1_card_payload.bin"
-	f76Md1CardSHA256     = "d3c61920d4123811076fee0f00dfda5eb717799a8b73098304983ace8b467fd9"
+	f76Md1CardSHA256     = "0f7dd4f924e11131cc2fa292a7815088fd2082ba829c190892f9ddbd1c3d8b5b"
 	f76Mk1CardPayload    = "testdata/f76_mk1_card_payload.bin"
 	f76Mk1CardSHA256     = "55be5a00eaa1db4951d44fde480120864fdaeff2d6f04e53b9c0909626636cc9"
 	f76Md1PartialPayload = "testdata/f76_md1_partial_payload.bin"
-	f76Md1PartialSHA256  = "cc20e3aaa38575d7df9d57836245a27beefb4bbc773e96d76ca5ab8022388667"
+	f76Md1PartialSHA256  = "f6693834baf4c89258f2fe3e784690a31a0f958454720bac2ede4c8bc22f5382"
 )
 
 // f76Session opens a committed container the way the firmware does, checks it

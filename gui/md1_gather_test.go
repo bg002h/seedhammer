@@ -14,12 +14,12 @@ import (
 // generator). They reassemble → expand → expandOK, so a complete set drives the
 // gather-completion handler into the descriptor display + address verify.
 var wshSortedmultiChunks = []string{
-	"md1pegj3pgqyzfdsssj5qqcy8pzrqhesksgqn3hw5lt0w5m4n2uq90pudh6qvhd8qusvtqmccf9d5pctq2ym7",
-	"md1pegj3pg9rs62h702xp00nsr2eqd3v6vhn94qjqz6nvwqp6jw229udylxtp8fckj4kg2sq6rljsglhdk33v",
-	"md1pegj3pgtmdhfh33ycuycu3qu3pkfnaws90ydgw8077emx6mdzxnq5gkvhycxa63stvzrsr63mhw8xh28x6",
-	"md1pegj3pgd784qn4vjsq2audecz9szyxt2msjlmctfl6fwwpmfqkgsyf6a9dqvexrhd64tsd4tdn8khzmqyc",
-	"md1pegj3pg39wp2scf4ay49dnfyfexla978rzqk6jtw6hmc23wcj7q3vxkk2mu688zd3d8mgze458esaqt8rn",
-	"md1pegj3pghzs97mj2pluyrwm4y5ervtufw6xvyc2myagsmnnzagr8w6ruw78skndgl6vhgdq5l74t",
+	"md1pkke33gqyzfdsssj5qqcy8pzrqhesksgqn3hw5lt0w5m4n2uqd08uqqqqqqrd7sr9mfc8yrq5num2m5c888zp",
+	"md1pkke33gxcx73cd9tl84rqhhecp4vsxckdxtej6sfqpdfk8qqaf899z7xj0n9sn5utf2my9gqccwt99scgvrj0",
+	"md1pkke33gtmdhfh33ycuycu3qu3pkfnaws90ydqqqqqqzr3mlhkwekkmg35c9z9n9exphw5vzcun3s797jlxcnu",
+	"md1pkke33g0qsulr6sf6kfgq9w7xuupzcpzr94dcf0au95layh8qa5stygzyawjksxvnpmka24cn5rzzun4h4h7d",
+	"md1pkke33g39wp2scf4ay5qqqqqqftv6fzwfhlf03ccs9k5jmk477z5tkyhsytp44jklx3ecnvgj50z2aeekdu4r",
+	"md1pkke33ghf7m3gzlde9ql7zphd6j2v3k97yhdrxzv9djw5gdee3w5pnhdp780rctfks6qwxs0tgs2y4d",
 }
 
 // loadChunkedVectorString returns the chunk-format md1 string from a vendored
@@ -137,19 +137,19 @@ func TestGatheredDescriptorFlowUnsupported(t *testing.T) {
 }
 
 // tamperedCSIDChunks is the same 6-chunk wsh(sortedmulti) set but stamped with a
-// consistent-but-WRONG chunk-set-id (header csid 0xce33a vs the real 0x944a2).
+// consistent-but-WRONG chunk-set-id (header csid 0xce33a vs the real 0x6b663).
 // The exact value is irrelevant — only that it is internally consistent across
 // all chunks yet differs from the csid re-derived from the descriptor. It passes
 // per-chunk BCH and the version/csid/count consistency check, so reassembly
 // reaches the integrity gate where the re-derived csid won't match →
 // ErrChunkSetIDMismatch.
 var tamperedCSIDChunks = []string{
-	"md1puuvapgqyzfdsssj5qqcy8pzrqhesksgqn3hw5lt0w5m4n2uq90pudh6qvhd8qusvtqmc9phym9vj3gpjn",
-	"md1puuvapg9rs62h702xp00nsr2eqd3v6vhn94qjqz6nvwqp6jw229udylxtp8fckj4kg2sq8tdmlvtwu55cp",
-	"md1puuvapgtmdhfh33ycuycu3qu3pkfnaws90ydgw8077emx6mdzxnq5gkvhycxa63stvzrs7jrjc2nlxgz0h",
-	"md1puuvapgd784qn4vjsq2audecz9szyxt2msjlmctfl6fwwpmfqkgsyf6a9dqvexrhd64tssaeyurzwne9d4",
-	"md1puuvapg39wp2scf4ay49dnfyfexla978rzqk6jtw6hmc23wcj7q3vxkk2mu688zd3d8mgl38agayy3fz27",
-	"md1puuvapghzs97mj2pluyrwm4y5ervtufw6xvyc2myagsmnnzagr8w6ruw78sknd75vgptecnz4wr",
+	"md1puuvapgqyzfdsssj5qqcy8pzrqhesksgqn3hw5lt0w5m4n2uqd08uqqqqqqrd7sr9mfc8yrqk05l3ssgw43zu",
+	"md1puuvapgxcx73cd9tl84rqhhecp4vsxckdxtej6sfqpdfk8qqaf899z7xj0n9sn5utf2my9gq6yx07w5gp74jj",
+	"md1puuvapgtmdhfh33ycuycu3qu3pkfnaws90ydqqqqqqzr3mlhkwekkmg35c9z9n9exphw5vzc70e59w6zk5wnp",
+	"md1puuvapg0qsulr6sf6kfgq9w7xuupzcpzr94dcf0au95layh8qa5stygzyawjksxvnpmka24c3gtxehh978p7s",
+	"md1puuvapg39wp2scf4ay5qqqqqqftv6fzwfhlf03ccs9k5jmk477z5tkyhsytp44jklx3ecnvgsg8x3kafll247",
+	"md1puuvapghf7m3gzlde9ql7zphd6j2v3k97yhdrxzv9djw5gdee3w5pnhdp780rctfks55qu5pv5hv23e",
 }
 
 // TestGatheredDescriptorFlowCSIDMismatch: a tampered (consistent-wrong-csid) set

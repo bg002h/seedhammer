@@ -12,16 +12,16 @@ import (
 // uses, so a disagreement between the two implementations shows up here as well
 // as in the shared vector:
 //
-//	md1pesneqs...  chunk_set_id 623858, chunks 0,1,2 of 3
-//	md1p6d0h3g... chunk_set_id 682991, chunk  0    of 6
+//	md1p33ceqs...  chunk_set_id 101938, chunks 0,1,2 of 3
+//	md1pukxvpg... chunk_set_id 831896, chunk  0    of 6
 //	md1yqpqq...    NOT chunked, decodes on its own
 //	mk1qpzg69p...  a complete 2-chunk mk1 card (74565)
 //	mk1qpykrep...  chunk 0 of a 2-chunk mk1 card (153721)
 const (
-	tMD1A      = "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq"
-	tMD1B      = "md1pesneqs8pusqatalqfsc7nhxk93d94t27rwdzt8rvqjkkeg9pdvc7zkehdh4cklu"
-	tMD1C      = "md1pesneqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4g26xfap6qtaefe"
-	tMD1Other  = "md1p6d0h3gqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g27rck0vf5y4ydhf5fwltsu3f2m867ctprk"
+	tMD1A      = "md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk"
+	tMD1B      = "md1p33ceqsy94ms7gqw47lsycv0fmntzckj6440phx39n3kqfttv5zskkjr2r6y45lcqax"
+	tMD1C      = "md1p33ceqsgq9fat27l2sc9n3pdxa5hc4ggerjvn0dl5ag9ktn2k4gm4h5tt04rh7yd"
+	tMD1Other  = "md1pukxvpgqyz80tcggqpsgwzyxp0nzdx5fvq25xmtjfzgnpx0g670cqqqqqq9nmzdp9frd6dzgrc4d9ljkmuaul"
 	tMD1Single = "md1pqqgqpsqw3qj3kpgceney"
 	tMK1A      = "mk1ppzg69pqpcq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k5dvuamw3zatjhuw"
 	tMK1B      = "mk1ppzg69ppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uwje5l4wv2xvcs55r3l5"
@@ -74,7 +74,7 @@ func TestTheCompleteSetIsConfirmed(t *testing.T) {
 // COMPLETE card as unconfirmed -- the R1-I2 shape.
 func TestGroupingIsByChunkSetIDNotByHRPAlone(t *testing.T) {
 	eq(t, MDMKUnconfirmed([]string{tMD1A, tMD1B, tMD1C, tMD1Other}), []int{3},
-		"the complete 623858 set must confirm beside a stray chunk of 682991")
+		"the complete 101938 set must confirm beside a stray chunk of 831896")
 }
 
 // R1-I2 the other way round: filter the ITERATION, never the indices. A walk

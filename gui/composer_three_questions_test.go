@@ -102,11 +102,11 @@ func TestAWalletOfTwoCoinTypesSaysSo(t *testing.T) {
 func TestInspectAsksWhetherTwoSlotsHoldOneKey(t *testing.T) {
 	// wsh(or_i(pk(@0),and_v(v:pk(@1),older(144)))) with one key at @0 and @1. No
 	// encoder writes such a card, so package md's own split made it.
-	keyed := strings.Fields("md1pmt2c3qqypfdsssj5qqcyexz3xdxz4cqqqqzgqhsn02m0h0lam06ec2uzgyqsn6z6v40z4c5x7 " +
-		"md1pmt2c3qy3yyc5z5tpwxqergd3c8g7ruszzg3rysjjvfeg9y4zktpd9chs82fcxsq5r4et2wgfv " +
-		"md1pmt2c3qg55tc6f7vkzwn3d9tvs4q0dkax7xynrsnrjyrjyxex046q4u3cszyg0yvhgpel8q3n8 " +
-		"md1pmt2c3qvsnzs23v9ccrydpk8qarc0jqgfzyvjz2f389q5j52ev95hz7qaf89q8gyn3g43qeydz " +
-		"md1pmt2c3qj30rf8ejcf6w954djz5pakm5mccjvwzvwgswgsmye7hgzhjxqxmyxu4h2mpghh")
+	keyed := strings.Fields("md1p698q3qqypfdsssj5qqcyexz3xdxz4cqqqqzgqhsn02m0h0lam06ec6u2gqqqq0cvrmm793rxq7 " +
+		"md1p698q3qyqqyq3zgf3g9gkzuvpjxsmrsw3u8eqyy3zxfp9ycnjs2f29vkz6t30qcknq8m0mts66a " +
+		"md1p698q3qf6jw229udylxtp8fckj4kg2s8kmwn0rzf3cf3ezpezrvn86aq27guqq4yqkdlc3k20g5 " +
+		"md1p698q3qvqqqqgpzysnzs23v9ccrydpk8qarc0jqgfzyvjz2f389q5j52ev95hz6yv5zwtrk78j0 " +
+		"md1p698q3qncr4yu55tc6f7vkzwn3d9tvs4q0dkax7xynrsnrjyrjyxex046q4u3set68tkptfepgd")
 	_, keys, err := md.ExpandWalletPolicyChunks(keyed)
 	if err != nil {
 		t.Fatal(err)

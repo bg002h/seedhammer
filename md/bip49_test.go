@@ -36,9 +36,9 @@ var canonicalShapes = []canonicalShape{
 	{
 		shape: "pkh",
 		keyed: []string{
-			"md1p553wssqyq8dvsssqrpqtgrnchdq592pq76f0qepgngqygax8av3les3x4rdqd40",
-			"md1p553wss8lwfqhe20akwwlr0zzv3jyt0y575x3zjryphwny3pl8san4mplhf8v2h9",
-			"md1p553wssglafdzrw5720p4w2akd0uv95fwpl0csnhwffxrna7j7se90lf8wqgrv0u",
+			"md1pex28ssqyq8dvsssqrpqtgrnchdq5d29qqqqqqq8kjtcxg2y6qpz8fm27w8l7cpjf7s",
+			"md1pex28ssx8adlhystu487m8803h3pxgez9hj202rg3fpjqmhfjgslnctpggzxqtwrulv",
+			"md1pex28ssglafdzrw5720p4w2akd0uv95fwpl0csnhwffxrna7j7sp7d756gqgftjl",
 		},
 		pathless:         []string{"md1pacdqsqqyqpqqxzqg8ss909wsafx7"},
 		origin:           []uint32{44, 0, 0},
@@ -49,9 +49,9 @@ var canonicalShapes = []canonicalShape{
 	{
 		shape: "wpkh",
 		keyed: []string{
-			"md1pean9ssqyq802gggqpsq95peutks2z4qsjjn5z4jrwwujkrfcn5x7u88nrnyrygv",
-			"md1pean9ss99gtpr98q8s808l6szjkxjt6r83rk2jg0cqns0f30mtxq4agmphnztunt",
-			"md1pean9ssgym4fkca3cxteqm6kacqcp59u7xtxux3d5d847wsf4xclsk42kngjkxqx",
+			"md1plmxzssqyq802gggqpsq95peutks2x4zsqqqqqqy55aq4vsmnhy4s6j40htjz6gcz6k",
+			"md1plmxzss9cn5j59s3jnsrcrhnlagpftrf9apnc3m9fy8uqfc85cha4nc5ht24nzp7mkm",
+			"md1plmxzssgym4fkca3cxteqm6kacqcp59u7xtxux3d5d847wsf4xc94ng595puywp4",
 		},
 		pathless:         []string{"md1p65tgsqqyqpqqxqq53gxhz8hrtxe5"},
 		origin:           []uint32{84, 0, 0},
@@ -62,9 +62,9 @@ var canonicalShapes = []canonicalShape{
 	{
 		shape: "tr keypath",
 		keyed: []string{
-			"md1plw82qsqyq80tgggqpsypdqw0za5zs4gyvvx50yl5crq33f5jyg03fx3ckv56q3l",
-			"md1plw82qs8drucqwkkpkaj9drq7gdsc3l9wlszptrz4qxsvz0z3gsu2strmquxt4fm",
-			"md1plw82qsfwghwvpfq2c69r5vdqf0gtecep0y083eszd5c56cmc0k346extqcclcmm",
+			"md1pmv96ssqyq80tgggqpsypdqw0za5z34g5qqqqqqrrp4re8axqcyv2dn0l3jxe4qf0tt",
+			"md1pmv96ssyjyfk37vq8ttqmwezk3s0yxcvgljh0cpq4332srgxp83g5gxyr9vvc97rh4u",
+			"md1pmv96ssfwghwvpfq2c69r5vdqf0gtecep0y083eszd5c56cmc0kvdv4g9ma7ftd5",
 		},
 		pathless:         []string{"md1pcdqaqqqyqpqqxqstu53thaa6mh9a"},
 		origin:           []uint32{86, 0, 0},
@@ -75,9 +75,9 @@ var canonicalShapes = []canonicalShape{
 	{
 		shape: "sh(wpkh)",
 		keyed: []string{
-			"md1plzqpqsqyq8d3sssqrqcq95peutks2z4qsm42udj6urs2p24cgvjc05td4yxtqqmq7",
-			"md1plzqpqsx0ulxhdsaepyp4lzy705l3hpr6ngre0m9s9u0ng7y3kg8s08uejgevfy380",
-			"md1plzqpqst4dr4w8mycd8alkeau4dhntqex7y8vcs34d024jwwsq3qtfrt8fltl9d",
+			"md1plfwcssqyq8d3sssqrqcq95peutks2x4zsqqqqqqxa2hrvkhquzs246snlxvysynpz7",
+			"md1plfwcss9cgvjule7dwmpmjzgrt7yfulflrwz84xs8jlktqtclx3ufr2nds2tje8yuax",
+			"md1plfwcssfjpa6k36hrajvxn7lmv772kme4svn0zrkvgg6kh42e88gqtee3wew524y32",
 		},
 		pathless:         []string{"md1p72umqqqyqpqqxpsqqp0rf3r2ggg9vk"},
 		origin:           []uint32{49, 0, 0},
@@ -88,10 +88,10 @@ var canonicalShapes = []canonicalShape{
 	{
 		shape: "wsh(multi)",
 		keyed: []string{
-			"md1p4t77qcqypfdsssj5qqcyxppg4cyja6p372zc9gwrh7h9q2hyxs7s5yl6smtcxjz9su3jc7dpjyfg7r",
-			"md1p4t77qcxem7sgluxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anzstahr692d657ch",
-			"md1p4t77qct5n4shwf72wvkp39rllcf36szwcer8h73mk4csl2yu529qqleaqk0gwfmsq7pad9tzzelh8x",
-			"md1p4t77qcv7cmsyjgffgkpqmffa5k8pmzr2lxjzma0qfygnue7d40v4943v82ujlhrqqmsugupwwlp376",
+			"md1pe8rfqcqypfdsssj5qqcyxppf4c5sqqqqqqhwsv0jskp2rsal4egz4ep5859p875x67psyknkujqgmzf0q",
+			"md1pe8rfqcxgghvalgy07r0ck4wcczrgalt7lhxlg0x6vnl4rdcjgnpya7k5edv487ph7e3gs7jv7st75lfdv",
+			"md1pe8rfqct5n4shwf72vqqqqqqn9svfgll7zvw5qnkxgeal5wa4wy86389z3gq870g9n6rs9wen273zstzps",
+			"md1pe8rfqcd8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m3sqgg75yh0kdx8qh",
 		},
 		pathless:         []string{"md1pkuj2sqqyppqqxppsg2afwe00fe5daf5"},
 		origin:           []uint32{48, 0, 0, 2},
@@ -102,10 +102,10 @@ var canonicalShapes = []canonicalShape{
 	{
 		shape: "wsh(sortedmulti)",
 		keyed: []string{
-			"md1pnn5xscqypfdsssj5qqcy8ppg4cyja6p372zc9gwrh7h9q2hyxs7s5yl6smtcxjz9swggm909ue06cw",
-			"md1pnn5xscxem7sgluxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anzspgp4s865a8cez",
-			"md1pnn5xsct5n4shwf72wvkp39rllcf36szwcer8h73mk4csl2yu529qqleaqk0gwfmsq55tm0fjm7v3xn",
-			"md1pnn5xscv7cmsyjgffgkpqmffa5k8pmzr2lxjzma0qfygnue7d40v4943v82ujlhrqq3927kr7hcjhl0",
+			"md1ps9tuqcqypfdsssj5qqcy8ppf4c5sqqqqqqhwsv0jskp2rsal4egz4ep5859p875x67ps98wkjgwl38y33",
+			"md1ps9tuqcxgghvalgy07r0ck4wcczrgalt7lhxlg0x6vnl4rdcjgnpya7k5edv487ph7e3geqh2crpdk7sje",
+			"md1ps9tuqct5n4shwf72vqqqqqqn9svfgll7zvw5qnkxgeal5wa4wy86389z3gq870g9n6rsvsu4vdm3j2m79",
+			"md1ps9tuqcd8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m3sqpkmjzy99087lz",
 		},
 		pathless:         []string{"md1pk73dsqqyppqqxppcg2wvsdx779tpnzy"},
 		origin:           []uint32{48, 0, 0, 2},
@@ -116,10 +116,10 @@ var canonicalShapes = []canonicalShape{
 	{
 		shape: "sh(wsh(multi))",
 		keyed: []string{
-			"md1p572tscqypfdsss3cqpsvyxppg4cyjhz47jmhnyushpvnthmp2ylyas5s793mlr6cseaemvayqfvkpj",
-			"md1p572tsc8cwxcv9xxflaleecqxmdye94h369dtnp426a5vns66pgn9nxtqzvwm2fn0s6fy47e4q0wc67",
-			"md1p572tscf87yzysted2kh36mdj8ng7syck5h5pvl58k7jnr3pvvz28jl6usfpxe6z9qy3fuwu9lrv2wu",
-			"md1p572tscwdctxs87a6qlgs6g3gs89q3d4hz2868e7tgl5h4a3p24qu6ncllh9pc4hyq2pfu5wm0lhz26",
+			"md1p7lzwscqypfdsss3cqpsvyxppf4c5sqqqqqq4c405kaue8y9cty6a7c238e8v9y83vwlcw93nc5lcypjyn",
+			"md1p7lzwscy0tru8rvxznryl7luuuqrdkjvj6mcazk4es64dw6xfcddq5fjen9spx8d4yehcu3whelymju5sq",
+			"md1p7lzwscf87yzysted25qqqqqq4uwkmv3u685px949aqt8apah55cugtrqj3uh7hyzgfkg0r9r09t7pzluw",
+			"md1p7lzwsc0gg4xu9ngrlwaq05gdyg5grjsgk6m39rarul9506t67cs42swdfu0lmjsu2mjqs7cxca5gpgycp",
 		},
 		pathless:         []string{"md1pnzh3sqqyppqqxpsscy9qty55usjm60tpk"},
 		origin:           []uint32{48, 0, 0, 1},
@@ -130,10 +130,10 @@ var canonicalShapes = []canonicalShape{
 	{
 		shape: "sh(wsh(sortedmulti))",
 		keyed: []string{
-			"md1pcu2eqcqypfdsss3cqpsvy8ppg4cyjhz47jmhnyushpvnthmp2ylyas5s793mlr6cs02mmp4kzh3xm9",
-			"md1pcu2eqc8cwxcv9xxflaleecqxmdye94h369dtnp426a5vns66pgn9nxtqzvwm2fn0se8g52qxh8dlqk",
-			"md1pcu2eqcf87yzysted2kh36mdj8ng7syck5h5pvl58k7jnr3pvvz28jl6usfpxe6z9q8l9a69kgt0d55",
-			"md1pcu2eqcwdctxs87a6qlgs6g3gs89q3d4hz2868e7tgl5h4a3p24qu6ncllh9pc4hyqf09aqhgch59sj",
+			"md1phrdqqcqypfdsss3cqpsvy8ppf4c5sqqqqqq4c405kaue8y9cty6a7c238e8v9y83vwlcz2tk39sx5skmn",
+			"md1phrdqqcy0tru8rvxznryl7luuuqrdkjvj6mcazk4es64dw6xfcddq5fjen9spx8d4yehc66ry5xwd2uva9",
+			"md1phrdqqcf87yzysted25qqqqqq4uwkmv3u685px949aqt8apah55cugtrqj3uh7hyzgfkgfggszupgez83t",
+			"md1phrdqqc0gg4xu9ngrlwaq05gdyg5grjsgk6m39rarul9506t67cs42swdfu0lmjsu2mjqk4444y77egu4y",
 		},
 		pathless:         []string{"md1per8vsqqyppqqxpssuy9q9wk9gq0hctkpc"},
 		origin:           []uint32{48, 0, 0, 1},
@@ -279,9 +279,9 @@ func TestShWpkhEntryNeedsExactlyOneChild(t *testing.T) {
 // A card that says another path keeps it: md's cards for m/49'/1'/1'.
 func TestShWpkhExplicitOtherPathIsKept(t *testing.T) {
 	keyed := []string{
-		"md1pe5w6ssqyq8d33cuqqcxqpdqw0za5zs4gy2qk2ks0s9y0he6fwxtq5xadcjuhwhh9l",
-		"md1pe5w6ssylkp9wwm3cqvqzu0agvm2qlxkl5zd6rtygpkutgnsxzmxgc96t6mg3px3j4",
-		"md1pe5w6ssgc6ssjhpnxnr9tnu9qux6ptjuqwfkcx66jcdz22keqqwrpzzntf943zy",
+		"md1p68n3qsqyq8d33cuqqcxqpdqw0za5z34g5qqqqqqzs9j45rupfra7wqsmfhkzdrfsym",
+		"md1p68n3qsxfwxtplvz2uahrsqcq9cl6sek5p7ddlgym5xkgsrdck38qvyrppdlchl84tt",
+		"md1p68n3qsgkejvdggftsenf3j4e7zswrdq4ewq8ymvrddfvx399tvsqh0386gvkhkehg",
 	}
 	const keyless = "md1ps2ujqqqyq8d33cuqqcxqqe5h9q4fwfq53u"
 	const templateID = "6a20808f307d122a21916d788ce233e0"

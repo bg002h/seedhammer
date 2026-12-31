@@ -32,9 +32,9 @@ func hashlockCard(t *testing.T, kind md.HashKind, b byte, keyed bool) []string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		pub, fps := map[uint8][65]byte{}, map[uint8][4]byte{}
+		pub, fps := map[uint8]md.AccountKey{}, map[uint8][4]byte{}
 		for _, k := range keys {
-			pub[k.Index], fps[k.Index] = k.Xpub, k.Fingerprint
+			pub[k.Index], fps[k.Index] = md.AccountKey{ParentFingerprint: k.ParentFingerprint, Key: k.Xpub}, k.Fingerprint
 		}
 		if err := c.Bind(pub, fps); err != nil {
 			t.Fatal(err)

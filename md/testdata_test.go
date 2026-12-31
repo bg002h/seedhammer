@@ -141,6 +141,7 @@ type jsonTLV struct {
 	UseSitePathOverrides []json.RawMessage `json:"use_site_path_overrides"`
 	Fingerprints         []json.RawMessage `json:"fingerprints"`
 	Pubkeys              []json.RawMessage `json:"pubkeys"`
+	ParentFingerprints   []json.RawMessage `json:"parent_fingerprints"`
 	OriginPathOverrides  []json.RawMessage `json:"origin_path_overrides"`
 	Unknown              []json.RawMessage `json:"unknown"`
 }
@@ -388,6 +389,22 @@ func buildTLV(t *testing.T, jt jsonTLV) tlvSection {
 			var xpub [65]byte
 			copy(xpub[:], arr)
 			s.pubkeys = append(s.pubkeys, idxPub{idx: idx, xpub: xpub})
+		}
+		if len(jt.ParentFingerprints) != len(s.pubkeys) {
+			t.Fatalf("%d parent fingerprints for %d keys", len(jt.ParentFingerprints), len(s.pubkeys))
+		}
+		for i, e := range jt.ParentFingerprints {
+			var pair [2]json.RawMessage
+			mustJSON(t, e, &pair)
+			var idx uint8
+			mustJSON(t, pair[0], &idx)
+			var hexstr string
+			mustJSON(t, pair[1], &hexstr)
+			fb, err := hex.DecodeString(hexstr)
+			if err != nil || len(fb) != 4 || idx != s.pubkeys[i].idx {
+				t.Fatalf("bad parent fingerprint %d %q", idx, hexstr)
+			}
+			copy(s.pubkeys[i].parentFP[:], fb)
 		}
 	}
 	if jt.OriginPathOverrides != nil {

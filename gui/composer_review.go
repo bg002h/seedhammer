@@ -89,8 +89,8 @@ func composerInvariantViolation(st *composerState) bool {
 //
 // IT COMPARES KEY MATERIAL, NOT THE XPUB STRING (fable review r0 I-2). One
 // key has many serialisations: depth and parent fingerprint are header fields
-// an exporter chooses, and `md descriptor` itself prints a re-serialised form
-// with a ZERO parent fingerprint (F-611). So an operator who copies an xpub
+// an exporter chooses, and a card made from a key of unknown parent gives back
+// one with a ZERO parent fingerprint. So an operator who copies an xpub
 // off host output into a `key:` record, or onto an mk1 card, hands the device
 // the same key spelled differently -- and the string comparison this replaced
 // saw two keys. Measured: a "2-of-3" built that way was spent on Core v31.1
@@ -287,6 +287,9 @@ func composerMappingLines(st *composerState) []string {
 	// declarations neither this device nor mk can verify. Printing the origin
 	// without this sentence would imply a check that was never run.
 	lines = append(lines, "", "This device cannot confirm a key was derived at the origin it declares.")
+	if body := composerNoFingerprintBody(st); body != "" {
+		lines = append(lines, "", body)
+	}
 	for i := range st.assigned {
 		if body := composerOriginWarning(st, i); body != "" {
 			lines = append(lines, "", body)
@@ -299,6 +302,23 @@ func composerMappingLines(st *composerState) []string {
 		lines = append(lines, "", composerCopyPersonInTwoPaths())
 	}
 	return lines
+}
+
+// composerNoFingerprintBody names the seated slots whose card states no master
+// fingerprint (00000000 means not known), or is "" when there is none.
+func composerNoFingerprintBody(st *composerState) string {
+	var slots []string
+	for i, a := range st.assigned {
+		if a.src >= 0 && (!a.fpPresent || a.fingerprint == [4]byte{}) {
+			slots = append(slots, fmt.Sprintf("@%d", i))
+		}
+	}
+	if len(slots) == 0 {
+		return ""
+	}
+	names := strings.Join(slots, ", ")
+	return "No fingerprint for " + names + ". A signing device finds its own key by it: " +
+		"with the full policy md1 alone no device could sign for " + names + "."
 }
 
 // composerOriginText renders an origin the way a card writes it, with `'` for

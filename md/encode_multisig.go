@@ -43,16 +43,17 @@ const (
 )
 
 // MultisigCosigner is one parsed PUBLIC cosigner key. ChainCode‖CompressedPubkey
-// form the 65-byte Pubkeys TLV entry. Fingerprint is emitted only if FpPresent
+// form the Pubkeys TLV entry with ParentFingerprint. Fingerprint is emitted only if FpPresent
 // (the T6b card is fp-ABSENT, so an always-fp encoder would not byte-match it).
 // Origin is the RAW BIP-32 origin used in OriginDivergent mode (ignored in
 // OriginShared mode); RAW = Hardened flag + bare value, the PathComponent form.
 type MultisigCosigner struct {
-	ChainCode        [32]byte
-	CompressedPubkey [33]byte
-	Fingerprint      [4]byte
-	FpPresent        bool
-	Origin           []PathComponent
+	ChainCode         [32]byte
+	CompressedPubkey  [33]byte
+	ParentFingerprint [4]byte // the xpub's own; zero is not known
+	Fingerprint       [4]byte
+	FpPresent         bool
+	Origin            []PathComponent
 }
 
 // EncodeMultisigRequest is the EncodeMultisig parameter struct. K is the
@@ -151,7 +152,7 @@ func EncodeMultisig(req EncodeMultisigRequest) (out []string, slots []SlotInfo, 
 		var xpub [65]byte
 		copy(xpub[:32], c.ChainCode[:])
 		copy(xpub[32:], c.CompressedPubkey[:])
-		pubkeys[i] = idxPub{idx: uint8(i), xpub: xpub}
+		pubkeys[i] = idxPub{idx: uint8(i), parentFP: c.ParentFingerprint, xpub: xpub}
 		if c.FpPresent {
 			fps = append(fps, idxFP{idx: uint8(i), fp: c.Fingerprint})
 		}

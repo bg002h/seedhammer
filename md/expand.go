@@ -61,6 +61,8 @@ type ExpandedKey struct {
 	FingerprintPresent bool
 	Xpub               [65]byte // 32B chain code ‖ 33B compressed pubkey
 	XpubPresent        bool
+	// ParentFingerprint is the xpub's own; zero is not known.
+	ParentFingerprint [4]byte
 	// TestKey is never set here, since an md1 does not record its keys' network:
 	// a caller sets it when the wallet's key cards are for a test network.
 	TestKey bool
@@ -94,6 +96,7 @@ func ExpandWalletPolicy(d *descriptor) ([]ExpandedKey, error) {
 			FingerprintPresent: hasFingerprint(d, idx),
 			Xpub:               xpubBytesFor(d, idx),
 			XpubPresent:        hasXpub(d, idx),
+			ParentFingerprint:  parentFingerprintFor(d, idx),
 		})
 	}
 	return out, nil
@@ -232,6 +235,17 @@ func hasXpub(d *descriptor, idx uint8) bool {
 		}
 	}
 	return false
+}
+
+// parentFingerprintFor is the parent fingerprint of @idx's xpub, zero when the card
+// does not hold it.
+func parentFingerprintFor(d *descriptor, idx uint8) [4]byte {
+	for _, p := range d.tlv.pubkeys {
+		if p.idx == idx {
+			return p.parentFP
+		}
+	}
+	return [4]byte{}
 }
 
 func xpubBytesFor(d *descriptor, idx uint8) [65]byte {

@@ -45,7 +45,7 @@ func TestValidMTRejectsDamageMixedCaseAndSiblings(t *testing.T) {
 		t.Error("mixed case must be refused")
 	}
 	// A valid md1 is not an mt1 — the target residues differ.
-	md1 := "md1pesneqsqyq802gggqpsq95zdx5fvqz4qs54vgsgsf4nc6u4s946ka89vmlgdhsmq"
+	md1 := "md1p33ceqsqyq802gggqpsq95zdx5fvqx4zsqqqqqq99tzyzyzdv7xh9v9l9l6g8we7mqk"
 	if !ValidMD(md1) {
 		t.Fatal("premise: the md1 fixture is valid")
 	}

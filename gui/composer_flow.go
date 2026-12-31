@@ -341,17 +341,14 @@ func composerArtifactsFor(st *composerState) (template, keyed []string, err erro
 	if !composerSeatingComplete(st) {
 		return template, nil, nil
 	}
-	pub := map[uint8][65]byte{}
+	pub := map[uint8]md.AccountKey{}
 	fps := map[uint8][4]byte{}
 	for i, a := range st.assigned {
-		cc, pk, _, derr := decodeXpubBytes(a.xpub)
+		k, derr := accountKeyFromXpub(a.xpub)
 		if derr != nil {
 			return nil, nil, derr
 		}
-		var b [65]byte
-		copy(b[0:32], cc[:])
-		copy(b[32:65], pk[:])
-		pub[uint8(i)] = b
+		pub[uint8(i)] = k
 		if a.fpPresent {
 			fps[uint8(i)] = a.fingerprint
 		}

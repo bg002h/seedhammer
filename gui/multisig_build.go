@@ -403,6 +403,11 @@ prefix:
 			showError(ctx, th, "Invalid key origin", malformed.Error())
 			return
 		}
+		var nofp errBuildNoFingerprint
+		if errors.As(err, &nofp) {
+			showError(ctx, th, "Card has no fingerprint", nofp.Error())
+			return
+		}
 		var eo errBuildEmptyOrigin
 		if errors.As(err, &eo) {
 			showError(ctx, th, "Key origin missing",
@@ -465,7 +470,7 @@ prefix:
 			showError(ctx, th, "Build Policy", "This policy shape can't be safely engraved as a template (unrecoverable with the shipped toolkit). Use the full policy.")
 			return
 		}
-		tmplMd1, terr := md.StripToTemplate(assembledMd1)
+		tmplMd1, terr := buildTemplate(assembledMd1, p.IncludeFp)
 		if terr != nil {
 			showError(ctx, th, "Build Policy", "Couldn't build the template bundle.")
 			return
@@ -1271,8 +1276,8 @@ func (e errBuildDuplicateKey) Error() string {
 //     default (fp-presence Omit is index 0), so it would usually not be there
 //     to compare.
 //   - BASE58 XPUB carries parent-fingerprint/depth metadata that legitimately
-//     differs between two sources of the SAME key, and md/expand.go drops it
-//     anyway. Comparing it would miss a real duplicate that arrived by two
+//     differs between two sources of the SAME key (a card can state 00000000
+//     for a parent that was not known). Comparing it would miss a real duplicate that arrived by two
 //     routes.
 //
 // cc‖pk is exact in both directions: identical xpubs derive identical child keys
@@ -1291,6 +1296,12 @@ func duplicateSlotPair(all []md.MultisigCosigner) (int, int, bool) {
 	}
 	a, b, dup := sameKeySlots(keys)
 	return int(a), int(b), dup
+}
+
+type errBuildNoFingerprint struct{ slot int }
+
+func (e errBuildNoFingerprint) Error() string {
+	return fmt.Sprintf("The key card for slot @%d has no fingerprint, so fingerprints cannot be included. Build again without them, or export that card again with its fingerprint.", e.slot)
 }
 
 type errBuildMalformedOrigin struct{ slot int }
@@ -1430,7 +1441,7 @@ func fpBytes(fp uint32) [4]byte {
 // is refused here rather than stamped over: an origin the device cannot read is
 // one it cannot honour.
 func cosignerFromCard(card mk.Card, includeFp bool) (md.MultisigCosigner, error) {
-	cc, pk, _, err := decodeXpubBytes(card.Xpub)
+	cc, pk, parentFP, err := decodeXpubBytes(card.Xpub)
 	if err != nil {
 		return md.MultisigCosigner{}, err
 	}
@@ -1439,9 +1450,10 @@ func cosignerFromCard(card mk.Card, includeFp bool) (md.MultisigCosigner, error)
 		return md.MultisigCosigner{}, err
 	}
 	c := md.MultisigCosigner{
-		ChainCode:        cc,
-		CompressedPubkey: pk,
-		Origin:           originComponents(origin),
+		ChainCode:         cc,
+		CompressedPubkey:  pk,
+		ParentFingerprint: fpBytes(parentFP),
+		Origin:            originComponents(origin),
 	}
 	if includeFp {
 		if card.Fingerprint == "" {
@@ -1457,6 +1469,15 @@ func cosignerFromCard(card mk.Card, includeFp bool) (md.MultisigCosigner, error)
 		c.FpPresent = true
 	}
 	return c, nil
+}
+
+// buildTemplate is the template form of the assembled md1. It keeps the
+// fingerprints when they were asked for.
+func buildTemplate(assembled []string, includeFp bool) ([]string, error) {
+	if includeFp {
+		return md.StripToTemplateWithFingerprints(assembled)
+	}
+	return md.StripToTemplate(assembled)
 }
 
 // assembleBuildPolicy is the SOLE md1-bytes producer call site for the Build
@@ -1498,14 +1519,15 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 	gi := 0 // gather index into cosigners
 	for slot := 0; slot < p.N; slot++ {
 		if h, held := bySlot[slot]; held {
-			selfCC, selfPK, _, derr := decodeXpubBytes(h.Xpub)
+			selfCC, selfPK, selfParentFP, derr := decodeXpubBytes(h.Xpub)
 			if derr != nil {
 				return nil, nil, derr
 			}
 			c := md.MultisigCosigner{
-				ChainCode:        selfCC,
-				CompressedPubkey: selfPK,
-				Origin:           originComponents(h.Origin),
+				ChainCode:         selfCC,
+				CompressedPubkey:  selfPK,
+				ParentFingerprint: fpBytes(selfParentFP),
+				Origin:            originComponents(h.Origin),
 			}
 			if p.IncludeFp {
 				c.Fingerprint = fpBytes(h.MasterFP)
@@ -1518,6 +1540,9 @@ func assembleBuildPolicy(p buildPolicyParams, self []heldSlotKey, cosigners []mk
 		if cerr != nil {
 			if _, pathErr := bip32.ParsePath(cosigners[gi].Path); pathErr != nil {
 				return nil, nil, errBuildMalformedOrigin{slot}
+			}
+			if p.IncludeFp && cosigners[gi].Fingerprint == "" {
+				return nil, nil, errBuildNoFingerprint{slot}
 			}
 			return nil, nil, cerr
 		}
@@ -1720,7 +1745,12 @@ func buildReviewLines(script md.MultisigScript, name string, slots []md.SlotInfo
 	if includeFp {
 		lines = append(lines, "Fingerprints INCLUDED on every slot.")
 	} else {
-		lines = append(lines, "Fingerprints OMITTED on every slot.")
+		lines = append(lines,
+			"Fingerprints OMITTED on every slot.",
+			"A signing device finds its own key by its fingerprint. With the full policy md1 alone "+
+				"you could watch this wallet but not sign for it. To include them, go back and build "+
+				"again. For a template used for many wallets, leave them out.",
+		)
 	}
 	lines = append(lines, "Fingerprint choice changes the policy id, so match your coordinator.")
 	return lines

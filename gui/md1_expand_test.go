@@ -269,7 +269,7 @@ func TestShWpkhGoldenAddress(t *testing.T) {
 	var fp [4]byte
 	binary.BigEndian.PutUint32(fp[:], masterFP)
 
-	strs, err := md.EncodeSingleSig(cc, pk, fp, originComponents(path), md.ScriptShWpkh)
+	strs, err := md.EncodeSingleSig(md.AccountKey{Key: [65]byte(append(append([]byte{}, cc[:]...), pk[:]...))}, fp, originComponents(path), md.ScriptShWpkh)
 	if err != nil {
 		t.Fatalf("EncodeSingleSig: %v", err)
 	}
@@ -381,7 +381,7 @@ func TestScriptLineNamesEverySingleSigRoot(t *testing.T) {
 			}
 			var fp [4]byte
 			binary.BigEndian.PutUint32(fp[:], masterFP)
-			strs, err := md.EncodeSingleSig(cc, pk, fp, originComponents(path), tc.kind)
+			strs, err := md.EncodeSingleSig(md.AccountKey{Key: [65]byte(append(append([]byte{}, cc[:]...), pk[:]...))}, fp, originComponents(path), tc.kind)
 			if err != nil {
 				t.Fatalf("EncodeSingleSig: %v", err)
 			}

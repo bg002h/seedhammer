@@ -30,12 +30,12 @@
   "repo": "mnemonic-engrave",
   "remote": "git@github.com:bg002h/mnemonic-engrave.git",
   "path": "crates/me-cli/testdata/sysw_vectors.json",
-  "commit": "a6a546b030ab73595afb53757eda4c4eb7f32878",
-  "commit_branch": "feat/wallet-tie",
-  "file_commit": "a6a546b030ab73595afb53757eda4c4eb7f32878",
+  "commit": "3e0c0c3eda2412ca0f335ec97b9f3babcca812d3",
+  "commit_branch": "master",
+  "file_commit": "53b86c9c6ef91e5690160a6977cae3fc564a31ed",
   "repo_clean_when_recorded": true,
-  "sha256": "6a90c41cce139c418f0b39a1647e9fb5ef68a26e73546f7314b08ab41926ca14",
-  "bytes": 8549,
+  "sha256": "8f9660a07ea5c55c016dd889cb84d4ba748a852cbb20d295897677cc2624c6bd",
+  "bytes": 8603,
   "vectors": 8,
-  "recorded_at": "2026-12-25"
+  "recorded_at": "2026-12-31"
 }
