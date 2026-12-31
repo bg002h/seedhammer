@@ -53,9 +53,11 @@ func composerMintCard(st *composerState, slot uint8, templateChunks []string, ti
 		Xpub:        xpub,
 	}
 	if src.kind == composerSourceCard {
-		// RE-MINT: the payload card verbatim, with its own ties.
+		// RE-MINT: the payload card verbatim, with its own ties, and in its
+		// own form of path, where the path it is made at has a short form.
 		card = src.card
 		card.Path = composerOriginText(a.origin)
+		card.ShortPath = card.ShortPath && mk.HasShortPath(card.Path)
 	}
 	if untied {
 		card.WalletTies = nil

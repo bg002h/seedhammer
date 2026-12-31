@@ -485,7 +485,7 @@ func (g *bundleGatherer) offerChunkedMK1(csid uint32, str string) bundleOfferSta
 		// consumer re-evaluates it. A DerivedChunkSetID error is a defensive
 		// no-op (silent): the card just passed mk.Decode, so encodeBytecode
 		// re-encoding it should never fail in practice (the parity test
-		// proves round-trip on 20/20 clean corpus rows) — this only guards
+		// proves round-trip on 52/52 clean corpus rows) — this only guards
 		// against treating "could not compute" as "mismatched".
 		if derived, derr := mk.DerivedChunkSetID(card); derr == nil && derived != csid {
 			bc.csidMismatch = true

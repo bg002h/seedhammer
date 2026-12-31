@@ -188,6 +188,48 @@ func TestComposerReMintKeepsTheCardsOwnTies(t *testing.T) {
 	}
 }
 
+// TestComposerReMintKeepsTheShortPath: a payload card that has its path in the
+// short form is made again in the short form, when the path it is made at has
+// one. A path of the standard table has none, and is written as before; a card
+// with its path written out stays so.
+func TestComposerReMintKeepsTheShortPath(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		account   uint32
+		short     bool
+		wantPath  string
+		wantShort bool
+	}{
+		{"short card, path with a short form", 1, true, "m/48h/0h/1h/2h", true},
+		{"short card, path of the standard table", 0, true, "m/48h/0h/0h/2h", false},
+		{"long card, path with a short form", 1, false, "m/48h/0h/1h/2h", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			st, template, keyed := composerCardFixture(t)
+			origin := composerTestOrigin(2, c.account)
+			st.sources[0] = composerSource{
+				kind: composerSourceCard, seedID: -1, xpub: composerTestXpubA,
+				card: mk.Card{
+					Network: "mainnet", Path: composerOriginText(origin), ShortPath: c.short,
+					Fingerprint: "73c5da0a", Xpub: composerTestXpubA,
+				},
+			}
+			st.assigned[0].origin = origin
+			strs, err := composerMintCard(st, 0, template, tiesOf(t, keyed), false)
+			if err != nil {
+				t.Fatalf("composerMintCard: %v", err)
+			}
+			card, err := mk.Decode(strs)
+			if err != nil {
+				t.Fatalf("the minted card does not decode: %v", err)
+			}
+			if card.Path != c.wantPath || card.ShortPath != c.wantShort {
+				t.Errorf("the card has path %s, short %v; want %s, short %v", card.Path, card.ShortPath, c.wantPath, c.wantShort)
+			}
+		})
+	}
+}
+
 // TestComposerMintCardsSkipsUnseatedSlotsAndNamesTheRest: an unseated slot has
 // no card, and a refusal to mint one is what keeps the census honest about how
 // many plates a partially seated composition cuts.

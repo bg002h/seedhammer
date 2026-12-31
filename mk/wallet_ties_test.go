@@ -12,12 +12,12 @@ import (
 )
 
 // v01CorpusJSON is mnemonic-key's crates/mk-codec/src/test_vectors/v0.1.json at
-// 5fb02fbe, the cards of version 1. A new copy changes the sum with it.
+// 44898969, the cards of version 1. A new copy changes the sum with it.
 //
 //go:embed testdata/v0.1.json
 var v01CorpusJSON []byte
 
-const v01CorpusSHA256 = "f03453f5a458aced6497f9ae58b6d8e2cc6214f9ecbb4eb0d52382198174851c"
+const v01CorpusSHA256 = "1e6f0f6a8c6ee8aa326211915eaca8dac3086a60134919cb2a846a6699e1fa87"
 
 type v01Vector struct {
 	Name     string  `json:"name"`
@@ -31,6 +31,7 @@ type v01Vector struct {
 		Network     string   `json:"network"`
 		Fingerprint string   `json:"origin_fingerprint"`
 		Path        string   `json:"origin_path"`
+		ShortPath   bool     `json:"short_path"`
 		WalletTies  []string `json:"wallet_ties"`
 		Xpub        string   `json:"xpub"`
 		Strings     []string `json:"strings"`
@@ -48,8 +49,8 @@ func loadV01(t *testing.T) []v01Vector {
 	if err := json.Unmarshal(v01CorpusJSON, &c); err != nil {
 		t.Fatal(err)
 	}
-	if len(c.Vectors) != 53 {
-		t.Fatalf("%d vectors, want 53", len(c.Vectors))
+	if len(c.Vectors) != 65 {
+		t.Fatalf("%d vectors, want 65", len(c.Vectors))
 	}
 	return c.Vectors
 }
@@ -91,7 +92,8 @@ func TestMkCodecCorpus(t *testing.T) {
 		}
 		want := ties(t, v.Input.WalletTies...)
 		if card.Xpub != v.Input.Xpub || card.Fingerprint != v.Input.Fingerprint || !slices.Equal(card.WalletTies, want) ||
-			card.Path != strings.TrimSuffix(strings.ReplaceAll(v.Input.Path, "'", "h"), "/") || card.Network != v.Input.Network {
+			card.Path != strings.TrimSuffix(strings.ReplaceAll(v.Input.Path, "'", "h"), "/") || card.Network != v.Input.Network ||
+			card.ShortPath != v.Input.ShortPath {
 			t.Errorf("%s: read %+v", v.Name, card)
 		}
 		code, err := encodeBytecode(card)
@@ -102,8 +104,8 @@ func TestMkCodecCorpus(t *testing.T) {
 			t.Errorf("%s: strings %q", v.Name, strs)
 		}
 	}
-	if read != 21 || refused != 32 {
-		t.Errorf("%d read and %d refused, want 21 and 32", read, refused)
+	if read != 27 || refused != 38 {
+		t.Errorf("%d read and %d refused, want 27 and 38", read, refused)
 	}
 }
 

@@ -20,6 +20,7 @@
         "network": "mainnet",
         "origin_fingerprint": "aabbccdd",
         "origin_path": "m/48'/0'/0'/2'",
+        "short_path": false,
         "wallet_ties": [
           "11223344"
         ],
@@ -45,6 +46,7 @@
         "network": "mainnet",
         "origin_fingerprint": "deadbeef",
         "origin_path": "m/84'/0'/0'",
+        "short_path": false,
         "wallet_ties": [
           "c0ffee00"
         ],
@@ -70,6 +72,7 @@
         "network": "testnet",
         "origin_fingerprint": "10203040",
         "origin_path": "m/48'/1'/0'/2'",
+        "short_path": false,
         "wallet_ties": [
           "778899aa"
         ],
@@ -95,6 +98,7 @@
         "network": "mainnet",
         "origin_fingerprint": null,
         "origin_path": "m/84'/0'/0'",
+        "short_path": false,
         "wallet_ties": [
           "abcdef01"
         ],
@@ -121,6 +125,7 @@
         "network": "mainnet",
         "origin_fingerprint": "01020304",
         "origin_path": "m/9999'/1234'/56'/7'",
+        "short_path": false,
         "wallet_ties": [
           "55667788"
         ],
@@ -146,6 +151,7 @@
         "network": "mainnet",
         "origin_fingerprint": "f00dcafe",
         "origin_path": "m/48'/0'/0'/2'",
+        "short_path": false,
         "wallet_ties": [
           "dead0001",
           "dead0002",
@@ -174,6 +180,7 @@
         "network": "mainnet",
         "origin_fingerprint": null,
         "origin_path": "m/0'/1'/2'/3'/4'/5'/6'/7'/8'/9'",
+        "short_path": false,
         "wallet_ties": [
           "90919293"
         ],
@@ -199,6 +206,7 @@
         "network": "mainnet",
         "origin_fingerprint": "baddcafe",
         "origin_path": "m/87'/0'/0'",
+        "short_path": false,
         "wallet_ties": [
           "87654321"
         ],
@@ -224,6 +232,7 @@
         "network": "mainnet",
         "origin_fingerprint": "c001cafe",
         "origin_path": "m/44'/0'/0'",
+        "short_path": false,
         "wallet_ties": [
           "44444444"
         ],
@@ -249,6 +258,7 @@
         "network": "mainnet",
         "origin_fingerprint": "feedbeef",
         "origin_path": "m/49'/0'/0'",
+        "short_path": false,
         "wallet_ties": [
           "49494949"
         ],
@@ -274,6 +284,7 @@
         "network": "mainnet",
         "origin_fingerprint": "86407005",
         "origin_path": "m/86'/0'/0'",
+        "short_path": false,
         "wallet_ties": [
           "86868686"
         ],
@@ -299,6 +310,7 @@
         "network": "mainnet",
         "origin_fingerprint": null,
         "origin_path": "m/48'/0'/0'/1'",
+        "short_path": false,
         "wallet_ties": [
           "48480001"
         ],
@@ -324,6 +336,7 @@
         "network": "testnet",
         "origin_fingerprint": "4411aabb",
         "origin_path": "m/44'/1'/0'",
+        "short_path": false,
         "wallet_ties": [
           "44110000"
         ],
@@ -349,6 +362,7 @@
         "network": "testnet",
         "origin_fingerprint": "4912ccdd",
         "origin_path": "m/49'/1'/0'",
+        "short_path": false,
         "wallet_ties": [
           "49120000"
         ],
@@ -374,6 +388,7 @@
         "network": "testnet",
         "origin_fingerprint": "8413eeff",
         "origin_path": "m/84'/1'/0'",
+        "short_path": false,
         "wallet_ties": [
           "84130000"
         ],
@@ -399,6 +414,7 @@
         "network": "testnet",
         "origin_fingerprint": null,
         "origin_path": "m/86'/1'/0'",
+        "short_path": false,
         "wallet_ties": [
           "86140000"
         ],
@@ -424,6 +440,7 @@
         "network": "testnet",
         "origin_fingerprint": null,
         "origin_path": "m/87'/1'/0'",
+        "short_path": false,
         "wallet_ties": [
           "87170000"
         ],
@@ -449,6 +466,7 @@
         "network": "testnet",
         "origin_fingerprint": "4816ccdd",
         "origin_path": "m/48'/1'/0'/1'",
+        "short_path": false,
         "wallet_ties": [
           "4816aabb"
         ],
@@ -474,6 +492,7 @@
         "network": "mainnet",
         "origin_fingerprint": "f150c13c",
         "origin_path": "m/",
+        "short_path": false,
         "wallet_ties": [
           "d00d0000"
         ],
@@ -499,6 +518,7 @@
         "network": "mainnet",
         "origin_fingerprint": "2020aabb",
         "origin_path": "m/48'/0'/0'/2'",
+        "short_path": false,
         "wallet_ties": [],
         "xpub": "xpub6Den8Z2zUZhjVov2AF88rLtyUc9fQk2PtE1cN6z767LQHnkb9aPiCzcbrVEu2eGMHHRTMsq1HJiW5eqQzwRKXLFDcBrhtm7KGdH9dKeSF38"
       },
@@ -522,10 +542,166 @@
         "network": "testnet",
         "origin_fingerprint": null,
         "origin_path": "m/84'/1'/0'",
+        "short_path": false,
         "wallet_ties": [],
         "xpub": "tpubDC9Go1Lwes48BJydUe8KisvCJpehwXq2xGJfsFJrepDsemX7cXEJtW2yv3fDVBDMu12mJsHifEkT4ZVcsnc7oK1XZq7beF98iucCMxCTeXx"
       },
       "name": "V21_bip84_testnet_untied_no_fp"
+    },
+    {
+      "description": "Testnet, m/48'/1'/0'/3' in the short form (18).",
+      "expected": {
+        "canonical_bytecode_hex": "0e01222233442222aabb18043587cf10203016bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc02a8397a935f0dfceba6ba9618f6451ef4d80637abf4e6af2669fbc9de6a8fd2ac",
+        "decoder_correction": "clean",
+        "strings": [
+          "mk1ppvl00pqpcqjyg3ngs3z924mrqzrtp70zqsrq94uhj7te09uhj7te09uhj7te09uhj7te09uhj7te09uhj7te09uhsp2s5kjn9jgdlzv06gp",
+          "mk1ppvl00pp89afxhcdln46dw5krrmy28h5mqrr02l5u6hjv60me80x4r7j4j6fxe3lkgrpsvp790tau"
+        ],
+        "total_chunks": 2
+      },
+      "expected_error": null,
+      "expected_error_name": null,
+      "input": {
+        "chunk_set_id": 425455,
+        "network": "testnet",
+        "origin_fingerprint": "2222aabb",
+        "origin_path": "m/48'/1'/0'/3'",
+        "short_path": true,
+        "wallet_ties": [
+          "22223344"
+        ],
+        "xpub": "tpubDE2QensFYVo4XFvhSkxNkgzyGMZJDwRmQuVwa1UeWWaZev2HqY6gZsfkC48owaQG5kCR8nTC3vmScXu9G8NsJFQ64u3iYfJ4Mz33xqkUehW"
+      },
+      "name": "V22_bip48_taproot_testnet_short_path"
+    },
+    {
+      "description": "Mainnet, m/48'/0'/1'/2' in the short form (25 01).",
+      "expected": {
+        "canonical_bytecode_hex": "0e01232333442323aabb25010488b21e10203017bdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbdbd0257eb3638f51f4dc5c8d5a7324b47df99e816cfcc5b5eb1245bc8c98029f9e674",
+        "decoder_correction": "clean",
+        "strings": [
+          "mk1pp0rhspqpcqjxgengs3j824my5qsfz9jrcgzqvqhhk7mm0dahk7mm0dahk7mm0dahk7mm0dahk7mm0dahk7mm0dahk7sylh5p9taex79t0c0",
+          "mk1pp0rhspp2l4nvw84raxutjx45ueyk37ln85pdn7vtd0tzfzmerycq20eue6x0rhnfyljcl8tp6gg4w3"
+        ],
+        "total_chunks": 2
+      },
+      "expected_error": null,
+      "expected_error_name": null,
+      "input": {
+        "chunk_set_id": 495344,
+        "network": "mainnet",
+        "origin_fingerprint": "2323aabb",
+        "origin_path": "m/48'/0'/1'/2'",
+        "short_path": true,
+        "wallet_ties": [
+          "23233344"
+        ],
+        "xpub": "xpub6Den8Z3rWYuYZV53RjDEY4BmBJLWDaBTQ7zhESNGqgnXYJd7Y3jc7z3FoMDDfdaCgL2Z3qrtHVaCT7SLjpBJVmb4nCBGBe8rUEARAhpLjxU"
+      },
+      "name": "V23_bip48_mainnet_account_1_short_path"
+    },
+    {
+      "description": "Testnet, m/270028'/1'/97' in the short form (39 61), no wallet named.",
+      "expected": {
+        "canonical_bytecode_hex": "0c2424aabb3961043587cf10203018b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b20329ce758bb2d21def214cea069addbd16896ec77924bf0ec9219e00dcf077605e",
+        "decoder_correction": "clean",
+        "strings": [
+          "mk1pp38cppqpsjzf24m89ssgdv8eugzqvqck2et9v4jk2et9v4jk2et9v4jk2et9v4jk2et9v4jk2et9v4jk2eqx2wwwk9mygu26d6xedhnd3cx",
+          "mk1pp38cppp6gw77g2vagrf4hdaz6yka3meyjlsajfpncqdeurhvp0w65y6ecxq93n6m2u64cz"
+        ],
+        "total_chunks": 2
+      },
+      "expected_error": null,
+      "expected_error_name": null,
+      "input": {
+        "chunk_set_id": 564993,
+        "network": "testnet",
+        "origin_fingerprint": "2424aabb",
+        "origin_path": "m/270028'/1'/97'",
+        "short_path": true,
+        "wallet_ties": [],
+        "xpub": "tpubDC9Go1MogrG1W6QickCnPJQo15rxQK69yf3fUUtGQQtRf9Ar9Wz1LMsdgeQkj9fHKWCBMvDrqRY447xuChGgTxPh21g6LvvuRFrmygGhk9a"
+      },
+      "name": "V24_refugium_seat_97_testnet_untied_short_path"
+    },
+    {
+      "description": "Mainnet, m/84'/0'/2147483647' in the short form (23 ff ff ff ff 07), no fingerprint.",
+      "expected": {
+        "canonical_bytecode_hex": "0a012525334423ffffffff070488b21e10203019b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b302e4d24944ed947bc34ed14ea4b2e063aa27ebd8da658577a263f55a631c7f656a",
+        "decoder_correction": "clean",
+        "strings": [
+          "mk1ppngqjpqpgqj2ffngs3llllllursfz9jrcgzqvqekwem8vankwem8vankwem8vankwem8vankwem8vankwem8vankwesypwcp8t3deccfcat",
+          "mk1ppngqjppunfyj38dj3auxnk3f6jt9crr4gn7hkx6vkzh0gnr74dxx8rlv44pv5z5tctrsun7x6yyx5q"
+        ],
+        "total_chunks": 2
+      },
+      "expected_error": null,
+      "expected_error_name": null,
+      "input": {
+        "chunk_set_id": 630802,
+        "network": "mainnet",
+        "origin_fingerprint": null,
+        "origin_path": "m/84'/0'/2147483647'",
+        "short_path": true,
+        "wallet_ties": [
+          "25253344"
+        ],
+        "xpub": "xpub6BmeGmYYzZuPTNcHius9yu5PTch2rLmGdFwBLsuSHbvhsNs1JBFPAmd425kByRo3S9Zm7jfvhAawMVRBwCEAfWaD7hsAnVg6GJm1ekSziRn"
+      },
+      "name": "V25_bip84_mainnet_last_account_short_path"
+    },
+    {
+      "description": "The key of V22 with its path written out (0xFE), as every encoder wrote it before the short form. It stays readable.",
+      "expected": {
+        "canonical_bytecode_hex": "0e01222233442222aabbfe04b080808008818080800880808080088380808008043587cf10203016bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc02a8397a935f0dfceba6ba9618f6451ef4d80637abf4e6af2669fbc9de6a8fd2ac",
+        "decoder_correction": "clean",
+        "strings": [
+          "mk1pp4vfrzqpcqjyg3ngs3z924mlcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8eugzqvqkhj7te09uhj7te09uhj7tcp2vau3z729l09lc",
+          "mk1pp4vfrzphj7te09uhj7te09uhj7te09uhj7te0qz4quh4y6lph7whf46jcv0v3g77nvqvdat7nn27fnfl0yau65062kdynpmp5m0z59zelc7",
+          "mk1pp4vfrzzrg8lywyedml39wn6y6"
+        ],
+        "total_chunks": 3
+      },
+      "expected_error": null,
+      "expected_error_name": null,
+      "input": {
+        "chunk_set_id": 700707,
+        "network": "testnet",
+        "origin_fingerprint": "2222aabb",
+        "origin_path": "m/48'/1'/0'/3'",
+        "short_path": false,
+        "wallet_ties": [
+          "22223344"
+        ],
+        "xpub": "tpubDE2QensFYVo4XFvhSkxNkgzyGMZJDwRmQuVwa1UeWWaZev2HqY6gZsfkC48owaQG5kCR8nTC3vmScXu9G8NsJFQ64u3iYfJ4Mz33xqkUehW"
+      },
+      "name": "V26_bip48_taproot_testnet_long_path"
+    },
+    {
+      "description": "Mainnet, m/270028'/0'/31' in the short form (5f), the last seat with one byte.",
+      "expected": {
+        "canonical_bytecode_hex": "0e01272733442727aabb5f0488b21e1020301ab0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b002dcec806deb8da0774ec5a5d0f5097ffde1f70a9f40d44363bd3dc2dc2590ca5d",
+        "decoder_correction": "clean",
+        "strings": [
+          "mk1pphs35pqpcqjwfengsnj024mtuzg3vs7zqsrqx4skzctpv9skzctpv9skzctpv9skzctpv9skzctpv9skzctpv9skqpdcludyc3rdc4td5n3",
+          "mk1pphs35ppajqxm6ud5pm5a3d96r6sjllau8ms486q63pk80factwztyx2t4u5uxe7px7728fqqk8vl"
+        ],
+        "total_chunks": 2
+      },
+      "expected_error": null,
+      "expected_error_name": null,
+      "input": {
+        "chunk_set_id": 770612,
+        "network": "mainnet",
+        "origin_fingerprint": "2727aabb",
+        "origin_path": "m/270028'/0'/31'",
+        "short_path": true,
+        "wallet_ties": [
+          "27273344"
+        ],
+        "xpub": "xpub6BmeGmYhLESP3BdPEU94FvGRtGVmgrCxQy9v1hZGkLzsApCfuXxyDQ15nAtBF8xWioJLKg14G5bqYNymsqMiiAsy8PLayTWQ9Q59HJPnBB5"
+      },
+      "name": "V27_refugium_seat_31_mainnet_short_path"
     },
     {
       "description": "HRP `bt` is not the locked `mk` HRP; decoder rejects before any data-part processing.",
@@ -933,6 +1109,84 @@
         "why": "SPEC §4 rule 14 — fewer than 5 bits are left over, and they are 0."
       },
       "name": "N33_needless_zero_symbol"
+    },
+    {
+      "description": "The path m/84'/0'/0' is written 23 00 although the standard table has it as 0x03.",
+      "expected_error": "invalid path component: the path is written with an account number, but the table has it as 0x03",
+      "expected_error_name": "InvalidPathComponent",
+      "input": {
+        "strings": [
+          "mk1ppzg69pqpcqu4l46hm02m0h0yvqqfz9jrcgzqv872329g4z52329g4z52329g4z52329g4z52329g4z52329g4z5232qym2dc3epsjxuwf69",
+          "mk1ppzg69pppnj89tja3xf7wcy7unhn8v6y76uynxsjtym5hh6j37pzgzv9huphlyxa954nn03sx9l7eke"
+        ],
+        "why": "SPEC §4 rule 6 — a path of the standard table is written by its indicator only."
+      },
+      "name": "N34_table_path_in_short_form"
+    },
+    {
+      "description": "The account number of a short path is 2147483648.",
+      "expected_error": "invalid path component: account number 2147483648 is out of the BIP 32 range 0..2^31",
+      "expected_error_name": "InvalidPathComponent",
+      "input": {
+        "strings": [
+          "mk1ppzg69pqpcqu4l46hm02m0h0ywqgpqyqpqzg3vs7zqsrplj52329g4z52329g4z52329g4z52329g4z52329g4z52329gymg4nrjdj8qjjwt",
+          "mk1ppzg69pp2329gqsvu3e2uhvfj0nkp8hyauemx38khpye5yjexa9a7550sgjqnpdlqdjta38lep8xdsnkpqgj9"
+        ],
+        "why": "SPEC §4 rule 6 — an account number is below 2^31."
+      },
+      "name": "N35_short_path_account_out_of_range"
+    },
+    {
+      "description": "The account number 1 of a short path is written 81 00; its one form is 01.",
+      "expected_error": "invalid path component: LEB128 number with a needless zero byte",
+      "expected_error_name": "InvalidPathComponent",
+      "input": {
+        "strings": [
+          "mk1ppzg69pqpcqu4l46hm02m0h0ywqsqpygkg0pqgpsle29g4z52329g4z52329g4z52329g4z52329g4z52329g4z52329gvgwfw5874yu0v6r",
+          "mk1ppzg69ppqgxwgu4wtkye8emqnmjw7vangnmtsjv6zfvnwj7l228cyfqfsklsxt7n9kfq03qqlt0ryc7af"
+        ],
+        "why": "SPEC §4 rule 6 — a LEB128 number is written with as few bytes as it needs."
+      },
+      "name": "N36_short_path_needless_leb128_byte"
+    },
+    {
+      "description": "The path indicator is 0x2c, the first one after the mainnet rows of the short form.",
+      "expected_error": "invalid path indicator byte: 0x2c",
+      "expected_error_name": "InvalidPathIndicator",
+      "input": {
+        "strings": [
+          "mk1ppzg69pqpcqu4l46hm02m0h09sqsfz9jrcgzqv872329g4z52329g4z52329g4z52329g4z52329g4z52329g4z5232qyhuxnr0u99n0l785",
+          "mk1ppzg69pppnj89tja3xf7wcy7unhn8v6y76uynxsjtym5hh6j37pzgzv9hupjlmucqqafnkxa6mjys04"
+        ],
+        "why": "SPEC §4 rule 4 — the indicator is reserved."
+      },
+      "name": "N37_reserved_indicator_after_the_short_ones"
+    },
+    {
+      "description": "The path m/48'/0'/0'/3' is written 28 00 although it has the one byte 0x08.",
+      "expected_error": "invalid path component: the path is written with an account number, but the table has it as 0x08",
+      "expected_error_name": "InvalidPathComponent",
+      "input": {
+        "strings": [
+          "mk1ppzg69pqpcqu4l46hm02m0h09qqqfz9jrcgzqv872329g4z52329g4z52329g4z52329g4z52329g4z52329g4z5232qy9r9szq0ukxwf0s2",
+          "mk1ppzg69pppnj89tja3xf7wcy7unhn8v6y76uynxsjtym5hh6j37pzgzv9hup49a7asvw64lpdn0puf7r"
+        ],
+        "why": "SPEC §4 rule 6 — a path with a one-byte short form is not written with an account number."
+      },
+      "name": "N38_default_path_with_account_number"
+    },
+    {
+      "description": "The path indicator is 0x09, which names no path.",
+      "expected_error": "invalid path indicator byte: 0x09",
+      "expected_error_name": "InvalidPathIndicator",
+      "input": {
+        "strings": [
+          "mk1ppzg69pqpcqu4l46hm02m0h0pyzg3vs7zqsrplj52329g4z52329g4z52329g4z52329g4z52329g4z52329g4z52spqc57r996nuf9rnrsd",
+          "mk1ppzg69ppu3e2uhvfj0nkp8hyauemx38khpye5yjexa9a7550sgjqnpdlq0wpk3j3zk754lk8he4s9"
+        ],
+        "why": "SPEC §4 rule 4 — the indicator is reserved."
+      },
+      "name": "N39_reserved_indicator_between_the_one_byte_ones"
     }
   ]
 }

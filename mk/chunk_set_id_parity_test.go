@@ -33,7 +33,7 @@ var csidCorpusJSON []byte
 // `sha256sum mk/testdata/csid_ext_v0.1.json`). Any edit to the vendored
 // file -- accidental or otherwise -- that isn't paired with updating this
 // constant fails csidVendoredCorpusSHA256 below.
-const csidCorpusSHA256 = "8df51d49b8bfca7c226f8e3243db3e0ba10e9ed0698ac95483cdf643e999ed58"
+const csidCorpusSHA256 = "a9958903b765abedb0d523be3c1bfb615ffea7bbe1b494475a2c6abb2a3a8568"
 
 // csidCorpusRow mirrors the fields of the Rust corpus's row schema that
 // this test needs. Other fields present in the JSON (declared_csid,
@@ -62,11 +62,11 @@ type csidCorpus struct {
 
 // csidExtCleanRowCount is the corpus's own clean-row count (measured via
 // `jq '[.rows[] | select(.expect_mismatch_warning == false)] | length'` on
-// the vendored copy: 20 of 21 rows). Asserting the parsed row count
+// the vendored copy: 52 of 53 rows). Asserting the parsed row count
 // against this constant, rather than just iterating whatever the corpus
 // contains, makes a silently-dropped row (or an unexpectedly grown/shrunk
 // corpus) fail the test instead of passing with different coverage.
-const csidExtCleanRowCount = 20
+const csidExtCleanRowCount = 52
 
 // TestVendoredCorpusSHA256 is the SHA gate: it asserts the embedded bytes
 // of mk/testdata/csid_ext_v0.1.json match the pinned csidCorpusSHA256, so
@@ -76,6 +76,48 @@ func TestVendoredCorpusSHA256(t *testing.T) {
 	got := fmt.Sprintf("%x", sha256.Sum256(csidCorpusJSON))
 	if got != csidCorpusSHA256 {
 		t.Fatalf("sha256(testdata/csid_ext_v0.1.json) = %s, want %s (pinned) -- the vendored copy changed; if this is a deliberate re-vendor from mnemonic-key/crates/mk-codec/src/test_vectors/csid_ext_v0.1.json, update csidCorpusSHA256 to match", got, csidCorpusSHA256)
+	}
+}
+
+// TestDerivedChunkSetIDKeepsTheForm: one key, its path written out and in the
+// short form, is two contents with two ids. The id that a card computes to is
+// the one stamped on the strings it was read from, in both forms.
+func TestDerivedChunkSetIDKeepsTheForm(t *testing.T) {
+	long := []string{
+		"mk1ppsdv9zqpcqhevn7haeutks2lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8e7avzjpe5atps4cfpcj6s2kca4q7g3p5gcrlyd58fxuw",
+		"mk1ppsdv9zplesunlrnjptll5nqh65de99r8uezm0qrnv8x7mq3tu7rcgtc58kcfymtdkgfdkfztzyakqdlvrkhdmcg3gccxxwjx4y6jnqnjy3k",
+		"mk1ppsdv9zztp0pcf66ts4cllgxt9",
+	}
+	short := []string{
+		"mk1ppaxgypqpcqhevn7haeutks2rqzrtp70htq5swd82cv9wzgwyk5z4k8dg8j0ucwfl3eeq4ll6fsta2xujj3n7v3dhspekjm8q0vcqtpzjzyt",
+		"mk1ppaxgypppehkcy2l8s7zz79pakzfx6mdjztdjgjc38dsr0mqa4mw7zy2x85eqnut84rlx9jkwczqc",
+	}
+	for _, c := range []struct {
+		name    string
+		strings []string
+		want    string
+	}{
+		{"long E1", long, "83585"},
+		{"short E1", short, "e9904"},
+	} {
+		card, err := Decode(c.strings)
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		got, err := DerivedChunkSetID(card)
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		hdr, err := ParseHeader(c.strings[0])
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		if fmt.Sprintf("%05x", got) != c.want || fmt.Sprintf("%05x", hdr.ChunkSetID) != c.want {
+			t.Errorf("%s: derived %05x, stamped %05x, want %s", c.name, got, hdr.ChunkSetID, c.want)
+		}
 	}
 }
 
