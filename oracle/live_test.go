@@ -83,6 +83,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -344,7 +345,8 @@ func TestPinsAreCurrentWithTheirPrimaries(t *testing.T) {
 	}
 }
 
-// newestReleaseTag returns the highest `<name>-cli-v*` tag in dir.
+// newestReleaseTag returns the highest CLI release tag in dir. For md the
+// package prefix changed, so sorting the full ref names would group by prefix.
 //
 // --sort=v:refname is REQUIRED and is not a nicety: git's default tag order is
 // lexicographic, under which v0.9.0 sorts after v0.16.0 and this check would
@@ -352,6 +354,13 @@ func TestPinsAreCurrentWithTheirPrimaries(t *testing.T) {
 // Measured on mnemonic-secret, where the default order ends at ms-cli-v0.9.0
 // while the newest release is ms-cli-v0.16.0.
 func newestReleaseTag(dir, name string) (string, error) {
+	if name == "md" {
+		out, err := gitOut(dir, "tag", "-l", "md-cli-v*", "descriptor-mnemonic-md-cli-v*")
+		if err != nil {
+			return "", err
+		}
+		return newestMDTag(strings.Fields(out))
+	}
 	out, err := gitOut(dir, "tag", "-l", name+"-cli-v*", "--sort=v:refname")
 	if err != nil {
 		return "", err
@@ -362,6 +371,41 @@ func newestReleaseTag(dir, name string) (string, error) {
 			"against; this check cannot answer for %s", name, dir, name)
 	}
 	return tags[len(tags)-1], nil
+}
+
+func newestMDTag(tags []string) (string, error) {
+	var newest string
+	var best [3]uint64
+	for _, tag := range tags {
+		number := strings.TrimPrefix(strings.TrimPrefix(tag, "descriptor-mnemonic-"), "md-cli-v")
+		var v [3]uint64
+		if _, err := fmt.Sscanf(number, "%d.%d.%d", &v[0], &v[1], &v[2]); err != nil ||
+			fmt.Sprintf("%d.%d.%d", v[0], v[1], v[2]) != number {
+			return "", fmt.Errorf("cannot compare md release tag %q", tag)
+		}
+		if newest == "" || slices.Compare(v[:], best[:]) > 0 {
+			newest, best = tag, v
+		}
+	}
+	if newest == "" {
+		return "", errors.New("no md-cli-v* or descriptor-mnemonic-md-cli-v* release tag")
+	}
+	return newest, nil
+}
+
+func TestNewestMDTagAcrossReleaseNames(t *testing.T) {
+	for _, tc := range []struct{ tags, want string }{
+		{"descriptor-mnemonic-md-cli-v0.30.0 md-cli-v0.13.0", "descriptor-mnemonic-md-cli-v0.30.0"},
+		{"md-cli-v0.10.0 descriptor-mnemonic-md-cli-v0.9.9", "md-cli-v0.10.0"},
+		{"md-cli-v0.1.0", "md-cli-v0.1.0"},
+		{"descriptor-mnemonic-md-cli-v1.0.1", "descriptor-mnemonic-md-cli-v1.0.1"},
+		{"", ""},
+		{"md-cli-v0.13.0 descriptor-mnemonic-md-cli-vbad", ""},
+	} {
+		if got, err := newestMDTag(strings.Fields(tc.tags)); got != tc.want || (err != nil) != (tc.want == "") {
+			t.Errorf("tags %q: got %q, %v, want %q", tc.tags, got, err, tc.want)
+		}
+	}
 }
 
 // isAncestor reports whether a is an ancestor of b in dir.
