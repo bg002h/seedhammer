@@ -1139,7 +1139,7 @@ func parseMdStdout(out []byte) ([]string, error) {
 
 // msEncode runs the ms oracle for one master's seed, returning its ms1 string.
 //
-// --group-size 0 is MANDATORY although it is the default of ms 0.28.0: the default
+// --group-size 0 is MANDATORY although it is the default of ms 0.29.0: the default
 // was 5 in ms 0.16.0, whose output without it was
 //
 //	ms10e ntrsq qqqqq qqqqq qqqqq qqqqq qqqqq qqcj9 sxraq 34v7f

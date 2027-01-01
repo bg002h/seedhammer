@@ -6,15 +6,15 @@
     "oracles": [
       {
         "name": "md",
-        "commit": "bf2a27a24feb7029cf01bf31a7acc233f498b292",
-        "sha256": "99ab9fc5cf8003ba7d09afa4f6414617fd481abb98858e3ea78a1553c5f7a1a1",
-        "version": "md 0.29.0-dev"
+        "commit": "e25e80d67cab27814aeac50ab7e504d039e3b34e",
+        "sha256": "efb4569fdd4608387a13453323f5b2f6e63ff25b01ef60846fc769e60295fabb",
+        "version": "md 0.30.0"
       }
     ],
     "args": [
       "md encode wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*)) --key @0=xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf --key @1=xpub6FQya7zGhR92kacYsNnjreouvnHJMpXYsUXnW6NJJAJRCKsa26TzDy4LdnGhEurr3d6y1J8PJ7EEMKQp74XTqYvmGJNogYXSKDszYHtF8mX --key @2=xpub6DnEBNkSJKBYQmsbhS1sP9cNdtU5c9PLFGCjTJmxicxc13WB8zNNGQazabQpyFAGW5bV9tMko4uBxDxjUKL6dSAcx1tEbgEHtgSqyRsekh6 --path m/48h/0h/0h/2h --network mainnet --group-size 0 --force-chunked"
     ],
-    "derived_at": "2026-12-31T16:05:52Z"
+    "derived_at": "2027-01-01T13:34:45Z"
   },
   "artifacts": [
     {

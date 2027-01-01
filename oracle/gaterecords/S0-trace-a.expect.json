@@ -8,22 +8,22 @@
     "oracles": [
       {
         "name": "ms",
-        "commit": "59a84ccf63331c391e2ef6c0e61ccd5037c26066",
-        "sha256": "48fc2289b49f32b8dfda60d7222e5506266a710056238bb4aa87e6e3f5f42e09",
-        "version": "ms 0.28.0"
+        "commit": "ba685b4c3681250b15a1f8b6d0e49ebf1343619d",
+        "sha256": "4c4a58136619afd3f46a9d5fcc55c9867923539c3ef51e89780419c6b748b22b",
+        "version": "ms 0.29.0"
       },
       {
         "name": "mk",
-        "commit": "dceb72ee256ce5441901a04cd5188b314efb905c",
-        "sha256": "e8e233bd0b22c28cfcc55b0e2fbdef7b2cc8c99ea65004ca02a6afca20371987",
-        "version": "mk 0.25.0-dev"
+        "commit": "6b2f4accc415b2b762846acbd12566f4dd6eae61",
+        "sha256": "ecd7e00d1d169b1ec906b6688d3a619a9ab3600c70550a8ea741951a84e4557d",
+        "version": "mk 0.27.0"
       }
     ],
     "args": [
       "ms derive --phrase - <stdin: seed words, see the inputs file> --template bip48-p2wsh --account 0 --network mainnet --json",
       "mk encode --xpub <account xpub from ms derive> --origin-path m/48'/0'/0'/2' --origin-fingerprint <master fp from ms derive> --untied --group-size 0"
     ],
-    "derived_at": "2026-12-31T16:05:46Z"
+    "derived_at": "2027-01-01T13:34:41Z"
   },
   "artifacts": [
     {

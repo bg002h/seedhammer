@@ -1,27 +1,27 @@
 {
   "schema": 1,
   "stage": "S0",
-  "recorded_at": "2026-12-31T16:05:46Z",
+  "recorded_at": "2027-01-01T13:34:41Z",
   "oracles": [
     {
       "name": "md",
-      "commit": "bf2a27a24feb7029cf01bf31a7acc233f498b292",
+      "commit": "e25e80d67cab27814aeac50ab7e504d039e3b34e",
       "method": "binary-sha256",
-      "reported_version": "md 0.29.0-dev",
+      "reported_version": "md 0.30.0",
       "version_matches_pin": true
     },
     {
       "name": "mk",
-      "commit": "dceb72ee256ce5441901a04cd5188b314efb905c",
+      "commit": "6b2f4accc415b2b762846acbd12566f4dd6eae61",
       "method": "binary-sha256",
-      "reported_version": "mk 0.25.0-dev",
+      "reported_version": "mk 0.27.0",
       "version_matches_pin": true
     },
     {
       "name": "ms",
-      "commit": "59a84ccf63331c391e2ef6c0e61ccd5037c26066",
+      "commit": "ba685b4c3681250b15a1f8b6d0e49ebf1343619d",
       "method": "binary-sha256",
-      "reported_version": "ms 0.28.0",
+      "reported_version": "ms 0.29.0",
       "version_matches_pin": true
     }
   ],
@@ -61,9 +61,9 @@
   },
   "walk": {
     "file": "S0-trace-a.walk.json",
-    "sha256": "dd41f580bf230dead0333a9f9e444dd16afc765dd431f09c1b0efb3d7e51ea2a",
+    "sha256": "74b64a628d70379985d530f8c68be8086ac17529a2d932aec2ffc4e9474eb25c",
     "pace": 2048,
-    "elapsed_sec": 41,
+    "elapsed_sec": 28,
     "census": {
       "strings": [
         "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj\nmk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy",
